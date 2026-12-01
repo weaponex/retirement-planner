@@ -1106,6 +1106,14 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
     | Same plan, 45 years | 26 ms | 133 ms | 2.55 s |
 
     The first message meets its target easily. The tips miss theirs on the longest plans if there are 100 reruns; the author accepted this for now, because the real number of reruns depends on the warnings built in stage 6. The check is repeated before stage 8 with the real count, and the year solver is made faster then if the target is still missed.
+*   **Stage A check (2026-12-01, SA27),** timed the same way on the same machine. One run is the user's path with full detail; the 100 tip runs are 100 such runs; the figures are middle values:
+
+    | Plan | One run | First message (4 runs) | 100 tip runs |
+    |---|---|---|---|
+    | Reference plan, 34 years (rebuilt) | 21 ms | 84 ms | 1.69 s |
+    | Assets reference plan, 26 years | 14 ms | 51 ms | 1.17 s |
+
+    The Stage A engine first took 2.40 s on the 34-year plan, where the engine before Stage A took 1.79 s with the same method. Most of the time went to reading the RRIF and LIF age tables on every bisection step, so `ageTable` (`src/engine/config/read.ts`) now sorts each table's rows once and reuses them, with the same results. Both plans pass: the first message is well under 1 second, and the tip runs are faster than the stage 4 figures.
 
 ### Verification (G10)
 

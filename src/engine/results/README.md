@@ -14,18 +14,20 @@ amount divided by that year's deflator.
     `oppositeDirections` (lower tax with a smaller legacy, or the reverse; differences under $1
     ignored);
   - `compared(summary, lastIndex, deflator)`, `lastYearIndex(inputs, rows)`;
-  - `goals(rows, summary, inputs, deflator)`: Goal 1 over the years from the first retirement
-    to the second death; Goal 2 as `met`, `missed` or `no_goal` (a goal of 0);
+  - `goals(rows, summary, inputs, deflator)`: Goal 1 over every year of the plan (A6); Goal 2
+    as `met`, `missed` or `no_goal` (a goal of 0);
   - `yearOneSaleTax(inputs, cfg, jurisdiction, deflator, variant): { gainsNom, taxNom }`;
-  - `estateSummary(rows, inputs, deflator)`.
+  - `estateSummary(rows, inputs, deflator)`: also `propertyToday`, `mortgagesToday` and
+    `purchaseDebtToday`.
 
 ## Invariants
 
 - `[compare.ts:yearOneSaleTax]` Year one is solved twice, the second time with the rebalance's
   gains set to zero (`ignoreRebalanceGains`); the sale's tax is the difference in household
-  tax. It is negative when the sale realizes a net loss. Working-year rules apply when the plan
-  starts before the first retirement.
-- `[compare.ts:estateSummary]` balances + home − final-return tax − probate = after-tax legacy.
+  tax. It is negative when the sale realizes a net loss. Both solves use `solveYear`, working or
+  retired.
+- `[compare.ts:estateSummary]` balances + property − mortgages − purchase debt − final-return tax
+  − probate = after-tax legacy.
 
 ## Side Effects
 

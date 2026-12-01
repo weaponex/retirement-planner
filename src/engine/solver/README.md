@@ -2,10 +2,11 @@
 
 ## Overview
 
-One retired-household year, following the design's
+One household year, working or retired (A5), following the design's
 [year solver](../../../docs/designs/retirement-planner.md#the-year-solver): the first-death
-transfer, the start-of-year step, the rebalance, fixed income, required draws, the withdrawal
-solve with the two-pass pension split, the surplus, price returns, and the invariants. Everything
+transfer, the start-of-year step, the owned assets' start of year, the rebalance, fixed income
+and pay, required draws, the withdrawal solve with the two-pass pension split, the surplus,
+contributions, price returns, the assets' end of year, and the invariants. Everything
 here is in future dollars; the `TodayDollars` type may not be imported (lint).
 
 ## Interface
@@ -14,14 +15,18 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 - `startOfYear.ts`: `startOfYear(state, ctx)` (conversions, the LIRA unlock, TFSA room);
   `deathYear`, `firstRetirementYear`, `lastYear`, `spouseForYear`, `nextAccountId`.
 - `incomeAssembly.ts`: `FixedIncome`; `assembleIncome(spouse, fixed, draws, cashYield,
-  realizedGains)`; `splitEligible(...)`; `noFixedIncome`, `noCashYield`.
+  realizedGains, operatingIncome?)` (a rental's operating income, which may be negative, is
+  ordinary income; the spouse's carried non-capital losses become `lossDeductionNom`);
+  `splitEligible(...)`; `noFixedIncome`, `noCashYield`.
 - `yearSolve.ts`
   - `solveYear(state, inputs, ctx, variant, options?)`: a `SolvedYear`, `{ nextState, row,
     endState, taxed }`: the end-of-year state and each spouse's income after the split with the tax
     settled on it, which the final return reads. `noEstate()` fills `row.estate`. Throws
     `EngineIntegrityError` if the solve does not converge or an invariant fails. `options.fixedSplit` solves once at that split (tests); `options.ignoreRebalanceGains` treats the rebalance's gains as zero (the year-one sale tax, `gainsFor`).
-  - Shared with working years: `prepareYear`, `fixedIncome`, `fixedTotal`, `ownerCashYields`,
-    `creditYields`, `applyPriceReturns`, `advance`.
+  - Helpers: `prepareYear` (also runs the assets' `startOfYear` and drops losses older than
+    `NON_CAPITAL_LOSS_YEARS`), `grossPayFor`, `fixedIncome` (a working spouse's pay after tax,
+    from `workingTax`), `fixedTotal`, `ownerCashYields`, `plannedContributions`, `updateLosses`,
+    `gainsFor`, `creditYields`, `applyPriceReturns`, `advance`.
 
 ## Invariants
 
@@ -37,7 +42,14 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
   recorded.
 - The split is solved at last year's choice (no split in the first year), then searched and
   re-solved while the best split changes, up to `MAX_SPLIT_PASSES` (3) solves.
-- A spouse still working is taxed at their `workingMarginalRate` and left out of splitting (C2).
+- The solve's target is the spending need + the assets' cash out + contributions; cash in
+  includes pay after tax and the assets' cash in (rent, sale proceeds). If the year can't be
+  covered, purchases go short first and the shortfall becomes `purchaseDebtNom` (A9).
+- A spouse still working is taxed on their other income as `incomeTax(pay + other) −
+  incomeTax(pay)` (A8) and left out of splitting (C2). Contributions come from working, living
+  spouses after the price return: a TFSA within its room, the rest to non-registered.
+- A surplus from sale money goes to the sellers by their proceeds; the rest goes by the blended
+  shares, with rent counted as fixed income.
 
 ## Side Effects
 

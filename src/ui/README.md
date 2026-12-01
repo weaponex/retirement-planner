@@ -3,7 +3,7 @@
 ## Overview
 
 The screens (design files 45–50; [Screens](../../docs/designs/retirement-planner.md#screens)):
-the app shell, six tabs, Settings, the result views and charts. Screens read the plan store with
+the app shell, seven tabs, Settings, the result views and charts. Screens read the plan store with
 `usePlan` and write through its actions; money is shown in today's dollars.
 
 ## Interface
@@ -13,20 +13,26 @@ the app shell, six tabs, Settings, the result views and charts. Screens read the
   dialog (AR2-X2), and Settings; on Settings its own header with Back to plan), the config notice, the tab
   bar with the Results badge, the welcome screen for an empty plan, the footer disclaimer and the
   first-run dialog. `TABS`.
-- `tabs/`: `HouseholdTab`, `SavingsTab`, `SpendingTab`, `WithdrawalsTab`, `EstateTab`, `ResultsTab`.
+- `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, an editor per
+  kind with its mortgage and events, Add asset up to 6), `SpendingTab` (with living costs while
+  working and the asset-costs notice, A4), `WithdrawalsTab` (the 15-row breakdown, with rent,
+  sales, asset costs and purchases), `EstateTab` (the property lines point to Assets),
+  `ResultsTab`.
 - `settings/SettingsScreen.tsx`: a section list with badges, the filters and search, and one
   section at a time (AR2-T1); `SECTIONS` places every shown key once (`HIDDEN` leaves out the
   placement presets); `FILTER_UNCHECKED` is the focus value that opens the unchecked list.
   Credits and returns are tables; single values can be changed (Enter or leaving the field
   applies). `settings/names.ts`:
   `RULE_NAMES`, `ruleName` (plain names, never config keys).
-- `results/`: `MissingSections` (what is missing, by tab, AR-W4), `Goals`, `UpdatingState` and
+- `results/`: `MissingSections` (what is missing, by tab, AR-W4), `Goals` (with the purchase
+  shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
   `WarningsList` (empty until stage 6), `ConfigNotice` and `TaxYearChip`, `IntegrityError`.
 - `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `INCOME_INSET`,
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
-  chart in SVG, shared by Withdrawals and Results), `data.ts` (chart rows in today's dollars),
-  `ChartTable`.
+  chart in SVG, shared by Withdrawals and Results), `data.ts` (chart rows in today's dollars: rent
+  and sales as income sources, the property band on balances, and Property, Mortgages and
+  Purchase debt in the estate steps), `ChartTable`.
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
 - `content/`: `glossary.ts`, `explanations.ts`, `disclaimer.ts`. `common.tsx`: `Section`,
   `Strip`, `useRule`, `RuleValue`, `useSpouseName`, `CLASS_COLOURS`, `SOURCE_COLOURS`.

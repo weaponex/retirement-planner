@@ -19,7 +19,10 @@ Worker calls.
   - `INVARIANT_TOLERANCE`, `WEIGHT_SUM_TOLERANCE`;
   - `CONFIG_YEAR_MIN`, `CONFIG_YEAR_MAX`, `MAX_FEE` (fee-level schema bound), `OVERRIDE_RANGES`
     (rule-override ranges by unit);
-  - `BENEFIT_REFERENCE_AGE` (65: the age the CPP estimate and OAS base refer to).
+  - `BENEFIT_REFERENCE_AGE` (65: the age the CPP estimate and OAS base refer to);
+  - Stage A: `MORTGAGE_COMPOUNDINGS_PER_YEAR` (2: Canadian fixed-rate mortgages),
+    `NON_CAPITAL_LOSS_YEARS` (20: how long a rental loss carries forward), `MAX_OWNED_ASSETS`
+    (6, A3).
 - `types.ts`:
   - `YearContext { yearIndex, deflator, cfg, jurisdiction }`, passed to every function that reads
     or indexes rule values;
@@ -27,13 +30,18 @@ Worker calls.
     `NormalizedInputs` (every `…Today` field as `…Nom`);
   - the engine state: `PlanState`, `AccountState`, `PositionState`, `SpouseYearState`,
     `SplitChoice`, `Draw`, `Variant`, `Death`, `YearInProgress`, `IntegrityFailure`;
+  - the owned assets (Stage A): `OwnedAssetInput`, `NormalizedOwnedAsset`, `AssetEvent`,
+    `OwnedAssetState` (in `PlanState.ownedAssets`, with `PlanState.purchaseDebtNom`),
+    `AssetYearAmounts` and the row's `OwnedAssetYear`; each spouse's `nonCapitalLosses`;
   - the results: `YearRow` (with `AccountYear`, `SpouseYear` and `EstateYear`), `PlanSummary`,
     `StrategyResult`; for the screens, `Result`, `Comparison`, `Tips`, `Tip`, `EngineError` and
     `Warning` (a placeholder until stage 6);
   - the id unions, including `EngineAccountType` (adds `rrif` and `lif`).
 - `units.ts`: `TodayDollars` and `FutureDollars` (branded), `makeDeflator(cfg)`,
   `normalizeInputs(inputs, cfg)` (also resolves gross pay, the CPP estimate at its start
-  age, the year of arrival and group spending amounts), `toDisplay(rows, deflator)`.
+  age, the year of arrival, group spending amounts, living costs while working, and each owned
+  asset: its growth rate, new mortgages at the purchase year's dollars and its events, sorted by
+  year with sales before purchases, A2), `toDisplay(rows, deflator)`.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
   `runTips(inputs, result): Tips` (empty until stage 6); `engineError(error, revision,
@@ -50,8 +58,10 @@ Worker calls.
   - [benefits](./benefits/README.md): CPP, OAS, DB and survivor benefits.
   - [accounts](./accounts/README.md): RRSP/RRIF, LIRA/LIF, TFSA and non-registered rules.
   - [invest](./invest/README.md): returns, the growth-to-safety shape, placement and rebalancing.
+  - [assets](./assets/README.md): owned assets (Stage A): homes, cottages, rentals, vehicles and
+    other assets, with their mortgages, events and sale gains.
   - [withdraw](./withdraw/README.md): the withdrawal strategies and the surplus.
-  - [solver](./solver/README.md): one retired-household year.
+  - [solver](./solver/README.md): one household year, working or retired.
   - [project](./project/README.md): a whole plan (`runPath`).
   - [simulate](./simulate/README.md): the user's plan, the strategies and the baseline.
   - [results](./results/README.md): the goals, comparisons, year-one sale tax and estate figures.
@@ -69,12 +79,15 @@ Worker calls.
   amounts with `fixed` or `none` indexing are nominal already.
 - `[units.ts:toDisplay]` Row *i* is year index *i*; every `…Nom` field (and the per-account
   `withdrawals`) is divided by `deflator(i)` and renamed `…Today`; year-end balances
-  (`balancesEndNom`, each account's `endNom`) use `deflator(i + 1)` (AR2-R1).
+  (`balancesEndNom`, each account's `endNom`, each asset's `endNom` and `mortgageEndNom`) use
+  `deflator(i + 1)` (AR2-R1).
 - Run order (design: Config contract): `applyRuleOverrides`, then `rebaseConfig`, then
   `normalizeInputs`.
 - `[invariants.ts]` Every year of every run is checked within `INVARIANT_TOLERANCE`: spending met
-  or a shortfall recorded (retired years), each account's identity, the household identity
-  (retired or working), no negative holding, RRIF/LIF limits, and TFSA room.
+  or a shortfall recorded, each account's identity, the household identity (with pay, asset cash
+  in and out, contributions and any purchase shortfall), each asset's and each mortgage's
+  identity (a mortgage never below 0; an asset not held holds $0), no negative holding, RRIF/LIF
+  limits, and TFSA room.
 - `[types.ts:AccountInput.id]` Has the form `<type>-<owner>-<n>`; ids are kept when an RRSP
   converts or an account changes owner.
 - `types.ts` declares shapes only. The validation ranges in the design's Data contracts are

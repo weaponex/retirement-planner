@@ -10,23 +10,32 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 ## Interface
 
 - `draft.ts`: `PlanDraft` (`PlanInputs` with empty numbers allowed while typing); `getAt`,
-  `setAt`, `deleteAt` by input path (accounts are addressed by id: `accounts.rrsp-0-1.balanceToday`).
-- `readiness.ts`: `readyToRun(draft, cfg?)`: the plan schema plus the mix sum; fills a working tax rate of
-  0 for a spouse not working and a one total of 0 in category mode; otherwise the `missing` list.
+  `setAt`, `deleteAt` by input path (accounts and owned assets are addressed by id:
+  `accounts.rrsp-0-1.balanceToday`, `ownedAssets.<id>.valueToday`).
+- `readiness.ts`: `readyToRun(draft, cfg?)`: the plan schema plus the mix sum; fills a one total
+  of 0 in category mode, drops an empty living-costs-while-working field unless both spouses
+  still work after the start year, and drops each asset's fields its kind and events don't use; otherwise the
+  `missing` list.
 - `store.ts`: `createPlanStore({ cfg, connect, now?, initial? })`; `statusOf(state)`
   (`incomplete`, `updating`, `up_to_date`, `error`); `RUN_DELAY_MS`; `inputAt`.
   Actions: `setInput`, `clearInput`, `setRule`, `resetRule`, `resetAllRules`, `loadPlan`, `chooseMix`,
   `addDcPension`, `chooseAccountMix`, `shareAccountMix` (one mix for every account, AR2-S1),
   `setGroupAmount`,
-  `setSpendingMode`, `addAccount`, `removeAccount`, `addDbPension`, `removeDbPension`, `setView`.
-- `defaults.ts`: `emptyPlan(cfg, today)` (eight $0 accounts, CPP and OAS at 70),
-  `newAccount`, `STARTING_ACCOUNT_TYPES`, `defaultLifeExpectancy(sex, age, cfg)`, `startingMix`.
+  `setSpendingMode`, `addAccount`, `removeAccount`, `addDbPension`, `removeDbPension`, `setView`,
+  and for Stage A `addOwnedAsset(kind)` (returns the new id, or nothing at the limit of 6),
+  `removeOwnedAsset`, `setAssetCostsExcluded`.
+- `defaults.ts`: `emptyPlan(cfg, today)` (eight $0 accounts, CPP and OAS at 70, no owned assets),
+  `newAccount`, `newOwnedAsset(kind, id)`, `ASSET_KIND_NAMES`, `STARTING_ACCOUNT_TYPES`,
+  `defaultLifeExpectancy(sex, age, cfg)`, `startingMix`.
 - `changeSummary.ts`: `changeSummary(previous, current, edits, draft)`, `describeEdits`.
 - `labels.ts`: `fieldLabel(path, draft)`. `categories.ts`: the 29 persisted category ids, the group ids and `groupOf`.
 - `mix.ts`: `setMixShare` (the sliders), `mixTotal`. `format.ts`: money and percent formats.
-- `persistence/planSchema.ts`: the zod schema with the input ranges and the caps.
+- `persistence/planSchema.ts`: the zod schema with the input ranges and the caps; the owned-asset
+  rules (each kind's fields and events, one home held at a time, at most 6 assets, unique ids)
+  and living costs while working, required when the first retirement is after the start year.
 - `persistence/exportImport.ts`: `exportPlan(inputs, meta)` and `importPlan(text, fileName)`, the
-  export file and its check (AR2-X1, AR2-X2, ahead of stage 7).
+  export file and its check (AR2-X1, AR2-X2, ahead of stage 7). A file saved before Stage A (no
+  `ownedAssets`, or an `estate.homeValueToday`) is refused (A7).
 - `react.ts`: `PlanStoreContext`, `usePlan(selector)`.
 
 ## Invariants

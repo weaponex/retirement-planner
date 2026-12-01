@@ -127,7 +127,8 @@ importing an exported plan file locally.
 
 The speed targets (results within 1 second and tips within 2 seconds of the last edit) are
 checked on the author's desktop with current Chrome: AMD Ryzen 7 3700X (8 cores, 16 threads),
-32 GB RAM. The stage 4 check of 2026-11-24 is recorded in the design's Performance section.
+32 GB RAM. The stage 4 check of 2026-11-24 and the Stage A check of 2026-12-01 are recorded in
+the design's Performance section.
 
 ## Licence
 

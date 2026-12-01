@@ -29,17 +29,23 @@ income splitting for a couple. No rule values live here: the tables arrive as
     band.
   - `lowestRate(rows: BracketRow[]): number`: the first row's rate, used to
     value non-refundable credits.
-- `payroll.ts` (AR-H5)
-  - `payroll(gross, cfg)`: the employee's CPP, CPP2 and EI, with the enhanced part (deducted,
-    line 22215) and the credited part (base CPP and EI, at the lowest federal and Ontario rates).
-  - `payFromGross(gross, cfg)`: `{ marginalRate, afterTax }`. The marginal rate is on the next
-    dollar of taxable income with payroll held fixed; the credits are taken off after the
-    Ontario surtax, which slightly overstates the surtax for high earners.
+- `payroll.ts` (AR-H5, A8)
+  - `payrollAt(gross, ctx)` and `payroll(gross, cfg)`: the employee's CPP, CPP2 and EI, with the
+    enhanced part (deducted, line 22215) and the credited part (base CPP and EI).
+  - `withPay(gross, other, ctx)`: `other` with the pay added (less the enhanced deduction) and
+    the base CPP and EI in `payrollCreditNom`, credited at the lowest federal and Ontario rates
+    with the other credits, before the Ontario surtax (CRA T4127, K2 and K2P).
+  - `incomeTax(gross, other, age, ctx)`; `workingTax(gross, other, age, ctx)`: `{ total,
+    clawback, taxableIncome, payTax, afterTaxPay }`, where `total` is the tax on the other
+    income, `incomeTax(pay + other) − incomeTax(pay)`. `NO_INCOME`.
+  - `payFromGross(gross, cfg)`: `{ marginalRate, afterTax }` for the Household tab. The marginal
+    rate is on the next dollar of taxable income with payroll held fixed.
 - `split.ts` (M13, C2)
-  - `SplitSpouse { income, age, eligible, excluded, flatRate? }`: `eligible` is the pension
-    income this spouse could transfer; `excluded` leaves a working or dead spouse out;
-    `flatRate` taxes a working spouse at their marginal rate instead of `personalTax`.
-  - `transfer`, `applySplit`, `flatTaxable`, `spouseTax`, `householdTax(a, b, choice, ctx)`.
+  - `SplitSpouse { income, age, eligible, excluded, noTax?, grossPayNom? }`: `eligible` is the
+    pension income this spouse could transfer; `excluded` leaves a working or dead spouse out;
+    `noTax` (a dead spouse) pays nothing; `grossPayNom` taxes a working spouse with
+    `workingTax` instead of `personalTax`.
+  - `transfer`, `applySplit`, `spouseTax`, `householdTax(a, b, choice, ctx)`.
   - `splitChoices(ctx)`: 0, then each `SPLIT_STEP` up to `federal.split.max_share` for
     spouse 1 then spouse 2: 2 × (max ÷ step) + 1 points.
   - `bestSplit(a, b, ctx): { from, share, householdTax }`: the lowest household tax; ties go to
@@ -71,7 +77,8 @@ income splitting for a couple. No rule values live here: the tables arrive as
 ## Verification
 
 - Run: `npm run typecheck && npm run lint && npm test`
-- Unit tests: `tests/unit/personalTax.test.ts` (the table functions are also
+- Unit tests: `tests/unit/personalTax.test.ts` and `tests/unit/taxCasesAssets.test.ts` (rental
+  losses, a carried non-capital loss and a sale-year clawback); the table functions are also
   exercised through `tests/unit/federal.test.ts` and
   `tests/unit/ontario.test.ts`); `tests/unit/split.test.ts` and
   `tests/property/solver.test.ts` for splitting.

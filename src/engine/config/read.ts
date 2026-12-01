@@ -87,13 +87,26 @@ export function phaseIn(ctx: YearContext, key: string): PhaseInRow[] {
  * first row returns `undefined`, so the caller applies its own rule.
  */
 export function ageTable(ctx: YearContext, key: string, age: number): number | undefined {
-  const table = entryIn(ctx.cfg, key).value as Record<string, number>;
-  let best: { age: number; value: number } | undefined;
-  for (const [k, value] of Object.entries(table)) {
-    const rowAge = Number(k);
-    if (rowAge <= age && (!best || rowAge > best.age)) best = { age: rowAge, value };
+  const rows = ageRows(entryIn(ctx.cfg, key).value as Record<string, number>);
+  let best: number | undefined;
+  for (const [rowAge, value] of rows) {
+    if (rowAge > age) break;
+    best = value;
   }
-  return best?.value;
+  return best;
+}
+
+/** Each age table's rows sorted by age, built once per table (the solver reads them often). */
+const sortedRows = new WeakMap<object, [number, number][]>();
+function ageRows(table: Record<string, number>): [number, number][] {
+  let rows = sortedRows.get(table);
+  if (!rows) {
+    rows = Object.entries(table)
+      .map(([k, v]): [number, number] => [Number(k), v])
+      .sort((a, b) => a[0] - b[0]);
+    sortedRows.set(table, rows);
+  }
+  return rows;
 }
 
 /** An unindexed value read once per plan (inflation, yields, returns). */
