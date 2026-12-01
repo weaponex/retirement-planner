@@ -14,7 +14,15 @@ test('a full session makes no request outside the app’s origin', async ({ page
   await openApp(page);
   await enterCouple(page);
   await waitForResults(page);
-  for (const t of ['Household', 'Savings', 'Spending', 'Withdrawals', 'Estate', 'Results']) {
+  for (const t of [
+    'Household',
+    'Savings',
+    'Assets',
+    'Spending',
+    'Withdrawals',
+    'Estate',
+    'Results',
+  ]) {
     await tab(page, t);
   }
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

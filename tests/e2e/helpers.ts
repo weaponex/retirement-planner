@@ -63,3 +63,12 @@ export async function waitForResults(page: Page) {
     timeout: 15_000,
   });
 }
+
+/** Adds an owned asset of `kind` on the Assets tab, owned now at `value`. */
+export async function addAsset(page: Page, kind: string, a: { value: string }) {
+  await tab(page, 'Assets');
+  const head = page.locator('.section-head', { hasText: /^.?Assets/ });
+  if ((await head.getAttribute('aria-expanded')) === 'false') await head.click();
+  await page.getByLabel('Add asset').selectOption(kind);
+  await page.getByLabel('Value today').fill(a.value);
+}

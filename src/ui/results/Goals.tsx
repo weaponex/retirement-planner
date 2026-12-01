@@ -157,6 +157,12 @@ export function Goals({ result }: { result: Result }) {
         <SpendingGoal result={result} />
         <LegacyGoal result={result} />
       </div>
+      {result.estate.purchaseDebtToday > 0 && (
+        <p className="strip" role="note">
+          Purchases short by <b>{money(result.estate.purchaseDebtToday)}</b> in total; see the
+          Estate chart.
+        </p>
+      )}
       <div className="summary-row">
         <span>
           Lifetime tax <b>{money(s.lifetimeTaxToday)}</b>

@@ -53,4 +53,14 @@ describe('importPlan (AR2-X2)', () => {
       message: expect.stringContaining('(accounts)'),
     });
   });
+
+  it('refuses a plan saved before the Assets stage (A7)', () => {
+    const { ownedAssets: _gone, ...old } = completePlan();
+    void _gone;
+    const message =
+      "old.json was saved by an earlier pre-release version of the app and can't be loaded. Enter the plan again.";
+    expect(importPlan(file(old), 'old.json')).toEqual({ ok: false, message });
+    const withHome = { ...completePlan(), estate: { ...completePlan().estate, homeValueToday: 1 } };
+    expect(importPlan(file(withHome), 'old.json')).toEqual({ ok: false, message });
+  });
 });

@@ -310,8 +310,12 @@ const BREAKDOWN: { key: keyof IncomeRow; label: string; colour?: string | undefi
   { key: 'registered', label: 'RRSP / RRIF / LIF', colour: SOURCE_COLOURS.registered },
   { key: 'nonreg', label: 'Non-registered', colour: SOURCE_COLOURS.nonreg },
   { key: 'tfsa', label: 'TFSA', colour: SOURCE_COLOURS.tfsa },
+  { key: 'rent', label: 'Rent', colour: SOURCE_COLOURS.rent },
+  { key: 'sales', label: 'Sales', colour: SOURCE_COLOURS.sales },
   { key: 'tax', label: 'Tax', colour: '#DC2626' },
   { key: 'clawback', label: 'of which OAS clawback' },
+  { key: 'assetCosts', label: 'Asset costs and mortgage payments' },
+  { key: 'purchases', label: 'Purchases' },
   { key: 'savedToTfsa', label: 'Moved to the TFSA', colour: '#15803D' },
   { key: 'spendNeed', label: 'Spending need' },
 ];

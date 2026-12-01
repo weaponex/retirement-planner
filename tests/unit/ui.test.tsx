@@ -785,3 +785,99 @@ describe('closed sections (AR2-S6)', () => {
     expect(screen.queryByRole('button', { expanded: true })).toBeNull();
   });
 });
+
+describe('Assets (Stage A)', () => {
+  /** The Assets section's own head (the tab button has the same name). */
+  const openAssets = () =>
+    fireEvent.click(
+      screen
+        .getAllByRole('button', { name: /^Assets/ })
+        .find((b) => b.classList.contains('section-head'))!,
+    );
+  const addKind = (label: string) =>
+    fireEvent.change(screen.getByLabelText('Add asset'), { target: { value: label } });
+
+  it('adds, edits and removes assets, each kind with its own fields', () => {
+    const { store } = renderApp(completePlan());
+    nav('Assets');
+    openAssets();
+    addKind('home');
+    expect(store.getState().inputs.ownedAssets).toHaveLength(1);
+    expect(store.getState().inputs.ownedAssets[0]).toMatchObject({ id: 'home-1', owner: 'joint' });
+    fireEvent.change(screen.getByLabelText('Value today'), { target: { value: '900000' } });
+    expect(store.getState().inputs.ownedAssets[0]!.valueToday).toBe(900_000);
+    // The home has no original cost; a downsize is offered.
+    expect(screen.queryByLabelText('What was paid for it')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Downsize'));
+    fireEvent.change(screen.getByLabelText('Downsize year'), { target: { value: '2040' } });
+    fireEvent.change(screen.getByLabelText('New home’s price (today’s $)'), {
+      target: { value: '500000' },
+    });
+    expect(store.getState().inputs.ownedAssets[0]!.downsize).toEqual({
+      year: 2040,
+      toPriceToday: 500_000,
+    });
+    expect(screen.getByText('Downsize in 2040 to $500,000')).toBeTruthy();
+
+    addKind('rental');
+    expect(screen.getByLabelText('Monthly rent')).toBeTruthy();
+    expect(screen.getByLabelText('What was paid for it')).toBeTruthy();
+    expect(screen.queryByLabelText('Downsize')).toBeNull();
+
+    addKind('vehicle');
+    expect(screen.getByLabelText('Replacement price (today’s $)')).toBeTruthy();
+    expect(screen.queryByLabelText('Property tax')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Rental' }));
+    expect(store.getState().inputs.ownedAssets.map((a) => a.id)).toEqual(['home-1', 'vehicle-1']);
+  });
+
+  it('stops at 6 assets', () => {
+    renderApp(completePlan());
+    nav('Assets');
+    openAssets();
+    for (let i = 0; i < 6; i++) addKind('other');
+    expect(screen.queryByLabelText('Add asset')).toBeNull();
+    expect(screen.getByText('At most 6 assets.')).toBeTruthy();
+  });
+
+  it('Spending names the asset costs until "Asset costs are not included" is ticked', () => {
+    const plan = setAt(completePlan(), 'ownedAssets', [
+      {
+        id: 'home-1',
+        kind: 'home',
+        name: 'Family home',
+        owner: 'joint',
+        owned: 'now',
+        valueToday: 800_000,
+        growth: { mode: 'inflation' },
+        costs: { propertyTaxYearToday: 6_000 },
+      },
+    ]);
+    const { store } = renderApp(plan);
+    nav('Spending');
+    expect(screen.getByText('Family home')).toBeTruthy();
+    expect(screen.getByText(/Property tax/, { selector: 'li' })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Asset costs are not included'));
+    expect(store.getState().inputs.spending.assetCostsExcluded).toBe(true);
+    expect(screen.queryByText('Family home')).toBeNull();
+  });
+
+  it('asks for living costs while both spouses still work', () => {
+    let plan = setAt(completePlan(), 'spouses.0.retirementYear', 2030);
+    plan = setAt(plan, 'spouses.1.retirementYear', 2031);
+    const { store } = renderApp(plan);
+    nav('Spending');
+    fireEvent.change(screen.getByLabelText('Living costs while working (monthly)'), {
+      target: { value: '5000' },
+    });
+    expect(store.getState().inputs.spending.workingMonthlyToday).toBe(5_000);
+  });
+
+  it('Estate points to the Assets tab', () => {
+    const { store } = renderApp(completePlan());
+    nav('Estate');
+    fireEvent.click(screen.getByRole('button', { name: 'Assets tab' }));
+    expect(store.getState().view).toBe('assets');
+  });
+});

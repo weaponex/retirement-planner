@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { workingTax } from '../../src/engine/tax/payroll';
 import { initialState } from '../../src/engine/project/initialState';
 import { solveYear } from '../../src/engine/solver/yearSolve';
-import type { PlanInputs, Variant } from '../../src/engine/types';
-import { couplePlan, normalized, planConfig, yearContext, zeroIncome } from './helpers/couplePlan';
+import type { OwnedAssetInput, PlanInputs, Variant } from '../../src/engine/types';
+import {
+  couplePlan,
+  normalized,
+  planConfig,
+  valueOf,
+  yearContext,
+  zeroIncome,
+} from './helpers/couplePlan';
 
 const cfg = planConfig();
 const ctx = yearContext(0, cfg);
@@ -75,5 +82,102 @@ describe('solveYear', () => {
     expect(nextState.splitShare.from).toBe(0);
     expect(nextState.splitShare.share).toBeGreaterThan(0);
     expect(row.spouse[0].splitShare).toBe(nextState.splitShare.share);
+  });
+});
+
+describe('solveYear with owned assets (Stage A)', () => {
+  const rental = (extra: Partial<OwnedAssetInput> = {}): OwnedAssetInput => ({
+    id: 'rental-1',
+    kind: 'rental',
+    name: 'Rental',
+    owner: 0,
+    owned: 'now',
+    valueToday: 500_000,
+    originalCostPaidNom: 300_000,
+    growth: { mode: 'inflation' },
+    costs: { propertyTaxYearToday: 5_000 },
+    rent: { monthlyToday: 2_500 },
+    ...extra,
+  });
+
+  it('rent is ordinary income in step 3 and cash in; costs are cash out', () => {
+    const without = firstYear(couplePlan()).row;
+    const { row } = firstYear(couplePlan({ ownedAssets: [rental()] }));
+    expect(row.assetCashInNom).toBeCloseTo(30_000, 6);
+    expect(row.assetCashOutNom).toBeCloseTo(5_000, 6);
+    expect(row.ownedAssets['rental-1']!.operatingIncomeNom).toBeCloseTo(25_000, 6);
+    expect(row.spouse[0].taxNom).toBeGreaterThan(without.spouse[0].taxNom);
+    expect(row.spouse[0].taxableIncomeNom).toBeGreaterThan(without.spouse[0].taxableIncomeNom);
+  });
+
+  it('a sale year: the gain is taxed that year, the money pays the year first, the rest is saved by its owner', () => {
+    const sold = firstYear(couplePlan({ ownedAssets: [rental({ sale: { year: 2026 } })] })).row;
+    const rec = sold.ownedAssets['rental-1']!;
+    expect(rec.gainNom).toBe(200_000);
+    expect(rec.saleProceedsNom).toBe(500_000);
+    // The year's realized gains: the sale's gain and the first rebalance's small bond loss.
+    expect(sold.spouse[0].realizedGainsNom).toBeGreaterThan(195_000);
+    // The sale covers the year: no account is drawn beyond the required minimums.
+    const drawn = Object.values(sold.accounts).reduce((s, a) => s + a.drawsNom, 0);
+    expect(drawn).toBeLessThan(1);
+    // What is left goes to the seller (spouse 1): TFSA within room, then non-registered.
+    expect(sold.accounts['tfsa-0-1']!.depositsNom).toBeGreaterThan(0);
+    expect(sold.accounts['nonreg-0-1']!.depositsNom).toBeGreaterThan(0);
+    expect(sold.accounts['tfsa-1-1']?.depositsNom ?? 0).toBe(0);
+  });
+
+  it('a purchase savings cannot cover becomes a purchase shortfall and debt, apart from the need', () => {
+    const plan = couplePlan({
+      ownedAssets: [
+        {
+          id: 'cottage-1',
+          kind: 'cottage',
+          name: 'Cottage',
+          owner: 0,
+          owned: { purchaseYear: 2026, priceToday: 5_000_000 },
+          growth: { mode: 'inflation' },
+        },
+      ],
+    });
+    const inputs = normalized(plan);
+    const { row, nextState } = solveYear(initialState(inputs, ctx, variant), inputs, ctx, variant);
+    expect(row.purchaseShortfallNom).toBeGreaterThan(0);
+    expect(row.shortfallNom).toBe(0);
+    expect(nextState.purchaseDebtNom).toBeCloseTo(row.purchaseShortfallNom, 6);
+  });
+
+  it('a rental operating loss beyond net income is carried and deducted the next year', () => {
+    const lossy = rental({
+      rent: { monthlyToday: 100 },
+      costs: { propertyTaxYearToday: 900_000 },
+    });
+    const plan = couplePlan({ ownedAssets: [lossy] });
+    const inputs = normalized(plan);
+    const first = solveYear(initialState(inputs, ctx, variant), inputs, ctx, variant);
+    const kept = first.nextState.spouses[0].nonCapitalLosses;
+    expect(kept.length).toBe(1);
+    expect(kept[0]!.year).toBe(2026);
+    expect(first.row.spouse[0].taxableIncomeNom).toBe(0);
+  });
+
+  it('contributions of a spouse still working land at year end, the TFSA within room', () => {
+    const base = couplePlan();
+    const plan: PlanInputs = {
+      ...base,
+      spouses: [
+        { ...base.spouses[0], retirementYear: 2030, grossPayToday: 90_000 },
+        { ...base.spouses[1], retirementYear: 2030, grossPayToday: 40_000 },
+      ],
+      spending: { ...base.spending, workingMonthlyToday: 4_000 },
+      accounts: base.accounts.map((a) =>
+        a.id === 'tfsa-0-1' ? { ...a, annualContributionToday: 50_000 } : a,
+      ),
+    };
+    const { row } = firstYear(plan);
+    const tfsa = row.accounts['tfsa-0-1']!;
+    const room = 10_000 + valueOf<number>(cfg, 'federal.tfsa.annual_limit');
+    expect(tfsa.contributionsNom + tfsa.depositsNom).toBeLessThanOrEqual(room + 0.05);
+    expect(row.accounts['nonreg-0-1']!.contributionsNom).toBeGreaterThan(0);
+    expect(row.spendNeedNom).toBeCloseTo(48_000, 6);
   });
 });

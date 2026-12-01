@@ -639,7 +639,7 @@ Each year, for each variant, in this order:
 
 **Years before the first retirement** run through the same steps (Stage A, decision A5); see [Assets in the year](#assets-in-the-year-stage-a). Before Stage A they ran in `project/workingYear.ts`, now removed.
 
-**A spouse still working in a retired-household year:** their pay after tax counts as cash. Their other taxable income (CPP, OAS, DB, registered draws, their share of non-registered and asset income) is taxed as `incomeTax(gross pay + that income) − incomeTax(gross pay)` with `tax/payroll.ts`'s `incomeTax` at their real age (decision A8). Until they retire, they are left out of pension splitting, the "fill lower brackets first" top-up and Early RRSP draws.
+**A spouse still working in a retired-household year:** their pay after tax counts as cash. Their other taxable income (CPP, OAS, DB, registered draws, their share of non-registered and asset income) is taxed as `incomeTax(gross pay + that income) − incomeTax(gross pay)` with `tax/payroll.ts`'s `incomeTax` at their real age (decision A8). `incomeTax` deducts the enhanced CPP and CPP2 contributions from net income (line 22215), and gives the base CPP contributions and EI premiums a credit at the lowest federal and the lowest Ontario rate (lines 30800 and 31200, and Ontario's matching credit: CRA T4127, factors K2 and K2P), taken with the other credits before the Ontario surtax; there is no Canada employment amount. Until they retire, they are left out of pension splitting, the "fill lower brackets first" top-up and Early RRSP draws.
 
 #### Assets in the year (Stage A)
 
