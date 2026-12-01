@@ -5,7 +5,7 @@ import type { Config } from '../engine/config/load';
 import { planValue } from '../engine/config/read';
 import { MONTHS_PER_YEAR } from '../engine/constants';
 import type { PlanInputs } from '../engine/types';
-import { getAt, setAt, type PlanDraft } from './draft';
+import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
 import { fieldLabel } from './labels';
 import { planSchema } from './persistence/planSchema';
 
@@ -25,9 +25,6 @@ function fillUnused(draft: PlanDraft, cfg?: Config): PlanDraft {
   let d = draft;
   draft.spouses.forEach((s, i) => {
     const working = s.retirementYear !== null && s.retirementYear > draft.planStartYear!;
-    if (!working && s.workingMarginalRate === null) {
-      d = setAt(d, `spouses.${i}.workingMarginalRate`, 0);
-    }
     const spouse = { ...d.spouses[i] } as Record<string, unknown>;
     let changed = false;
     for (const k of EMPTY_MEANS_NONE) {
@@ -62,14 +59,69 @@ function fillUnused(draft: PlanDraft, cfg?: Config): PlanDraft {
   if (draft.spending.mode === 'by_category' && draft.spending.monthlyTotalToday === null) {
     d = setAt(d, 'spending.monthlyTotalToday', 0);
   }
+  // Living costs while working are used only before the first retirement, so only
+  // when both spouses still work after the start year (a missing year counts as working).
+  const bothWork = draft.spouses.every(
+    (s) => s.retirementYear === null || s.retirementYear > draft.planStartYear!,
+  );
+  if (!bothWork && draft.spending.workingMonthlyToday === null) {
+    d = deleteAt(d, 'spending.workingMonthlyToday');
+  }
+  const assets = (draft.ownedAssets ?? []).map(withoutUnusedFields);
+  if (draft.ownedAssets) d = { ...d, ownedAssets: assets };
   return d;
+}
+
+type AssetDraft = PlanDraft['ownedAssets'][number];
+
+const allEmpty = (o: object | undefined) =>
+  o !== undefined && Object.values(o).every((v) => v === null || v === undefined);
+
+/** A copy of `o` without `key`. */
+function without<T extends object, K extends keyof T>(o: T, key: K): Omit<T, K> {
+  const copy = { ...o };
+  delete copy[key];
+  return copy;
+}
+
+/** An asset's "empty means not used" fields removed (design: Assets data contracts). */
+function withoutUnusedFields(asset: AssetDraft): AssetDraft {
+  const a = { ...asset } as Record<string, unknown> & AssetDraft;
+  if (a.costs) {
+    const costs = Object.fromEntries(Object.entries(a.costs).filter(([, v]) => v !== null));
+    if (Object.keys(costs).length === 0) delete a.costs;
+    else a.costs = costs;
+  }
+  if (a.rent && a.rent.otherExpensesYearToday === null) {
+    a.rent = without(a.rent, 'otherExpensesYearToday');
+  }
+  for (const k of ['mortgage', 'sale', 'downsize', 'replacement'] as const) {
+    if (k === 'replacement' && a.kind === 'vehicle') continue;
+    if (allEmpty(a[k] as object | undefined)) delete a[k];
+  }
+  if (a.downsize?.mortgage && allEmpty(a.downsize.mortgage)) {
+    a.downsize = without(a.downsize, 'mortgage');
+  }
+  if (a.owned !== 'now' && a.owned.mortgage && allEmpty(a.owned.mortgage)) {
+    a.owned = without(a.owned, 'mortgage');
+  }
+  if (a.growth.mode === 'inflation' && a.growth.rate !== undefined) {
+    a.growth = { mode: 'inflation' };
+  }
+  if (a.owned !== 'now') {
+    if (a.valueToday === null) delete a.valueToday;
+    if (a.originalCostPaidNom === null) delete a.originalCostPaidNom;
+  }
+  return a;
 }
 
 /** Turns a zod issue path into an input path: account indexes become account ids. */
 function inputPath(draft: PlanDraft, path: (string | number)[]): string {
-  if (path[0] === 'accounts' && typeof path[1] === 'number') {
-    const id = getAt(draft, `accounts.${path[1]}.id`);
-    if (typeof id === 'string') return ['accounts', id, ...path.slice(2)].join('.');
+  for (const list of ['accounts', 'ownedAssets']) {
+    if (path[0] === list && typeof path[1] === 'number') {
+      const item = (draft as unknown as Record<string, { id?: string }[]>)[list]?.[path[1]];
+      if (typeof item?.id === 'string') return [list, item.id, ...path.slice(2)].join('.');
+    }
   }
   return path.join('.');
 }

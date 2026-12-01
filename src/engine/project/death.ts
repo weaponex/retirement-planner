@@ -4,6 +4,7 @@
 // end-of-year balances.
 import { ASSET_CLASSES } from '../config/keys';
 import { accountValue } from '../invest/rebalance';
+import { atSecondDeath, type AtSecondDeath } from '../assets/step';
 import { personalTax } from '../tax/personalTax';
 import type {
   Death,
@@ -30,7 +31,7 @@ export function deaths(inputs: NormalizedInputs): [Death, Death] {
  */
 export function transferAccounts(state: PlanState, from: Owner, to: Owner): PlanState {
   const spouses = state.spouses.map((s, i) =>
-    i === from ? { ...s, carriedLossNom: 0 } : s,
+    i === from ? { ...s, carriedLossNom: 0, nonCapitalLosses: [] } : s,
   ) as PlanState['spouses'];
   return {
     ...state,
@@ -72,6 +73,7 @@ export function finalReturn(
   yearIncome: TaxableIncome,
   yearTax: number,
   ctx: YearContext,
+  assetGainsNom = 0,
 ): FinalReturn {
   let deemedRegisteredNom = 0;
   let rawGains = 0;
@@ -82,6 +84,9 @@ export function finalReturn(
         rawGains += a.holdings[cls].valueNom - a.holdings[cls].costNom;
     }
   }
+  // Owned assets are deemed sold too; rental and investment losses net against
+  // gains before the carried-forward loss (Stage A).
+  rawGains += assetGainsNom;
   const deemedGainsNom = Math.max(0, rawGains - endState.spouses[deceased].carriedLossNom);
   const full: TaxableIncome = {
     ...yearIncome,
@@ -93,17 +98,21 @@ export function finalReturn(
 }
 
 /**
- * The estate (O23): the final-return tax is paid first; probate applies to the
- * non-registered balances and the home (registered accounts and TFSAs name a
- * beneficiary); the after-tax legacy is every balance plus the home, less both.
+ * The estate (O23, A12): probate applies to the non-registered balances and the
+ * property passing through the estate, less mortgages on real property
+ * (registered accounts and TFSAs name a beneficiary; the final-return tax is
+ * not deducted). The after-tax legacy is every balance plus the property, less
+ * the mortgages, the purchase debt, the final-return tax and probate.
  */
 export function estate(
   endState: PlanState,
   finalReturnTaxNom: number,
-  inputs: NormalizedInputs,
+  property: AtSecondDeath,
   ctx: YearContext,
-): Pick<EstateYear, 'homeNom' | 'probateNom' | 'afterTaxLegacyNom'> {
-  const homeNom = (inputs.estate.homeValueNom ?? 0) * ctx.deflator(ctx.yearIndex);
+): Pick<
+  EstateYear,
+  'propertyNom' | 'mortgagesNom' | 'purchaseDebtNom' | 'probateNom' | 'afterTaxLegacyNom'
+> {
   let all = 0;
   let nonreg = 0;
   for (const a of endState.accounts) {
@@ -111,14 +120,34 @@ export function estate(
     all += v;
     if (a.type === 'nonreg') nonreg += v;
   }
-  const base = Math.max(0, nonreg + homeNom - finalReturnTaxNom);
-  const probateNom = ctx.jurisdiction.probate(base, ctx);
-  return { homeNom, probateNom, afterTaxLegacyNom: all + homeNom - finalReturnTaxNom - probateNom };
+  const probateNom = ctx.jurisdiction.probate(
+    {
+      nonRegisteredNom: nonreg,
+      propertyNom: property.propertyNom,
+      realPropertyMortgagesNom: property.realPropertyMortgagesNom,
+    },
+    ctx,
+  );
+  const purchaseDebtNom = endState.purchaseDebtNom;
+  return {
+    propertyNom: property.propertyNom,
+    mortgagesNom: property.mortgagesNom,
+    purchaseDebtNom,
+    probateNom,
+    afterTaxLegacyNom:
+      all +
+      property.propertyNom -
+      property.mortgagesNom -
+      purchaseDebtNom -
+      finalReturnTaxNom -
+      probateNom,
+  };
 }
 
 /**
  * The second death year's estate fields. If both spouses die that year, the
- * first-death rollover moves the first one's accounts to the other first.
+ * first-death rollover moves the first one's accounts to the other first; the
+ * deemed sale covers every asset still held.
  */
 export function secondDeath(
   endState: PlanState,
@@ -130,6 +159,14 @@ export function secondDeath(
   const state =
     first.year === second.year ? transferAccounts(endState, first.spouse, second.spouse) : endState;
   const deceased = second.spouse;
-  const fr = finalReturn(deceased, state, taxed[deceased].income, taxed[deceased].tax, ctx);
-  return { ...fr, ...estate(state, fr.finalReturnTaxNom, inputs, ctx) };
+  const property = atSecondDeath(state.ownedAssets);
+  const fr = finalReturn(
+    deceased,
+    state,
+    taxed[deceased].income,
+    taxed[deceased].tax,
+    ctx,
+    property.deemedGainsNom,
+  );
+  return { ...fr, ...estate(state, fr.finalReturnTaxNom, property, ctx) };
 }

@@ -1,15 +1,15 @@
-// Independent year-by-year calculator for the reference plan, written from the design
+// Independent year-by-year calculator for the reference plan, rebuilt for Stage A (2026-11-30) from the design
 // (docs/designs/retirement-planner.md) without reading any engine code. Every reading of
 // an unclear rule is listed in ../NOTES.md; the comments here point to those notes as [Nxx].
 import { makeCtx } from './config.mjs';
+import { ZERO_INCOME, addIncome, personalTax, incomeTax, payrollContributions } from './tax.mjs';
 import {
-  ZERO_INCOME,
-  addIncome,
-  rawIncome,
-  workingBase,
-  incomeTotals,
-  personalTax,
-} from './tax.mjs';
+  initAssets,
+  startOfYear as startOfYearAssets,
+  endOfYear as endOfYearAssets,
+  yearRecord as assetYearRecord,
+  atSecondDeath as assetsAtSecondDeath,
+} from './assets.mjs';
 
 // Engine settings (design file 23, constants.ts). Not rule values.
 const SOLVER_PRECISION = 0.01;
@@ -381,6 +381,10 @@ export function runPlan(inputs, cfgEntries) {
   }));
   let split = { from: 0, share: 0 };
   const rows = [];
+  // Owned assets (Stage A): plan-start values at factor 1. No purchases here, so the purchase
+  // debt stays 0.
+  const ownedAssets = initAssets(inputs, makeCtx(cfgEntries, 0));
+  const purchaseDebtNom = 0;
 
   for (let year = startYear; year <= secondDeathYear; year++) {
     const yi = year - startYear;
@@ -393,11 +397,16 @@ export function runPlan(inputs, cfgEntries) {
     const afterFirstDeath = year > firstDeathYear;
 
     // ---- step 1 (part): first-death transfers, before the January 1 conversions (decision 5)
-    if (year === firstDeathYear + 1) {
+    const handover = year === firstDeathYear + 1 ? { from: firstDead, to: lastDead } : null;
+    if (handover) {
       for (const a of accounts) if (a.owner === firstDead) a.owner = lastDead;
       spouses[firstDead].carriedLoss = 0;
       split = { from: 0, share: 0 };
     }
+    // assets.startOfYear, after the first-death transfers: the handover, events, this year's
+    // costs and rent (none here) [N54].
+    const assetAmounts = startOfYearAssets(ownedAssets, handover);
+    const assetRentBySpouse = [0, 0];
 
     // ---- step 0: conversions, unlock, TFSA room
     for (const a of accounts) {
@@ -520,7 +529,17 @@ export function runPlan(inputs, cfgEntries) {
       fixed[i].oas = oasPaid(sp[i], age[i], ctx);
       for (const db of inputs.dbPensions)
         if (db.owner === i) fixed[i].db += dbPaid(db, sp[i], age[i], ctx);
-      if (!isWorkingYear && working[i]) fixed[i].pay = sp[i].afterTaxPayToday * ctx.deflator;
+    }
+    // Pay after income tax and payroll deductions for a spouse still working, in every year
+    // (A8) [N52]: gross pay − incomeTax(gross pay) − CPP, CPP2 and EI contributions.
+    const grossPay = [0, 0];
+    const payTax = [0, 1].map(() => ({ total: 0, clawback: 0, taxableIncome: 0 }));
+    for (const i of [0, 1]) {
+      if (!working[i]) continue;
+      if (sp[i].grossPayToday === undefined) throw new Error(`spouse ${i} works with no gross pay`);
+      grossPay[i] = sp[i].grossPayToday * ctx.deflator;
+      payTax[i] = incomeTax(ZERO_INCOME, grossPay[i], age[i], ctx);
+      fixed[i].pay = grossPay[i] - payTax[i].total - payrollContributions(grossPay[i], ctx).total;
     }
     if (afterFirstDeath && alive[lastDead]) {
       const s = lastDead;
@@ -547,125 +566,34 @@ export function runPlan(inputs, cfgEntries) {
       if (min > 0) minDraw.set(a.id, min);
     }
 
-    let row;
+    const fixedTotal = [0, 1].reduce(
+      (s, i) => s + fixed[i].cpp + fixed[i].oas + fixed[i].db + fixed[i].pay,
+      0,
+    );
     let diag = {};
-    if (isWorkingYear) {
-      row = workingYear();
-    } else {
-      row = retiredYear();
-    }
+    const row = solveYear(); // every year, working or retired, runs through one solve (A5)
     rows.push(row);
 
-    // ------------------------------------------------------------ working year
-    function workingYear() {
-      // Minimums: drawn, taxed at the owner's working rate, net saved like CPP and OAS.
-      const benefitIncome = [0, 0];
-      const minIncome = [0, 0];
-      for (const a of accounts) {
-        const m = minDraw.get(a.id) ?? 0;
-        if (m <= 0) continue;
-        sellProRata(a, m);
-        rec.get(a.id).drawsNom += m;
-        spouseRow[a.owner].withdrawals[a.id] = (spouseRow[a.owner].withdrawals[a.id] ?? 0) + m;
-        spouseRow[a.owner].forcedDrawsNom += m;
-        minIncome[a.owner] += m;
+    // ------------------------------------------------------------ the year solve
+    function solveYear() {
+      // Spending need [N28, N51].
+      let need;
+      if (isWorkingYear) {
+        need = MONTHS * inputs.spending.workingMonthlyToday * ctx.deflator;
+      } else {
+        const yrs = year - firstRetirement;
+        const [slower, later] = inputs.spending.phases;
+        const keep =
+          yrs >= later.fromYear ? later.keepPct : yrs >= slower.fromYear ? slower.keepPct : 100;
+        if (inputs.spending.mode !== 'one_total') throw new Error('fixture uses one_total');
+        need = MONTHS * inputs.spending.monthlyTotalToday * (keep / 100) * ctx.deflator;
       }
-      let householdDeposits = 0;
-      let householdTax = 0;
-      const forcedGain = [0, 0];
-      for (const i of [0, 1]) {
-        const rate = sp[i].workingMarginalRate;
-        const ng = netGains(rebalanceGains[i], spouses[i].carriedLoss);
-        spouses[i].carriedLoss = ng.carried;
-        const yieldAmt = rawIncome(cashYield[i]);
-        // [N06, decided] the yield and the rebalance gains taxed at the working rate on the
-        // taxable base (gains x inclusion rate), paid from the yield
-        const taxYG = rate * workingBase({ ...cashYield[i], capitalGains: ng.taxable }, ctx);
-        benefitIncome[i] = fixed[i].cpp + fixed[i].oas + fixed[i].db;
-        const taxBen = rate * (benefitIncome[i] + minIncome[i]);
-        const nr = accounts.filter((a) => a.owner === i && a.type === 'nonreg')[0];
-        const net = yieldAmt - taxYG;
-        if (net >= 0) {
-          depositProRata(nr, net, mix);
-          rec.get(nr.id).depositsNom += net;
-          householdDeposits += net;
-        } else {
-          // decision 9a: this sale's own gain is not taxed this year, but it is realized and
-          // nets against the carried loss [N24, decided]
-          const g = sellProRata(nr, -net);
-          forcedGain[i] = g;
-          spouses[i].carriedLoss = netGains(g, spouses[i].carriedLoss).carried;
-          rec.get(nr.id).drawsNom += -net;
-          spouseRow[i].withdrawals[nr.id] = (spouseRow[i].withdrawals[nr.id] ?? 0) + -net;
-          householdDeposits += net;
-        }
-        // Benefits and minimums, net of tax, to the TFSA within room, then non-registered.
-        const benNet = benefitIncome[i] + minIncome[i] - taxBen;
-        if (benNet > 0) householdDeposits += depositToSpouse(i, benNet, mix);
-        const inc = { ...cashYield[i] };
-        inc.capitalGains = ng.taxable;
-        inc.cpp = fixed[i].cpp;
-        inc.oas = fixed[i].oas;
-        inc.pensionEligible = fixed[i].db;
-        inc.otherOrdinary += minIncome[i];
-        spouseRow[i].cppNom = fixed[i].cpp;
-        spouseRow[i].oasNom = fixed[i].oas;
-        spouseRow[i].dbNom = fixed[i].db;
-        spouseRow[i].realizedGainsNom = rebalanceGains[i] + forcedGain[i];
-        spouseRow[i].taxableIncomeNom = incomeTotals(inc, ctx).total; // [N25]
-        spouseRow[i].taxNom = taxYG + taxBen;
-        householdTax += taxYG + taxBen;
-      }
-      reinvestShelteredYields();
-      applyPriceReturns();
-      // Contributions land at the end of the year [N05].
-      for (const a of [...accounts]) {
-        const amt = a.contributionToday * ctx.deflator;
-        if (amt <= 0) continue;
-        if (a.type === 'rrsp' || a.type === 'lira') {
-          depositProRata(a, amt, mix);
-          rec.get(a.id).contributionsNom += amt;
-        } else if (a.type === 'rrif' || a.type === 'lif' || a.type === 'nonreg') {
-          // decision 9b: a converted RRSP/LIRA's contribution goes to the owner's non-registered
-          const nr =
-            a.type === 'nonreg'
-              ? a
-              : accounts.filter((b) => b.owner === a.owner && b.type === 'nonreg')[0];
-          depositProRata(nr, amt, mix);
-          rec.get(nr.id).contributionsNom += amt;
-        } else if (a.type === 'tfsa') {
-          const inRoom = Math.min(amt, Math.max(0, spouses[a.owner].tfsaRoom));
-          depositProRata(a, inRoom, mix);
-          rec.get(a.id).contributionsNom += inRoom;
-          spouses[a.owner].tfsaRoom -= inRoom;
-          const excess = amt - inRoom;
-          if (excess > 0) {
-            const nr = accounts.filter((b) => b.owner === a.owner && b.type === 'nonreg')[0];
-            depositProRata(nr, excess, mix);
-            rec.get(nr.id).contributionsNom += excess;
-          }
-        }
-      }
-      // Household identity (working year): benefits + minimums + cash yield − tax = deposits.
-      const lhs =
-        [0, 1].reduce((s, i) => s + fixed[i].cpp + fixed[i].oas + fixed[i].db, 0) +
-        [...minDraw.values()].reduce((s, x) => s + x, 0) +
-        cashYieldTotal -
-        householdTax;
-      if (Math.abs(lhs - householdDeposits) > 0.05) throw new Error(`working identity ${year}`);
-      return finishRow({ spendNeed: 0, afterTaxCash: 0, surplus: 0, shortfall: 0 });
-    }
-
-    // ------------------------------------------------------------ retired year
-    function retiredYear() {
-      // Spending need.
-      const yrs = year - firstRetirement;
-      const [slower, later] = inputs.spending.phases;
-      const keep =
-        yrs >= later.fromYear ? later.keepPct : yrs >= slower.fromYear ? slower.keepPct : 100;
-      if (inputs.spending.mode !== 'one_total') throw new Error('fixture uses one_total');
-      let need = MONTHS * inputs.spending.monthlyTotalToday * (keep / 100) * ctx.deflator;
       if (afterFirstDeath) need *= inputs.estate.survivorPct / 100;
+
+      // This year's contributions, paid out of the year's cash, landing at the end [N57].
+      const contributions = plannedContributions();
+      const contributionTotal = contributions.reduce((s, c) => s + c.amount, 0);
+      const target = need + assetAmounts.cashOutNom + contributionTotal;
 
       // Take the minimums now (they are not part of W).
       for (const a of accounts) {
@@ -741,6 +669,7 @@ export function runPlan(inputs, cfgEntries) {
       function evaluate(W, sp0) {
         const draws = planDraws(W);
         const realized = [rebalanceGains[0], rebalanceGains[1]];
+        for (const i of [0, 1]) realized[i] += assetAmounts.bySpouse[i].gainsNom;
         const regDraws = [
           { elig: 0, other: 0 },
           { elig: 0, other: 0 },
@@ -768,7 +697,7 @@ export function runPlan(inputs, cfgEntries) {
             cpp: fixed[i].cpp,
             oas: fixed[i].oas,
             pensionEligible: fixed[i].db + regDraws[i].elig,
-            otherOrdinary: regDraws[i].other,
+            otherOrdinary: regDraws[i].other + assetAmounts.bySpouse[i].operatingIncomeNom,
             capitalGains: ng.taxable,
           });
         });
@@ -787,8 +716,13 @@ export function runPlan(inputs, cfgEntries) {
           [0, 1].map((i) => {
             if (!alive[i]) return { total: 0, clawback: 0, taxableIncome: 0 };
             if (working[i]) {
-              const t = sp[i].workingMarginalRate * workingBase(incs[i], ctx);
-              return { total: t, clawback: 0, taxableIncome: incomeTotals(incs[i], ctx).total };
+              // A8: incomeTax(gross pay + other income) − incomeTax(gross pay) [N52]
+              const withOther = incomeTax(incs[i], grossPay[i], age[i], ctx);
+              return {
+                total: withOther.total - payTax[i].total,
+                clawback: withOther.clawback - payTax[i].clawback,
+                taxableIncome: withOther.taxableIncome,
+              };
             }
             return personalTax(incs[i], age[i], ctx);
           });
@@ -805,12 +739,8 @@ export function runPlan(inputs, cfgEntries) {
         let drawTotal = 0;
         for (const v of draws.values()) drawTotal += v;
         for (const v of minDraw.values()) drawTotal += v;
-        const fixedTotal = [0, 1].reduce(
-          (s, i) => s + fixed[i].cpp + fixed[i].oas + fixed[i].db + fixed[i].pay,
-          0,
-        );
         const taxTotal = taxes[0].total + taxes[1].total;
-        const cash = fixedTotal + drawTotal + cashYieldTotal - taxTotal;
+        const cash = fixedTotal + drawTotal + cashYieldTotal + assetAmounts.cashInNom - taxTotal;
         return {
           draws,
           realized,
@@ -849,7 +779,7 @@ export function runPlan(inputs, cfgEntries) {
       }
 
       function solve(s) {
-        const f = (W) => evaluate(W, s).cash - need;
+        const f = (W) => evaluate(W, s).cash - target;
         if (f(0) >= 0) return { W: 0, shortfall: 0 };
         if (f(available) < 0) return { W: available, shortfall: -f(available) };
         let lo = 0;
@@ -881,6 +811,7 @@ export function runPlan(inputs, cfgEntries) {
         current = { from: best.from, share: best.share };
       }
       split = { ...current };
+      if (sol.shortfall > 0) throw new Error(`shortfall in ${year} not exercised by this fixture`);
 
       // ---- apply the year's draws
       for (const a of accounts) {
@@ -913,17 +844,22 @@ export function runPlan(inputs, cfgEntries) {
 
       // ---- step 6: surplus
       // A surplus exists only when no extra withdrawal was needed (W = 0); when W was found by
-      // bisection, cash exceeds the need by less than the solver precision and is not a
+      // bisection, cash exceeds the target by less than the solver precision and is not a
       // surplus [N27].
-      const surplus = sol.W === 0 ? Math.max(0, ev.cash - need) : 0;
+      const surplus = sol.W === 0 ? Math.max(0, ev.cash - target) : 0;
       if (surplus > 0) {
+        if (assetAmounts.saleProceedsByOwner.some((x) => x > 0))
+          throw new Error('sale money in the surplus is not exercised by this fixture');
         const forced = [0, 1].map((i) => spouseRow[i].forcedDrawsNom);
         const fsum = forced[0] + forced[1];
         let shares;
         if (fsum > 0) shares = forced.map((f) => f / fsum);
         else {
+          // [N32, N53] CPP, OAS, DB and pay (after tax) of each living spouse, plus rent
           const fx = [0, 1].map((i) =>
-            alive[i] ? fixed[i].cpp + fixed[i].oas + fixed[i].db + fixed[i].pay : 0,
+            alive[i]
+              ? fixed[i].cpp + fixed[i].oas + fixed[i].db + fixed[i].pay + assetRentBySpouse[i]
+              : 0,
           );
           const s = fx[0] + fx[1];
           if (s > 0) shares = fx.map((x) => x / s);
@@ -936,21 +872,32 @@ export function runPlan(inputs, cfgEntries) {
       }
 
       applyPriceReturns();
+      endOfYearAssets(ownedAssets, assetAmounts);
+      landContributions(contributions);
 
-      // Household identity (retired year).
+      // Household identity (Stage A): draws + fixed income + pay after tax + cash yield + asset
+      // cash in − tax − deposits − contributions − (asset cash out − purchase shortfall)
+      // = need − shortfall. (fixedTotal includes pay after tax.)
       let draws = 0;
       let deposits = 0;
+      let contribs = 0;
       for (const r of rec.values()) {
         draws += r.drawsNom;
         deposits += r.depositsNom;
+        contribs += r.contributionsNom;
       }
-      const fixedTotal = [0, 1].reduce(
-        (s, i) => s + fixed[i].cpp + fixed[i].oas + fixed[i].db + fixed[i].pay,
-        0,
-      );
-      const lhs = draws + fixedTotal + cashYieldTotal - ev.taxTotal - deposits;
+      const purchaseShortfall = 0;
+      const lhs =
+        draws +
+        fixedTotal +
+        cashYieldTotal +
+        assetAmounts.cashInNom -
+        ev.taxTotal -
+        deposits -
+        contribs -
+        (assetAmounts.cashOutNom - purchaseShortfall);
       if (Math.abs(lhs - (need - sol.shortfall)) > 0.05)
-        throw new Error(`retired identity ${year}: ${lhs} vs ${need}`);
+        throw new Error(`household identity ${year}: ${lhs} vs ${need}`);
 
       const estate = year === secondDeathYear ? finalReturn() : undefined;
       // Diagnostics only (not written to the CSV).
@@ -962,6 +909,7 @@ export function runPlan(inputs, cfgEntries) {
           (a) => a.type === 'lif' && regCap(a) > 0 && (ev.draws.get(a.id) ?? 0) >= regCap(a) - 1e-6,
         ),
         split: { ...current },
+        contributions: contributionTotal,
       };
       return finishRow({
         spendNeed: need,
@@ -969,10 +917,54 @@ export function runPlan(inputs, cfgEntries) {
         surplus,
         shortfall: sol.shortfall,
         estate,
+        purchaseShortfall,
       });
     }
 
     // ------------------------------------------------------------ shared steps
+
+    // The contributions of each spouse still working this year [N57]: each account's own
+    // contribution, indexed by the deflator. Worked out before the solve (they are part of its
+    // target); where each lands is settled at the end of the year by landContributions.
+    function plannedContributions() {
+      const out = [];
+      for (const a of accounts) {
+        if (!working[a.owner]) continue;
+        const amount = a.contributionToday * ctx.deflator;
+        if (amount > 0) out.push({ id: a.id, amount });
+      }
+      return out;
+    }
+
+    // At the end of the year, after price returns and asset growth: an unconverted RRSP or LIRA
+    // keeps its contribution; a converted one sends it to the owner's non-registered account
+    // (decision 9b); a TFSA takes it within room and sends the rest to the owner's first
+    // non-registered account; a non-registered account keeps it.
+    function landContributions(list) {
+      for (const { id, amount } of list) {
+        const a = accounts.find((b) => b.id === id);
+        const firstNonreg = () =>
+          accounts.filter((b) => b.owner === a.owner && b.type === 'nonreg')[0];
+        let dest = a;
+        let amt = amount;
+        if (a.type === 'rrif' || a.type === 'lif') dest = firstNonreg();
+        else if (a.type === 'tfsa') {
+          const inRoom = Math.min(amt, Math.max(0, spouses[a.owner].tfsaRoom));
+          if (inRoom > 0) {
+            depositProRata(a, inRoom, mix);
+            rec.get(a.id).contributionsNom += inRoom;
+            spouses[a.owner].tfsaRoom -= inRoom;
+          }
+          amt -= inRoom;
+          dest = firstNonreg();
+        }
+        if (amt > 0) {
+          depositProRata(dest, amt, mix);
+          rec.get(dest.id).contributionsNom += amt;
+        }
+      }
+    }
+
     function depositToSpouse(i, amount, mixNow) {
       // The spouse's first TFSA by id within room, then their first non-registered (decision 14).
       const tfsa = accounts.filter((a) => a.owner === i && a.type === 'tfsa')[0];
@@ -1031,14 +1023,18 @@ export function runPlan(inputs, cfgEntries) {
         if (REGISTERED.has(a.type)) deemedReg += bal(a);
         if (a.type === 'nonreg') gross += bal(a) - cost(a);
       }
-      const deemedGains = Math.max(0, gross - spouses[d].carriedLoss);
+      if (working[d]) throw new Error('a deceased spouse still working is not exercised');
+      // Deemed asset gains join the account gains before the carried-forward loss applies.
+      const assetDeath = assetsAtSecondDeath(ownedAssets);
+      const deemedGains = Math.max(0, gross + assetDeath.deemedGainsNom - spouses[d].carriedLoss);
       const yearInc = spouseRow[d].incomeSplit;
       const full = addIncome(yearInc, { otherOrdinary: deemedReg, capitalGains: deemedGains });
       const fullTax = personalTax(full, age[d], ctx).total;
       const finalTax = fullTax - spouseRow[d].taxNom;
-      const home = (inputs.estate.homeValueToday ?? 0) * ctx.deflator;
+      const property = assetDeath.propertyNom; // end-of-year value [N55]
       const nonregEnd = accounts.filter((a) => a.type === 'nonreg').reduce((s, a) => s + bal(a), 0);
-      const base = Math.max(0, nonregEnd + home - finalTax);
+      // A12: the final-return tax is not deducted; only real-property mortgages are [N58].
+      const base = Math.max(0, nonregEnd + property - assetDeath.realPropertyMortgagesNom);
       const thr = ctx.num('ontario.probate.threshold');
       const probate = base <= thr ? 0 : ctx.plain('ontario.probate.rate') * (base - thr);
       const all = accounts.reduce((s, a) => s + bal(a), 0);
@@ -1046,13 +1042,16 @@ export function runPlan(inputs, cfgEntries) {
         deemedRegisteredNom: deemedReg,
         deemedGainsNom: deemedGains,
         finalReturnTaxNom: finalTax,
-        homeNom: home,
+        propertyNom: property,
+        mortgagesNom: assetDeath.mortgagesNom,
+        purchaseDebtNom,
         probateNom: probate,
-        afterTaxLegacyNom: all + home - finalTax - probate,
+        afterTaxLegacyNom:
+          all + property - assetDeath.mortgagesNom - purchaseDebtNom - finalTax - probate,
       };
     }
 
-    function finishRow({ spendNeed, afterTaxCash, surplus, shortfall, estate }) {
+    function finishRow({ spendNeed, afterTaxCash, surplus, shortfall, estate, purchaseShortfall }) {
       const acc = {};
       for (const a of accounts) {
         const r = rec.get(a.id);
@@ -1086,10 +1085,16 @@ export function runPlan(inputs, cfgEntries) {
           deemedRegisteredNom: 0,
           deemedGainsNom: 0,
           finalReturnTaxNom: 0,
-          homeNom: 0,
+          propertyNom: 0,
+          mortgagesNom: 0,
+          purchaseDebtNom: 0,
           probateNom: 0,
           afterTaxLegacyNom: 0,
         },
+        ownedAssets: assetYearRecord(ownedAssets, assetAmounts, year),
+        assetCashInNom: assetAmounts.cashInNom,
+        assetCashOutNom: assetAmounts.cashOutNom,
+        purchaseShortfallNom: purchaseShortfall,
         _diag: diag,
         _types: Object.fromEntries(accounts.map((a) => [a.id, `${a.type}@${a.owner}`])),
       };

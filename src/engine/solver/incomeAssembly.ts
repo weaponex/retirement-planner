@@ -16,7 +16,7 @@ export interface FixedIncome {
   survivorCpp: number;
   /** DB survivor shares. */
   survivorDb: number;
-  /** After-tax pay of a spouse still working: cash, not taxable income. */
+  /** After-tax pay of a spouse still working: cash; the pay itself is taxed in `workingTax`. */
   pay: number;
 }
 
@@ -43,14 +43,16 @@ export const noCashYield = (): CashYield => ({
  * the draws' own gains are added before the carried-forward loss is applied.
  */
 export function assembleIncome(
-  spouse: { carriedLossNom: number },
+  spouse: { carriedLossNom: number; nonCapitalLosses?: { amountNom: number }[] },
   fixed: FixedIncome,
   draws: Draw[],
   cashYield: CashYield,
   realizedGains: number,
+  operatingIncome = 0,
 ): TaxableIncome {
   let pensionEligible = fixed.db + fixed.survivorDb;
-  let otherOrdinary = cashYield.interest;
+  // A rental's operating income (may be negative) is ordinary income, never split.
+  let otherOrdinary = cashYield.interest + operatingIncome;
   let gains = realizedGains;
   for (const d of draws) {
     if (d.incomeType === 'pensionEligible') pensionEligible += d.amountNom;
@@ -65,6 +67,7 @@ export function assembleIncome(
     eligibleDividends: cashYield.eligibleDividends,
     foreignDividends: cashYield.foreignDividends,
     capitalGains: netGains(gains, spouse.carriedLossNom).taxableGain,
+    lossDeductionNom: (spouse.nonCapitalLosses ?? []).reduce((s, l) => s + l.amountNom, 0),
   };
 }
 

@@ -51,9 +51,7 @@ export function Field({ label, term, hint, path, children }: FieldProps) {
 /** A bound text input. */
 export function TextInput({ path, label }: { path: string; label: string }) {
   const value = usePlan((s) => {
-    const parts = path.split('.');
-    let node: unknown = s.inputs;
-    for (const p of parts) node = (node as Record<string, unknown> | undefined)?.[p];
+    const node = getAt(s.inputs, path);
     return typeof node === 'string' ? node : '';
   });
   const setInput = usePlan((s) => s.setInput);

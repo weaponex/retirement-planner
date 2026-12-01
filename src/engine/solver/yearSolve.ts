@@ -6,7 +6,10 @@
 import { lifLimits } from '../accounts/liraLif';
 import { cashYield, netGains, reinvestYield, type CashYield } from '../accounts/nonRegistered';
 import { rrifMinimum } from '../accounts/rrspRrif';
-import { recordWithdrawal, useRoom } from '../accounts/tfsa';
+import { fitsInRoom, recordWithdrawal, useRoom } from '../accounts/tfsa';
+import * as assets from '../assets/step';
+import { incomeTotals } from '../jurisdiction/federal';
+import { NO_INCOME, withPay, workingTax } from '../tax/payroll';
 import { cppAt, cppFullYear } from '../benefits/cpp';
 import { dbPayment, dbSurvivorBase } from '../benefits/db';
 import { oasAt } from '../benefits/oas';
@@ -37,6 +40,7 @@ import {
 import type {
   AccountState,
   AccountYear,
+  AssetYearAmounts,
   Draw,
   EstateYear,
   NormalizedInputs,
@@ -54,7 +58,7 @@ import { drawDownYears, earlyRrsp } from '../withdraw/earlyRrsp';
 import { bracketTopUp } from '../withdraw/fillBrackets';
 import { available, registeredDraw, registeredLast, withDraws } from '../withdraw/registeredLast';
 import { placeSurplus, surplusShares, type Deposit } from '../withdraw/surplus';
-import { MAX_SPLIT_PASSES } from '../constants';
+import { MAX_SPLIT_PASSES, NON_CAPITAL_LOSS_YEARS } from '../constants';
 import { bisect } from './bisect';
 import {
   assembleIncome,
@@ -87,6 +91,8 @@ export interface PreparedYear {
   mix: Weights;
   /** Each account's mix this year (the overall mix unless it has its own, AR-S3). */
   mixOf: (a: AccountState) => Weights;
+  /** The owned assets' amounts for the year (Stage A, `assets.startOfYear`). */
+  assets: AssetYearAmounts;
 }
 
 /** Steps 0 to 2 and the sheltered-yield reinvestment. */
@@ -98,7 +104,20 @@ export function prepareYear(
   returns: ClassReturns,
 ): PreparedYear {
   let s = state.firstDeathYear === state.year - 1 ? firstDeathTransfer(state) : state;
-  s = startOfYear(s, ctx);
+  // The owned assets: the handover, this year's sales and purchases, and the
+  // year's mortgage schedule, rent and costs (A1).
+  const assetStart = assets.startOfYear(s, inputs, ctx);
+  s = startOfYear(assetStart.state, ctx);
+  // A non-capital loss more than NON_CAPITAL_LOSS_YEARS old can no longer be used.
+  s = {
+    ...s,
+    spouses: s.spouses.map((sp) => ({
+      ...sp,
+      nonCapitalLosses: sp.nonCapitalLosses.filter(
+        (l) => s.year - l.year <= NON_CAPITAL_LOSS_YEARS,
+      ),
+    })) as PlanState['spouses'],
+  };
   const startValues = Object.fromEntries(s.accounts.map((a) => [a.id, accountValue(a)]));
   const limits: PreparedYear['limits'] = {};
   for (const a of s.accounts) {
@@ -146,17 +165,29 @@ export function prepareYear(
     tfsaRoomStart: [s.spouses[0].tfsaRoomNom, s.spouses[1].tfsaRoomNom],
     mix,
     mixOf,
+    assets: assetStart.amounts,
   };
 }
 
 // ------------------------------------------------------------- fixed income
+
+/** A still-working spouse's gross pay this year, or undefined when not working. */
+export function grossPayFor(
+  state: PlanState,
+  inputs: NormalizedInputs,
+  o: Owner,
+  ctx: YearContext,
+): number | undefined {
+  const sp = state.spouses[o];
+  if (!sp.alive || !sp.working) return undefined;
+  return inputs.spouses[o].grossPayNom * ctx.deflator(ctx.yearIndex);
+}
 
 /** Step 3: CPP, OAS, DB, survivor benefits and a working spouse's after-tax pay. */
 export function fixedIncome(
   state: PlanState,
   inputs: NormalizedInputs,
   ctx: YearContext,
-  householdRetired: boolean,
 ): [FixedIncome, FixedIncome] {
   const out: [FixedIncome, FixedIncome] = [noFixedIncome(), noFixedIncome()];
   for (const o of OWNERS) {
@@ -169,7 +200,8 @@ export function fixedIncome(
     f.db = inputs.dbPensions
       .filter((db) => db.owner === o)
       .reduce((s, db) => s + dbPayment(db, sp.age, input.birthMonth, ctx, true).total, 0);
-    if (sp.working && householdRetired) f.pay = input.afterTaxPayNom * ctx.deflator(ctx.yearIndex);
+    const gross = grossPayFor(state, inputs, o, ctx);
+    if (gross !== undefined) f.pay = workingTax(gross, NO_INCOME, sp.age, ctx).afterTaxPay;
     // Survivor benefits start the year after the first death.
     const d = other(o);
     if (!state.spouses[d].alive && state.firstDeathYear !== undefined) {
@@ -230,7 +262,17 @@ interface YearSetup {
   ctx: YearContext;
   fixed: [FixedIncome, FixedIncome];
   yields: [CashYield, CashYield];
+  /** The rebalance's realized gains plus each owner's asset gains. */
   rebalanceGains: [number, number];
+  /** Each owner's share of rental operating income (may be negative). */
+  operating: [number, number];
+  /** Gross rent and sale proceeds after payoff (cash in). */
+  assetCashIn: number;
+  /** Each owner's share of gross rent. */
+  rentBy: [number, number];
+  saleProceedsByOwner: [number, number];
+  /** A still-working spouse's gross pay this year. */
+  grossPay: [number | undefined, number | undefined];
   owners: ReadonlyMap<string, Owner>;
   types: ReadonlyMap<string, string>;
 }
@@ -243,6 +285,7 @@ function incomesFor(setup: YearSetup, draws: Draw[]): [TaxableIncome, TaxableInc
       draws.filter((d) => setup.owners.get(d.accountId) === o),
       setup.yields[o],
       setup.rebalanceGains[o],
+      setup.operating[o],
     ),
   ) as [TaxableIncome, TaxableIncome];
 }
@@ -255,11 +298,7 @@ function splitSpouses(
   const splitAge = plain(setup.ctx, 'federal.split.min_age_rrif');
   return OWNERS.map((o) => {
     const sp = setup.state.spouses[o];
-    const flatRate = !sp.alive
-      ? 0
-      : sp.working
-        ? setup.inputs.spouses[o].workingMarginalRate
-        : undefined;
+    const gross = setup.grossPay[o];
     return {
       income: incomes[o],
       age: sp.age,
@@ -271,7 +310,8 @@ function splitSpouses(
         splitAge,
       ),
       excluded: !sp.alive || sp.working,
-      ...(flatRate !== undefined && { flatRate }),
+      ...(!sp.alive && { noTax: true }),
+      ...(gross !== undefined && { grossPayNom: gross }),
     };
   }) as [SplitSpouse, SplitSpouse];
 }
@@ -285,10 +325,102 @@ function evaluate(setup: YearSetup, draws: Draw[], split: SplitChoice): Evaluati
     fixedTotal(setup.fixed[1]) +
     setup.yields[0].total +
     setup.yields[1].total +
+    setup.assetCashIn +
     draws.reduce((s, d) => s + d.amountNom, 0) -
     taxes[0].total -
     taxes[1].total;
   return { cash, draws, taxes, incomes, spouses };
+}
+
+/** Each owner's share of the year's gross rent. */
+function rentByOwner(s: PlanState, am: AssetYearAmounts): [number, number] {
+  const out: [number, number] = [0, 0];
+  for (const a of s.ownedAssets) {
+    const rent = am.perAsset[a.id]?.rentNom ?? 0;
+    for (const o of OWNERS) out[o] += a.ownerShares[o] * rent;
+  }
+  return out;
+}
+
+interface PlannedContribution {
+  accountId: string;
+  owner: Owner;
+  amount: number;
+}
+
+/** This year's contributions of each spouse still working, indexed (paid from the year's cash). */
+export function plannedContributions(
+  s: PlanState,
+  inputs: NormalizedInputs,
+  ctx: YearContext,
+): PlannedContribution[] {
+  const indexed = ctx.deflator(ctx.yearIndex);
+  const out: PlannedContribution[] = [];
+  for (const input of inputs.accounts) {
+    const amount = input.annualContributionNom * indexed;
+    const sp = s.spouses[input.owner];
+    if (amount <= 0 || !sp.alive || !sp.working) continue;
+    if (!s.accounts.some((a) => a.id === input.id)) continue;
+    out.push({ accountId: input.id, owner: input.owner, amount });
+  }
+  return out;
+}
+
+/**
+ * Contributions land at the end of the year, after the price returns: a TFSA
+ * within room; a converted RRIF or LIF takes none. What can't go in goes to the
+ * owner's first non-registered account.
+ */
+function landContributions(
+  accounts: AccountState[],
+  spousesIn: PlanState['spouses'],
+  planned: PlannedContribution[],
+  mixOf: (a: AccountState) => Weights,
+): { accounts: AccountState[]; spouses: PlanState['spouses']; byAccount: Record<string, number> } {
+  let spouses = spousesIn;
+  const byAccount: Record<string, number> = {};
+  const add = (id: string, v: number) => (byAccount[id] = (byAccount[id] ?? 0) + v);
+  for (const c of planned) {
+    const current = accounts.find((a) => a.id === c.accountId)!;
+    let put = c.amount;
+    if (current.type === 'tfsa') {
+      put = fitsInRoom(spouses[current.owner], c.amount);
+      spouses = spouses.map((sp, i) =>
+        i === current.owner ? useRoom(sp, put) : sp,
+      ) as PlanState['spouses'];
+    } else if (current.type === 'rrif' || current.type === 'lif') {
+      put = 0;
+    }
+    if (put > 0) add(current.id, put);
+    if (c.amount - put > 0) {
+      const nonreg = accounts
+        .filter((a) => a.type === 'nonreg' && a.owner === current.owner)
+        .sort((a, b) => a.id.localeCompare(b.id))[0]!;
+      add(nonreg.id, c.amount - put);
+    }
+  }
+  const next = accounts.map((a) => {
+    const v = byAccount[a.id] ?? 0;
+    return v > 0 ? { ...a, holdings: buy(a.holdings, v, currentWeights(a.holdings, mixOf(a))) } : a;
+  });
+  return { accounts: next, spouses, byAccount };
+}
+
+/** The non-capital losses after this year: the used part taken oldest first, a new loss added (A8). */
+export function updateLosses(
+  losses: { year: number; amountNom: number }[],
+  totals: { lossUsed: number; newNonCapitalLoss: number },
+  year: number,
+): { year: number; amountNom: number }[] {
+  let used = totals.lossUsed;
+  const out: { year: number; amountNom: number }[] = [];
+  for (const l of losses) {
+    const take = Math.min(used, l.amountNom);
+    used -= take;
+    if (l.amountNom - take > 0) out.push({ year: l.year, amountNom: l.amountNom - take });
+  }
+  if (totals.newNonCapitalLoss > 0) out.push({ year, amountNom: totals.newNonCapitalLoss });
+  return out;
 }
 
 const sameSplit = (a: SplitChoice, b: SplitChoice) =>
@@ -330,7 +462,9 @@ export const noEstate = (): EstateYear => ({
   deemedRegisteredNom: 0,
   deemedGainsNom: 0,
   finalReturnTaxNom: 0,
-  homeNom: 0,
+  propertyNom: 0,
+  mortgagesNom: 0,
+  purchaseDebtNom: 0,
   probateNom: 0,
   afterTaxLegacyNom: 0,
 });
@@ -447,14 +581,24 @@ export function solveYear(
   const returns = classReturns(ctx.cfg, inputs.investing);
   const p = gainsFor(prepareYear(state, inputs, ctx, variant, returns), options);
   const s = p.state;
+  const am = p.assets;
 
   const setup: YearSetup = {
     state: s,
     inputs,
     ctx,
-    fixed: fixedIncome(s, inputs, ctx, true),
+    fixed: fixedIncome(s, inputs, ctx),
     yields: ownerCashYields(s, returns),
-    rebalanceGains: p.rebalanceGains,
+    // Asset gains are taxed in their own year and net with the carried loss (step 2).
+    rebalanceGains: [
+      p.rebalanceGains[0] + am.bySpouse[0].gainsNom,
+      p.rebalanceGains[1] + am.bySpouse[1].gainsNom,
+    ],
+    operating: [am.bySpouse[0].operatingIncomeNom, am.bySpouse[1].operatingIncomeNom],
+    assetCashIn: am.cashInNom,
+    rentBy: rentByOwner(s, am),
+    saleProceedsByOwner: am.saleProceedsByOwner,
+    grossPay: [grossPayFor(s, inputs, 0, ctx), grossPayFor(s, inputs, 1, ctx)],
     owners: new Map(s.accounts.map((a) => [a.id, a.owner])),
     types: new Map(s.accounts.map((a) => [a.id, a.type])),
   };
@@ -478,8 +622,12 @@ export function solveYear(
   const forcedBy: [number, number] = [0, 0];
   for (const d of forced) forcedBy[setup.owners.get(d.accountId)!] += d.amountNom;
 
-  // Step 5: solve for W.
+  // Step 5: solve for W. The target is the need, the asset costs and purchase
+  // cash, and this year's contributions, all paid from the year's cash.
   const need = spendingNeed(inputs, s, ctx);
+  const planned = plannedContributions(s, inputs, ctx);
+  const contributionTotal = planned.reduce((sum, c) => sum + c.amount, 0);
+  const target = need + am.cashOutNom + contributionTotal;
   const drawDown = variant.strategyId === 'early_rrsp' ? drawDownYears(inputs, deaths(inputs)) : [];
   const extra = (W: number): Draw[] =>
     W <= 0
@@ -491,7 +639,7 @@ export function solveYear(
     evaluate(setup, [...forced, ...extra(W)], split);
   const most = available(base, ctx);
   const solve = (split: SplitChoice): number => {
-    const f = (W: number) => evalAt(W, split).cash - need;
+    const f = (W: number) => evalAt(W, split).cash - target;
     if (f(0) >= 0) return 0;
     if (f(most) < 0) return most;
     const r = bisect(f, 0, most);
@@ -520,20 +668,22 @@ export function solveYear(
     result = evalAt(W, split);
   }
 
-  // Step 6: surplus.
-  const surplus = Math.max(0, result.cash - need);
-  const shortfall = Math.max(0, need - result.cash);
+  // Step 6: surplus or shortfall. A shortfall goes to purchases first (A9).
+  const surplus = Math.max(0, result.cash - target);
+  const short = Math.max(0, target - result.cash);
+  const purchaseShortfall = Math.min(short, am.purchaseCashNom);
+  const shortfall = short - purchaseShortfall;
   const afterDraws = withDraws({ ...base, drawsSoFar: [] }, result.draws);
   const deposits = placeSurplus(
     surplus,
     afterDraws,
-    surplusShares(afterDraws, forcedBy, [fixedTotal(setup.fixed[0]), fixedTotal(setup.fixed[1])]),
+    combinedShares(surplus, setup, afterDraws, forcedBy),
   );
   const settled = settle(s, result.draws, deposits, p.mixOf, p.yieldCredit);
 
-  // Step 7: price returns, LIF earnings, carried losses.
+  // Step 7: price returns, LIF earnings, the assets' growth, contributions, carried losses.
   const priced = applyPriceReturns(settled.state.accounts, returns);
-  const accounts = priced.accounts.map((a) =>
+  const pricedAccounts = priced.accounts.map((a) =>
     a.type === 'lif'
       ? {
           ...a,
@@ -544,20 +694,39 @@ export function solveYear(
         }
       : a,
   );
-  const gainsBy: [number, number] = [p.rebalanceGains[0], p.rebalanceGains[1]];
+  const contributed = landContributions(pricedAccounts, settled.state.spouses, planned, p.mixOf);
+  const accounts = contributed.accounts;
+  const gainsBy: [number, number] = [setup.rebalanceGains[0], setup.rebalanceGains[1]];
   for (const d of result.draws) gainsBy[setup.owners.get(d.accountId)!] += d.realizedGainNom;
-  const spousesEnd = settled.state.spouses.map((sp, o) => ({
+  const afterSplit = applySplit(result.spouses[0], result.spouses[1], split);
+  // The income on each spouse's return: a working spouse's includes the pay.
+  const returnIncome = OWNERS.map((o) => {
+    const g = setup.grossPay[o];
+    return g === undefined ? afterSplit[o] : withPay(g, afterSplit[o], ctx);
+  }) as [TaxableIncome, TaxableIncome];
+  const spousesEnd = contributed.spouses.map((sp, o) => ({
     ...sp,
     carriedLossNom: netGains(gainsBy[o]!, sp.carriedLossNom).carriedLoss,
+    nonCapitalLosses: sp.alive
+      ? updateLosses(sp.nonCapitalLosses, incomeTotals(returnIncome[o]!, ctx), s.year)
+      : sp.nonCapitalLosses,
   })) as PlanState['spouses'];
-  const endState: PlanState = { ...settled.state, accounts, spouses: spousesEnd };
+  const endState: PlanState = assets.endOfYear(
+    {
+      ...settled.state,
+      accounts,
+      spouses: spousesEnd,
+      purchaseDebtNom: settled.state.purchaseDebtNom + purchaseShortfall,
+    },
+    am,
+  );
 
   // The row.
   const accountRows: Record<string, AccountYear> = {};
   for (const a of accounts) {
     accountRows[a.id] = {
       startNom: p.startValues[a.id] ?? 0,
-      contributionsNom: 0,
+      contributionsNom: contributed.byAccount[a.id] ?? 0,
       depositsNom: settled.depositedBy[a.id] ?? 0,
       reinvestedYieldNom: p.reinvested[a.id]?.reinvested ?? 0,
       withholdingNom: p.reinvested[a.id]?.withholding ?? 0,
@@ -606,6 +775,10 @@ export function solveYear(
     surplusNom: surplus,
     shortfallNom: shortfall,
     estate: noEstate(),
+    ownedAssets: assets.yearRecord(endState, am),
+    assetCashInNom: am.cashInNom,
+    assetCashOutNom: am.cashOutNom,
+    purchaseShortfallNom: purchaseShortfall,
   };
 
   const nextState = advance(endState, inputs, split);
@@ -614,18 +787,49 @@ export function solveYear(
     const a = s.accounts.find((x) => x.id === d.accountId);
     if (a?.type === 'tfsa') tfsaIn[a.owner] += d.amountNom;
   }
+  for (const [id, amount] of Object.entries(contributed.byAccount)) {
+    const a = accounts.find((x) => x.id === id);
+    if (a?.type === 'tfsa') tfsaIn[a.owner] += amount;
+  }
   const checks: YearChecks = {
     variantId: variant.id,
-    kind: 'retired',
     limits: p.limits,
     tfsaRoomStart: p.tfsaRoomStart,
     tfsaIn,
   };
   checkYear(state, endState, row, ctx, checks);
-  const afterSplit = applySplit(result.spouses[0], result.spouses[1], split);
-  const taxed = OWNERS.map((o) => ({
-    income: afterSplit[o],
-    tax: result.taxes[o].total,
-  })) as [TaxedIncome, TaxedIncome];
+  // A working spouse's return includes the pay and the tax on it (for the final return).
+  const taxed = OWNERS.map((o) => {
+    const g = setup.grossPay[o];
+    const payTax = g === undefined ? 0 : workingTax(g, NO_INCOME, s.spouses[o].age, ctx).payTax;
+    return { income: returnIncome[o], tax: result.taxes[o].total + payTax };
+  }) as [TaxedIncome, TaxedIncome];
   return { nextState, row, endState, taxed };
+}
+
+/**
+ * The surplus shares (step 6): sale money's part, min(surplus, the sale
+ * proceeds), goes to the sellers by their proceeds; the rest by the blended
+ * shares, with each spouse's rent counted with their fixed income.
+ */
+function combinedShares(
+  surplus: number,
+  setup: YearSetup,
+  afterDraws: YearInProgress,
+  forcedBy: [number, number],
+): [number, number] {
+  const blended = surplusShares(afterDraws, forcedBy, [
+    fixedTotal(setup.fixed[0]) + setup.rentBy[0],
+    fixedTotal(setup.fixed[1]) + setup.rentBy[1],
+  ]);
+  if (surplus <= 0) return blended;
+  const proceeds = setup.saleProceedsByOwner.map((v) => Math.max(0, v)) as [number, number];
+  const totalProceeds = proceeds[0] + proceeds[1];
+  const salePart = Math.min(surplus, totalProceeds);
+  const rest = surplus - salePart;
+  return OWNERS.map(
+    (o) =>
+      ((totalProceeds > 0 ? (salePart * proceeds[o]) / totalProceeds : 0) + rest * blended[o]) /
+      surplus,
+  ) as [number, number];
 }

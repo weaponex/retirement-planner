@@ -4,6 +4,23 @@
 
 export const MONTHS_PER_YEAR = 12;
 
+/**
+ * Half-yearly compounding of a fixed-rate mortgage: the monthly rate is
+ * (1 + rate / 2)^(1 / 6) − 1 (config/SOURCES.md, "Mortgage interest
+ * compounding": the Interest Act s. 6 and the usual Canadian practice).
+ */
+export const MORTGAGE_COMPOUNDINGS_PER_YEAR = 2;
+
+/**
+ * Years a non-capital loss may be carried forward (config/SOURCES.md, "Non-capital
+ * losses carried forward": CRA line 25200, read 2026-11-30). A rule without a
+ * config key, so it is kept here with its source.
+ */
+export const NON_CAPITAL_LOSS_YEARS = 20;
+
+/** At most this many owned assets per plan (design decision A3). */
+export const MAX_OWNED_ASSETS = 6;
+
 /** Bisection stops when the withdrawal is known to within one cent. */
 export const SOLVER_PRECISION = 0.01;
 /** Enough steps to narrow $10 billion to $0.01. */

@@ -21,6 +21,8 @@ export function yearInProgress(
     spouses: [spouseState(spouses[0]), spouseState(spouses[1])],
     accounts,
     splitShare: { from: 0, share: 0 },
+    ownedAssets: [],
+    purchaseDebtNom: 0,
   };
   return {
     state,

@@ -18,7 +18,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     // The reference plan's independent calculator is plain Node JavaScript.
-    files: ['tests/fixtures/reference-plan/calculator/**/*.mjs'],
+    files: ['tests/fixtures/reference-plan*/calculator/**/*.mjs'],
     languageOptions: {
       globals: { console: 'readonly', process: 'readonly', structuredClone: 'readonly' },
     },

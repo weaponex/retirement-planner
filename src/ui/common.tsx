@@ -104,4 +104,6 @@ export const SOURCE_COLOURS: Record<string, string> = {
   registered: '#1E40AF',
   nonreg: '#D97706',
   tfsa: '#16A34A',
+  rent: '#CA8A04',
+  sales: '#A16207',
 };

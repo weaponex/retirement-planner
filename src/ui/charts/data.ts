@@ -3,7 +3,17 @@ import type { Result, StrategyResult, YearRow } from '../../engine/types';
 
 export type ToToday = (nominal: number, year: number) => number;
 
-export const SOURCES = ['work', 'db', 'cpp', 'oas', 'registered', 'nonreg', 'tfsa'] as const;
+export const SOURCES = [
+  'work',
+  'db',
+  'cpp',
+  'oas',
+  'registered',
+  'nonreg',
+  'tfsa',
+  'rent',
+  'sales',
+] as const;
 export type Source = (typeof SOURCES)[number];
 
 export const SOURCE_NAMES: Record<Source, string> = {
@@ -14,6 +24,8 @@ export const SOURCE_NAMES: Record<Source, string> = {
   registered: 'RRSP / RRIF / LIF',
   nonreg: 'Non-registered',
   tfsa: 'TFSA',
+  rent: 'Rent',
+  sales: 'Sales',
 };
 
 export interface IncomeRow extends Record<Source, number> {
@@ -22,6 +34,9 @@ export interface IncomeRow extends Record<Source, number> {
   clawback: number;
   savedToTfsa: number;
   spendNeed: number;
+  /** Asset costs and mortgage payments. */
+  assetCosts: number;
+  purchases: number;
 }
 
 export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): IncomeRow[] {
@@ -36,10 +51,14 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       registered: t(r.incomeBySourceNom.registered),
       nonreg: t(r.incomeBySourceNom.nonreg),
       tfsa: t(r.incomeBySourceNom.tfsa),
+      rent: t(r.incomeBySourceNom.rent),
+      sales: t(r.incomeBySourceNom.sales),
       tax: t(r.taxNom),
       clawback: t(r.clawbackNom),
       savedToTfsa: t(r.savedToTfsaNom),
       spendNeed: t(r.spendNeedNom),
+      assetCosts: t(r.assetCostsNom),
+      purchases: t(r.purchasesNom),
     };
   });
 }
@@ -53,6 +72,8 @@ export interface BalanceRow {
   pension: number;
   nonreg: number;
   tfsa: number;
+  /** Owned assets less their mortgages (Stage A). */
+  property: number;
 }
 
 export type BalanceGroup = Exclude<keyof BalanceRow, 'year'>;
@@ -64,6 +85,7 @@ export const BALANCE_GROUPS: { id: BalanceGroup; name: string }[] = [
   { id: 'pension', name: 'Workplace pension (DC)' },
   { id: 'nonreg', name: 'Non-registered' },
   { id: 'tfsa', name: 'TFSA' },
+  { id: 'property', name: 'Property less mortgages' },
 ];
 
 /** The bands with money in some year; an empty band is left out of the chart. */
@@ -71,7 +93,7 @@ export const usedGroups = (rows: BalanceRow[]) =>
   BALANCE_GROUPS.filter((g) => rows.some((r) => r[g.id] > 0));
 
 export const balanceTotal = (r: BalanceRow | undefined) =>
-  r ? r.registered + r.locked + r.pension + r.nonreg + r.tfsa : 0;
+  r ? r.registered + r.locked + r.pension + r.nonreg + r.tfsa + r.property : 0;
 
 /**
  * End-of-year balances by account type: the id's type prefix decides the group.
@@ -92,7 +114,11 @@ export function balanceRows(
       pension: 0,
       nonreg: 0,
       tfsa: 0,
+      property: 0,
     };
+    for (const a of Object.values(r.ownedAssets ?? {})) {
+      out.property += toToday(a.endNom - a.mortgageEndNom, r.year + 1);
+    }
     for (const [id, v] of Object.entries(r.balancesEndNom)) {
       const type = id.split('-')[0];
       const group: BalanceGroup = pensionIds.has(id)
@@ -139,11 +165,24 @@ export interface WaterfallStep {
 
 export function estateSteps(estate: Result['estate']): WaterfallStep[] {
   const start = estate.balancesToday;
-  const withHome = start + estate.homeToday;
-  const afterTax = withHome - estate.finalReturnTaxToday;
-  return [
+  const withProperty = start + estate.propertyToday;
+  const afterMortgages = withProperty - estate.mortgagesToday;
+  const afterDebt = afterMortgages - estate.purchaseDebtToday;
+  const afterTax = afterDebt - estate.finalReturnTaxToday;
+  const steps: WaterfallStep[] = [
     { name: 'Balances', base: 0, value: start, kind: 'total' },
-    { name: 'Home', base: start, value: estate.homeToday, kind: 'add' },
+    { name: 'Property', base: start, value: estate.propertyToday, kind: 'add' },
+    { name: 'Mortgages', base: afterMortgages, value: estate.mortgagesToday, kind: 'less' },
+  ];
+  if (estate.purchaseDebtToday > 0) {
+    steps.push({
+      name: 'Purchase debt',
+      base: afterDebt,
+      value: estate.purchaseDebtToday,
+      kind: 'less',
+    });
+  }
+  steps.push(
     { name: 'Final-return tax', base: afterTax, value: estate.finalReturnTaxToday, kind: 'less' },
     {
       name: 'Probate',
@@ -152,5 +191,6 @@ export function estateSteps(estate: Result['estate']): WaterfallStep[] {
       kind: 'less',
     },
     { name: 'After-tax legacy', base: 0, value: estate.afterTaxLegacyToday, kind: 'total' },
-  ];
+  );
+  return steps;
 }

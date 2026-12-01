@@ -13,8 +13,7 @@
       "cppStartAge": 65,
       "oasStartAge": 67,
       "yearsInCanadaAt65": 40,
-      "workingMarginalRate": 0.3148,
-      "afterTaxPayToday": 0
+      "grossPayToday": 0
     },
     {
       "name": "Jordan",
@@ -27,8 +26,7 @@
       "cppStartAge": 70,
       "oasStartAge": 65,
       "yearsInCanadaAt65": 32,
-      "workingMarginalRate": 0.2965,
-      "afterTaxPayToday": 52000
+      "grossPayToday": 70000
     }
   ],
   "accounts": [
@@ -112,6 +110,7 @@
   "spending": {
     "mode": "one_total",
     "monthlyTotalToday": 8600,
+    "workingMonthlyToday": 5000,
     "categories": {},
     "phases": [
       { "fromYear": 10, "keepPct": 90 },
@@ -120,9 +119,19 @@
   },
   "estate": {
     "survivorPct": 40,
-    "legacyGoalToday": 500000,
-    "homeValueToday": 650000
+    "legacyGoalToday": 500000
   },
+  "ownedAssets": [
+    {
+      "id": "home-1",
+      "kind": "home",
+      "name": "Home",
+      "owner": "joint",
+      "owned": "now",
+      "valueToday": 650000,
+      "growth": { "mode": "inflation" }
+    }
+  ],
   "investing": {
     "mixId": "custom",
     "mix": {

@@ -24,9 +24,9 @@ export function pathParts(path: string): string[] {
   return path.split('.');
 }
 
-/** The array index an id-keyed segment points to: accounts are addressed by id. */
+/** The array index an id-keyed segment points to: accounts and owned assets are addressed by id. */
 function indexFor(container: unknown, part: string, parent: string | undefined): string {
-  if (parent === 'accounts' && Array.isArray(container)) {
+  if ((parent === 'accounts' || parent === 'ownedAssets') && Array.isArray(container)) {
     const i = container.findIndex((a: { id?: string }) => a.id === part);
     return i >= 0 ? String(i) : part;
   }

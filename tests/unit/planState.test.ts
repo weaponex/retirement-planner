@@ -93,7 +93,7 @@ describe('readyToRun', () => {
     }
   });
 
-  it('needs a working tax rate only for a spouse still working', () => {
+  it('needs gross pay only for a spouse still working', () => {
     const d = setAt(completePlan(), 'spouses.1.retirementYear', 2030);
     const r = readyToRun(d);
     expect(r.ready).toBe(false);

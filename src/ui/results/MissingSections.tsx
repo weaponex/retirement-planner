@@ -8,6 +8,7 @@ import { tabFor } from '../tabs/ResultsTab';
 const TAB_NAMES: Record<TabId, string> = {
   household: 'Household',
   savings: 'Savings',
+  assets: 'Assets',
   spending: 'Spending',
   withdrawals: 'Withdrawals',
   estate: 'Estate',

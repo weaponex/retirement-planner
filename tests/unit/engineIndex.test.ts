@@ -68,7 +68,7 @@ describe('runPlan', () => {
   it('matches the goals and the estate to the plan rows', () => {
     expect(r.goals.legacy.afterTaxLegacyToday).toBeCloseTo(r.estate.afterTaxLegacyToday, 6);
     expect(r.estate.year).toBe(r.plan.rows.at(-1)!.year);
-    expect(r.goals.spending.yearsTotal).toBe(r.plan.rows.filter((row) => row.year >= 2028).length);
+    expect(r.goals.spending.yearsTotal).toBe(r.plan.rows.length);
   });
 
   it('applies rule overrides from the plan', () => {

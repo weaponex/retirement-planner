@@ -5,17 +5,25 @@
 // dropped.
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Config } from '../engine/config/load';
-import type { AccountType, EngineError, Owner, Result, Tips } from '../engine/types';
+import { MAX_OWNED_ASSETS } from '../engine/constants';
+import type { AccountType, AssetKind, EngineError, Owner, Result, Tips } from '../engine/types';
 import type { EngineCallbacks, EngineClient } from '../worker/client';
 import { changeSummary, type ChangeSummary } from './changeSummary';
 import { groupOf } from './categories';
-import { defaultLifeExpectancy, emptyPlan, newAccount, startingMix } from './defaults';
+import {
+  defaultLifeExpectancy,
+  emptyPlan,
+  newAccount,
+  newOwnedAsset,
+  startingMix,
+} from './defaults';
 import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
 import { readyToRun, type Missing } from './readiness';
 
 export const RUN_DELAY_MS = 500;
 
-export type TabId = 'household' | 'savings' | 'spending' | 'withdrawals' | 'estate' | 'results';
+export type TabId =
+  'household' | 'savings' | 'assets' | 'spending' | 'withdrawals' | 'estate' | 'results';
 export type View = TabId | 'settings';
 export type Status = 'incomplete' | 'updating' | 'up_to_date' | 'error';
 
@@ -61,6 +69,11 @@ export interface PlanState {
   removeAccount(id: string): void;
   addDbPension(owner: Owner): void;
   removeDbPension(index: number): void;
+  /** Adds an asset with its kind's defaults; nothing past MAX_OWNED_ASSETS (A3). Returns its id. */
+  addOwnedAsset(kind: AssetKind): string | undefined;
+  removeOwnedAsset(id: string): void;
+  /** The A4 tick: "Asset costs are not included" in Spending. */
+  setAssetCostsExcluded(on: boolean): void;
   setView(view: View, focus?: string): void;
 }
 
@@ -325,6 +338,30 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       removeDbPension(index) {
         const dbPensions = get().inputs.dbPensions.filter((_, i) => i !== index);
         change({ ...get().inputs, dbPensions }, 'dbPensions');
+      },
+      addOwnedAsset(kind) {
+        const inputs = get().inputs;
+        const assets = inputs.ownedAssets ?? [];
+        if (assets.length >= MAX_OWNED_ASSETS) return undefined;
+        const used = assets
+          .map((a) => a.id)
+          .filter((id) => id.startsWith(`${kind}-`))
+          .map((id) => Number(id.slice(kind.length + 1)))
+          .filter((n) => Number.isFinite(n));
+        const id = `${kind}-${Math.max(0, ...used) + 1}`;
+        change({ ...inputs, ownedAssets: [...assets, newOwnedAsset(kind, id)] }, 'ownedAssets');
+        return id;
+      },
+      removeOwnedAsset(id) {
+        const inputs = get().inputs;
+        const ownedAssets = (inputs.ownedAssets ?? []).filter((a) => a.id !== id);
+        change({ ...inputs, ownedAssets }, 'ownedAssets');
+      },
+      setAssetCostsExcluded(on) {
+        change(
+          setAt(get().inputs, 'spending.assetCostsExcluded', on),
+          'spending.assetCostsExcluded',
+        );
       },
       setView(view, focus) {
         set({ view, focus });

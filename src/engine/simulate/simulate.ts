@@ -39,7 +39,18 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       registered: 0,
       nonreg: r.cashYieldNom,
       tfsa: 0,
+      rent: 0,
+      sales: 0,
     };
+    // Owned assets (Stage A): gross rent, sale proceeds after payoff, costs and purchases.
+    let assetCostsNom = 0;
+    let purchasesNom = 0;
+    for (const a of Object.values(r.ownedAssets ?? {})) {
+      income.rent += a.rentNom;
+      income.sales += a.saleProceedsNom;
+      assetCostsNom += a.costsNom + a.otherExpensesNom + a.mortgagePaymentsNom + a.replacementNom;
+      purchasesNom += a.purchaseCashNom;
+    }
     let taxNom = 0;
     let clawbackNom = 0;
     for (const sp of r.spouse) {
@@ -62,6 +73,8 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       clawbackNom,
       savedToTfsaNom,
       spendNeedNom: r.spendNeedNom,
+      assetCostsNom,
+      purchasesNom,
     };
   });
 }

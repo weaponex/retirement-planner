@@ -95,7 +95,12 @@ describe('runPath', () => {
     expect(r.summary.legacyIsPreTax).toBe(false);
     expect(r.summary.afterTaxLegacyNom).toBe(last.estate.afterTaxLegacyNom);
     expect(r.summary.afterTaxLegacyNom).toBeCloseTo(
-      balances + last.estate.homeNom - last.estate.finalReturnTaxNom - last.estate.probateNom,
+      balances +
+        last.estate.propertyNom -
+        last.estate.mortgagesNom -
+        last.estate.purchaseDebtNom -
+        last.estate.finalReturnTaxNom -
+        last.estate.probateNom,
       6,
     );
     // Only the second death year has estate fields.

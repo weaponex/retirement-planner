@@ -17,8 +17,6 @@ const SPOUSE_FIELDS: Record<string, string> = {
   cppStartAge: 'CPP start age',
   oasStartAge: 'OAS start age',
   yearsInCanadaAt65: 'Years in Canada at 65',
-  workingMarginalRate: 'Working tax rate',
-  afterTaxPayToday: 'After-tax pay',
 };
 
 const ACCOUNT_FIELDS: Record<string, string> = {
@@ -31,6 +29,46 @@ const ACCOUNT_FIELDS: Record<string, string> = {
   originalCostToday: 'original cost',
   mixId: 'mix',
   mix: 'mix',
+};
+
+const ASSET_FIELDS: Record<string, string> = {
+  id: 'id',
+  name: 'name',
+  owner: 'owner',
+  owned: 'owned now or bought later',
+  'owned.purchaseYear': 'purchase year',
+  'owned.priceToday': 'purchase price',
+  'owned.mortgage.balanceToday': 'new mortgage',
+  'owned.mortgage.rate': 'new mortgage rate',
+  'owned.mortgage.paymentMonthlyToday': 'new mortgage payment',
+  valueToday: 'value today',
+  originalCostPaidNom: 'what was paid',
+  'growth.mode': 'growth',
+  'growth.rate': 'growth rate',
+  costs: 'costs',
+  'costs.propertyTaxYearToday': 'property tax',
+  'costs.insuranceYearToday': 'insurance',
+  'costs.maintenanceYearToday': 'maintenance',
+  'costs.utilitiesYearToday': 'utilities',
+  mortgage: 'mortgage',
+  'mortgage.balanceNom': 'mortgage balance',
+  'mortgage.rate': 'mortgage rate',
+  'mortgage.paymentMonthlyNom': 'mortgage payment',
+  rent: 'rent',
+  'rent.monthlyToday': 'monthly rent',
+  'rent.otherExpensesYearToday': 'other rental expenses',
+  sale: 'sale',
+  'sale.year': 'sale year',
+  downsize: 'downsize',
+  'downsize.year': 'downsize year',
+  'downsize.toPriceToday': 'downsize price',
+  'downsize.mortgage.balanceToday': 'new mortgage',
+  'downsize.mortgage.rate': 'new mortgage rate',
+  'downsize.mortgage.paymentMonthlyToday': 'new mortgage payment',
+  replacement: 'replacement',
+  'replacement.priceToday': 'replacement price',
+  'replacement.everyYears': 'years between replacements',
+  otherUse: 'personal use or investment',
 };
 
 const ACCOUNT_TYPES: Record<string, string> = {
@@ -50,7 +88,9 @@ const OTHER: Record<string, string> = {
   'spending.active': 'Active-years spending',
   'estate.survivorPct': 'Survivor spending',
   'estate.legacyGoalToday': 'Legacy goal',
-  'estate.homeValueToday': 'Home value',
+  'spending.workingMonthlyToday': 'Living costs while working',
+  'spending.assetCostsExcluded': 'Asset costs are not included',
+  ownedAssets: 'Assets',
   'investing.mixId': 'Starting mix',
   'investing.mix': 'Investment mix',
   'investing.shapeId': 'As you get older',
@@ -81,6 +121,12 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
     const [type, owner, n] = parts[1]!.split('-');
     const what = `${ACCOUNT_TYPES[type!] ?? type}${n && n !== '1' ? ` ${n}` : ''}`;
     return `${spouseName(draft, Number(owner))}'s ${what} ${ACCOUNT_FIELDS[parts[2]!] ?? parts[2]}`;
+  }
+  if (parts[0] === 'ownedAssets' && parts.length >= 3) {
+    const name = getAt(draft, `ownedAssets.${parts[1]}.name`);
+    const asset = typeof name === 'string' && name.trim() ? name.trim() : parts[1]!;
+    const field = parts.slice(2).join('.');
+    return `${asset}: ${ASSET_FIELDS[field] ?? field}`;
   }
   if (parts[0] === 'dbPensions' && parts.length >= 3) {
     return `Workplace pension ${Number(parts[1]) + 1}: ${parts[2]}`;

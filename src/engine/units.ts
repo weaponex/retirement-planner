@@ -5,8 +5,19 @@
 import type { Config } from './config/load';
 import { planValue } from './config/read';
 import { cppAt65FromStart, residenceYears } from './benefits/residence';
-import { payFromGross } from './tax/payroll';
-import type { NormalizedInputs, PlanInputs, YearRow } from './types';
+import { monthlyRate } from './assets/mortgage';
+import { MONTHS_PER_YEAR } from './constants';
+import type {
+  AssetEvent,
+  AssetOwner,
+  NewMortgage,
+  NormalizedInputs,
+  NormalizedMortgage,
+  NormalizedOwnedAsset,
+  OwnedAssetInput,
+  PlanInputs,
+  YearRow,
+} from './types';
 
 declare const brand: unique symbol;
 /** An amount in today's dollars (the plan start's dollars). Never used inside the calculation. */
@@ -39,10 +50,6 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
   return {
     planStartYear: inputs.planStartYear,
     spouses: inputs.spouses.map((sp) => {
-      const pay =
-        sp.grossPayToday !== undefined
-          ? payFromGross(sp.grossPayToday, cfg)
-          : { marginalRate: sp.workingMarginalRate ?? 0, afterTax: sp.afterTaxPayToday ?? 0 };
       const cppAt65 =
         sp.cppAtStartToday !== undefined
           ? cppAt65FromStart(sp.cppAtStartToday, sp.cppStartAge, cfg)
@@ -58,8 +65,7 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
         oasStartAge: sp.oasStartAge,
         yearsInCanadaAt65:
           sp.yearsInCanadaAt65 ?? residenceYears(sp.birthYear, sp.arrivedInCanadaYear, cfg),
-        workingMarginalRate: pay.marginalRate,
-        afterTaxPayNom: atPlanStart(pay.afterTax),
+        grossPayNom: atPlanStart(sp.grossPayToday ?? 0),
       };
     }) as NormalizedInputs['spouses'],
     accounts: inputs.accounts.map((a) => ({
@@ -118,17 +124,129 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
         ]),
       ),
       phases: s.phases,
+      workingMonthlyNom: atPlanStart(s.workingMonthlyToday ?? 0),
     },
     estate: {
       survivorPct: inputs.estate.survivorPct,
       legacyGoalNom: atPlanStart(inputs.estate.legacyGoalToday),
-      ...(inputs.estate.homeValueToday !== undefined && {
-        homeValueNom: atPlanStart(inputs.estate.homeValueToday),
-      }),
     },
     investing: inputs.investing,
     withdrawal: inputs.withdrawal,
+    ...normalizeAssets(inputs, cfg),
   };
+}
+
+// A joint asset is held 50/50 (design: OwnedAssetInput).
+const SHARES: Record<AssetOwner, [number, number]> = {
+  0: [1, 0],
+  1: [0, 1],
+  joint: [1 / 2, 1 / 2],
+};
+
+/** One nominal yearly growth rate from an asset's growth mode (design: Assets units). */
+function growthRate(growth: OwnedAssetInput['growth'], inflation: number): number {
+  const x = growth.rate ?? 0;
+  if (growth.mode === 'inflation') return inflation;
+  if (growth.mode === 'inflation_plus') return (1 + inflation) * (1 + x) - 1;
+  return x;
+}
+
+/** A new mortgage in the purchase year's dollars, at most the price. */
+function newMortgage(
+  m: NewMortgage | undefined,
+  factor: number,
+  priceNom: number,
+): NormalizedMortgage | undefined {
+  if (!m) return undefined;
+  return {
+    balanceNom: Math.min(priceNom, m.balanceToday * factor),
+    rateMonthly: monthlyRate(m.rate),
+    paymentMonthlyNom: m.paymentMonthlyToday * factor,
+  };
+}
+
+/**
+ * The owned assets in plan-start dollars and the year-ordered event list (A2):
+ * a purchase, a sale year, "sell at the first death" (January 1 of the year
+ * after it, if the plan goes on) and a downsize (a sale and a purchase in the
+ * same year, keeping the id). Sorted by year, then sales before purchases.
+ */
+function normalizeAssets(
+  inputs: PlanInputs,
+  cfg: Config,
+): Pick<NormalizedInputs, 'ownedAssets' | 'assetEvents'> {
+  const inflation = planValue(cfg, 'market.inflation');
+  const factor = (year: number) => (1 + inflation) ** (year - inputs.planStartYear);
+  const deathYears = inputs.spouses.map((sp) => sp.birthYear + sp.lifeExpectancyTarget);
+  const firstDeath = Math.min(...deathYears);
+  const last = Math.max(...deathYears);
+  const events: AssetEvent[] = [];
+  const ownedAssets = (inputs.ownedAssets ?? []).map((a): NormalizedOwnedAsset => {
+    const now = a.owned === 'now';
+    const c = a.costs ?? {};
+    const costsYear =
+      (c.propertyTaxYearToday ?? 0) +
+      (c.insuranceYearToday ?? 0) +
+      (c.maintenanceYearToday ?? 0) +
+      (c.utilitiesYearToday ?? 0);
+    if (a.owned !== 'now') {
+      const f = factor(a.owned.purchaseYear);
+      const priceNom = a.owned.priceToday * f;
+      const loan = newMortgage(a.owned.mortgage, f, priceNom);
+      events.push({
+        year: a.owned.purchaseYear,
+        assetId: a.id,
+        kind: 'purchase',
+        priceNom,
+        ...(loan && { newMortgage: loan }),
+      });
+    }
+    if (a.sale) {
+      const year = 'year' in a.sale ? a.sale.year : firstDeath + 1;
+      if (year <= last) events.push({ year, assetId: a.id, kind: 'sale' });
+    }
+    if (a.downsize) {
+      const f = factor(a.downsize.year);
+      const priceNom = a.downsize.toPriceToday * f;
+      const loan = newMortgage(a.downsize.mortgage, f, priceNom);
+      events.push({ year: a.downsize.year, assetId: a.id, kind: 'sale' });
+      events.push({
+        year: a.downsize.year,
+        assetId: a.id,
+        kind: 'purchase',
+        priceNom,
+        ...(loan && { newMortgage: loan }),
+      });
+    }
+    return {
+      id: a.id,
+      kind: a.kind,
+      ownerShares: [...SHARES[a.owner]] as [number, number],
+      growthRate: growthRate(a.growth, inflation),
+      ...(now && {
+        valueNom: atPlanStart(a.valueToday ?? 0),
+        costNom: a.originalCostPaidNom ?? atPlanStart(a.valueToday ?? 0),
+      }),
+      ...(now &&
+        a.mortgage && {
+          mortgage: {
+            balanceNom: a.mortgage.balanceNom,
+            rateMonthly: monthlyRate(a.mortgage.rate),
+            paymentMonthlyNom: a.mortgage.paymentMonthlyNom,
+          },
+        }),
+      rentYearNom: MONTHS_PER_YEAR * atPlanStart(a.rent?.monthlyToday ?? 0),
+      otherExpensesYearNom: atPlanStart(a.rent?.otherExpensesYearToday ?? 0),
+      costsYearNom: atPlanStart(costsYear),
+      replacementYearNom: a.replacement
+        ? atPlanStart(a.replacement.priceToday) / a.replacement.everyYears
+        : 0,
+      ...(a.otherUse !== undefined && { otherUse: a.otherUse }),
+    };
+  });
+  const order = (e: AssetEvent) => (e.kind === 'sale' ? 0 : 1);
+  events.sort((x, y) => x.year - y.year || order(x) - order(y));
+  return { ownedAssets, assetEvents: events };
 }
 
 /** A result value converted to today's dollars: every `…Nom` field becomes `…Today`. */
@@ -171,6 +289,11 @@ export function toDisplay(rows: YearRow[], deflator: Deflator): DisplayRow[] {
     const end = deflator(i + 1);
     out.balancesEndToday = rowToday(row.balancesEndNom, end, true) as Record<string, number>;
     for (const [id, a] of Object.entries(row.accounts)) out.accounts[id]!.endToday = a.endNom / end;
+    // An asset's end value and its mortgage's end balance are year-end amounts too.
+    for (const [id, a] of Object.entries(row.ownedAssets ?? {})) {
+      out.ownedAssets[id]!.endToday = a.endNom / end;
+      out.ownedAssets[id]!.mortgageEndToday = a.mortgageEndNom / end;
+    }
     return out;
   });
 }

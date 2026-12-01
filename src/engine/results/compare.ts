@@ -6,8 +6,6 @@ import { classReturns } from '../invest/returns';
 import type { Jurisdiction } from '../jurisdiction/types';
 import { initialState } from '../project/initialState';
 import { COVERED_TOLERANCE } from '../project/runPath';
-import { workingYear } from '../project/workingYear';
-import { firstRetirementYear } from '../solver/startOfYear';
 import { prepareYear, solveYear, type SolveOptions } from '../solver/yearSolve';
 import type {
   Comparison,
@@ -57,15 +55,17 @@ export function compared(summary: PlanSummary, lastIndex: number, deflator: Defl
   };
 }
 
-/** Goal 1 over the years from the first retirement to the second death; Goal 2 against the legacy goal. */
+/**
+ * Goal 1 over every year of the plan, working and retired (A6), on the need's
+ * shortfall only (a purchase shortfall is apart); Goal 2 against the legacy goal.
+ */
 export function goals(
   rows: YearRow[],
   summary: PlanSummary,
   inputs: NormalizedInputs,
   deflator: Deflator,
 ): Result['goals'] {
-  const retire = firstRetirementYear(inputs);
-  const retired = rows.filter((r) => r.year >= retire);
+  const retired = rows;
   const shortYears = retired.filter((r) => r.shortfallNom > COVERED_TOLERANCE).map((r) => r.year);
   const afterTaxLegacyToday = summary.afterTaxLegacyNom / deflator(lastYearIndex(inputs, rows));
   // The goal is entered in today's dollars; normalizeInputs keeps it at the plan start.
@@ -105,10 +105,7 @@ export function yearOneSaleTax(
 ): { gainsNom: number; taxNom: number } {
   const ctx: YearContext = { yearIndex: 0, deflator, cfg, jurisdiction };
   const state = initialState(inputs, ctx, variant);
-  const solve = (options: SolveOptions) =>
-    state.year < firstRetirementYear(inputs)
-      ? workingYear(state, inputs, ctx, variant, options)
-      : solveYear(state, inputs, ctx, variant, options);
+  const solve = (options: SolveOptions) => solveYear(state, inputs, ctx, variant, options);
   const tax = (options: SolveOptions) =>
     solve(options).row.spouse.reduce((sum, sp) => sum + sp.taxNom, 0);
   const prepared = prepareYear(state, inputs, ctx, variant, classReturns(cfg, inputs.investing));
@@ -130,7 +127,9 @@ export function estateSummary(
   return {
     year: last.year,
     balancesToday: balancesNom / f,
-    homeToday: last.estate.homeNom / f,
+    propertyToday: last.estate.propertyNom / f,
+    mortgagesToday: last.estate.mortgagesNom / f,
+    purchaseDebtToday: last.estate.purchaseDebtNom / f,
     deemedRegisteredToday: last.estate.deemedRegisteredNom / f,
     deemedGainsToday: last.estate.deemedGainsNom / f,
     finalReturnTaxToday: last.estate.finalReturnTaxNom / f,

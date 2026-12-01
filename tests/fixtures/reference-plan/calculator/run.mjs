@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, rebaseConfig } from './config.mjs';
 import { runPlan } from './plan.mjs';
+import { OWNED_ASSET_FIELDS } from './assets.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtureDir = join(here, '..');
@@ -40,7 +41,9 @@ const ESTATE_FIELDS = [
   'deemedRegisteredNom',
   'deemedGainsNom',
   'finalReturnTaxNom',
-  'homeNom',
+  'propertyNom',
+  'mortgagesNom',
+  'purchaseDebtNom',
   'probateNom',
   'afterTaxLegacyNom',
 ];
@@ -57,6 +60,11 @@ for (const id of ids) for (const f of ACCOUNT_FIELDS) header.push(`accounts.${id
 for (const id of ids) header.push(`balancesEndNom.${id}`);
 header.push('cashYieldNom', 'spendNeedNom', 'afterTaxCashNom', 'surplusNom', 'shortfallNom');
 for (const f of ESTATE_FIELDS) header.push(`estate.${f}`);
+// Stage A: one column per asset field (ids sorted, OwnedAssetYear order), then the three totals.
+const assetIds = [...new Set(rows.flatMap((r) => Object.keys(r.ownedAssets)))].sort();
+for (const id of assetIds)
+  for (const f of OWNED_ASSET_FIELDS) header.push(`ownedAssets.${id}.${f}`);
+header.push('assetCashInNom', 'assetCashOutNom', 'purchaseShortfallNom');
 
 // Numbers: plain decimals with 2 places (no thousands separators); -0.00 is written 0.00.
 const num = (x) => {
@@ -80,6 +88,10 @@ for (const r of rows) {
   for (const f of ['cashYieldNom', 'spendNeedNom', 'afterTaxCashNom', 'surplusNom', 'shortfallNom'])
     out.push(cell(r[f]));
   for (const f of ESTATE_FIELDS) out.push(cell(r.estate[f]));
+  for (const id of assetIds)
+    for (const f of OWNED_ASSET_FIELDS) out.push(cell(r.ownedAssets[id]?.[f] ?? 0));
+  for (const f of ['assetCashInNom', 'assetCashOutNom', 'purchaseShortfallNom'])
+    out.push(cell(r[f]));
   lines.push(out.join(','));
 }
 writeFileSync(join(fixtureDir, 'expected-rows.csv'), lines.join('\n') + '\n');

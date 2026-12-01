@@ -1,16 +1,15 @@
 // One run of the plan at fixed returns (design file 34; Result definitions).
-// Builds one YearContext per year, runs working years then retired-household
-// years to the second death, files the final return and works out the estate
+// Builds one YearContext per year, runs every year through the year solver to
+// the second death, files the final return and works out the estate
 // in the second death year, and adds up the summary.
 import type { Config } from '../config/load';
 import type { Jurisdiction } from '../jurisdiction/types';
 import type { NormalizedInputs, PlanSummary, Variant, YearContext, YearRow } from '../types';
 import { makeDeflator } from '../units';
-import { firstRetirementYear, lastYear } from '../solver/startOfYear';
+import { lastYear } from '../solver/startOfYear';
 import { solveYear } from '../solver/yearSolve';
 import { secondDeath } from './death';
 import { initialState } from './initialState';
-import { workingYear } from './workingYear';
 
 export interface PathResult {
   /** Every year's row with `detail: 'full'`; empty with `'summary'`. */
@@ -30,7 +29,6 @@ export function runPath(
 ): PathResult {
   const deflator = makeDeflator(cfg);
   const ctxFor = (yearIndex: number): YearContext => ({ yearIndex, deflator, cfg, jurisdiction });
-  const retire = firstRetirementYear(inputs);
   const end = lastYear(inputs);
 
   let state = initialState(inputs, ctxFor(0), variant);
@@ -46,10 +44,8 @@ export function runPath(
 
   while (state.year <= end) {
     const ctx = ctxFor(state.yearIndex);
-    const solved =
-      state.year < retire
-        ? workingYear(state, inputs, ctx, variant)
-        : solveYear(state, inputs, ctx, variant);
+    // Every year, working or retired, runs through the year solver (A5).
+    const solved = solveYear(state, inputs, ctx, variant);
     const { nextState } = solved;
     // Step 8: the final return and the estate, in the second death year.
     const row: YearRow =

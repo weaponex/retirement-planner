@@ -31,6 +31,7 @@ export const BALANCE_COLOURS = {
   pension: '#0E7490',
   nonreg: '#D97706',
   tfsa: '#16A34A',
+  property: '#78716C',
 };
 export const SPOUSE_COLOURS = ['#3B6FD8', '#E8A33D'] as const;
 const GRID = '#EFEDE8';

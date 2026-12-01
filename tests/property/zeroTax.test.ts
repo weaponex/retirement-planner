@@ -17,12 +17,12 @@ describe('zero tax', () => {
         (thousands, monthly) => {
           const base = couplePlan();
           // One TFSA in cash and GICs (no foreign withholding), no CPP, OAS or
-          // DB, survivors keep spending the same, both working rates 0.
+          // DB, survivors keep spending the same.
           const plan: PlanInputs = {
             ...base,
             spouses: [
-              { ...base.spouses[0], cppAt65Today: 0, yearsInCanadaAt65: 0, workingMarginalRate: 0 },
-              { ...base.spouses[1], cppAt65Today: 0, yearsInCanadaAt65: 0, workingMarginalRate: 0 },
+              { ...base.spouses[0], cppAt65Today: 0, yearsInCanadaAt65: 0 },
+              { ...base.spouses[1], cppAt65Today: 0, yearsInCanadaAt65: 0 },
             ],
             accounts: [
               {

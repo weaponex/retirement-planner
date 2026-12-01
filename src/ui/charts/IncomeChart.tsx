@@ -25,6 +25,8 @@ const SHORT: Record<Source, string> = {
   registered: 'RRSP / RRIF',
   nonreg: 'Non-reg.',
   tfsa: 'TFSA',
+  rent: 'Rent',
+  sales: 'Sales',
 };
 const DARK_TEXT: Partial<Record<Source, string>> = { work: '#1C1C1A', oas: '#0B3B36' };
 
@@ -195,6 +197,8 @@ export function IncomeLegend() {
     registered: 'RRSP / RRIF / LIF',
     nonreg: 'Non-registered',
     tfsa: 'TFSA',
+    rent: 'Rent',
+    sales: 'Sales',
   };
   return (
     <div className="legend">

@@ -3,7 +3,8 @@
 // is accepted. Input ranges, not rule values.
 import { z } from 'zod';
 import { ASSET_CLASSES } from '../../engine/config/keys';
-import { MAX_FEE } from '../../engine/constants';
+import { monthlyRate } from '../../engine/assets/mortgage';
+import { MAX_FEE, MAX_OWNED_ASSETS } from '../../engine/constants';
 import { CATEGORY_IDS, GROUP_IDS } from '../categories';
 
 /** At most this many accounts, and DB pensions, per spouse (design: Data contracts). */
@@ -28,8 +29,6 @@ const spouse = z
     oasStartAge: int(65, 70),
     yearsInCanadaAt65: int(0, 47).optional(),
     arrivedInCanadaYear: int(1930, 2100).optional(),
-    workingMarginalRate: z.number().min(0).max(0.6).optional(),
-    afterTaxPayToday: money.optional(),
     grossPayToday: money.optional(),
   })
   .strict();
@@ -73,6 +72,163 @@ const dbPension = z
   })
   .strict();
 
+// ------------------------------------------------------------- owned assets
+// (Stage A; design: Assets data contracts, "Fields by kind").
+
+const assetRate = z.number().min(-0.5).max(0.5);
+const mortgageRate = z.number().min(0).max(0.25);
+const newMortgage = z
+  .object({ balanceToday: money, rate: mortgageRate, paymentMonthlyToday: money })
+  .strict();
+
+const ownedAsset = z
+  .object({
+    id: z.string().regex(/^(home|cottage|rental|vehicle|other)-\d+$/),
+    kind: z.enum(['home', 'cottage', 'rental', 'vehicle', 'other']),
+    name: z.string().max(40),
+    owner: z.union([z.literal(0), z.literal(1), z.literal('joint')]),
+    owned: z.union([
+      z.literal('now'),
+      z
+        .object({
+          purchaseYear: int(2000, 2150),
+          priceToday: money,
+          mortgage: newMortgage.optional(),
+        })
+        .strict(),
+    ]),
+    valueToday: money.optional(),
+    originalCostPaidNom: money.optional(),
+    growth: z
+      .object({
+        mode: z.enum(['inflation', 'inflation_plus', 'fixed']),
+        rate: assetRate.optional(),
+      })
+      .strict(),
+    costs: z
+      .object({
+        propertyTaxYearToday: money.optional(),
+        insuranceYearToday: money.optional(),
+        maintenanceYearToday: money.optional(),
+        utilitiesYearToday: money.optional(),
+      })
+      .strict()
+      .optional(),
+    mortgage: z
+      .object({ balanceNom: money, rate: mortgageRate, paymentMonthlyNom: money })
+      .strict()
+      .optional(),
+    rent: z
+      .object({ monthlyToday: money, otherExpensesYearToday: money.optional() })
+      .strict()
+      .optional(),
+    sale: z
+      .union([
+        z.object({ year: int(2000, 2150) }).strict(),
+        z.object({ atFirstDeath: z.literal(true) }).strict(),
+      ])
+      .optional(),
+    downsize: z
+      .object({ year: int(2000, 2150), toPriceToday: money, mortgage: newMortgage.optional() })
+      .strict()
+      .optional(),
+    replacement: z
+      .object({ priceToday: money, everyYears: int(1, 30) })
+      .strict()
+      .optional(),
+    otherUse: z.enum(['personal', 'investment']).optional(),
+  })
+  .strict();
+
+type OwnedAssetPlan = z.infer<typeof ownedAsset>;
+interface Issue {
+  path: (string | number)[];
+  message: string;
+}
+
+/** The kind rules for one asset: the fields it needs and the ones it can't have. */
+export function assetIssues(
+  a: OwnedAssetPlan,
+  i: number,
+  planStartYear: number,
+  lastYear: number,
+): Issue[] {
+  const out: Issue[] = [];
+  const at = (field: (string | number)[], message: string) =>
+    out.push({ path: ['ownedAssets', i, ...field], message });
+  const now = a.owned === 'now';
+  if (!a.id.startsWith(`${a.kind}-`)) at(['id'], 'the asset id must match its kind');
+  if (now && a.valueToday === undefined) at(['valueToday'], 'Enter the value today');
+  const needsCost = a.kind === 'cottage' || a.kind === 'rental' || a.kind === 'other';
+  if (now && needsCost && a.originalCostPaidNom === undefined) {
+    at(['originalCostPaidNom'], 'Enter what was paid for it');
+  }
+  if (a.growth.mode !== 'inflation' && a.growth.rate === undefined) {
+    at(['growth', 'rate'], 'Enter the growth rate');
+  }
+  if (a.kind === 'vehicle') {
+    if (!now) at(['owned'], 'A vehicle is entered as owned now');
+    if (a.growth.mode !== 'fixed')
+      at(['growth', 'mode'], 'A vehicle changes in value at a fixed rate');
+    if (!a.replacement) at(['replacement', 'priceToday'], 'Enter the replacement price');
+    if (a.costs) at(['costs'], 'A vehicle has no costs here');
+    if (a.sale) at(['sale'], 'A vehicle is not sold here');
+  } else if (a.replacement) {
+    at(['replacement'], 'Only a vehicle has a replacement');
+  }
+  const mortgageKind = a.kind === 'home' || a.kind === 'cottage' || a.kind === 'rental';
+  if (a.mortgage && !mortgageKind)
+    at(['mortgage'], 'Only a home, cottage or rental has a mortgage');
+  if (a.mortgage && !now) at(['mortgage'], 'A mortgage held today needs the asset owned now');
+  if (a.mortgage && a.mortgage.balanceNom > 0) {
+    const interest = a.mortgage.balanceNom * monthlyRate(a.mortgage.rate);
+    if (a.mortgage.paymentMonthlyNom <= interest) {
+      at(
+        ['mortgage', 'paymentMonthlyNom'],
+        "The payment must be more than the first month's interest",
+      );
+    }
+  }
+  if (a.kind === 'rental' && !a.rent) at(['rent', 'monthlyToday'], 'Enter the monthly rent');
+  if (a.kind !== 'rental' && a.rent) at(['rent'], 'Only a rental has rent');
+  if (a.kind === 'other' && !a.otherUse) at(['otherUse'], 'Choose personal use or investment');
+  if (a.kind !== 'other' && a.otherUse) at(['otherUse'], 'Only an other asset has a use');
+  if (a.downsize && a.kind !== 'home') at(['downsize'], 'Only a home can be downsized');
+  if (a.downsize && a.sale) at(['downsize'], 'Choose a sale or a downsize, not both');
+  // Owned now: a sale or downsize from the start year; bought later: after the purchase year.
+  const earliest = a.owned === 'now' ? planStartYear : a.owned.purchaseYear + 1;
+  if (a.owned !== 'now') {
+    if (a.owned.purchaseYear < planStartYear || a.owned.purchaseYear > lastYear) {
+      at(['owned', 'purchaseYear'], "The purchase year must be in the plan's years");
+    }
+    if (a.owned.mortgage && a.owned.mortgage.balanceToday > a.owned.priceToday) {
+      at(['owned', 'mortgage', 'balanceToday'], "The mortgage can't be more than the price");
+    }
+  }
+  if (a.sale && 'year' in a.sale && (a.sale.year < earliest || a.sale.year > lastYear)) {
+    at(['sale', 'year'], "The sale year must be after the purchase and in the plan's years");
+  }
+  if (a.downsize) {
+    if (a.downsize.year < earliest || a.downsize.year > lastYear) {
+      at(
+        ['downsize', 'year'],
+        "The downsize year must be after the purchase and in the plan's years",
+      );
+    }
+    if (a.downsize.mortgage && a.downsize.mortgage.balanceToday > a.downsize.toPriceToday) {
+      at(['downsize', 'mortgage', 'balanceToday'], "The mortgage can't be more than the price");
+    }
+  }
+  return out;
+}
+
+/** The years [from, to) a home is held; `to` is its sale year (sold on January 1). */
+function heldYears(a: OwnedAssetPlan, planStartYear: number, firstDeath: number): [number, number] {
+  const from = a.owned === 'now' ? planStartYear : a.owned.purchaseYear;
+  const to = !a.sale ? Infinity : 'year' in a.sale ? a.sale.year : firstDeath + 1;
+  return [from, to];
+}
+
 const phase = z.object({ fromYear: int(1, 60), keepPct: z.number().min(0).max(100) }).strict();
 
 const category = z
@@ -91,6 +247,7 @@ export const planSchema = z
     spouses: z.tuple([spouse, spouse]),
     accounts: z.array(account),
     dbPensions: z.array(dbPension),
+    ownedAssets: z.array(ownedAsset),
     spending: z
       .object({
         mode: z.enum(['by_category', 'one_total']),
@@ -98,13 +255,14 @@ export const planSchema = z
         categories: z.record(z.enum(CATEGORY_IDS as [string, ...string[]]), category),
         groupsMonthlyToday: z.record(z.enum(GROUP_IDS as [string, ...string[]]), money).optional(),
         phases: z.tuple([phase, phase]),
+        workingMonthlyToday: money.optional(),
+        assetCostsExcluded: z.boolean().optional(),
       })
       .strict(),
     estate: z
       .object({
         survivorPct: z.number().min(40).max(100),
         legacyGoalToday: money,
-        homeValueToday: money.optional(),
       })
       .strict(),
     investing: z
@@ -168,7 +326,7 @@ export const planSchema = z
         });
       }
       const working = s.retirementYear > plan.planStartYear;
-      if (working && s.grossPayToday === undefined && s.workingMarginalRate === undefined) {
+      if (working && s.grossPayToday === undefined) {
         ctx.addIssue({
           code: 'custom',
           path: ['spouses', i, 'grossPayToday'],
@@ -181,6 +339,49 @@ export const planSchema = z
           path: ['spouses', i, 'lifeExpectancyTarget'],
           message: 'The life expectancy target must be above the current age',
         });
+      }
+    });
+    const firstRetirement = Math.min(...plan.spouses.map((s) => s.retirementYear));
+    if (firstRetirement > plan.planStartYear && plan.spending.workingMonthlyToday === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['spending', 'workingMonthlyToday'],
+        message: 'Enter the living costs while working',
+      });
+    }
+    const deathYears = plan.spouses.map((s) => s.birthYear + s.lifeExpectancyTarget);
+    const lastYear = Math.max(...deathYears);
+    const firstDeath = Math.min(...deathYears);
+    if (plan.ownedAssets.length > MAX_OWNED_ASSETS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ownedAssets'],
+        message: `At most ${MAX_OWNED_ASSETS} assets`,
+      });
+    }
+    const ids = new Set<string>();
+    plan.ownedAssets.forEach((a, i) => {
+      if (ids.has(a.id)) {
+        ctx.addIssue({ code: 'custom', path: ['ownedAssets', i, 'id'], message: 'Duplicate id' });
+      }
+      ids.add(a.id);
+      for (const issue of assetIssues(a, i, plan.planStartYear, lastYear)) {
+        ctx.addIssue({ code: 'custom', ...issue });
+      }
+    });
+    // At most one home held in any year (a downsize's sale and purchase share the year).
+    const homes = plan.ownedAssets.flatMap((a, i) =>
+      a.kind === 'home' ? [{ i, years: heldYears(a, plan.planStartYear, firstDeath) }] : [],
+    );
+    homes.forEach((h, k) => {
+      for (const other of homes.slice(0, k)) {
+        if (h.years[0] < other.years[1] && other.years[0] < h.years[1]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['ownedAssets', h.i, 'owned'],
+            message: 'Only one home can be held in any year',
+          });
+        }
       }
     });
     for (const o of [0, 1] as const) {

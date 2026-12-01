@@ -1,5 +1,5 @@
 // Estate (design: Screens, Estate tab; mockup Estate): survivor spending, the
-// legacy goal, the home, and the probate and beneficiary assumptions.
+// legacy goal, the property from the Assets tab, and the probate and beneficiary assumptions.
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { RuleValue, Strip, useSpouseName } from '../common';
@@ -22,6 +22,39 @@ function useFirstDeath(): string | undefined {
 }
 
 const PER = 1000;
+
+/** The home and other property are on the Assets tab; their value at the second death (Stage A). */
+function PropertyLines() {
+  const estate = usePlan((s) => s.result?.estate);
+  const setView = usePlan((s) => s.setView);
+  return (
+    <div className="quiet-box">
+      <p>
+        The home and other property are entered on the{' '}
+        <button type="button" className="link" onClick={() => setView('assets')}>
+          Assets tab
+        </button>
+        .
+      </p>
+      {estate && (
+        <ul>
+          <li>
+            Property at the second death ({estate.year}): <b>{money(estate.propertyToday)}</b>
+          </li>
+          <li>
+            Mortgages: <b>{money(estate.mortgagesToday)}</b>
+          </li>
+          {estate.purchaseDebtToday > 0 && (
+            <li>
+              Purchase debt (purchases savings couldn’t cover):{' '}
+              <b>{money(estate.purchaseDebtToday)}</b>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function EstateTab() {
   const first = useFirstDeath();
@@ -75,19 +108,16 @@ export function EstateTab() {
             term="after-tax legacy"
             hint="Leave at 0 if you have no target."
           />
-          <CurrencyInput
-            path="estate.homeValueToday"
-            label="Home value (optional)"
-            hint="Counts toward the legacy and probate, pays no capital gains tax, grows with inflation and is never sold to pay for spending."
-          />
         </div>
+        <PropertyLines />
         <Strip editKey="ontario.probate.rate">
           Ontario probate: <b>{money(probateRate * PER)} per $1,000</b> of estate value above{' '}
           <RuleValue ruleKey="ontario.probate.threshold" />.
         </Strip>
         <Strip>
           RRSP, RRIF, LIF and TFSA are assumed to name a beneficiary, so they skip probate.
-          Non-registered accounts and the home go through the estate.
+          Non-registered accounts and property go through the estate; mortgages on real property are
+          deducted for probate.
         </Strip>
         <Strip>
           On the final return, whatever is left in RRSP, RRIF and LIF is taxed as income, and

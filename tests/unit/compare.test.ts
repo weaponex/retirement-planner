@@ -11,7 +11,7 @@ import {
 } from '../../src/engine/results/compare';
 import type { PlanInputs, Variant } from '../../src/engine/types';
 import { makeDeflator } from '../../src/engine/units';
-import { couplePlan, normalized, planConfig } from './helpers/couplePlan';
+import { couplePlan, homeAsset, normalized, planConfig } from './helpers/couplePlan';
 
 const cfg = planConfig();
 const deflator = makeDeflator(cfg);
@@ -65,19 +65,19 @@ describe('compare', () => {
 });
 
 describe('goals', () => {
-  it('counts the years from the first retirement to the second death', () => {
+  it('counts every year of the plan, working years included (A6)', () => {
     const base = couplePlan();
     const plan = {
       ...base,
       spouses: [
-        { ...base.spouses[0], retirementYear: 2029 },
-        { ...base.spouses[1], retirementYear: 2030 },
+        { ...base.spouses[0], retirementYear: 2029, grossPayToday: 80_000 },
+        { ...base.spouses[1], retirementYear: 2030, grossPayToday: 60_000 },
       ],
+      spending: { ...base.spending, workingMonthlyToday: 6_000 },
     } as PlanInputs;
     const r = run(plan);
     const g = goals(r.rows, r.summary, r.inputs, deflator);
-    expect(g.spending.yearsTotal).toBe(r.rows.filter((row) => row.year >= 2029).length);
-    expect(g.spending.yearsTotal).toBe(r.rows.length - 3);
+    expect(g.spending.yearsTotal).toBe(r.rows.length);
     expect(g.spending.met).toBe(true);
     expect(g.spending.yearsCovered).toBe(g.spending.yearsTotal);
     expect(g.spending.shortYears).toEqual([]);
@@ -167,17 +167,24 @@ describe('yearOneSaleTax', () => {
 });
 
 describe('estateSummary', () => {
-  it('adds up: balances + home − final-return tax − probate = after-tax legacy', () => {
-    const r = run(
-      couplePlan({ estate: { survivorPct: 70, legacyGoalToday: 0, homeValueToday: 500_000 } }),
-    );
+  it('adds up: balances + property − mortgages − debt − final-return tax − probate = legacy', () => {
+    const r = run(couplePlan({ ownedAssets: [homeAsset(500_000)] }));
     const e = estateSummary(r.rows, r.inputs, deflator);
     expect(e.year).toBe(r.rows.at(-1)!.year);
-    expect(e.homeToday).toBeCloseTo(500_000, 6);
-    expect(e.balancesToday + e.homeToday - e.finalReturnTaxToday - e.probateToday).toBeCloseTo(
-      e.afterTaxLegacyToday,
-      6,
+    // The home grows with inflation to its end-of-year value in the second death year.
+    expect(e.propertyToday).toBeCloseTo(
+      (500_000 * deflator(lastYearIndex(r.inputs, r.rows) + 1)) /
+        deflator(lastYearIndex(r.inputs, r.rows)),
+      4,
     );
+    expect(
+      e.balancesToday +
+        e.propertyToday -
+        e.mortgagesToday -
+        e.purchaseDebtToday -
+        e.finalReturnTaxToday -
+        e.probateToday,
+    ).toBeCloseTo(e.afterTaxLegacyToday, 6);
     expect(e.afterTaxLegacyToday).toBeCloseTo(
       compared(r.summary, lastYearIndex(r.inputs, r.rows), deflator).afterTaxLegacyToday,
       6,

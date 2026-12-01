@@ -50,6 +50,15 @@ const draftShape = z
         .passthrough(),
     ),
     dbPensions: z.array(obj),
+    ownedAssets: z.array(
+      z
+        .object({
+          id: z.string(),
+          kind: z.enum(['home', 'cottage', 'rental', 'vehicle', 'other']),
+          owner: z.union([z.literal(0), z.literal(1), z.literal('joint')]),
+        })
+        .passthrough(),
+    ),
     spending: z
       .object({
         mode: z.enum(['by_category', 'one_total']),
@@ -87,6 +96,23 @@ export function importPlan(text: string, fileName: string): ImportResult {
     return {
       ok: false,
       message: `${fileName} was saved by a newer version of the app (plan version ${version}); this app reads plan version ${EXPORT_SCHEMA_VERSION}. Open it in the newer app.`,
+    };
+  }
+  // A plan saved before the Assets stage has no `ownedAssets`, or still has the
+  // old home field; there is no migration before the production release (A7).
+  const raw = envelope.data.inputs as {
+    ownedAssets?: unknown;
+    estate?: { homeValueToday?: unknown };
+  };
+  if (
+    raw === null ||
+    typeof raw !== 'object' ||
+    !('ownedAssets' in raw) ||
+    (raw.estate && typeof raw.estate === 'object' && 'homeValueToday' in raw.estate)
+  ) {
+    return {
+      ok: false,
+      message: `${fileName} was saved by an earlier pre-release version of the app and can't be loaded. Enter the plan again.`,
     };
   }
   const plan = draftShape.safeParse(envelope.data.inputs);

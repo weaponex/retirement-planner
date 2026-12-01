@@ -66,17 +66,15 @@ describe('payroll and pay from gross (AR-H5)', () => {
     expect(payFromGross(0, cfg)).toEqual({ marginalRate: expect.any(Number), afterTax: 0 });
   });
 
-  it('replaces the rate and take-home pay in the plan when gross pay is given', () => {
+  it('carries gross pay into the plan, 0 when not given (A8)', () => {
     const p = couplePlan();
-    const rest = without(p.spouses[0], 'workingMarginalRate', 'afterTaxPayToday');
-    const plan: PlanInputs = { ...p, spouses: [{ ...rest, grossPayToday: 100_000 }, p.spouses[1]] };
-    const n = normalizeInputs(plan, cfg).spouses[0];
-    const expected = payFromGross(100_000, cfg);
-    expect(n.workingMarginalRate).toBeCloseTo(expected.marginalRate);
-    expect(n.afterTaxPayNom).toBeCloseTo(expected.afterTax);
-    const bare = without(p.spouses[1], 'workingMarginalRate', 'afterTaxPayToday');
-    const none = normalizeInputs({ ...p, spouses: [p.spouses[0], bare] }, cfg).spouses[1];
-    expect(none).toMatchObject({ workingMarginalRate: 0, afterTaxPayNom: 0 });
+    const plan: PlanInputs = {
+      ...p,
+      spouses: [{ ...p.spouses[0], grossPayToday: 100_000 }, p.spouses[1]],
+    };
+    const n = normalizeInputs(plan, cfg).spouses;
+    expect(n[0].grossPayNom).toBe(100_000);
+    expect(n[1].grossPayNom).toBe(0);
   });
 });
 

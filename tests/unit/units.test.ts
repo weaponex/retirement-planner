@@ -73,6 +73,10 @@ describe('toDisplay', () => {
     surplusNom: 0,
     shortfallNom: 0,
     estate: noEstate(),
+    ownedAssets: {},
+    assetCashInNom: 0,
+    assetCashOutNom: 0,
+    purchaseShortfallNom: 0,
   });
 
   it('divides money by the deflator for each row and keeps other numbers', () => {

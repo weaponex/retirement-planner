@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { workingTax } from '../../src/engine/tax/payroll';
 import { initialState } from '../../src/engine/project/initialState';
 import { solveYear } from '../../src/engine/solver/yearSolve';
 import type { PlanInputs, Variant } from '../../src/engine/types';
-import { couplePlan, normalized, planConfig, yearContext } from './helpers/couplePlan';
+import { couplePlan, normalized, planConfig, yearContext, zeroIncome } from './helpers/couplePlan';
 
 const cfg = planConfig();
 const ctx = yearContext(0, cfg);
@@ -38,26 +39,22 @@ describe('solveYear', () => {
     expect(row.afterTaxCashNom + row.shortfallNom).toBeCloseTo(row.spendNeedNom, 6);
   });
 
-  it('a spouse still working counts after-tax pay and is taxed at their rate (C2)', () => {
+  it('a spouse still working counts pay after tax and is taxed on the rest above it (A8)', () => {
     const base = couplePlan();
     const plan: PlanInputs = {
       ...base,
       spouses: [
         base.spouses[0],
-        {
-          ...base.spouses[1],
-          retirementYear: 2028,
-          afterTaxPayToday: 30_000,
-          workingMarginalRate: 0.4,
-        },
+        { ...base.spouses[1], retirementYear: 2028, grossPayToday: 50_000 },
       ],
     };
     const { row } = firstYear(plan);
-    expect(row.spouse[1].payNom).toBeCloseTo(30_000, 6);
+    const alone = workingTax(50_000, zeroIncome(), row.spouse[1].age, ctx);
+    expect(row.spouse[1].payNom).toBeCloseTo(alone.afterTaxPay, 6);
     expect(row.spouse[1].splitShare).toBe(0);
     expect(row.spouse[0].splitShare).toBe(0);
-    // Spouse 2's taxable income (their non-registered share is nil here) is taxed at 40%.
-    expect(row.spouse[1].taxNom).toBeCloseTo(row.spouse[1].taxableIncomeNom * 0.4, 6);
+    // Taxable income includes the pay.
+    expect(row.spouse[1].taxableIncomeNom).toBeGreaterThan(40_000);
   });
 
   it('runs the two-pass split and carries the chosen split to next year', () => {

@@ -4,7 +4,7 @@ import { ageTable, amount, brackets, list, phaseIn, plain } from '../config/read
 import { bracketTax, lowestRate, phaseInAmount } from '../tax/tables';
 import type { TaxableIncome, YearContext } from '../types';
 import { ageAmount, incomeTotals } from './federal';
-import type { Jurisdiction } from './types';
+import type { Jurisdiction, ProbateEstate } from './types';
 
 /** Step 4 (line 68): the first rate above the first threshold plus the second above the second. */
 export function ontarioSurtax(basicTax: number, ctx: YearContext): number {
@@ -54,7 +54,8 @@ export function ontarioTaxParts(
       threshold: 'ontario.credits.age.reduction_threshold',
       rate: 'ontario.credits.age.reduction_rate',
     }) +
-    Math.min(income.pensionEligible, amount(ctx, 'ontario.credits.pension.amount'));
+    Math.min(income.pensionEligible, amount(ctx, 'ontario.credits.pension.amount')) +
+    (income.payrollCreditNom ?? 0);
   const credits = creditAmounts * lowestRate(rows);
   const basicTax = Math.max(0, gross - credits);
   const surtax = ontarioSurtax(basicTax, ctx);
@@ -92,11 +93,24 @@ export function ontarioLifMaxFactor(ageAtStartOfYear: number, ctx: YearContext):
 }
 
 /**
+ * The value of the estate under the Estate Administration Tax Act, 1998, s. 1:
+ * the property passing through it, less the encumbrances on real property only
+ * (A12), not below 0.
+ */
+export function ontarioProbateBase(estate: ProbateEstate): number {
+  return Math.max(
+    0,
+    estate.nonRegisteredNom + estate.propertyNom - estate.realPropertyMortgagesNom,
+  );
+}
+
+/**
  * Ontario's Estate Administration Tax: nothing if the estate is at or below
  * `ontario.probate.threshold`, else `ontario.probate.rate` × the value above
  * it. The Act rounds up to each $1,000; that is not modelled.
  */
-export function ontarioProbate(estateAssets: number, ctx: YearContext): number {
+export function ontarioProbate(estate: ProbateEstate, ctx: YearContext): number {
+  const estateAssets = ontarioProbateBase(estate);
   const threshold = amount(ctx, 'ontario.probate.threshold');
   if (estateAssets <= threshold) return 0;
   return plain(ctx, 'ontario.probate.rate') * (estateAssets - threshold);

@@ -7,7 +7,7 @@ import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { RuleValue, Strip } from '../common';
 import { bundledConfig } from '../config';
-import { parseMoney } from '../inputs/CurrencyInput';
+import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 
 const MONTHS = 12;
@@ -353,6 +353,85 @@ export function SpendingTab() {
         </Strip>
         <p className="note">Survivor spending and the legacy goal are on the Estate tab.</p>
       </section>
+      <AssetCostsNotice />
+      <WorkingCosts />
     </div>
+  );
+}
+
+/** Living costs while working (A5): one monthly amount, required while anyone works. */
+function WorkingCosts() {
+  const spouses = usePlan((s) => s.inputs.spouses);
+  const start = usePlan((s) => s.inputs.planStartYear);
+  // Shown while both still work after the start year (a retirement year not yet
+  // entered counts as still working).
+  const bothWork =
+    start !== null &&
+    spouses.every((sp) => sp.retirementYear === null || sp.retirementYear > start);
+  if (!bothWork) return null;
+  return (
+    <section className="card">
+      <div>
+        <h2 className="card-title">Before retirement</h2>
+        <p className="card-sub">
+          What the household spends each month until the first of you retires, in today’s dollars.
+          It rises with inflation; pay after tax and savings cover it.
+        </p>
+      </div>
+      <div style={{ maxWidth: 360 }}>
+        <CurrencyInput
+          path="spending.workingMonthlyToday"
+          label="Living costs while working (monthly)"
+        />
+      </div>
+    </section>
+  );
+}
+
+/** Which spending categories each asset cost overlaps (design: Assets tab, Spending; A4). */
+const COST_CATEGORIES: Record<string, string[]> = {
+  propertyTaxYearToday: ['Property tax'],
+  insuranceYearToday: ['Home and auto insurance'],
+  mortgage: ['Mortgage and rent'],
+  utilitiesYearToday: ['Hydro', 'Gas and fuel'],
+};
+
+/** The overlap notice: assets that carry costs the Spending amounts may already include. */
+function AssetCostsNotice() {
+  const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
+  const excluded = usePlan((s) => s.inputs.spending.assetCostsExcluded === true);
+  const setExcluded = usePlan((s) => s.setAssetCostsExcluded);
+  const lines = assets.flatMap((a) => {
+    const cats = new Set<string>();
+    for (const [k, v] of Object.entries(a.costs ?? {})) {
+      if (typeof v === 'number' && v > 0) COST_CATEGORIES[k]?.forEach((c) => cats.add(c));
+    }
+    const newLoan = (a.owned !== 'now' && a.owned.mortgage) || a.downsize?.mortgage ? true : false;
+    if (a.mortgage || newLoan) COST_CATEGORIES.mortgage!.forEach((c) => cats.add(c));
+    return cats.size > 0 ? [{ name: a.name || a.id, cats: [...cats] }] : [];
+  });
+  if (lines.length === 0) return null;
+  return (
+    <section className="card" aria-label="Asset costs">
+      {!excluded && (
+        <div className="strip" role="note">
+          <p>
+            These assets’ costs are counted on the Assets tab. If the amounts above include them
+            too, lower those categories so they are not counted twice:
+          </p>
+          <ul>
+            {lines.map((l) => (
+              <li key={l.name}>
+                <b>{l.name}</b>: {l.cats.join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <label className="check">
+        <input type="checkbox" checked={excluded} onChange={(e) => setExcluded(e.target.checked)} />{' '}
+        Asset costs are not included
+      </label>
+    </section>
   );
 }

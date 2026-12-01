@@ -4,6 +4,7 @@
 // whose owner is already past its conversion age starts converted, opened the
 // year before, so its minimum applies from the first year.
 import { ASSET_CLASSES, type AssetClass } from '../config/keys';
+import { initialAssets } from '../assets/step';
 import { conversionAgeFor } from '../accounts/rrspRrif';
 import { mixForYear } from '../invest/glide';
 import { targetHoldings } from '../invest/placement';
@@ -135,6 +136,7 @@ export function initialState(
     carriedLossNom: 0,
     tfsaRoomNom: 0,
     tfsaWithdrawnThisYearNom: 0,
+    nonCapitalLosses: [],
   };
   const spouses = ([0, 1] as Owner[]).map((o) => ({
     ...spouseForYear(blank, inputs, o, year),
@@ -176,5 +178,7 @@ export function initialState(
     accounts,
     // The first year starts from no split; the search then finds the best one.
     splitShare: { from: 0, share: 0 },
+    ownedAssets: initialAssets(inputs),
+    purchaseDebtNom: 0,
   };
 }

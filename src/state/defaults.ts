@@ -3,7 +3,7 @@
 import { ASSET_CLASSES, type AssetClass } from '../engine/config/keys';
 import type { Config } from '../engine/config/load';
 import { planObject, planValue } from '../engine/config/read';
-import type { SpendingPhase } from '../engine/types';
+import type { AssetKind, SpendingPhase } from '../engine/types';
 import { CATEGORY_IDS } from './categories';
 import type { PlanDraft } from './draft';
 
@@ -79,6 +79,37 @@ export function newAccount(
   };
 }
 
+/** The name a new asset starts with. */
+export const ASSET_KIND_NAMES: Record<AssetKind, string> = {
+  home: 'Home',
+  cottage: 'Cottage',
+  rental: 'Rental',
+  vehicle: 'Vehicle',
+  other: 'Other asset',
+};
+
+/**
+ * A new owned asset with the field table's defaults (design: Assets data
+ * contracts): owned now, joint for the home and spouse 1 otherwise, growing
+ * with inflation except a vehicle (a fixed rate, entered).
+ */
+export function newOwnedAsset(kind: AssetKind, id: string): PlanDraft['ownedAssets'][number] {
+  const needsCost = kind === 'cottage' || kind === 'rental' || kind === 'other';
+  return {
+    id,
+    kind,
+    name: ASSET_KIND_NAMES[kind],
+    owner: kind === 'home' ? 'joint' : 0,
+    owned: 'now',
+    valueToday: null,
+    ...(needsCost && { originalCostPaidNom: null }),
+    growth: kind === 'vehicle' ? { mode: 'fixed', rate: null } : { mode: 'inflation' },
+    ...(kind === 'rental' && { rent: { monthlyToday: null } }),
+    ...(kind === 'vehicle' && { replacement: { priceToday: null, everyYears: null } }),
+    ...(kind === 'other' && { otherUse: 'personal' as const }),
+  };
+}
+
 /** A new plan: nothing about the household yet, and the defaults for everything else. */
 export function emptyPlan(cfg: Config, today: Date = new Date()): PlanDraft {
   const phases = planObject<[SpendingPhase, SpendingPhase]>(cfg, 'planning.spending_phases');
@@ -90,11 +121,13 @@ export function emptyPlan(cfg: Config, today: Date = new Date()): PlanDraft {
       STARTING_ACCOUNT_TYPES.map((t) => newAccount(t, o, `${t}-${o}-1`, cfg)),
     ),
     dbPensions: [],
+    ownedAssets: [],
     spending: {
       mode: 'by_category',
       monthlyTotalToday: null,
       categories: Object.fromEntries(CATEGORY_IDS.map((id) => [id, { monthlyToday: 0 }])),
       phases: [{ ...phases[0] }, { ...phases[1] }],
+      workingMonthlyToday: null,
     },
     estate: {
       survivorPct: Math.round(planValue(cfg, 'planning.survivor_spending') * PERCENT),

@@ -28,11 +28,12 @@ export function monthlyNeed(inputs: NormalizedInputs, phase: 0 | 1 | 2): number 
 }
 
 export function spendingNeed(inputs: NormalizedInputs, state: PlanState, ctx: YearContext): number {
-  if (state.year < firstRetirementYear(inputs)) return 0;
-  const yearly =
-    MONTHS_PER_YEAR *
-    monthlyNeed(inputs, phaseIndex(inputs, state.year)) *
-    ctx.deflator(ctx.yearIndex);
+  // Before the first retirement: the living costs while working (A5).
+  const monthly =
+    state.year < firstRetirementYear(inputs)
+      ? inputs.spending.workingMonthlyNom
+      : monthlyNeed(inputs, phaseIndex(inputs, state.year));
+  const yearly = MONTHS_PER_YEAR * monthly * ctx.deflator(ctx.yearIndex);
   const afterDeath =
     state.firstDeathYear !== undefined && state.year > state.firstDeathYear
       ? inputs.estate.survivorPct / 100

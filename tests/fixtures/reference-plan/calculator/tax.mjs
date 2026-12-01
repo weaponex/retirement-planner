@@ -1,5 +1,6 @@
 // Personal tax for one return (federal + Ontario + OAS recovery tax), from the design's
-// Tax scope (O11) section. `ctx` comes from config.mjs makeCtx.
+// Tax scope (O11) section, and the working spouse's income tax with payroll deductions
+// (Stage A, decision A8). `ctx` comes from config.mjs makeCtx.
 
 export const ZERO_INCOME = Object.freeze({
   pensionEligible: 0,
@@ -11,36 +12,18 @@ export const ZERO_INCOME = Object.freeze({
   capitalGains: 0,
 });
 
+const NO_PAYROLL = Object.freeze({ deduction: 0, payrollCredit: 0 });
+
 export function addIncome(a, b) {
   const out = {};
   for (const k of Object.keys(ZERO_INCOME)) out[k] = (a[k] ?? 0) + (b[k] ?? 0);
   return out;
 }
 
-// Plain sum of the TaxableIncome fields (cash dividends, full gains). Used for the
-// working-marginal-rate tax.
-export function rawIncome(inc) {
-  let s = 0;
-  for (const k of Object.keys(ZERO_INCOME)) s += inc[k];
-  return s;
-}
-
-// The working-marginal-rate base (author's decision, 2026-11-24): taxable amounts with
-// eligible dividends at their cash amount (not grossed up) and capital gains (already net of
-// losses and the carried loss) times the inclusion rate, floored at 0.
-export function workingBase(inc, ctx) {
-  const base =
-    inc.pensionEligible +
-    inc.oas +
-    inc.cpp +
-    inc.otherOrdinary +
-    inc.eligibleDividends +
-    inc.foreignDividends +
-    inc.capitalGains * ctx.plain('federal.capital_gains.inclusion_rate');
-  return Math.max(0, base);
-}
-
-export function incomeTotals(inc, ctx) {
+// `deduction` is a deduction taken in arriving at net income (line 22215: a working spouse's
+// enhanced CPP and CPP2 contributions [N50]); 0 otherwise. The clawback is measured on net
+// income before itself.
+export function incomeTotals(inc, ctx, deduction = 0) {
   const grossDiv = inc.eligibleDividends * (1 + ctx.plain('federal.dividend.eligible.gross_up'));
   const total =
     inc.pensionEligible +
@@ -50,12 +33,13 @@ export function incomeTotals(inc, ctx) {
     grossDiv +
     inc.foreignDividends +
     inc.capitalGains * ctx.plain('federal.capital_gains.inclusion_rate');
+  const netBefore = total - deduction;
   const clawback = Math.min(
     inc.oas,
     ctx.plain('federal.oas.recovery.rate') *
-      Math.max(0, total - ctx.num('federal.oas.recovery.threshold')),
+      Math.max(0, netBefore - ctx.num('federal.oas.recovery.threshold')),
   );
-  return { total, grossDiv, clawback, net: total - clawback };
+  return { total, grossDiv, clawback, net: netBefore - clawback };
 }
 
 function bracketTax(rows, x) {
@@ -76,8 +60,8 @@ function ageAmount(age, net, amountKey, thresholdKey, rateKey, ctx) {
   );
 }
 
-export function federalTax(inc, age, ctx) {
-  const t = incomeTotals(inc, ctx);
+export function federalTax(inc, age, ctx, payroll = NO_PAYROLL) {
+  const t = incomeTotals(inc, ctx, payroll.deduction);
   const rows = ctx.brackets('federal.tax.brackets');
   const taxable = t.net;
   const basic = ctx.num('federal.credits.basic');
@@ -97,14 +81,14 @@ export function federalTax(inc, age, ctx) {
     ctx,
   );
   const pension = Math.min(ctx.num('federal.credits.pension.amount'), inc.pensionEligible);
-  const credits = (bpa + ageAmt + pension) * rows[0].rate;
+  const credits = (bpa + ageAmt + pension + payroll.payrollCredit) * rows[0].rate;
   const divCredit = ctx.plain('federal.dividend.eligible.credit_rate') * t.grossDiv;
   const tax = Math.max(0, bracketTax(rows, taxable) - credits - divCredit);
   return { tax, clawback: t.clawback, totals: t };
 }
 
-export function ontarioTax(inc, age, ctx) {
-  const t = incomeTotals(inc, ctx);
+export function ontarioTax(inc, age, ctx, payroll = NO_PAYROLL) {
+  const t = incomeTotals(inc, ctx, payroll.deduction);
   const taxable = t.net;
   const rows = ctx.brackets('ontario.tax.brackets');
   const bt = bracketTax(rows, taxable);
@@ -117,7 +101,10 @@ export function ontarioTax(inc, age, ctx) {
     ctx,
   );
   const pension = Math.min(ctx.num('ontario.credits.pension.amount'), inc.pensionEligible);
-  const credits = (ctx.num('ontario.credits.basic') + ageAmt + pension) * rows[0].rate;
+  // The basic, age and pension amounts (Tax scope, step 2), plus a working spouse's base CPP
+  // contributions and EI premiums at the lowest Ontario rate (CRA T4127, factor K2P) [N50].
+  const credits =
+    (ctx.num('ontario.credits.basic') + ageAmt + pension + payroll.payrollCredit) * rows[0].rate;
   const basicTax = Math.max(0, bt - credits);
   const thr = ctx.list('ontario.surtax.thresholds');
   const rates = ctx.list('ontario.surtax.rates');
@@ -144,9 +131,9 @@ function healthPremium(income, ctx) {
   return amount;
 }
 
-export function personalTax(inc, age, ctx) {
-  const f = federalTax(inc, age, ctx);
-  const provincial = ontarioTax(inc, age, ctx);
+export function personalTax(inc, age, ctx, payroll = NO_PAYROLL) {
+  const f = federalTax(inc, age, ctx, payroll);
+  const provincial = ontarioTax(inc, age, ctx, payroll);
   return {
     federal: f.tax,
     provincial,
@@ -154,4 +141,40 @@ export function personalTax(inc, age, ctx) {
     total: f.tax + provincial + f.clawback,
     taxableIncome: f.totals.net,
   };
+}
+
+// ---------------------------------------------------------------- payroll (Stage A)
+
+// Employee payroll contributions on a year's gross pay [N50]. Base CPP (the base rate on
+// pensionable earnings between the basic exemption and the YMPE) and EI premiums are federal
+// and Ontario non-refundable credits, each at its lowest rate (federal lines 30800, 31200;
+// Ontario factor K2P in CRA's T4127); the first additional CPP (the rest of the CPP rate) and CPP2 (on earnings between the YMPE and the CPP2 ceiling) are deducted in arriving at
+// net income (line 22215). Design, Known gaps B5-3.
+export function payrollContributions(gross, ctx) {
+  const ympe = ctx.num('federal.payroll.cpp.ympe');
+  const pensionable = Math.max(
+    0,
+    Math.min(gross, ympe) - ctx.num('federal.payroll.cpp.basic_exemption'),
+  );
+  const cppAll = ctx.plain('federal.payroll.cpp.rate') * pensionable;
+  const cppBase = ctx.plain('federal.payroll.cpp.base_rate') * pensionable;
+  const cpp2 =
+    ctx.plain('federal.payroll.cpp2.rate') *
+    Math.max(0, Math.min(gross, ctx.num('federal.payroll.cpp2.ceiling')) - ympe);
+  const ei =
+    ctx.plain('federal.payroll.ei.rate') *
+    Math.min(Math.max(0, gross), ctx.num('federal.payroll.ei.max_insurable'));
+  return {
+    total: cppAll + cpp2 + ei,
+    deduction: cppAll - cppBase + cpp2,
+    payrollCredit: cppBase + ei,
+  };
+}
+
+// The design's `incomeTax` (tax/payroll.ts): the return's tax on `inc` plus gross pay, which is
+// employment income (counted with otherOrdinary: no pension credit), with the payroll
+// deductions and credits [N50].
+export function incomeTax(inc, grossPay, age, ctx) {
+  const full = addIncome(inc, { otherOrdinary: grossPay });
+  return personalTax(full, age, ctx, payrollContributions(grossPay, ctx));
 }

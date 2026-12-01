@@ -15,6 +15,8 @@ const state = (accounts: PlanState['accounts']): PlanState => ({
   spouses: [spouseState({ age: 65 }), spouseState({ age: 63, alive: false })],
   accounts,
   splitShare: { from: 0, share: 0 },
+  ownedAssets: [],
+  purchaseDebtNom: 0,
 });
 
 describe('startOfYear', () => {

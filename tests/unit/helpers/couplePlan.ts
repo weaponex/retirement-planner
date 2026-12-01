@@ -30,8 +30,6 @@ export function couplePlan(overrides: Partial<PlanInputs> = {}): PlanInputs {
         cppStartAge: 65,
         oasStartAge: 65,
         yearsInCanadaAt65: 40,
-        workingMarginalRate: 0.3,
-        afterTaxPayToday: 0,
       },
       {
         name: 'Sam',
@@ -44,8 +42,6 @@ export function couplePlan(overrides: Partial<PlanInputs> = {}): PlanInputs {
         cppStartAge: 65,
         oasStartAge: 65,
         yearsInCanadaAt65: 40,
-        workingMarginalRate: 0.3,
-        afterTaxPayToday: 0,
       },
     ],
     accounts: [
@@ -113,6 +109,7 @@ export function couplePlan(overrides: Partial<PlanInputs> = {}): PlanInputs {
       ],
     },
     estate: { survivorPct: 70, legacyGoalToday: 0 },
+    ownedAssets: [],
     investing: {
       mixId: 'balanced',
       mix: { cad_equity: 20, us_equity: 25, intl_equity: 10, em_equity: 5, bonds: 35, cash: 5 },
@@ -158,4 +155,17 @@ export function valueOf<T>(cfg: Config, key: string): T {
   const entry = cfg.entries.get(key);
   if (!entry || entry.value === null) throw new Error(`no value for ${key}`);
   return entry.value as T;
+}
+
+/** A joint home owned now: a made-up value, growing with inflation (Stage A). */
+export function homeAsset(valueToday: number): PlanInputs['ownedAssets'][number] {
+  return {
+    id: 'home-1',
+    kind: 'home',
+    name: 'Home',
+    owner: 'joint',
+    owned: 'now',
+    valueToday,
+    growth: { mode: 'inflation' },
+  };
 }

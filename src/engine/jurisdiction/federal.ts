@@ -15,8 +15,12 @@ export interface IncomeTotals {
   clawback: number;
   /** Line 23600: total income minus the clawback. */
   netIncome: number;
-  /** Line 26000: the same as net income in this model. */
+  /** Line 26000: net income less the non-capital loss used. */
   taxableIncome: number;
+  /** The carried non-capital loss deducted this year (line 25200). */
+  lossUsed: number;
+  /** Income below 0 from a rental operating loss, carried forward as a new non-capital loss. */
+  newNonCapitalLoss: number;
 }
 
 /** Income, net income and the clawback (design: Income, net income and the clawback). */
@@ -24,7 +28,7 @@ export function incomeTotals(income: TaxableIncome, ctx: YearContext): IncomeTot
   const grossedUpDividends =
     income.eligibleDividends * (1 + plain(ctx, 'federal.dividend.eligible.gross_up'));
   const includedGains = income.capitalGains * plain(ctx, 'federal.capital_gains.inclusion_rate');
-  const totalIncome =
+  const rawTotal =
     income.pensionEligible +
     income.oas +
     income.cpp +
@@ -32,19 +36,26 @@ export function incomeTotals(income: TaxableIncome, ctx: YearContext): IncomeTot
     income.foreignDividends +
     grossedUpDividends +
     includedGains;
+  // A rental operating loss can take income below 0: the return shows 0 and
+  // the rest is a non-capital loss carried forward (A8).
+  const totalIncome = Math.max(0, rawTotal);
   const clawback = Math.min(
     income.oas,
     plain(ctx, 'federal.oas.recovery.rate') *
       Math.max(0, totalIncome - amount(ctx, 'federal.oas.recovery.threshold')),
   );
   const netIncome = totalIncome - clawback;
+  // A carried non-capital loss is deducted after net income (line 25200).
+  const lossUsed = Math.min(Math.max(0, income.lossDeductionNom ?? 0), netIncome);
   return {
     grossedUpDividends,
     includedGains,
     totalIncome,
     clawback,
     netIncome,
-    taxableIncome: netIncome,
+    taxableIncome: netIncome - lossUsed,
+    lossUsed,
+    newNonCapitalLoss: Math.max(0, -rawTotal),
   };
 }
 
@@ -95,7 +106,8 @@ export function federalTaxParts(income: TaxableIncome, age: number, ctx: YearCon
       threshold: 'federal.credits.age.reduction_threshold',
       rate: 'federal.credits.age.reduction_rate',
     }) +
-    Math.min(income.pensionEligible, amount(ctx, 'federal.credits.pension.amount'));
+    Math.min(income.pensionEligible, amount(ctx, 'federal.credits.pension.amount')) +
+    (income.payrollCreditNom ?? 0);
   const gross = bracketTax(rows, totals.taxableIncome);
   const credits = creditAmounts * lowestRate(rows);
   const dividendCredit =

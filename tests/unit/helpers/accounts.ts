@@ -32,6 +32,7 @@ export function spouseState(extra: Partial<SpouseYearState> = {}): SpouseYearSta
     carriedLossNom: 0,
     tfsaRoomNom: 0,
     tfsaWithdrawnThisYearNom: 0,
+    nonCapitalLosses: [],
     ...extra,
   };
 }

@@ -15,6 +15,15 @@ export interface Jurisdiction {
   lifMaxFactor(ageAtStartOfYear: number, ctx: YearContext): number;
   /** The share of a LIRA that may be moved to an RRSP/RRIF once, at conversion. */
   unlockShare(ctx: YearContext): number;
-  /** Probate (estate administration tax) on the value passing through the estate. */
-  probate(estateAssets: number, ctx: YearContext): number;
+  /** Probate (estate administration tax) on what passes through the estate. */
+  probate(estate: ProbateEstate, ctx: YearContext): number;
+}
+
+/** What passes through the estate at the second death (Stage A). */
+export interface ProbateEstate {
+  nonRegisteredNom: number;
+  /** Gross end-of-year value of the owned assets still held. */
+  propertyNom: number;
+  /** Mortgages on real property (every asset except vehicles). */
+  realPropertyMortgagesNom: number;
 }

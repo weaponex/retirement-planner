@@ -40,6 +40,18 @@ export interface TaxableIncome {
   eligibleDividends: number;
   foreignDividends: number;
   capitalGains: number;
+  /**
+   * Non-capital losses carried forward and available this year (Stage A, A8).
+   * `incomeTotals` deducts min(this, net income) after net income (line 25200),
+   * so it lowers taxable income but not the OAS clawback base. 0 or absent when none.
+   */
+  lossDeductionNom?: number;
+  /**
+   * Base CPP contributions and EI premiums on employment income (lines 30800
+   * and 31200): a non-refundable credit amount, federal and Ontario, taken
+   * with the other credits (before the Ontario surtax). 0 or absent when none.
+   */
+  payrollCreditNom?: number;
 }
 
 export type Owner = 0 | 1;
@@ -77,10 +89,7 @@ export interface SpouseInput {
   yearsInCanadaAt65?: number;
   /** Year of arrival in Canada (AR-H4); with neither field, born in Canada. */
   arrivedInCanadaYear?: number;
-  workingMarginalRate?: number;
-  /** Used while still working after the first retirement. */
-  afterTaxPayToday?: number;
-  /** Gross yearly pay (AR-H5); replaces the two fields above when given. */
+  /** Gross yearly pay while working (AR-H5, A8). */
   grossPayToday?: number;
 }
 
@@ -160,6 +169,49 @@ export interface WithdrawalInputs {
   bracketLevel: BracketLevel;
 }
 
+// ------------------------------------------------------------- owned assets
+
+export type AssetKind = 'home' | 'cottage' | 'rental' | 'vehicle' | 'other';
+export type AssetOwner = Owner | 'joint';
+
+/** A mortgage taken out with a purchase or downsize, in today's dollars. */
+export interface NewMortgage {
+  balanceToday: number;
+  rate: number;
+  paymentMonthlyToday: number;
+}
+
+/** An owned asset on the Assets tab (Stage A; design: Assets data contracts). */
+export interface OwnedAssetInput {
+  /** '<kind>-<n>', for example 'cottage-1'. */
+  id: string;
+  kind: AssetKind;
+  name: string;
+  /** 'joint' is 50/50. */
+  owner: AssetOwner;
+  owned: 'now' | { purchaseYear: number; priceToday: number; mortgage?: NewMortgage };
+  valueToday?: number;
+  /** Dollars actually paid; never adjusted for inflation. */
+  originalCostPaidNom?: number;
+  growth: { mode: 'inflation' | 'inflation_plus' | 'fixed'; rate?: number };
+  costs?: {
+    propertyTaxYearToday?: number;
+    insuranceYearToday?: number;
+    maintenanceYearToday?: number;
+    utilitiesYearToday?: number;
+  };
+  /** Held at the plan start, as on the statement (nominal, never indexed). */
+  mortgage?: { balanceNom: number; rate: number; paymentMonthlyNom: number };
+  rent?: { monthlyToday: number; otherExpensesYearToday?: number };
+  sale?: { year: number } | { atFirstDeath: true };
+  /** Home only. */
+  downsize?: { year: number; toPriceToday: number; mortgage?: NewMortgage };
+  /** Vehicle only (A10). */
+  replacement?: { priceToday: number; everyYears: number };
+  /** Other only. */
+  otherUse?: 'personal' | 'investment';
+}
+
 export interface PlanInputs {
   schemaVersion: 1;
   planStartYear: number;
@@ -174,8 +226,14 @@ export interface PlanInputs {
     groupsMonthlyToday?: Record<string, number>;
     /** Slower, later. */
     phases: [SpendingPhase, SpendingPhase];
+    /** Living costs while working (A5); required while anyone works. */
+    workingMonthlyToday?: number;
+    /** The A4 tick: the user has taken asset costs out of these amounts. */
+    assetCostsExcluded?: boolean;
   };
-  estate: { survivorPct: number; legacyGoalToday: number; homeValueToday?: number };
+  estate: { survivorPct: number; legacyGoalToday: number };
+  /** At most 6 (A3). */
+  ownedAssets: OwnedAssetInput[];
   investing: InvestingInputs;
   withdrawal: WithdrawalInputs;
   /** From Settings. */
@@ -197,8 +255,8 @@ export interface NormalizedSpouse {
   cppStartAge: number;
   oasStartAge: number;
   yearsInCanadaAt65: number;
-  workingMarginalRate: number;
-  afterTaxPayNom: number;
+  /** Gross yearly pay at the plan start (0 when not working). */
+  grossPayNom: number;
 }
 
 export interface NormalizedPosition {
@@ -232,6 +290,40 @@ export interface NormalizedDbPension {
   survivorPct: number;
 }
 
+/** A new mortgage in nominal dollars, with its monthly rate. */
+export interface NormalizedMortgage {
+  balanceNom: number;
+  rateMonthly: number;
+  paymentMonthlyNom: number;
+}
+
+export interface NormalizedOwnedAsset {
+  id: string;
+  kind: AssetKind;
+  ownerShares: [number, number];
+  /** Nominal yearly growth rate. */
+  growthRate: number;
+  /** Plan-start value; absent for a future purchase. */
+  valueNom?: number;
+  costNom?: number;
+  mortgage?: NormalizedMortgage;
+  /** Plan-start yearly amounts, indexed each year by `assets.startOfYear`. */
+  rentYearNom: number;
+  otherExpensesYearNom: number;
+  costsYearNom: number;
+  replacementYearNom: number;
+  otherUse?: 'personal' | 'investment';
+}
+
+/** Sorted by year, then sales before purchases. */
+export interface AssetEvent {
+  year: number;
+  assetId: string;
+  kind: 'sale' | 'purchase';
+  priceNom?: number;
+  newMortgage?: NormalizedMortgage;
+}
+
 export interface NormalizedInputs {
   planStartYear: number;
   spouses: [NormalizedSpouse, NormalizedSpouse];
@@ -247,10 +339,14 @@ export interface NormalizedInputs {
     /** Group amounts, which follow the phases' usual change. */
     groupsMonthlyNom: number[];
     phases: [SpendingPhase, SpendingPhase];
+    /** Living costs while working, plan-start nominal; 0 when unused. */
+    workingMonthlyNom: number;
   };
-  estate: { survivorPct: number; legacyGoalNom: number; homeValueNom?: number };
+  estate: { survivorPct: number; legacyGoalNom: number };
   investing: InvestingInputs;
   withdrawal: WithdrawalInputs;
+  ownedAssets: NormalizedOwnedAsset[];
+  assetEvents: AssetEvent[];
 }
 
 // ---------------------------------------------------------------- engine state
@@ -288,6 +384,23 @@ export interface SpouseYearState {
   tfsaRoomNom: number;
   /** Added back to room next January 1. */
   tfsaWithdrawnThisYearNom: number;
+  /** Carried rental operating losses (A8), oldest first; kept 20 years. */
+  nonCapitalLosses: { year: number; amountNom: number }[];
+}
+
+export interface OwnedAssetState {
+  id: string;
+  kind: AssetKind;
+  ownerShares: [number, number];
+  /** Nominal yearly growth rate, copied from the normalized asset. */
+  growthRate: number;
+  otherUse?: 'personal' | 'investment';
+  held: boolean;
+  valueNom: number;
+  costNom: number;
+  mortgageBalanceNom: number;
+  rateMonthly: number;
+  paymentMonthlyNom: number;
 }
 
 export interface SplitChoice {
@@ -304,6 +417,74 @@ export interface PlanState {
   accounts: AccountState[];
   splitShare: SplitChoice;
   firstDeathYear?: number;
+  ownedAssets: OwnedAssetState[];
+  /** Running nominal sum of purchase shortfalls; no interest, never repaid (A9). */
+  purchaseDebtNom: number;
+}
+
+/** One asset's amounts for the year, worked out by `assets.startOfYear`. */
+export interface AssetAmounts {
+  /** Value at the start of the year, before events. */
+  startNom: number;
+  purchaseNom: number;
+  /** Value sold. */
+  saleNom: number;
+  rentNom: number;
+  costsNom: number;
+  otherExpensesNom: number;
+  replacementNom: number;
+  mortgageStartNom: number;
+  mortgageNewNom: number;
+  mortgagePaymentsNom: number;
+  mortgageInterestNom: number;
+  mortgagePayoffNom: number;
+  mortgageEndNom: number;
+  purchaseCashNom: number;
+  /** Sale proceeds after the mortgage payoff. */
+  saleProceedsNom: number;
+  gainNom: number;
+  /** Rent − costs − other expenses − mortgage interest (rentals only). */
+  operatingIncomeNom: number;
+}
+
+export interface AssetYearAmounts {
+  events: AssetEvent[];
+  perAsset: Record<string, AssetAmounts>;
+  bySpouse: [
+    { operatingIncomeNom: number; gainsNom: number },
+    { operatingIncomeNom: number; gainsNom: number },
+  ];
+  /** Gross rent + sale proceeds after payoff. */
+  cashInNom: number;
+  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement. */
+  cashOutNom: number;
+  /** Purchase cash out alone. */
+  purchaseCashNom: number;
+  saleProceedsByOwner: [number, number];
+}
+
+export interface OwnedAssetYear {
+  startNom: number;
+  purchaseNom: number;
+  growthNom: number;
+  saleNom: number;
+  endNom: number;
+  rentNom: number;
+  costsNom: number;
+  otherExpensesNom: number;
+  replacementNom: number;
+  mortgageStartNom: number;
+  mortgageNewNom: number;
+  mortgagePaymentsNom: number;
+  mortgageInterestNom: number;
+  mortgagePayoffNom: number;
+  mortgageEndNom: number;
+  purchaseCashNom: number;
+  saleProceedsNom: number;
+  operatingIncomeNom: number;
+  gainNom: number;
+  ownerShare0: number;
+  ownerShare1: number;
 }
 
 export type DrawIncomeType = 'pensionEligible' | 'otherOrdinary' | 'tfsa' | 'nonregPrincipal';
@@ -387,7 +568,10 @@ export interface EstateYear {
   deemedGainsNom: number;
   /** Tax on the final return beyond what the year's ordinary tax already paid. */
   finalReturnTaxNom: number;
-  homeNom: number;
+  /** Gross end-of-year value of the assets still held. */
+  propertyNom: number;
+  mortgagesNom: number;
+  purchaseDebtNom: number;
   probateNom: number;
   afterTaxLegacyNom: number;
 }
@@ -405,6 +589,12 @@ export interface YearRow {
   surplusNom: number;
   shortfallNom: number;
   estate: EstateYear;
+  ownedAssets: Record<string, OwnedAssetYear>;
+  /** Gross rent + sale proceeds after mortgage payoff. */
+  assetCashInNom: number;
+  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement. */
+  assetCashOutNom: number;
+  purchaseShortfallNom: number;
 }
 
 export interface PlanSummary {
@@ -431,6 +621,10 @@ export interface IncomeBySourceNom {
   registered: number;
   nonreg: number;
   tfsa: number;
+  /** Gross rent. */
+  rent: number;
+  /** Sale proceeds after mortgage payoff. */
+  sales: number;
 }
 
 export interface StrategyResult {
@@ -443,6 +637,10 @@ export interface StrategyResult {
     clawbackNom: number;
     savedToTfsaNom: number;
     spendNeedNom: number;
+    /** Costs + other expenses + mortgage payments + vehicle replacement. */
+    assetCostsNom: number;
+    /** Purchase cash out. */
+    purchasesNom: number;
   }[];
 }
 
@@ -468,7 +666,7 @@ export interface Result {
   goals: {
     spending: {
       met: boolean;
-      /** Counted from the first retirement year to the second death year, both included. */
+      /** Counted from the plan start to the second death year, both included (A6). */
       yearsCovered: number;
       yearsTotal: number;
       shortYears: number[];
@@ -496,7 +694,9 @@ export interface Result {
   estate: {
     year: number;
     balancesToday: number;
-    homeToday: number;
+    propertyToday: number;
+    mortgagesToday: number;
+    purchaseDebtToday: number;
     deemedRegisteredToday: number;
     deemedGainsToday: number;
     finalReturnTaxToday: number;

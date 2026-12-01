@@ -7,6 +7,7 @@
 // transferring.
 import { SPLIT_STEP, SPLIT_TIE_TOLERANCE } from '../constants';
 import { plain } from '../config/read';
+import { workingTax } from './payroll';
 import type { Owner, SplitChoice, TaxableIncome, YearContext } from '../types';
 import { incomeTotals } from '../jurisdiction/federal';
 import { personalTax } from './personalTax';
@@ -18,8 +19,10 @@ export interface SplitSpouse {
   eligible: number;
   /** A spouse who is working or not alive is left out of splitting. */
   excluded: boolean;
-  /** Tax for a spouse outside `personalTax` (a working spouse); undefined uses `personalTax`. */
-  flatRate?: number;
+  /** A spouse not alive pays no tax. */
+  noTax?: boolean;
+  /** A still-working spouse's gross pay this year: their tax is `workingTax` (A8). */
+  grossPayNom?: number;
 }
 
 /** Moves `amount` of eligible pension income from one return to the other. */
@@ -40,35 +43,22 @@ export function transfer(
   ];
 }
 
-/** Income taxed at a flat rate: every amount received, with gains at the inclusion rate. */
-export function flatTaxable(income: TaxableIncome, ctx: YearContext): number {
-  return Math.max(
-    0,
-    income.pensionEligible +
-      income.oas +
-      income.cpp +
-      income.otherOrdinary +
-      income.eligibleDividends +
-      income.foreignDividends +
-      income.capitalGains * plain(ctx, 'federal.capital_gains.inclusion_rate'),
-  );
-}
-
 export interface SpouseTax {
   total: number;
   clawback: number;
   taxableIncome: number;
 }
 
-/** One spouse's tax: at a flat rate for a working spouse, else `personalTax`. */
+/**
+ * One spouse's tax: 0 for a spouse not alive; for a still-working spouse, the
+ * tax their other income adds to their pay (A8, `workingTax`); else `personalTax`.
+ */
 export function spouseTax(s: SplitSpouse, income: TaxableIncome, ctx: YearContext): SpouseTax {
-  if (s.flatRate !== undefined) {
-    // taxableIncome keeps its tax-return meaning (stage 3 decision S3).
-    return {
-      total: flatTaxable(income, ctx) * s.flatRate,
-      clawback: 0,
-      taxableIncome: incomeTotals(income, ctx).taxableIncome,
-    };
+  if (s.noTax)
+    return { total: 0, clawback: 0, taxableIncome: incomeTotals(income, ctx).taxableIncome };
+  if (s.grossPayNom !== undefined) {
+    const w = workingTax(s.grossPayNom, income, s.age, ctx);
+    return { total: w.total, clawback: w.clawback, taxableIncome: w.taxableIncome };
   }
   const t = personalTax(income, s.age, ctx.jurisdiction, ctx);
   return {

@@ -12,6 +12,7 @@ import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice, TaxYearChip } from './results/ConfigNotice';
 import { ResultsBadge } from './results/ResultsBadge';
 import { SettingsScreen } from './settings/SettingsScreen';
+import { AssetsTab } from './tabs/AssetsTab';
 import { EstateTab } from './tabs/EstateTab';
 import { HouseholdTab } from './tabs/HouseholdTab';
 import { ResultsTab } from './tabs/ResultsTab';
@@ -22,6 +23,7 @@ import { WithdrawalsTab } from './tabs/WithdrawalsTab';
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'household', label: 'Household' },
   { id: 'savings', label: 'Savings' },
+  { id: 'assets', label: 'Assets' },
   { id: 'spending', label: 'Spending' },
   { id: 'withdrawals', label: 'Withdrawals' },
   { id: 'estate', label: 'Estate' },
@@ -209,6 +211,8 @@ function View() {
       return <HouseholdTab />;
     case 'savings':
       return <SavingsTab />;
+    case 'assets':
+      return <AssetsTab />;
     case 'spending':
       return <SpendingTab />;
     case 'withdrawals':

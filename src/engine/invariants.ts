@@ -26,16 +26,12 @@ export class EngineIntegrityError extends Error implements IntegrityFailure {
 
 export interface YearChecks {
   variantId: string;
-  /** 'retired' rows follow the retired household identity, 'working' rows the working one. */
-  kind: 'retired' | 'working';
   /** Each RRIF/LIF's minimum and maximum this year. */
   limits: Record<string, { min: number; max: number }>;
   /** TFSA room at the start of the year (after the January 1 addition), by spouse. */
   tfsaRoomStart: [number, number];
   /** TFSA contributions and deposits this year, by spouse. */
   tfsaIn: [number, number];
-  /** Draws taken to pay tax in a working year (no spending need). */
-  workingDraws?: number;
 }
 
 const close = (a: number, b: number) => Math.abs(a - b) <= INVARIANT_TOLERANCE;
@@ -45,10 +41,12 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   const failed: string[] = [];
   const tol = INVARIANT_TOLERANCE;
 
-  // Spending: after-tax cash meets the need, or a shortfall is recorded.
+  const contributions = Object.values(row.accounts).reduce((s, a) => s + a.contributionsNom, 0);
+
+  // Spending: after-tax cash meets the need, asset costs and contributions, or a shortfall is recorded.
   if (
-    checks.kind === 'retired' &&
-    row.afterTaxCashNom + row.shortfallNom < row.spendNeedNom - tol
+    row.afterTaxCashNom + row.shortfallNom + row.purchaseShortfallNom <
+    row.spendNeedNom + row.assetCashOutNom + contributions - tol
   ) {
     failed.push('spending need');
   }
@@ -73,13 +71,37 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   const tax = row.spouse.reduce((s, p) => s + p.taxNom, 0);
   const deposits = Object.values(row.accounts).reduce((s, a) => s + a.depositsNom, 0);
   const draws = Object.values(row.accounts).reduce((s, a) => s + a.drawsNom, 0);
-  if (checks.kind === 'retired') {
-    const lhs = draws + fixed + pay + row.cashYieldNom - tax - deposits;
-    if (!close(lhs, row.spendNeedNom - row.shortfallNom)) failed.push('household identity');
-  } else {
-    const lhs = fixed + row.cashYieldNom - tax;
-    if (!close(lhs, deposits - (checks.workingDraws ?? 0)))
-      failed.push('working household identity');
+  // draws + fixed + pay after tax + cash yield + asset cash in − tax − deposits
+  // − contributions − (asset cash out − purchase shortfall) = need − shortfall (Stage A).
+  const lhs =
+    draws +
+    fixed +
+    pay +
+    row.cashYieldNom +
+    row.assetCashInNom -
+    tax -
+    deposits -
+    contributions -
+    (row.assetCashOutNom - row.purchaseShortfallNom);
+  if (!close(lhs, row.spendNeedNom - row.shortfallNom)) failed.push('household identity');
+
+  // Each owned asset and its mortgage.
+  for (const [id, a] of Object.entries(row.ownedAssets)) {
+    if (!close(a.startNom + a.purchaseNom + a.growthNom - a.saleNom, a.endNom))
+      failed.push(`asset identity ${id}`);
+    const m =
+      a.mortgageStartNom +
+      a.mortgageNewNom +
+      a.mortgageInterestNom -
+      a.mortgagePaymentsNom -
+      a.mortgagePayoffNom;
+    if (!close(m, a.mortgageEndNom) || a.mortgageEndNom < -tol)
+      failed.push(`mortgage identity ${id}`);
+    if (a.endNom < -tol) failed.push(`negative asset ${id}`);
+  }
+  for (const a of next.ownedAssets) {
+    if (!a.held && (Math.abs(a.valueNom) > tol || Math.abs(a.mortgageBalanceNom) > tol))
+      failed.push(`asset not held ${a.id}`);
   }
 
   // No negative balance or original cost.

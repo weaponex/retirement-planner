@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { TaxableIncome } from '../../src/engine/types';
 import { splitEligible } from '../../src/engine/solver/incomeAssembly';
 import { noFixedIncome } from '../../src/engine/solver/incomeAssembly';
 import {
@@ -9,7 +10,7 @@ import {
   type SplitSpouse,
 } from '../../src/engine/tax/split';
 import { personalTax } from '../../src/engine/tax/personalTax';
-import { incomeTotals } from '../../src/engine/jurisdiction/federal';
+import { incomeTax } from '../../src/engine/tax/payroll';
 import { ontario } from '../../src/engine/jurisdiction/ontario';
 import { planConfig, valueOf, yearContext, zeroIncome } from './helpers/couplePlan';
 
@@ -96,14 +97,30 @@ describe('bestSplit', () => {
   });
 });
 
-describe('a spouse taxed at the working rate (C2; stage 3 decisions S2 and S3)', () => {
-  it('applies the rate to taxable amounts: gains at the inclusion rate, dividends as cash', () => {
-    const inclusion = valueOf<number>(cfg, 'federal.capital_gains.inclusion_rate');
-    const income = { ...zeroIncome(), cpp: 10_000, eligibleDividends: 2_000, capitalGains: 6_000 };
-    const t = spouseTax(spouse(0, 60, { flatRate: 0.3 }), income, ctx);
-    expect(t.total).toBeCloseTo(0.3 * (10_000 + 2_000 + 6_000 * inclusion), 6);
-    expect(t.clawback).toBe(0);
-    // taxableIncome keeps its tax-return meaning (dividends grossed up).
-    expect(t.taxableIncome).toBeCloseTo(incomeTotals(income, ctx).taxableIncome, 6);
+describe('a still-working spouse (A8)', () => {
+  const gross = 90_000;
+  const age = 60;
+  const extra = (income: TaxableIncome) =>
+    incomeTax(gross, income, age, ctx).total - incomeTax(gross, zeroIncome(), age, ctx).total;
+
+  it('pays the tax their other income adds to their pay, a large gain included', () => {
+    const income = { ...zeroIncome(), cpp: 10_000, capitalGains: 300_000 };
+    const t = spouseTax(spouse(0, age, { grossPayNom: gross }), income, ctx);
+    expect(t.total).toBeCloseTo(extra(income), 6);
+    expect(t.total).toBeGreaterThan(0);
+    // Taxable income includes the pay (less the enhanced CPP deduction).
+    expect(t.taxableIncome).toBeGreaterThan(gross);
+  });
+
+  it('a rental operating loss lowers the tax on the pay', () => {
+    const income = { ...zeroIncome(), otherOrdinary: -8_000 };
+    const t = spouseTax(spouse(0, age, { grossPayNom: gross }), income, ctx);
+    expect(t.total).toBeCloseTo(extra(income), 6);
+    expect(t.total).toBeLessThan(0);
+  });
+
+  it('a spouse not alive pays nothing', () => {
+    const income = { ...zeroIncome(), cpp: 10_000 };
+    expect(spouseTax(spouse(0, age, { noTax: true }), income, ctx).total).toBe(0);
   });
 });

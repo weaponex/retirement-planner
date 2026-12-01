@@ -28,6 +28,8 @@ const state = (year: number, firstDeathYear?: number): PlanState => ({
   spouses: [spouseState(), spouseState()],
   accounts: [],
   splitShare: { from: 0, share: 0 },
+  ownedAssets: [],
+  purchaseDebtNom: 0,
   ...(firstDeathYear !== undefined && { firstDeathYear }),
 });
 

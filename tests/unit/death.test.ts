@@ -7,9 +7,10 @@ import {
   firstDeathTransfer,
   secondDeath,
 } from '../../src/engine/project/death';
+import { atSecondDeath } from '../../src/engine/assets/step';
 import { ontario } from '../../src/engine/jurisdiction/ontario';
 import { personalTax } from '../../src/engine/tax/personalTax';
-import type { PlanState } from '../../src/engine/types';
+import type { OwnedAssetState, PlanState } from '../../src/engine/types';
 import { account, spouseState } from './helpers/accounts';
 import {
   couplePlan,
@@ -45,6 +46,8 @@ function stateAfterDeath(): PlanState {
       account('rrsp-1-1', 'rrif', 1, { bonds: 60_000 }, {}, { openedYear: 2033 }),
     ],
     splitShare: { from: 0, share: 0 },
+    ownedAssets: [],
+    purchaseDebtNom: 0,
     firstDeathYear: 2039,
   };
 }
@@ -118,6 +121,8 @@ describe('the final return (stage 3, T10)', () => {
       account('nonreg-0-1', 'nonreg', 0, { cad_equity: 60_000 }, { cad_equity: 40_000 }),
     ],
     splitShare: { from: 0, share: 0 },
+    ownedAssets: [],
+    purchaseDebtNom: 0,
     firstDeathYear: 2030,
   };
 
@@ -132,23 +137,69 @@ describe('the final return (stage 3, T10)', () => {
     );
   });
 
-  it('pays the final tax first, then probate on non-registered assets and the home', () => {
-    const inputs = normalized(
-      couplePlan({ estate: { survivorPct: 70, legacyGoalToday: 0, homeValueToday: 500_000 } }),
-    );
+  it('probate on non-registered assets and property less real-property mortgages; the final tax is not deducted (A12)', () => {
     const finalTax = 70_000;
-    const e = estate(end, finalTax, inputs, ctx3);
-    expect(e.homeNom).toBeCloseTo(500_000 * ctx3.deflator(10), 6);
-    const base = 60_000 + e.homeNom - finalTax;
-    expect(e.probateNom).toBeCloseTo(ontario.probate(base, ctx3), 6);
-    expect(e.afterTaxLegacyNom).toBeCloseTo(280_000 + e.homeNom - finalTax - e.probateNom, 6);
+    const property = {
+      deemedGainsNom: 0,
+      propertyNom: 530_000,
+      realPropertyMortgagesNom: 100_000,
+      mortgagesNom: 100_000,
+    };
+    const withDebt = { ...end, purchaseDebtNom: 20_000 };
+    const e = estate(withDebt, finalTax, property, ctx3);
+    expect(e.propertyNom).toBe(530_000);
+    expect(e.probateNom).toBeCloseTo(
+      ontario.probate(
+        { nonRegisteredNom: 60_000, propertyNom: 530_000, realPropertyMortgagesNom: 100_000 },
+        ctx3,
+      ),
+      6,
+    );
+    expect(e.afterTaxLegacyNom).toBeCloseTo(
+      280_000 + 530_000 - 100_000 - 20_000 - finalTax - e.probateNom,
+      6,
+    );
+  });
+
+  it('a vehicle counts in the probate base with no deduction; a mortgage on a home is deducted', () => {
+    const home: OwnedAssetState = {
+      id: 'home-1',
+      kind: 'home',
+      ownerShares: [0, 1],
+      growthRate: 0,
+      held: true,
+      valueNom: 400_000,
+      costNom: 100_000,
+      mortgageBalanceNom: 150_000,
+      rateMonthly: 0,
+      paymentMonthlyNom: 0,
+    };
+    const car: OwnedAssetState = {
+      ...home,
+      id: 'vehicle-1',
+      kind: 'vehicle',
+      valueNom: 20_000,
+      mortgageBalanceNom: 0,
+    };
+    const p = atSecondDeath([home, car]);
+    expect(p).toEqual({
+      deemedGainsNom: 0,
+      propertyNom: 420_000,
+      realPropertyMortgagesNom: 150_000,
+      mortgagesNom: 150_000,
+    });
   });
 
   it('probate is 0 at or below the threshold, the rate on the excess above it', () => {
     const threshold = valueOf<number>(cfg, 'ontario.probate.threshold');
     const rate = valueOf<number>(cfg, 'ontario.probate.rate');
-    expect(ontario.probate(threshold, ctx3)).toBe(0);
-    expect(ontario.probate(threshold + 10_000, ctx3)).toBeCloseTo(rate * 10_000, 6);
+    const at = (v: number) => ({
+      nonRegisteredNom: v,
+      propertyNom: 0,
+      realPropertyMortgagesNom: 0,
+    });
+    expect(ontario.probate(at(threshold), ctx3)).toBe(0);
+    expect(ontario.probate(at(threshold + 10_000), ctx3)).toBeCloseTo(rate * 10_000, 6);
   });
 
   it('same-year deaths: the first rollover, then one final return covering every account', () => {

@@ -56,6 +56,7 @@ export function tabFor(path: string): TabId {
   ) {
     return 'savings';
   }
+  if (path.startsWith('ownedAssets')) return 'assets';
   if (path.startsWith('spending')) return 'spending';
   if (path.startsWith('estate')) return 'estate';
   return 'withdrawals';

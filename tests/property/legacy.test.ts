@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { ontario } from '../../src/engine/jurisdiction/ontario';
 import { runPath } from '../../src/engine/project/runPath';
 import type { StrategyId } from '../../src/engine/types';
-import { couplePlan, normalized, planConfig } from '../unit/helpers/couplePlan';
+import { couplePlan, homeAsset, normalized, planConfig } from '../unit/helpers/couplePlan';
 
 const legacy = (monthly: number, strategyId: StrategyId) =>
   runPath(
     normalized(
       couplePlan({
         spending: { ...couplePlan().spending, monthlyTotalToday: monthly },
-        estate: { survivorPct: 70, legacyGoalToday: 0, homeValueToday: 400_000 },
+        ownedAssets: [homeAsset(400_000)],
         withdrawal: { strategyId, bracketLevel: 'first_bracket' },
       }),
     ),
