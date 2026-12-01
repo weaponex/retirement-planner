@@ -1,0 +1,84 @@
+[
+  {
+    "id": "rental-loss-vs-pension",
+    "note": "A rental's $8,000 operating loss against RRIF, OAS and CPP income. Entered in the calculator as self-employment (rental) income of -8,000 with no CPP-pensionable earnings, and again as other income; both gave the same tax.",
+    "age": 67,
+    "income": {
+      "pensionEligible": 40000,
+      "oas": 9150,
+      "cpp": 12000,
+      "otherOrdinary": -8000,
+      "eligibleDividends": 0,
+      "foreignDividends": 0,
+      "capitalGains": 0
+    },
+    "federalTax": 3710,
+    "ontarioTax": 2262,
+    "clawback": 0,
+    "newNonCapitalLoss": 0,
+    "source": "TaxTips.ca Canadian tax calculator, Ontario, 2026",
+    "checkedOn": "2026-12-01"
+  },
+  {
+    "id": "loss-larger-than-income",
+    "note": "A $30,000 rental loss against $19,150 of other income: line 15000 is -10,850, no tax, and the $10,850 is a non-capital loss carried to the next case.",
+    "carriesTo": "loss-deducted-next-year",
+    "age": 67,
+    "income": {
+      "pensionEligible": 10000,
+      "oas": 9150,
+      "cpp": 0,
+      "otherOrdinary": -30000,
+      "eligibleDividends": 0,
+      "foreignDividends": 0,
+      "capitalGains": 0
+    },
+    "federalTax": 0,
+    "ontarioTax": 0,
+    "clawback": 0,
+    "newNonCapitalLoss": 10850,
+    "source": "TaxTips.ca Canadian tax calculator, Ontario, 2026",
+    "checkedOn": "2026-12-01"
+  },
+  {
+    "id": "loss-deducted-next-year",
+    "note": "The next year: the $10,850 carried loss entered at line 25200 (non-capital losses of other years). Net income $51,150, taxable income $40,300.",
+    "age": 68,
+    "income": {
+      "pensionEligible": 30000,
+      "oas": 9150,
+      "cpp": 12000,
+      "otherOrdinary": 0,
+      "eligibleDividends": 0,
+      "foreignDividends": 0,
+      "capitalGains": 0,
+      "lossDeductionNom": 10850
+    },
+    "federalTax": 1869,
+    "ontarioTax": 1448,
+    "clawback": 0,
+    "newNonCapitalLoss": 0,
+    "source": "TaxTips.ca Canadian tax calculator, Ontario, 2026",
+    "checkedOn": "2026-12-01"
+  },
+  {
+    "id": "sale-gain-oas-clawback",
+    "note": "A $120,000 gain on selling a cottage takes line 23400 to $111,150, above the OAS recovery threshold.",
+    "age": 70,
+    "income": {
+      "pensionEligible": 30000,
+      "oas": 9150,
+      "cpp": 12000,
+      "otherOrdinary": 0,
+      "eligibleDividends": 0,
+      "foreignDividends": 0,
+      "capitalGains": 120000
+    },
+    "federalTax": 15912,
+    "ontarioTax": 8007,
+    "clawback": 2374,
+    "newNonCapitalLoss": 0,
+    "source": "TaxTips.ca Canadian tax calculator, Ontario, 2026",
+    "checkedOn": "2026-12-01"
+  }
+]
