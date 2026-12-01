@@ -15,7 +15,9 @@ disagree, stop and ask the author.
 
 - Never modify a config entry whose `validation.status` is `validated`.
 - Never modify an existing file under `tests/fixtures/`. Create a fixture file only where the
-  current stage's plan calls for one.
+  current stage's plan calls for one. One exception, in Stage A only: `tests/fixtures/reference-plan/`
+  is replaced by the separate session's rebuild (design decision A7), and the author reviews the
+  diff before the `stage-assets` tag.
 - The author reviews `git diff tests/fixtures config` before each stage is tagged.
 
 ## Code
@@ -24,6 +26,8 @@ disagree, stop and ask the author.
 - The engine works in future dollars only. Conversion from and to today's dollars happens only
   in `normalizeInputs` and `toDisplay`.
 - No screen or store code in `src/engine`.
+- Only `src/engine/assets/` changes asset state, and asset kinds are defined only in
+  `src/engine/assets/kinds.ts`.
 - All user-facing text is conditional ("under these assumptions…"). Never "you should".
 
 ## Personal data
@@ -38,7 +42,8 @@ Run `npm run typecheck && npm run lint && npm test`.
 ## Stages
 
 Follow the stage order and gates in the design's Detailed Implementation Plan, and tag each
-green stage (`stage-0` … `stage-8`).
+green stage (`stage-0` … `stage-8`, and `stage-assets` for the Assets stage, between stages 5
+and 6).
 
 ## Git
 

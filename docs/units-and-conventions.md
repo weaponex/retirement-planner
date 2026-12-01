@@ -50,17 +50,40 @@ the first year pays 3/12 of the annual amount.
 ## Retirement and working years
 
 - Each spouse has a retirement year. Household spending starts in the first spouse's retirement
-  year. Years before that run in `project/workingYear.ts`.
-- A spouse still working after the first retirement enters their after-tax pay, counted as cash
-  income until they retire. CPP or OAS they collect while working is taxed at their working-years
-  marginal rate.
+  year. From Stage A, the years before that have a need too: `MONTHS_PER_YEAR` × the monthly
+  living costs while working × the year's inflation factor. Every year, working or retired, runs
+  through the same year solver.
+- A spouse still working enters their gross pay. Their pay after income tax and payroll deductions
+  counts as cash until they retire. Their other taxable income is taxed as the difference between
+  `incomeTax(gross pay + that income)` and `incomeTax(gross pay)` (`tax/payroll.ts`).
 - Spending phases and growth-to-safety shapes are measured in years from the first retirement.
+
+## Assets (Stage A)
+
+- **Today's dollars to nominal.** `normalizeInputs` converts each `…Today` asset amount once:
+  plan-start values (an asset's value, a mortgage held at the start, rent and costs) at factor 1; a
+  purchase or downsize price, and its new mortgage's balance and monthly payment, at the purchase
+  year's inflation factor. After that, the new mortgage's payment is fixed in nominal dollars.
+  `assets.startOfYear` multiplies rent and costs by each year's inflation factor.
+- **Original cost** (`originalCostPaidNom`) is the dollars actually paid, never adjusted for
+  inflation. A purchase's cost is its nominal price.
+- **A mortgage held at the plan start** is as on the statement: nominal amounts, never indexed.
+- **Rates are fractions** (0.046 for 4.6%); the screens show percentages.
+- **Growth modes** become one nominal yearly rate: "with inflation" = `market.inflation`;
+  "inflation plus or minus X" = (1 + inflation) × (1 + X) − 1; "fixed X" = X. A value never falls
+  below $0.
+- **Rent and costs** rise with inflation, whatever the asset's growth. Monthly amounts count as
+  `MONTHS_PER_YEAR` × the monthly amount.
+- **Year-end amounts** (an asset's end value, a mortgage's end balance) are converted to today's
+  dollars with the next year's deflator, like account balances.
 
 ## Timing within a year
 
 In this order: first-death transfers (if any), rebalancing, fixed income, required draws, the
 withdrawal solve, surplus placement, price returns, the final return (in a second-death year),
-invariant checks. Contributions in working years land at the end of the year. Tax is settled in the
+invariant checks. Asset events (sales, then purchases) happen on January 1 after the first-death
+transfers; asset values grow after the price returns. Contributions in working years land at the end
+of the year. Tax is settled in the
 same year.
 
 ## Deaths
