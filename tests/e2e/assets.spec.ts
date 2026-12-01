@@ -13,8 +13,7 @@ test('a downsize shows in the breakdown and changes the legacy', async ({ page }
   const before = await legacy.textContent();
 
   await tab(page, 'Assets');
-  await page.locator('.section-head', { hasText: /^.?Assets/ }).click();
-  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: /^Edit / }).click();
   await page.getByText('Downsize', { exact: true }).click();
   await page.getByLabel('Downsize year').fill('2041');
   await page.getByLabel('New home’s price (today’s $)').fill('600000');

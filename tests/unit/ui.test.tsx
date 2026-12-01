@@ -787,20 +787,23 @@ describe('closed sections (AR2-S6)', () => {
 });
 
 describe('Assets (Stage A)', () => {
-  /** The Assets section's own head (the tab button has the same name). */
-  const openAssets = () =>
+  const KIND_BUTTONS: Record<string, string> = {
+    home: 'Home',
+    rental: 'Rental property',
+    vehicle: 'Vehicle',
+    other: 'Other asset',
+  };
+  /** Adds an asset with its kind's button under the table (the tab is an open card, no section). */
+  const addKind = (kind: string) =>
     fireEvent.click(
-      screen
-        .getAllByRole('button', { name: /^Assets/ })
-        .find((b) => b.classList.contains('section-head'))!,
+      within(screen.getByRole('group', { name: 'Add asset' })).getByRole('button', {
+        name: KIND_BUTTONS[kind]!,
+      }),
     );
-  const addKind = (label: string) =>
-    fireEvent.change(screen.getByLabelText('Add asset'), { target: { value: label } });
 
   it('adds, edits and removes assets, each kind with its own fields', () => {
     const { store } = renderApp(completePlan());
     nav('Assets');
-    openAssets();
     addKind('home');
     expect(store.getState().inputs.ownedAssets).toHaveLength(1);
     expect(store.getState().inputs.ownedAssets[0]).toMatchObject({ id: 'home-1', owner: 'joint' });
@@ -835,9 +838,8 @@ describe('Assets (Stage A)', () => {
   it('stops at 6 assets', () => {
     renderApp(completePlan());
     nav('Assets');
-    openAssets();
     for (let i = 0; i < 6; i++) addKind('other');
-    expect(screen.queryByLabelText('Add asset')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Add asset' })).toBeNull();
     expect(screen.getByText('At most 6 assets.')).toBeTruthy();
   });
 

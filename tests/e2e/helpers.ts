@@ -66,9 +66,17 @@ export async function waitForResults(page: Page) {
 
 /** Adds an owned asset of `kind` on the Assets tab, owned now at `value`. */
 export async function addAsset(page: Page, kind: string, a: { value: string }) {
+  const names: Record<string, string> = {
+    home: 'Home',
+    cottage: 'Cottage or second home',
+    rental: 'Rental property',
+    vehicle: 'Vehicle',
+    other: 'Other asset',
+  };
   await tab(page, 'Assets');
-  const head = page.locator('.section-head', { hasText: /^.?Assets/ });
-  if ((await head.getAttribute('aria-expanded')) === 'false') await head.click();
-  await page.getByLabel('Add asset').selectOption(kind);
+  await page
+    .getByRole('group', { name: 'Add asset' })
+    .getByRole('button', { name: names[kind]!, exact: true })
+    .click();
   await page.getByLabel('Value today').fill(a.value);
 }
