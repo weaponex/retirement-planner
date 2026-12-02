@@ -167,11 +167,16 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       return copyMix(inputs, id);
     }
 
-    /** `a` with the mix of `src`. */
+    /**
+     * `a` with the mix of `src`. A `src` with no mix of its own uses the
+     * plan's mix, so `a` drops its own and uses the plan's too (F3).
+     */
     function mixOf(a: DraftAccount, src: DraftAccount): DraftAccount {
       const out = { ...a };
       if (src.mixId !== undefined) out.mixId = src.mixId;
+      else delete out.mixId;
       if (src.mix !== undefined) out.mix = { ...src.mix };
+      else delete out.mix;
       return out;
     }
 

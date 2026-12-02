@@ -3,6 +3,7 @@
 // each screen figure can be traced and re-added by hand. Built in the browser
 // from the run's result; nothing is sent anywhere.
 import type { ConfigDefault } from '../../engine/config/load';
+import { assetCash } from '../../engine/assets/step';
 import { deaths } from '../../engine/project/death';
 import { firstRetirementYear } from '../../engine/solver/startOfYear';
 import { monthlyNeed } from '../../engine/project/spendingNeed';
@@ -114,13 +115,11 @@ export function yearMoney(r: YearRow): YearMoney {
     cashYield: r.cashYieldNom,
     tfsa: draws((t) => t === 'tfsa'),
     rent: sum(assets.map((a) => a.rentNom)),
-    sales: sum(assets.map((a) => a.saleProceedsNom)),
+    sales: sum(assets.map((a) => assetCash(a).salesNom)),
     borrowed: r.purchaseShortfallNom,
     tax: sum(r.spouse.map((s) => s.taxNom)),
     need: r.spendNeedNom,
-    assetCosts: sum(
-      assets.map((a) => a.costsNom + a.otherExpensesNom + a.mortgagePaymentsNom + a.replacementNom),
-    ),
+    assetCosts: sum(assets.map((a) => assetCash(a).costsNom)),
     purchases: sum(assets.map((a) => a.purchaseCashNom)),
     contributions: sum(Object.values(r.accounts).map((a) => a.contributionsNom)),
     savedTfsa: deposits('tfsa'),

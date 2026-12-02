@@ -277,7 +277,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Coding agents may read the config but not change validated values. Changes go through the admin.
   * The app's users never check figures.
 * **Death and survivorship (resolves objection 2; confirmed by author).** Each spouse has a life expectancy target that the user can edit. It is the age at which that spouse dies in the plan. Who dies first follows from the two targets and birth years, so no separate swap switch is needed. At the first death the plan models:
-  * the rollover of registered and non-registered assets to the survivor;
+  * the rollover of registered and non-registered assets to the survivor (a LIRA or LIF left to the spouse is no longer locked in: it passes as an RRSP or RRIF, Reg. 909);
   * TFSA successor holder;
   * the deceased's OAS ending;
   * the CPP survivor benefit (capped) and the $2,500 death benefit;

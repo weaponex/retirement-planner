@@ -3,6 +3,7 @@
 // placement baseline as a summary. Everything here is in future dollars.
 import type { Config } from '../config/load';
 import type { Jurisdiction } from '../jurisdiction/types';
+import { assetCash } from '../assets/step';
 import { runPath, type PathResult } from '../project/runPath';
 import type {
   IncomeBySourceNom,
@@ -51,9 +52,10 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
     let assetCostsNom = 0;
     let purchasesNom = 0;
     for (const a of Object.values(r.ownedAssets ?? {})) {
-      income.rent += a.rentNom;
-      income.sales += a.saleProceedsNom;
-      assetCostsNom += a.costsNom + a.otherExpensesNom + a.mortgagePaymentsNom + a.replacementNom;
+      const cash = assetCash(a);
+      income.rent += cash.rentNom;
+      income.sales += cash.salesNom;
+      assetCostsNom += cash.costsNom;
       purchasesNom += a.purchaseCashNom;
     }
     let taxNom = 0;

@@ -7,6 +7,7 @@ import { accountValue } from '../invest/rebalance';
 import { atSecondDeath, type AtSecondDeath } from '../assets/step';
 import { personalTax } from '../tax/personalTax';
 import type {
+  AccountState,
   Death,
   EstateYear,
   NormalizedInputs,
@@ -25,9 +26,12 @@ export function deaths(inputs: NormalizedInputs): [Death, Death] {
 }
 
 /**
- * Every account of `from` keeps its id and type and passes to `to` (the
+ * Every account of `from` keeps its id and passes to `to` (the
  * non-registered account at its original cost; the TFSA as successor holder,
  * using none of `to`'s room). `from`'s carried-forward loss is dropped.
+ * A LIRA or LIF is no longer locked in: the spouse may move it to an RRSP or
+ * RRIF (Reg. 909, Schedule 3 s. 11 and Schedule 1.1 s. 14), so a LIRA passes
+ * as an RRSP with its conversion age and a LIF as a RRIF opened the same year.
  */
 export function transferAccounts(state: PlanState, from: Owner, to: Owner): PlanState {
   const spouses = state.spouses.map((s, i) =>
@@ -36,15 +40,24 @@ export function transferAccounts(state: PlanState, from: Owner, to: Owner): Plan
   return {
     ...state,
     spouses,
-    accounts: state.accounts.map((a) => (a.owner === from ? { ...a, owner: to } : a)),
+    accounts: state.accounts.map((a) => (a.owner === from ? unlocked({ ...a, owner: to }) : a)),
   };
+}
+
+/** A LIRA as an RRSP, a LIF as a RRIF; any other account as it is. */
+function unlocked(a: AccountState): AccountState {
+  if (a.type !== 'lira' && a.type !== 'lif') return a;
+  const out: AccountState = { ...a, type: a.type === 'lira' ? 'rrsp' : 'rrif' };
+  delete out.lifUnlock50;
+  delete out.lifPrevEarningsNom;
+  return out;
 }
 
 /**
  * Applied the year after the first death. From then on the survivor's age
- * drives minimums, maximums and conversion; `openedYear` and
- * `lifPrevEarningsNom` are kept. The deceased's CPP, OAS and DB stop and the
- * survivor benefits start because the deceased is no longer alive.
+ * drives minimums and conversion; `openedYear` is kept. The deceased's
+ * CPP, OAS and DB stop and the survivor benefits start because the deceased
+ * is no longer alive.
  */
 export function firstDeathTransfer(state: PlanState): PlanState {
   const deceased = ([0, 1] as Owner[]).find((o) => !state.spouses[o].alive);

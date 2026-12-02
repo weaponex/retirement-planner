@@ -190,6 +190,29 @@ export function startOfYear(
   };
 }
 
+/**
+ * A year's money from an asset for the income rows: rent and the sale's cash
+ * as money in; costs, other expenses, mortgage payments and the replacement as
+ * money out. A sale for less than its mortgage pays the rest of the mortgage,
+ * so that rest is a cost, not negative sales (F2).
+ */
+export function assetCash(a: OwnedAssetYear): {
+  rentNom: number;
+  salesNom: number;
+  costsNom: number;
+} {
+  return {
+    rentNom: a.rentNom,
+    salesNom: Math.max(0, a.saleProceedsNom),
+    costsNom:
+      a.costsNom +
+      a.otherExpensesNom +
+      a.mortgagePaymentsNom +
+      a.replacementNom +
+      Math.max(0, -a.saleProceedsNom),
+  };
+}
+
 /** After the price returns: each held asset grows at its rate (never below $0); mortgages reach their end balance. */
 export function endOfYear(state: PlanState, amounts: AssetYearAmounts): PlanState {
   return {

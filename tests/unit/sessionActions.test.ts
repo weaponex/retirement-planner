@@ -351,12 +351,11 @@ function check(s: ReturnType<typeof session>, before: PlanState, a: Action) {
   const from = st.inputs.investing.mixFromAccount;
   const src = from === undefined ? undefined : st.inputs.accounts.find((x) => x.id === from);
   if (from !== undefined) expect(src, label).toBeDefined();
-  // Known gap F3 (tests/unit/knownGaps.test.ts): a source account without its own mix.
-  if (src?.mix !== undefined) {
+  if (src !== undefined) {
     // An account without its own mix uses the plan's.
     const mixOf = (x: (typeof st.inputs.accounts)[number]) => x.mix ?? st.inputs.investing.mix;
     for (const x of st.inputs.accounts) {
-      expect(mixOf(x), `${label} ${x.id}`).toEqual(mixOf(src!));
+      expect(mixOf(x), `${label} ${x.id}`).toEqual(mixOf(src));
     }
   }
   // Every value set is read back as set.

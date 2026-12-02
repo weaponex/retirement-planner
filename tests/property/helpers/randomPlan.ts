@@ -261,18 +261,7 @@ export const randomPlan: fc.Arbitrary<PlanInputs> = fc
       },
       withdrawal: { strategyId: r.strategyId, bracketLevel: r.bracketLevel },
     } satisfies PlanInputs;
-  })
-  // Known gap (finding F1): a locked-in account left to a survivor under the
-  // first age in the LIF table stops the engine. Kept out here; see
-  // tests/unit/knownGaps.test.ts.
-  .filter(
-    (p) =>
-      !p.accounts.some((a) => a.type === 'lira') ||
-      Math.abs(p.spouses[0].birthYear - p.spouses[1].birthYear) <= MAX_LIRA_AGE_GAP,
-  );
-
-/** With every death at 60 or later, a survivor is then at least 41. */
-const MAX_LIRA_AGE_GAP = 19;
+  });
 
 /** A spouse's TFSA room is shared by their TFSAs: keep it on the first one. */
 function dedupeTfsaRoom(accounts: AccountInput[]): AccountInput[] {

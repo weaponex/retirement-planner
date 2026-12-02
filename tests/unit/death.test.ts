@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lifLimits } from '../../src/engine/accounts/liraLif';
+import { rrifMinimum } from '../../src/engine/accounts/rrspRrif';
 import {
   deaths,
   estate,
@@ -53,28 +54,50 @@ function stateAfterDeath(): PlanState {
 }
 
 describe('firstDeathTransfer', () => {
-  it('accounts keep id and type and change owner, at original cost', () => {
+  it('accounts keep id and change owner, at original cost; a LIF becomes a RRIF', () => {
     const after = firstDeathTransfer(stateAfterDeath());
     expect(after.accounts.map((a) => [a.id, a.type, a.owner])).toEqual([
       ['rrsp-0-1', 'rrif', 1],
-      ['lira-0-1', 'lif', 1],
+      ['lira-0-1', 'rrif', 1],
       ['tfsa-0-1', 'tfsa', 1],
       ['nonreg-0-1', 'nonreg', 1],
       ['rrsp-1-1', 'rrif', 1],
     ]);
     const nonreg = after.accounts.find((a) => a.id === 'nonreg-0-1')!;
     expect(nonreg.holdings.cad_equity.costNom).toBe(10_000);
-    const lif = after.accounts.find((a) => a.id === 'lira-0-1')!;
-    expect(lif.openedYear).toBe(2030);
-    expect(lif.lifPrevEarningsNom).toBe(2_000);
+    // Reg. 909, Schedule 1.1 s. 14: the spouse may move the LIF to a RRIF, so it
+    // keeps its opening year (its minimum continues) and has no maximum.
+    const rrif = after.accounts.find((a) => a.id === 'lira-0-1')!;
+    expect(rrif.openedYear).toBe(2030);
+    expect(rrif.lifPrevEarningsNom).toBeUndefined();
+    expect(lifLimits(rrif, 71, 2040, ctx)).toEqual({ min: 0, max: 0 });
   });
 
-  it('the survivor age then drives minimums and maximums', () => {
+  it('passes a LIRA as an RRSP with its conversion age (Reg. 909, Schedule 3 s. 11)', () => {
+    const state = stateAfterDeath();
+    state.accounts[1] = account(
+      'lira-0-1',
+      'lira',
+      0,
+      { bonds: 50_000 },
+      {},
+      { conversionAge: 65, lifUnlock50: true },
+    );
+    const rrsp = firstDeathTransfer(state).accounts[1]!;
+    expect([rrsp.type, rrsp.owner, rrsp.conversionAge, rrsp.lifUnlock50]).toEqual([
+      'rrsp',
+      1,
+      65,
+      undefined,
+    ]);
+  });
+
+  it('the survivor age then drives minimums', () => {
     const after = firstDeathTransfer(stateAfterDeath());
-    const lif = after.accounts.find((a) => a.id === 'lira-0-1')!;
-    const survivorStartAge = after.spouses[lif.owner].age - 1;
+    const rrif = after.accounts.find((a) => a.id === 'lira-0-1')!;
+    const survivorStartAge = after.spouses[rrif.owner].age - 1;
     expect(survivorStartAge).toBe(71);
-    expect(lifLimits(lif, survivorStartAge, 2040, ctx).min).toBeGreaterThan(0);
+    expect(rrifMinimum(rrif, survivorStartAge, 2040, ctx)).toBeGreaterThan(0);
   });
 
   it('drops the deceased carried loss and uses none of the survivor TFSA room', () => {

@@ -1,7 +1,6 @@
-// Known gaps the scenario pressure tests found (tests/property/scenarios.test.ts).
-// Each test states the behaviour the app should have and is marked `fails`
-// while the gap is open: when the gap is fixed the test starts failing here,
-// and the `.fails` and the generator's exclusion come out together.
+// Gaps the scenario pressure tests found (tests/property/scenarios.test.ts),
+// each now fixed. A new gap is added here as `it.fails` stating the behaviour
+// the app should have; when it is fixed the `.fails` comes out.
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/engine/config/load';
 import { runPlan } from '../../src/engine/index';
@@ -22,10 +21,10 @@ function run(plan: PlanInputs) {
 }
 
 describe('known gaps', () => {
-  // F1: the Ontario LIF maximum table starts at 41. A LIRA or LIF left to a
-  // survivor younger than that has no maximum, and the engine stops with an
-  // error, while the plan passes every check on the screens.
-  it.fails('F1: runs a plan whose locked-in account passes to a survivor under 41', () => {
+  // F1 (fixed): a LIRA or LIF left to a spouse is no longer locked in (Reg. 909,
+  // Schedule 3 s. 11, Schedule 1.1 s. 14), so a survivor under the LIF table's
+  // first age (41) has an RRSP or RRIF and the engine runs.
+  it('F1: runs a plan whose locked-in account passes to a survivor under 41', () => {
     const base = couplePlan();
     const plan = couplePlan({
       spouses: [
@@ -34,13 +33,15 @@ describe('known gaps', () => {
         { ...base.spouses[1], birthYear: 1990, retirementYear: 2026 },
       ],
     });
-    expect(() => run(plan)).not.toThrow();
+    const result = run(plan);
+    const lira = plan.accounts.find((a) => a.type === 'lira')!;
+    const after = result.plan.rows.find((r) => r.year === 2028)!;
+    expect(after.accounts[lira.id]).toBeDefined();
   });
 
-  // F2: a home sold for less than its mortgage shows negative "Sales" income
-  // (the mortgage payoff beyond the price). The year still balances, but the
-  // chart's Sales band and the breakdown's Sales line go below zero.
-  it.fails('F2: never shows negative sales when a home sells for less than its mortgage', () => {
+  // F2 (fixed): a home sold for less than its mortgage showed negative "Sales".
+  // The mortgage paid beyond the price is now an asset cost; the year balances.
+  it('F2: never shows negative sales when a home sells for less than its mortgage', () => {
     const home = {
       ...homeAsset(100_000),
       growth: { mode: 'fixed' as const, rate: -0.05 },
@@ -48,32 +49,35 @@ describe('known gaps', () => {
       sale: { year: 2027 },
     };
     const result = run(couplePlan({ ownedAssets: [home] }));
+    const homeId = Object.keys(result.plan.rows[0]!.ownedAssets ?? {})[0]!;
+    const sold = result.plan.rows.find((r) => r.year === 2027)!;
+    const a = sold.ownedAssets![homeId]!;
+    expect(a.saleProceedsNom, 'the sale is under water').toBeLessThan(0);
     for (const s of result.strategies) {
       for (const r of s.rows) expect(r.incomeBySourceNom.sales).toBeGreaterThanOrEqual(0);
+      const y = s.rows.find((r) => r.year === 2027)!;
+      expect(y.assetCostsNom).toBeGreaterThanOrEqual(-a.saleProceedsNom);
     }
   });
 
-  // F3: an account saved without its own mix (a plan file written by hand or
-  // before AR-S3) uses the plan's mix. Turning on "Use this mix for every
-  // account" on it leaves the other accounts on their own mixes.
-  it.fails(
-    'F3: gives every account the shared mix when the shared account has no mix of its own',
-    () => {
-      const store = createPlanStore({
-        cfg,
-        now: () => TODAY,
-        initial: completePlan(),
-        connect: () => ({ run() {}, dispose() {} }),
-      });
-      const s = () => store.getState();
-      s().addAccount('tfsa', 1);
-      s().chooseAccountMix('tfsa-1-1', 'growth');
-      s().shareAccountMix('rrsp-0-1', true);
-      const mixOf = (id: string) => {
-        const a = s().inputs.accounts.find((x) => x.id === id)!;
-        return a.mix ?? s().inputs.investing.mix;
-      };
-      expect(mixOf('tfsa-1-1')).toEqual(mixOf('rrsp-0-1'));
-    },
-  );
+  // F3 (fixed): an account saved without its own mix (a plan file written by
+  // hand or before AR-S3) uses the plan's mix. Turning on "Use this mix for
+  // every account" on it left the other accounts on their own mixes.
+  it('F3: gives every account the shared mix when the shared account has no mix of its own', () => {
+    const store = createPlanStore({
+      cfg,
+      now: () => TODAY,
+      initial: completePlan(),
+      connect: () => ({ run() {}, dispose() {} }),
+    });
+    const s = () => store.getState();
+    s().addAccount('tfsa', 1);
+    s().chooseAccountMix('tfsa-1-1', 'growth');
+    s().shareAccountMix('rrsp-0-1', true);
+    const mixOf = (id: string) => {
+      const a = s().inputs.accounts.find((x) => x.id === id)!;
+      return a.mix ?? s().inputs.investing.mix;
+    };
+    expect(mixOf('tfsa-1-1')).toEqual(mixOf('rrsp-0-1'));
+  });
 });

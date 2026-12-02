@@ -97,8 +97,6 @@ describe('random households (scenario pressure tests)', { timeout: TIMEOUT }, ()
               -CENT,
             );
             for (const [k, v] of Object.entries(c.incomeBySourceNom)) {
-              // Known gap (finding F2): a sale for less than its mortgage shows as negative sales.
-              if (k === 'sales') continue;
               expect(v, `${s.strategyId} ${c.year} ${k}`).toBeGreaterThanOrEqual(-CENT);
             }
           }
