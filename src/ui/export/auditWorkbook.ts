@@ -5,6 +5,7 @@
 import type { ConfigDefault } from '../../engine/config/load';
 import { assetCash } from '../../engine/assets/step';
 import { deaths } from '../../engine/project/death';
+import { nonregYieldShown } from '../../engine/simulate/simulate';
 import { firstRetirementYear } from '../../engine/solver/startOfYear';
 import { monthlyNeed } from '../../engine/project/spendingNeed';
 import type { NormalizedInputs, PlanInputs, Result, YearRow } from '../../engine/types';
@@ -105,6 +106,7 @@ export function yearMoney(r: YearRow): YearMoney {
   const deposits = (t: string) =>
     sum(Object.entries(r.accounts).map(([id, a]) => (typeOf(id) === t ? a.depositsNom : 0)));
   const assets = Object.values(r.ownedAssets ?? {});
+  const shown = nonregYieldShown(r);
   return {
     pay: sum(r.spouse.map((s) => s.payNom)),
     db: sum(r.spouse.map((s) => s.dbNom)),
@@ -112,7 +114,7 @@ export function yearMoney(r: YearRow): YearMoney {
     oas: sum(r.spouse.map((s) => s.oasNom)),
     registered: draws((t) => t !== 'tfsa' && t !== 'nonreg'),
     nonregDraws: draws((t) => t === 'nonreg'),
-    cashYield: r.cashYieldNom,
+    cashYield: shown.spentYieldNom,
     tfsa: draws((t) => t === 'tfsa'),
     rent: sum(assets.map((a) => a.rentNom)),
     sales: sum(assets.map((a) => assetCash(a).salesNom)),
@@ -123,7 +125,7 @@ export function yearMoney(r: YearRow): YearMoney {
     purchases: sum(assets.map((a) => a.purchaseCashNom)),
     contributions: sum(Object.values(r.accounts).map((a) => a.contributionsNom)),
     savedTfsa: deposits('tfsa'),
-    savedNonreg: deposits('nonreg'),
+    savedNonreg: shown.savedToNonregNom,
     shortfall: r.shortfallNom,
   };
 }
@@ -157,7 +159,7 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   oas: 'OAS',
   registered: 'RRSP / RRIF / LIF draws',
   nonregDraws: 'Non-registered draws',
-  cashYield: 'Non-registered cash yield',
+  cashYield: 'Non-registered dividends and interest spent',
   tfsa: 'TFSA draws',
   rent: 'Rent',
   sales: 'Sales, after paying off the mortgage',
@@ -291,7 +293,10 @@ function todaySheet(src: AuditSource, factors: number[]): Sheet {
     { name: 'CPP', cols: ['cpp'] },
     { name: 'OAS', cols: ['oas'] },
     { name: 'RRSP / RRIF / LIF', cols: ['registered'] },
-    { name: 'Non-registered (draws + cash yield)', cols: ['nonregDraws', 'cashYield'] },
+    {
+      name: 'Non-registered (draws + dividends and interest spent)',
+      cols: ['nonregDraws', 'cashYield'],
+    },
     { name: 'TFSA', cols: ['tfsa'] },
     { name: 'Rent', cols: ['rent'] },
     { name: 'Sales', cols: ['sales'] },
@@ -805,7 +810,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       '2',
-      'Non-registered accounts pay their cash yield; sheltered accounts’ yield is credited after the draws. RRIF and LIF minimums and LIF maximums are set on the January 1 balances.',
+      'Non-registered accounts pay their cash yield; sheltered accounts’ yield is credited after the draws. On Year by year and Today dollars, as on the screens, the part of that yield the year puts back into non-registered counts as reinvested: it is neither money in nor saved, so those sheets’ "Saved to non-registered" is the Accounts sheet’s deposits less it. RRIF and LIF minimums and LIF maximums are set on the January 1 balances.',
     ],
     [
       '3',

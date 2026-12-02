@@ -83,10 +83,23 @@ describe('chartRows', () => {
         sum((id) => id.startsWith('tfsa-')),
         6,
       );
+      // The yield put back into non-registered counts as reinvested (A23):
+      // neither money in nor saved; only the yield spent is money in.
+      const nonregDeposits = Object.entries(r.accounts)
+        .filter(([id]) => id.startsWith('nonreg-'))
+        .reduce((a, [, acc]) => a + acc.depositsNom, 0);
+      const reinvested = Math.min(r.cashYieldNom, nonregDeposits);
       expect(c.incomeBySourceNom.nonreg).toBeCloseTo(
-        sum((id) => id.startsWith('nonreg-')) + r.cashYieldNom,
+        sum((id) => id.startsWith('nonreg-')) + r.cashYieldNom - reinvested,
         6,
       );
+      expect(c.savedToNonregNom).toBeCloseTo(nonregDeposits - reinvested, 6);
+      expect(
+        Math.min(
+          c.incomeBySourceNom.nonreg - sum((id) => id.startsWith('nonreg-')),
+          c.savedToNonregNom,
+        ),
+      ).toBeCloseTo(0, 6);
       expect(c.incomeBySourceNom.cpp).toBeCloseTo(r.spouse[0].cppNom + r.spouse[1].cppNom, 6);
       expect(c.taxNom).toBeCloseTo(r.spouse[0].taxNom + r.spouse[1].taxNom, 6);
       expect(c.clawbackNom).toBeCloseTo(r.spouse[0].clawbackNom + r.spouse[1].clawbackNom, 6);
