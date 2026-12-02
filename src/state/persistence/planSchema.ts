@@ -11,6 +11,10 @@ import { CATEGORY_IDS, GROUP_IDS } from '../categories';
 export const MAX_ACCOUNTS_PER_SPOUSE = 8;
 export const MAX_DB_PER_SPOUSE = 2;
 
+/** The birth years a plan accepts. */
+export const BIRTH_YEAR_MIN = 1930;
+export const BIRTH_YEAR_MAX = 2000;
+
 const money = z.number().finite().min(0);
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
 const owner = z.union([z.literal(0), z.literal(1)]);
@@ -18,7 +22,7 @@ const owner = z.union([z.literal(0), z.literal(1)]);
 const spouse = z
   .object({
     name: z.string().max(40),
-    birthYear: int(1930, 2000),
+    birthYear: int(BIRTH_YEAR_MIN, BIRTH_YEAR_MAX),
     birthMonth: int(1, 12),
     sexAtBirth: z.enum(['F', 'M']),
     retirementYear: int(1980, 2100),
@@ -164,7 +168,10 @@ export function assetIssues(
     at(['originalCostPaidNom'], 'Enter what was paid for it');
   }
   if (a.growth.mode !== 'inflation' && a.growth.rate === undefined) {
-    at(['growth', 'rate'], 'Enter the growth rate');
+    at(
+      ['growth', 'rate'],
+      a.kind === 'vehicle' ? 'Enter how much it loses each year' : 'Enter the growth rate',
+    );
   }
   if (a.kind === 'vehicle') {
     if (!now) at(['owned'], 'A vehicle is entered as owned now');

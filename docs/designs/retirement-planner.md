@@ -230,7 +230,7 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 
 *   **Given**: A plan with a home on the Assets tab.
 *   **When**: The user sets "downsize in 2041 to $600,000" on the home.
-*   **Then**: The 2041 breakdown on Withdrawals shows the sale, the purchase and the money saved; the Balances chart shows the property band drop; and the after-tax legacy changes on Results.
+*   **Then**: The 2041 breakdown on Withdrawals shows the sale, the purchase and the money saved; and the after-tax legacy changes on Results.
 
 ## Technical Plan (Architecture)
 
@@ -277,7 +277,7 @@ The design-level decisions for Stage A. "Drafting" means the author chose while 
 | A1 | **Stepped asset module.** Asset state is kept in the yearly plan state, but only `src/engine/assets/` changes it. The year solver calls it three times a year (start of year, income, end of year with the second death) and reads only what it returns. | Author, drafting |
 | A2 | **Two shortcuts:** "downsize in year Y to $X" on the home and "sell at the first death" on any asset. `normalizeInputs` turns them into plain sales and purchases in one ordered event list. | Author, drafting |
 | A3 | **At most 6 assets** per plan. | Author, drafting |
-| A4 | **One overlap notice.** When assets carry costs, Spending shows a notice naming them, in every spending mode; the user lowers the overlapping amounts and ticks "Asset costs are not included" to clear it. No category is held at $0 automatically (replaces BD14). | Author, review (C5) |
+| A4 | **One overlap notice.** When assets carry costs, Spending shows a notice naming them, in every spending mode; the user lowers the overlapping amounts and chooses "My amounts above already leave these out. Hide this." to hide it (a "Show which categories" link brings it back; it changes no figures). No category is held at $0 automatically (replaces BD14). | Author, review (C5) |
 | A5 | **Living costs while working:** one monthly amount, required while anyone works, rising with inflation. Working years run through the year solver like retired years. At the first retirement the need switches to the retirement spending; a death while working applies the survivor percentage. | Author, drafting; required and solver reuse at review (C1) |
 | A6 | **Goal 1 counts working years** as well as retirement years. A purchase shortfall stays apart from Goal 1. | Author, drafting |
 | A7 | **One home model, no plan file compatibility before release.** The home is always an asset, valued like every other asset. The plan file stays schema version 1 and is changed in place; there is no migration, and a plan exported before Stage A is refused with a message. The protected reference plan is rebuilt in Stage A with its home as an asset, and the author reviews the fixture diff before the `stage-assets` tag. Compatibility is handled after the production release. | Author, review (CB1) |
@@ -1171,7 +1171,7 @@ From the mockups, for every screen:
 *   **Colours:** page `#F6F5F2`; cards and bars white with `#E3E1DC` borders; text `#1C1C1A`, labels `#5C5A55`, notes `#6B6964`; input borders `#CFCCC5`; links `#1D4ED8`; rule strips and quiet panels `#F3F2EE`; the tax-year chip `#EAF0FB` on `#1E3A8A`; the Results badge `#FDF3E1` on `#7A4100`; primary buttons `#1C1C1A` with white text.
 *   **Shapes:** cards with 12 px corners and 20–24 px padding; inputs and buttons 8 px corners and at least 40 px tall; pill-shaped segmented choices on `#F3F2EE` with the chosen one white and bold; the chosen strategy card has a 2 px near-black border.
 *   **Layout:** a white header (app name, the household's names, the tax-year chip, then Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; the disclaimer in a white footer.
-*   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A). **Property band:** `#78716C`.
+*   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A).
 
 #### Where the mockups are overridden
 
@@ -1247,11 +1247,11 @@ A status line reads "Up to date · updates as you edit", "Updating…", or, for 
 
 *   **Assets tab** (between Savings and Spending), from the approved mockup [Assets.html](mockups/Assets.html) (OA6, 2026-11-26; updated for A4 and A10) with the author's layout changes of 2026-12-01: one open card, not a section that opens and closes, titled "Assets" with the summary line under the title (total value, mortgages, rent a month); a table of assets laid out like Savings' Accounts (name with its kind under it, owner, value today, mortgage, and what happens: "Sold 2041", "Downsize in 2041 to $600,000", "Replacement $45,000 every 10 years"); Edit and Remove on each row; under the table, one button per kind to add an asset; at most 6 assets (A3). The editor opens in the row below, like an account's, and shows only its kind's fields ([Fields by kind](#assets-stage-a-data-contracts)) in labelled groups, each with its heading and note on the left and its fields on a fixed grid on the right: the asset (name, value, what was paid, owner, owned now or bought later), value over time (growth's three modes, with the plan's inflation rate in the note), rent, yearly costs, mortgage, replacement (vehicles) and selling (with "Sold only in the year you set, never to cover a shortfall"). On a phone the groups stack, and the table drops its owner and mortgage columns, which the editor shows.
 *   **Household:** gross pay is the only pay field (A8).
-*   **Spending:** "Living costs while working (monthly)", required while anyone works. When assets carry costs, a notice in every mode names them, so the user can take them out of Spending; ticking "Asset costs are not included" clears it (A4). The notice maps property tax to "Property tax", insurance to "Home and auto insurance", a mortgage to "Mortgage and rent" and utilities to "Hydro" and "Gas and fuel".
+*   **Spending:** "Living costs while working (monthly)", required while anyone works. When assets carry costs, a notice in every mode names them, so the user can take them out of Spending; "My amounts above already leave these out. Hide this." hides it, and "Show which categories" brings it back (A4; the wording replaced a tick box on 2026-12-02, which users read as changing the figures). The notice maps property tax to "Property tax", insurance to "Home and auto insurance", a mortgage to "Mortgage and rent" and utilities to "Hydro" and "Gas and fuel".
 *   **Estate:** a line pointing to the home on Assets; "What you leave behind" shows property, mortgages and any purchase debt.
 *   **Withdrawals breakdown,** always 15 rows in this order, each from one field: pay (`work`), workplace pension (`db`), CPP, OAS, RRSP/RRIF/LIF (`registered`), non-registered (`nonreg`), TFSA, rent (`rent`, gross), sales (`sales`), tax, OAS clawback, asset costs and mortgage payments (`assetCostsNom`), purchases (`purchasesNom`), moved to the TFSA, spending need. The chart gains Rent and Sales as stacked sources.
-*   **Results:** Goal 1 counts working and retirement years (A6); a purchase shortfall shows as its own line under the goals ("Purchases short by $X in total; see the Estate chart"); Balances gains a "Property less mortgages" band; the Estate waterfall gains property, mortgages and purchase debt bars.
-*   **Colours:** rent `#CA8A04`, sales `#A16207` (`IncomeChart.tsx`), the property band `#78716C` (`charts.tsx`, `BALANCE_COLOURS`).
+*   **Results:** Goal 1 counts working and retirement years (A6); a purchase shortfall shows as its own line under the goals ("Purchases short by $X in total; see the Estate chart"); Balances shows savings accounts only, not property (author, 2026-12-02: the property band dwarfed the savings bands; property shows in the Estate chart); the Estate waterfall gains property, mortgages and purchase debt bars.
+*   **Colours:** rent `#CA8A04`, sales `#A16207` (`IncomeChart.tsx`).
 
 #### Settings
 
@@ -1683,7 +1683,6 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 | Placement | Which account holds each kind of investment |
 | Principal residence | The couple's home, whose gain is not taxed |
 | Probate (Estate Administration Tax) | Ontario's tax on what passes through a will, less mortgages on real property |
-| Property less mortgages | The value of the couple's assets less what they owe on them |
 | Purchase shortfall | The part of a purchase's price that savings couldn't cover that year; it also shows as a debt in the estate |
 | Rental operating loss | A year in which a rental's costs and mortgage interest are more than its rent; it reduces the owner's other income, and the rest carries forward |
 | RRSP / RRIF | Registered retirement savings plan / registered retirement income fund (an RRSP after conversion, with yearly minimum withdrawals) |

@@ -170,6 +170,20 @@ function Growth({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const p = `ownedAssets.${a.id}.growth`;
   const vehicle = a.kind === 'vehicle';
+  if (vehicle) {
+    // A vehicle only loses value: the rate is entered as depreciation, a positive
+    // share, and kept as a negative yearly change.
+    return (
+      <Group
+        title="Depreciation"
+        note="A vehicle loses this share of its value every year; its value never falls below $0."
+      >
+        <div className="fields-3">
+          <PercentInput path={`${p}.rate`} label="Loses each year" stored="fraction" negate />
+        </div>
+      </Group>
+    );
+  }
   return (
     <Group
       title="Value over time"
@@ -180,32 +194,24 @@ function Growth({ a }: { a: Asset }) {
         </>
       }
     >
-      {!vehicle && (
-        <SegmentedChoice
-          legend="Yearly change in value"
-          hideLegend
-          options={[
-            { value: 'inflation', label: 'With inflation' },
-            { value: 'inflation_plus', label: 'Inflation ± %' },
-            { value: 'fixed', label: 'Fixed % a year' },
-          ]}
-          value={a.growth.mode}
-          onChange={(mode) =>
-            setInput(p, mode === 'inflation' ? { mode } : { mode, rate: a.growth.rate ?? null })
-          }
-        />
-      )}
+      <SegmentedChoice
+        legend="Yearly change in value"
+        hideLegend
+        options={[
+          { value: 'inflation', label: 'With inflation' },
+          { value: 'inflation_plus', label: 'Inflation ± %' },
+          { value: 'fixed', label: 'Fixed % a year' },
+        ]}
+        value={a.growth.mode}
+        onChange={(mode) =>
+          setInput(p, mode === 'inflation' ? { mode } : { mode, rate: a.growth.rate ?? null })
+        }
+      />
       {a.growth.mode !== 'inflation' && (
         <div className="fields-3">
           <PercentInput
             path={`${p}.rate`}
-            label={
-              vehicle
-                ? 'Yearly change in value (negative falls)'
-                : a.growth.mode === 'fixed'
-                  ? 'Yearly change'
-                  : 'Above or below inflation'
-            }
+            label={a.growth.mode === 'fixed' ? 'Yearly change' : 'Above or below inflation'}
             stored="fraction"
           />
         </div>

@@ -843,7 +843,7 @@ describe('Assets (Stage A)', () => {
     expect(screen.getByText('At most 6 assets.')).toBeTruthy();
   });
 
-  it('Spending names the asset costs until "Asset costs are not included" is ticked', () => {
+  it('Spending names the asset costs until the user says the amounts leave them out', () => {
     const plan = setAt(completePlan(), 'ownedAssets', [
       {
         id: 'home-1',
@@ -860,9 +860,15 @@ describe('Assets (Stage A)', () => {
     nav('Spending');
     expect(screen.getByText('Family home')).toBeTruthy();
     expect(screen.getByText(/Property tax/, { selector: 'li' })).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('Asset costs are not included'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'My amounts above already leave these out. Hide this.' }),
+    );
     expect(store.getState().inputs.spending.assetCostsExcluded).toBe(true);
     expect(screen.queryByText('Family home')).toBeNull();
+    // The list can be brought back.
+    fireEvent.click(screen.getByRole('button', { name: 'Show which categories' }));
+    expect(store.getState().inputs.spending.assetCostsExcluded).toBe(false);
+    expect(screen.getByText('Family home')).toBeTruthy();
   });
 
   it('asks for living costs while both spouses still work', () => {

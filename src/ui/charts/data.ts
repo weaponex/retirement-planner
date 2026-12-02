@@ -72,8 +72,6 @@ export interface BalanceRow {
   pension: number;
   nonreg: number;
   tfsa: number;
-  /** Owned assets less their mortgages (Stage A). */
-  property: number;
 }
 
 export type BalanceGroup = Exclude<keyof BalanceRow, 'year'>;
@@ -85,7 +83,6 @@ export const BALANCE_GROUPS: { id: BalanceGroup; name: string }[] = [
   { id: 'pension', name: 'Workplace pension (DC)' },
   { id: 'nonreg', name: 'Non-registered' },
   { id: 'tfsa', name: 'TFSA' },
-  { id: 'property', name: 'Property less mortgages' },
 ];
 
 /** The bands with money in some year; an empty band is left out of the chart. */
@@ -93,7 +90,7 @@ export const usedGroups = (rows: BalanceRow[]) =>
   BALANCE_GROUPS.filter((g) => rows.some((r) => r[g.id] > 0));
 
 export const balanceTotal = (r: BalanceRow | undefined) =>
-  r ? r.registered + r.locked + r.pension + r.nonreg + r.tfsa + r.property : 0;
+  r ? r.registered + r.locked + r.pension + r.nonreg + r.tfsa : 0;
 
 /**
  * End-of-year balances by account type: the id's type prefix decides the group.
@@ -114,11 +111,7 @@ export function balanceRows(
       pension: 0,
       nonreg: 0,
       tfsa: 0,
-      property: 0,
     };
-    for (const a of Object.values(r.ownedAssets ?? {})) {
-      out.property += toToday(a.endNom - a.mortgageEndNom, r.year + 1);
-    }
     for (const [id, v] of Object.entries(r.balancesEndNom)) {
       const type = id.split('-')[0];
       const group: BalanceGroup = pensionIds.has(id)

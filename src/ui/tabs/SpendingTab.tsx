@@ -413,11 +413,19 @@ function AssetCostsNotice() {
   if (lines.length === 0) return null;
   return (
     <section className="card" aria-label="Asset costs">
-      {!excluded && (
-        <div className="strip" role="note">
+      {excluded ? (
+        <p className="note">
+          Your assets’ costs are added to each year’s spending from the Assets tab.{' '}
+          <button type="button" className="link" onClick={() => setExcluded(false)}>
+            Show which categories
+          </button>
+        </p>
+      ) : (
+        <div className="strip" role="note" style={{ flexDirection: 'column', alignItems: 'start' }}>
           <p>
-            These assets’ costs are counted on the Assets tab. If the amounts above include them
-            too, lower those categories so they are not counted twice:
+            <b>Already counted:</b> these assets’ costs come from the Assets tab and are added to
+            each year’s spending. If your amounts above also include them, lower these categories so
+            they aren’t counted twice:
           </p>
           <ul>
             {lines.map((l) => (
@@ -426,12 +434,11 @@ function AssetCostsNotice() {
               </li>
             ))}
           </ul>
+          <button type="button" className="link" onClick={() => setExcluded(true)}>
+            My amounts above already leave these out. Hide this.
+          </button>
         </div>
       )}
-      <label className="check">
-        <input type="checkbox" checked={excluded} onChange={(e) => setExcluded(e.target.checked)} />{' '}
-        Asset costs are not included
-      </label>
     </section>
   );
 }

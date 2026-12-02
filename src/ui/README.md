@@ -31,7 +31,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `INCOME_INSET`,
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
   chart in SVG, shared by Withdrawals and Results), `data.ts` (chart rows in today's dollars: rent
-  and sales as income sources, the property band on balances, and Property, Mortgages and
+  and sales as income sources, and Property, Mortgages and
   Purchase debt in the estate steps), `ChartTable`.
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
 - `content/`: `glossary.ts`, `explanations.ts`, `disclaimer.ts`. `common.tsx`: `Section`,

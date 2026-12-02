@@ -192,6 +192,21 @@ describe('the store', () => {
     expect(s().inputs.spouses[1].lifeExpectancyTarget).toBe(88);
   });
 
+  it('waits for a full birth year before filling the target, when sex is chosen first', () => {
+    const { store } = setup();
+    const s = () => store.getState();
+    s().setInput('spouses.0.sexAtBirth', 'M');
+    // Typing 1961 one key at a time saves 1, 19 and 196 first.
+    for (const partial of [1, 19, 196]) {
+      s().setInput('spouses.0.birthYear', partial);
+      expect(s().inputs.spouses[0].lifeExpectancyTarget).toBeNull();
+    }
+    s().setInput('spouses.0.birthYear', 1961);
+    expect(s().inputs.spouses[0].lifeExpectancyTarget).toBe(
+      defaultLifeExpectancy('M', 2026 - 1961, cfg),
+    );
+  });
+
   it('moves between views with an optional focus', () => {
     const { store } = setup();
     store.getState().setView('settings', 'market.inflation');
