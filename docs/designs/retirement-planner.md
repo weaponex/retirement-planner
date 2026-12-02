@@ -296,6 +296,7 @@ The design-level decisions for Stage A. "Drafting" means the author chose while 
 | A21 | **A sale for less than its mortgage is not negative sales** (author, 2026-12-02, from the pressure tests): the sale's proceeds after the payoff count in Sales only down to $0; the rest of the payoff counts in "asset costs and mortgage payments", so the chart and the breakdown never show a negative source and the year still balances. Each asset's own proceeds (Assets sheet) keep the true, negative figure. | Author, 2026-12-02 |
 | A22 | **Sharing the mix of an account with no mix of its own** (author, 2026-12-02, from the pressure tests): such an account uses the plan's mix, so turning on "Use this mix for every account" on it clears the other accounts' own mixes and every account uses the plan's mix. | Author, 2026-12-02 |
 | A23 | **Non-registered dividends and interest show as reinvested** (author, 2026-12-02: a working year showed money "from non-registered" while both spouses worked). The engine still pays the yield out as cash (O30), so balances, tax and every result are unchanged; on the chart, the year breakdown and the audit workbook's Year by year and Today dollars sheets, the part the year puts back into non-registered (up to its deposits) is neither money in nor saved. Only yield spent that year shows as money from non-registered. | Author, 2026-12-02 |
+| A24 | **The site names its version** (author, 2026-12-02): `tools/appVersion.ts` reads `git describe` at build time, so the version is the nearest stage tag, the commits since it and the commit, for example "stage-5+22 (4152e85)" ("+ edits" when built with uncommitted changes; package.json's version without git). It is shown in small grey type under the footer's disclaimer and written, as before, into plan exports, the audit workbook and engine error details, so any file or screenshot can be traced to its code. The deploy checks out the full history so the tags are there. | Author, 2026-12-02 |
 | A12 | **Probate follows the Act:** the probate base is no longer reduced by the final-return tax, which the Estate Administration Tax Act does not deduct (found while reading the Act for BA-7). This changes the protected reference plan's estate rows, rebuilt in push 2. | Author, 2026-11-30 |
 
 ### Components and data flow
@@ -1182,7 +1183,7 @@ From the mockups, for every screen:
 *   **Type:** Inter for text (14 px body, 12 px labels and notes), Space Grotesk 600 for the app name and page titles. The fonts are bundled with the app (the security policy blocks font services).
 *   **Colours:** page `#F6F5F2`; cards and bars white with `#E3E1DC` borders; text `#1C1C1A`, labels `#5C5A55`, notes `#6B6964`; input borders `#CFCCC5`; links `#1D4ED8`; rule strips and quiet panels `#F3F2EE`; the tax-year chip `#EAF0FB` on `#1E3A8A`; the Results badge `#FDF3E1` on `#7A4100`; primary buttons `#1C1C1A` with white text.
 *   **Shapes:** cards with 12 px corners and 20–24 px padding; inputs and buttons 8 px corners and at least 40 px tall; pill-shaped segmented choices on `#F3F2EE` with the chosen one white and bold; the chosen strategy card has a 2 px near-black border.
-*   **Layout:** a white header (app name, the household's names, the tax-year chip, then Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; the disclaimer in a white footer.
+*   **Layout:** a white header (app name, the household's names, the tax-year chip, then Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; the disclaimer in a white footer, with the app version under it in small grey type (A24).
 *   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A).
 
 #### Where the mockups are overridden
@@ -2256,7 +2257,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   **Proposed Changes**:
     *   Tab bar for Household, Savings, Spending, Withdrawals, Estate and Results (with its badge); no results panel on the input tabs.
     *   Header shows the tax-year chip ("default values" or "N values changed"), the config notice, Import, Export and a link to Settings.
-    *   Footer shows the disclaimer.
+    *   Footer shows the disclaimer, and under it the app version (A24).
     *   First-run disclaimer dialog.
 
 ##### 46. `./src/ui/tabs/HouseholdTab.tsx`, `./SavingsTab.tsx`, `./SpendingTab.tsx`, `./WithdrawalsTab.tsx`, `./EstateTab.tsx`, `./ResultsTab.tsx`, and `./src/ui/settings/SettingsScreen.tsx` (Exists, stage 5)

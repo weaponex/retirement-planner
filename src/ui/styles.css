@@ -199,6 +199,12 @@ p {
   border-top: 1px solid var(--line);
   background: var(--card);
 }
+.app-version {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.75;
+}
 .notice {
   max-width: 1232px;
   margin: 12px auto 0;

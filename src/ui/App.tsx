@@ -309,7 +309,10 @@ export function App() {
       )}
       <ConfigNotice />
       <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
-      <footer className="app-footer">{DISCLAIMER}</footer>
+      <footer className="app-footer">
+        {DISCLAIMER}
+        <span className="app-version">Version {__APP_VERSION__}</span>
+      </footer>
       {firstRun && <FirstRunDialog onClose={() => setFirstRun(false)} />}
     </div>
   );
