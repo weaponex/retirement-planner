@@ -1,0 +1,244 @@
+// The income view shared by Results (Income by source) and Withdrawals (A18):
+// the income chart with its year slider, legend and account bars, and beside it
+// the chosen year's breakdown. The breakdown balances: the money in, where it
+// went, and what was not covered, with two bars drawn in the chart's colours so
+// the year can be checked by eye.
+import type { ReactNode } from 'react';
+import { money } from '../../state/format';
+import { SOURCE_COLOURS } from '../common';
+import { AccountBars } from './AccountBars';
+import type { DrawdownRow, IncomeRow } from './data';
+import { moneyIn, moneyOut } from './data';
+import { INCOME_INSET, IncomeChart, IncomeLegend, SHORTFALL_EDGE, USE_SWATCH } from './IncomeChart';
+import { YearSlider } from './YearSlider';
+
+/** A difference under half a dollar shows as a dash. */
+const ZERO = 0.5;
+
+type Line = {
+  key: keyof IncomeRow;
+  label: string;
+  swatch?: string | undefined;
+  sub?: boolean;
+};
+
+/** Money in, in the chart's stacking order. */
+export const IN_LINES: Line[] = [
+  { key: 'work', label: 'Pay, after tax on the pay', swatch: SOURCE_COLOURS.work },
+  { key: 'db', label: 'Workplace pension', swatch: SOURCE_COLOURS.db },
+  { key: 'cpp', label: 'CPP', swatch: SOURCE_COLOURS.cpp },
+  { key: 'oas', label: 'OAS', swatch: SOURCE_COLOURS.oas },
+  { key: 'registered', label: 'RRSP / RRIF / LIF', swatch: SOURCE_COLOURS.registered },
+  { key: 'nonreg', label: 'Non-registered', swatch: SOURCE_COLOURS.nonreg },
+  { key: 'tfsa', label: 'TFSA', swatch: SOURCE_COLOURS.tfsa },
+  { key: 'rent', label: 'Rent', swatch: SOURCE_COLOURS.rent },
+  { key: 'sales', label: 'Sales', swatch: SOURCE_COLOURS.sales },
+  { key: 'borrowed', label: 'Borrowed for a purchase' },
+];
+
+/** Where it went, in the chart's order from the bottom. */
+export const OUT_LINES: Line[] = [
+  { key: 'spendNeed', label: 'Spending need' },
+  { key: 'assetCosts', label: 'Asset costs and mortgage payments', swatch: USE_SWATCH.costs },
+  { key: 'purchases', label: 'Purchases', swatch: USE_SWATCH.costs },
+  { key: 'contributions', label: 'Contributions from pay', swatch: USE_SWATCH.contributions },
+  { key: 'tax', label: 'Tax', swatch: USE_SWATCH.tax },
+  { key: 'clawback', label: 'of which OAS clawback', sub: true },
+  { key: 'savedToTfsa', label: 'Saved to the TFSA', swatch: USE_SWATCH.saved },
+  { key: 'savedToNonreg', label: 'Saved to non-registered', swatch: USE_SWATCH.saved },
+];
+
+const NEED_SWATCH = '#F4F3EF';
+
+function Amount({ v, strong }: { v: number; strong?: boolean }) {
+  const zero = Math.abs(v) < ZERO;
+  return (
+    <td className="num" style={{ color: zero ? '#A8A59C' : undefined }}>
+      {zero ? '—' : strong ? <b>{money(v)}</b> : money(v)}
+    </td>
+  );
+}
+
+function LineRow({ line, row }: { line: Line; row: IncomeRow | undefined }) {
+  const v = row ? (row[line.key] as number) : 0;
+  return (
+    <tr className={line.sub ? 'breakdown-sub' : undefined}>
+      <td style={{ width: 14 }}>
+        {!line.sub && (
+          <span
+            className="swatch"
+            style={{
+              background: line.swatch ?? (line.key === 'spendNeed' ? NEED_SWATCH : 'transparent'),
+              outline: line.key === 'spendNeed' ? '1px dashed #1C1C1A' : undefined,
+            }}
+          />
+        )}
+      </td>
+      <th scope="row">{line.label}</th>
+      <Amount v={v} />
+    </tr>
+  );
+}
+
+/** The year's money in and out as two bars on one scale, in the chart's colours. */
+function InOutBars({ row }: { row: IncomeRow }) {
+  const total = Math.max(moneyIn(row) + row.shortfall, moneyOut(row), 1);
+  const w = (v: number) => `${((Math.max(0, v) / total) * 100).toFixed(2)}%`;
+  const ins = IN_LINES.filter((l) => (row[l.key] as number) > ZERO);
+  const outs = OUT_LINES.filter((l) => !l.sub && (row[l.key] as number) > ZERO);
+  return (
+    <div className="inout" aria-hidden="true">
+      <span className="inout-label">In</span>
+      <div className="inout-bar">
+        {ins.map((l) => (
+          <span
+            key={l.key}
+            style={{ width: w(row[l.key] as number), background: l.swatch ?? '#E7E5E0' }}
+          />
+        ))}
+        {row.shortfall > ZERO && (
+          <span
+            data-shortfall
+            style={{
+              width: w(row.shortfall),
+              background: USE_SWATCH.shortfall,
+              outline: `1px dashed ${SHORTFALL_EDGE}`,
+              outlineOffset: -1,
+            }}
+          />
+        )}
+      </div>
+      <span className="inout-label">Out</span>
+      <div className="inout-bar">
+        {outs.map((l) => (
+          <span
+            key={l.key}
+            style={{
+              width: w(row[l.key] as number),
+              background: l.swatch ?? (l.key === 'spendNeed' ? NEED_SWATCH : 'transparent'),
+              outline: l.key === 'spendNeed' ? '1px dashed #1C1C1A' : undefined,
+              outlineOffset: -1,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The chosen year in a fixed order (so nothing moves between years): money in,
+ * where it went, and what was not covered; total in + not covered = total out.
+ */
+export function Breakdown({ row, ages }: { row: IncomeRow | undefined; ages: string }) {
+  const totalIn = row ? moneyIn(row) : 0;
+  const totalOut = row ? moneyOut(row) : 0;
+  const short = row?.shortfall ?? 0;
+  return (
+    <div className="breakdown">
+      <p className="breakdown-title">
+        {row ? row.year : '—'} · ages {ages}
+      </p>
+      {row && <InOutBars row={row} />}
+      <table className="breakdown-table" aria-label={row ? `${row.year} breakdown` : 'Breakdown'}>
+        <tbody>
+          <tr className="breakdown-head">
+            <th colSpan={3} scope="rowgroup">
+              Money in
+            </th>
+          </tr>
+          {IN_LINES.map((l) => (
+            <LineRow key={l.key} line={l} row={row} />
+          ))}
+          <tr className="breakdown-total">
+            <td />
+            <th scope="row">Total in</th>
+            <Amount v={totalIn} strong />
+          </tr>
+          <tr className="breakdown-head">
+            <th colSpan={3} scope="rowgroup">
+              Where it went
+            </th>
+          </tr>
+          {OUT_LINES.map((l) => (
+            <LineRow key={l.key} line={l} row={row} />
+          ))}
+          <tr className="breakdown-total">
+            <td />
+            <th scope="row">Total out</th>
+            <Amount v={totalOut} strong />
+          </tr>
+          <tr className={short > ZERO ? 'breakdown-short' : undefined}>
+            <td style={{ width: 14 }}>
+              <span
+                className="swatch"
+                style={{
+                  background: USE_SWATCH.shortfall,
+                  outline: `1px dashed ${SHORTFALL_EDGE}`,
+                }}
+              />
+            </td>
+            <th scope="row">Not covered (shortfall)</th>
+            <Amount v={short} />
+          </tr>
+        </tbody>
+      </table>
+      {row && (
+        <p className="note breakdown-check">
+          {money(totalIn)} in + {money(short)} not covered = {money(totalOut)} out.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export interface IncomeViewProps {
+  rows: IncomeRow[];
+  drawdown: DrawdownRow[];
+  year: number | undefined;
+  onYear(year: number): void;
+  /** Shared scale across strategies (Withdrawals). */
+  max?: number | undefined;
+  markers?: { year: number; label: string }[] | undefined;
+  label: string;
+  ages: string;
+  sliderId: string;
+  /** Above the chart: a title and help. */
+  head?: ReactNode;
+}
+
+export function IncomeView({
+  rows,
+  drawdown,
+  year,
+  onYear,
+  max,
+  markers,
+  label,
+  ages,
+  sliderId,
+  head,
+}: IncomeViewProps) {
+  const row = rows.find((r) => r.year === year);
+  return (
+    <div className="chart-and-breakdown" hidden={rows.length === 0}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+        {head}
+        <IncomeChart rows={rows} year={year} max={max} markers={markers} label={label} />
+        {rows.length > 0 && year !== undefined && (
+          <YearSlider
+            id={sliderId}
+            first={rows[0]!.year}
+            last={rows.at(-1)!.year}
+            value={year}
+            onChange={onYear}
+            {...INCOME_INSET}
+          />
+        )}
+        <IncomeLegend />
+        {year !== undefined && <AccountBars rows={drawdown} year={year} onChange={onYear} />}
+      </div>
+      <Breakdown row={row} ages={ages} />
+    </div>
+  );
+}

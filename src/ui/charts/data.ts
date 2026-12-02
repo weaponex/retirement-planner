@@ -37,7 +37,27 @@ export interface IncomeRow extends Record<Source, number> {
   /** Asset costs and mortgage payments. */
   assetCosts: number;
   purchases: number;
+  /** A purchase not paid for, carried as debt: money in. */
+  borrowed: number;
+  /** Contributions paid from pay. */
+  contributions: number;
+  /** Money not needed, deposited to a non-registered account. */
+  savedToNonreg: number;
+  /** Spending not covered. */
+  shortfall: number;
 }
+
+/** All the money in: every source, sales included, and any purchase debt. */
+export const moneyIn = (r: IncomeRow) => SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed;
+/** Where it went: tax, spending, asset costs, purchases, contributions and savings. */
+export const moneyOut = (r: IncomeRow) =>
+  r.tax +
+  r.spendNeed +
+  r.assetCosts +
+  r.purchases +
+  r.contributions +
+  r.savedToTfsa +
+  r.savedToNonreg;
 
 export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): IncomeRow[] {
   return rows.map((r) => {
@@ -59,6 +79,10 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       spendNeed: t(r.spendNeedNom),
       assetCosts: t(r.assetCostsNom),
       purchases: t(r.purchasesNom),
+      borrowed: t(r.borrowedNom),
+      contributions: t(r.contributionsNom),
+      savedToNonreg: t(r.savedToNonregNom),
+      shortfall: t(r.shortfallNom),
     };
   });
 }

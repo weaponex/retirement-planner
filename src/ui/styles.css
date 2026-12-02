@@ -1809,3 +1809,133 @@ fieldset:disabled .choice-card {
     transition: none;
   }
 }
+
+/* The income view's breakdown: money in, where it went, not covered (A18). */
+.breakdown-table .breakdown-head th {
+  padding: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label);
+}
+.breakdown-table .breakdown-total th,
+.breakdown-table .breakdown-total td {
+  font-weight: 600;
+  border-top: 1px solid #cfccc5;
+}
+.breakdown-table .breakdown-sub th {
+  padding-left: 20px;
+  color: var(--label);
+  font-size: 12px;
+}
+.breakdown-table .breakdown-short th,
+.breakdown-table .breakdown-short td {
+  color: #b91c1c;
+  font-weight: 600;
+}
+.breakdown-check {
+  margin-top: 8px;
+  min-height: 2.8em;
+}
+.inout {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 6px;
+}
+.inout-label {
+  font-size: 11px;
+  color: var(--label);
+}
+.inout-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line-soft);
+}
+.inout-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .chart-and-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The account bars' y axis: gridlines across the tracks with labels on the left. */
+.account-bars-row {
+  position: relative;
+  padding-left: 48px;
+  --bar-h: 200px;
+}
+.account-bar-track {
+  height: var(--bar-h);
+  z-index: 1;
+}
+.account-bars-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 20px;
+  height: var(--bar-h);
+  pointer-events: none;
+}
+.account-bars-gridline {
+  position: absolute;
+  left: 48px;
+  right: 0;
+  border-top: 1px solid var(--line-soft);
+}
+.account-bars-gridline span {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 0;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: #6b6964;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .account-bars-row {
+    --bar-h: 150px;
+    padding-left: 40px;
+  }
+  .account-bars-gridline {
+    left: 40px;
+  }
+}
+.account-bar-drawn-note {
+  display: none;
+  color: #b91c1c;
+}
+@media (max-width: 760px) {
+  /* Five bars share a phone's width: the labels beside and above them move under them. */
+  .account-bars-row {
+    gap: 4px;
+  }
+  .account-bar-draw-label,
+  .account-bar-start {
+    display: none;
+  }
+  .account-bar {
+    padding-top: 8px;
+  }
+  .account-bars-grid {
+    top: 8px;
+  }
+  .account-bar-name {
+    font-size: 11px;
+    hyphens: auto;
+  }
+  .account-bar .note {
+    font-size: 11px;
+  }
+  .account-bar-drawn-note {
+    display: block;
+  }
+}

@@ -641,6 +641,14 @@ export interface StrategyResult {
     assetCostsNom: number;
     /** Purchase cash out. */
     purchasesNom: number;
+    /** The part of a purchase that could not be paid and became debt (money in). */
+    borrowedNom: number;
+    /** Contributions paid from pay (`accounts[id].contributionsNom`). */
+    contributionsNom: number;
+    /** Money not needed that year, deposited to a non-registered account. */
+    savedToNonregNom: number;
+    /** Spending not covered (`shortfallNom`). */
+    shortfallNom: number;
   }[];
 }
 

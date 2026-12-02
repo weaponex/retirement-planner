@@ -122,6 +122,28 @@ describe('readyToRun', () => {
     }
   });
 
+  it('refuses a vehicle that gains value: its rate is kept as a fall (A19)', () => {
+    const vehicle = {
+      id: 'vehicle-1',
+      kind: 'vehicle',
+      name: 'Car',
+      owner: 'joint',
+      owned: 'now',
+      valueToday: 30_000,
+      growth: { mode: 'fixed', rate: 0.15 },
+      replacement: { priceToday: 45_000, everyYears: 10 },
+    };
+    const d = { ...completePlan(), ownedAssets: [vehicle] } as never;
+    const r = readyToRun(d);
+    if (r.ready) throw new Error('expected the vehicle rate to be refused');
+    expect(r.missing.map((m) => m.path)).toContain('ownedAssets.vehicle-1.growth.rate');
+    const ok = readyToRun({
+      ...completePlan(),
+      ownedAssets: [{ ...vehicle, growth: { mode: 'fixed', rate: -0.15 } }],
+    } as never);
+    expect(ok.ready).toBe(true);
+  });
+
   it('caps accounts and DB pensions per spouse', () => {
     const d = completePlan();
     const accounts = Array.from({ length: 9 }, (_, n) => ({

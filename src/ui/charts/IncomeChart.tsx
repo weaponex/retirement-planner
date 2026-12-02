@@ -1,7 +1,10 @@
 // "Where each year's money comes from" (mockup Withdrawals): the sources
-// stacked as coloured bands with their names on them, the spending need as a
-// dashed line, tax as a red hatched band above it, and money not needed (saved)
-// as a green hatched band on top. Drawn as plain SVG, in today's dollars.
+// stacked as coloured bands with their names on them, and over them where the
+// money went (A18): the spending need up to the dashed line, then asset costs
+// and purchases, contributions from pay and tax as hatched bands, and money not
+// needed (saved) as a green hatched band on top. In a year the money falls
+// short, a red band above the stack shows what was not covered. Drawn as plain
+// SVG, in today's dollars.
 import { SOURCE_COLOURS } from '../common';
 import type { IncomeRow, Source } from './data';
 import { SOURCES } from './data';
@@ -38,6 +41,16 @@ export const STACKED = SOURCES.filter((s) => s !== 'sales');
 export const gross = (r: IncomeRow) => STACKED.reduce((t, s) => t + r[s], 0);
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
 
+/** The hatched "where it went" bands, as CSS backgrounds for swatches (A18). */
+export const USE_SWATCH = {
+  costs: 'repeating-linear-gradient(45deg, rgba(120, 113, 108, 0.25) 0 3px, #78716c 3px 5px)',
+  contributions: 'repeating-linear-gradient(-45deg, rgba(71, 85, 105, 0.2) 0 3px, #475569 3px 5px)',
+  tax: 'repeating-linear-gradient(45deg, rgba(220, 38, 38, 0.25) 0 3px, #dc2626 3px 5px)',
+  saved: 'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.6) 0 3px, #15803d 3px 5px)',
+  shortfall: '#fee2e2',
+} as const;
+export const SHORTFALL_EDGE = '#b91c1c';
+
 /** Where the first and last year sit, from the chart's edges (for `YearSlider`). */
 export const INCOME_INSET = {
   left: `${((W0 / WIDTH) * 100).toFixed(3)}%`,
@@ -59,7 +72,12 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
   if (rows.length === 0) return null;
   const first = rows[0]!.year;
   const last = rows.at(-1)!.year;
-  const top = Math.max(max ?? 0, ...rows.map(gross), ...rows.map((r) => r.spendNeed), 1);
+  const top = Math.max(
+    max ?? 0,
+    ...rows.map((r) => gross(r) + r.shortfall),
+    ...rows.map((r) => r.spendNeed),
+    1,
+  );
   const xOf = (y: number) => W0 + ((y - first) / Math.max(last - first, 1)) * (W1 - W0);
   const yOf = (v: number) => H0 - (v / top) * (H0 - HT);
   const band = (lo: (r: IncomeRow) => number, hi: (r: IncomeRow) => number) => {
@@ -70,8 +88,22 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
     return `M${upper.join(' L')} L${lower.join(' L')} Z`;
   };
   const cum = (r: IncomeRow, n: number) => STACKED.slice(0, n).reduce((t, s) => t + r[s], 0);
-  const need = (r: IncomeRow) => Math.min(r.spendNeed, gross(r));
-  const needTax = (r: IncomeRow) => Math.min(r.spendNeed + r.tax, gross(r));
+  // Where the money went, stacked from $0 and capped at the stack: the need,
+  // then asset costs and purchases, contributions, tax; the rest was saved.
+  const upTo = (r: IncomeRow, n: number) =>
+    Math.min(
+      gross(r),
+      [r.spendNeed, r.assetCosts + r.purchases, r.contributions, r.tax]
+        .slice(0, n)
+        .reduce((t, v) => t + v, 0),
+    );
+  const uses: { fill: string; lo: (r: IncomeRow) => number; hi: (r: IncomeRow) => number }[] = [
+    { fill: 'url(#hCost)', lo: (r) => upTo(r, 1), hi: (r) => upTo(r, 2) },
+    { fill: 'url(#hContrib)', lo: (r) => upTo(r, 2), hi: (r) => upTo(r, 3) },
+    { fill: 'url(#hTax)', lo: (r) => upTo(r, 3), hi: (r) => upTo(r, 4) },
+    { fill: 'url(#hSave)', lo: (r) => upTo(r, 4), hi: gross },
+  ];
+  const short = rows.some((r) => r.shortfall > 0.5);
   // The need line is not capped at the stack: in a year a sale pays for
   // spending, the gap under the line is what the sale covered.
   const line = `M${rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(r.spendNeed).toFixed(1)}`).join(' L')}`;
@@ -95,6 +127,26 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
         >
           <rect width="6" height="6" fill="#DC2626" fillOpacity="0.35" />
           <line x1="0" y1="0" x2="0" y2="6" stroke="#B91C1C" strokeWidth="2.5" />
+        </pattern>
+        <pattern
+          id="hCost"
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="6" height="6" fill="#78716C" fillOpacity="0.3" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#78716C" strokeWidth="2.5" />
+        </pattern>
+        <pattern
+          id="hContrib"
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(-45)"
+        >
+          <rect width="6" height="6" fill="#475569" fillOpacity="0.25" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#475569" strokeWidth="2" />
         </pattern>
         <pattern
           id="hSave"
@@ -142,8 +194,19 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
           fill={SOURCE_COLOURS[s]}
         />
       ))}
-      <path d={band(need, needTax)} fill="url(#hTax)" />
-      <path d={band(needTax, gross)} fill="url(#hSave)" />
+      {uses.map((u) => (
+        <path key={u.fill} d={band(u.lo, u.hi)} fill={u.fill} />
+      ))}
+      {short && (
+        <path
+          d={band(gross, (r) => gross(r) + r.shortfall)}
+          fill={USE_SWATCH.shortfall}
+          stroke={SHORTFALL_EDGE}
+          strokeWidth="1"
+          strokeDasharray="3 2"
+          data-shortfall
+        />
+      )}
       <path d={line} fill="none" stroke="#1C1C1A" strokeWidth="2" strokeDasharray="6 4" />
       {STACKED.map((s, i) => {
         const best = rows.reduce((b, r) => (r[s] > b[s] ? r : b), rows[0]!);
@@ -269,6 +332,26 @@ export function IncomeLegend() {
         </svg>
         Spending need, after tax
       </span>
+      {(
+        [
+          ['costs', 'Asset costs, mortgage and purchases'],
+          ['contributions', 'Contributions from pay'],
+          ['tax', 'Tax'],
+          ['saved', 'Saved (not needed that year)'],
+          ['shortfall', 'Not covered (shortfall)'],
+        ] as const
+      ).map(([k, name]) => (
+        <span key={k}>
+          <span
+            className="swatch"
+            style={{
+              background: USE_SWATCH[k],
+              outline: k === 'shortfall' ? `1px dashed ${SHORTFALL_EDGE}` : undefined,
+            }}
+          />
+          {name}
+        </span>
+      ))}
     </div>
   );
 }

@@ -177,6 +177,9 @@ export function assetIssues(
     if (!now) at(['owned'], 'A vehicle is entered as owned now');
     if (a.growth.mode !== 'fixed')
       at(['growth', 'mode'], 'A vehicle changes in value at a fixed rate');
+    // Kept as a negative yearly change; a positive one would make it gain value (A19).
+    if (a.growth.rate !== undefined && a.growth.rate > 0)
+      at(['growth', 'rate'], 'Enter how much it loses each year as a positive percent');
     if (!a.replacement) at(['replacement', 'priceToday'], 'Enter the replacement price');
     if (a.costs) at(['costs'], 'A vehicle has no costs here');
     if (a.sale) at(['sale'], 'A vehicle is not sold here');

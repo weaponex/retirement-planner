@@ -609,7 +609,14 @@ describe('the stage 5 review screens', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Income by source' }));
     const income = screen.getByLabelText('Year', { selector: '#income-year' });
     fireEvent.change(income, { target: { value: '2031' } });
-    expect(screen.getByText(/· Tax \$[\d,]+ · Spending need/)).toBeTruthy();
+    // The same breakdown as on Withdrawals, for the chosen year (A18).
+    const table = screen.getByRole('table', { name: '2031 breakdown' });
+    expect(table.textContent).toContain('Total in');
+    expect(table.textContent).toContain('Not covered (shortfall)');
+    // The audit workbook download sits under the charts (A17).
+    expect(
+      screen.getByRole('button', { name: 'Download the audit workbook (.xlsx)' }),
+    ).toBeTruthy();
   });
 });
 

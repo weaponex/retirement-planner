@@ -11,12 +11,11 @@ import { drawDownYears } from '../../engine/withdraw/earlyRrsp';
 import { money, moneyShort, percent } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { readyToRun } from '../../state/readiness';
-import { RuleValue, Section, SOURCE_COLOURS, Strip, useSpouseName } from '../common';
+import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
-import { drawdownRows, firstDeathYear, incomeRows, type IncomeRow } from '../charts/data';
-import { gross, INCOME_INSET, IncomeChart } from '../charts/IncomeChart';
-import { AccountBars } from '../charts/AccountBars';
-import { YearSlider } from '../charts/YearSlider';
+import { drawdownRows, firstDeathYear, incomeRows } from '../charts/data';
+import { gross } from '../charts/IncomeChart';
+import { IncomeView } from '../charts/IncomeView';
 import { MissingSections } from '../results/MissingSections';
 import { OPPOSITE_DIRECTIONS, STRATEGIES } from '../content/explanations';
 import { useToday } from '../hooks';
@@ -303,50 +302,27 @@ function LearnMore({
   );
 }
 
-const BREAKDOWN: { key: keyof IncomeRow; label: string; colour?: string | undefined }[] = [
-  { key: 'work', label: 'Work', colour: SOURCE_COLOURS.work },
-  { key: 'db', label: 'Workplace pension', colour: SOURCE_COLOURS.db },
-  { key: 'cpp', label: 'CPP', colour: SOURCE_COLOURS.cpp },
-  { key: 'oas', label: 'OAS', colour: SOURCE_COLOURS.oas },
-  { key: 'registered', label: 'RRSP / RRIF / LIF', colour: SOURCE_COLOURS.registered },
-  { key: 'nonreg', label: 'Non-registered', colour: SOURCE_COLOURS.nonreg },
-  { key: 'tfsa', label: 'TFSA', colour: SOURCE_COLOURS.tfsa },
-  { key: 'rent', label: 'Rent', colour: SOURCE_COLOURS.rent },
-  { key: 'sales', label: 'Sales', colour: SOURCE_COLOURS.sales },
-  { key: 'tax', label: 'Tax', colour: '#DC2626' },
-  { key: 'clawback', label: 'of which OAS clawback' },
-  { key: 'assetCosts', label: 'Asset costs and mortgage payments' },
-  { key: 'purchases', label: 'Purchases' },
-  { key: 'savedToTfsa', label: 'Moved to the TFSA', colour: '#15803D' },
-  { key: 'spendNeed', label: 'Spending need' },
-];
-
-/** The chosen year's 11 rows, always in the same order, a dash for zero. */
-export function Breakdown({ row, ages }: { row: IncomeRow | undefined; ages: string }) {
+/** The chart's help: what each band and line means (A18). */
+function HowToRead({ onClose }: { onClose(): void }) {
   return (
-    <div className="breakdown">
-      <p className="breakdown-title">
-        {row ? row.year : '—'} · ages {ages}
+    <div className="info-panel" role="note">
+      <p>
+        Each year the plan covers the spending you set on the Spending tab, after tax. The strategy
+        decides which account the money comes from. Required RRIF and LIF minimums always come out
+        first.
       </p>
-      <table className="breakdown-table" aria-label={row ? `${row.year} breakdown` : 'Breakdown'}>
-        <tbody>
-          {BREAKDOWN.map((b) => {
-            const v = row ? (row[b.key] as number) : 0;
-            const zero = Math.abs(v) < 0.5;
-            return (
-              <tr key={b.key}>
-                <td style={{ width: 14 }}>
-                  <span className="swatch" style={{ background: b.colour ?? 'transparent' }} />
-                </td>
-                <th scope="row">{b.label}</th>
-                <td className="num" style={{ color: zero ? '#A8A59C' : undefined }}>
-                  {zero ? '—' : money(v)}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <p>
+        The coloured stack is all the money coming in. Up to the <b>dashed line</b> pays for
+        spending. The hatched bands above it show where the rest went: <b>asset costs</b> and
+        mortgage payments (grey), <b>contributions</b> from pay (slate),{' '}
+        <b style={{ color: '#B91C1C' }}>tax</b> (red), and money not needed that year, <b>saved</b>{' '}
+        to the TFSA or a non-registered account (green). A <b>red dashed band</b> above the stack is
+        spending that was not covered.
+      </p>
+      <p>The table beside the chart lists the same amounts for the chosen year.</p>
+      <button type="button" className="btn" onClick={onClose}>
+        Got it
+      </button>
     </div>
   );
 }
@@ -391,7 +367,7 @@ export function WithdrawalsTab() {
     return result ? drawdownRows(result.plan.rows, toToday, pensionIds) : [];
   }, [result, toToday, accounts]);
   // One scale for all three strategies, so switching changes only the shapes.
-  const top = Math.max(0, ...all.flatMap((s) => s.rows.map(gross)));
+  const top = Math.max(0, ...all.flatMap((s) => s.rows.map((r) => gross(r) + r.shortfall)));
   const shownYear = year !== undefined && rows.some((r) => r.year === year) ? year : rows[0]?.year;
   const death = result ? firstDeathYear(result.plan.rows) : undefined;
   const brackets = ruleValue('federal.tax.brackets', overrides) as { from: number }[] | undefined;
@@ -517,62 +493,35 @@ export function WithdrawalsTab() {
               ))}
           </div>
           {rows.length === 0 && <MissingSections what="The chart and the comparison appear" />}
-          <div className="chart-and-breakdown" hidden={rows.length === 0}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div className="chart-head">
-                <p style={{ fontWeight: 600 }}>Where each year’s money comes from</p>
-                <p className="note">Before tax · today’s dollars</p>
-                <button
-                  type="button"
-                  className="info-button"
-                  aria-expanded={info}
-                  aria-label="How to read this chart"
-                  onClick={() => setInfo(!info)}
-                >
-                  i
-                </button>
-              </div>
-              {info && (
-                <div className="info-panel" role="note">
-                  <p>
-                    Each year the plan covers the spending you set on the Spending tab, after tax.
-                    The strategy decides which account the money comes from. Required RRIF and LIF
-                    minimums always come out first.
-                  </p>
-                  <p>
-                    The coloured stack is all the money coming in. Up to the <b>dashed line</b> pays
-                    for spending. The <b style={{ color: '#B91C1C' }}>red hatched band</b> above it
-                    is tax. Anything above that wasn’t needed that year and goes to the <b>TFSA</b>{' '}
-                    (green hatching).
-                  </p>
-                  <button type="button" className="btn" onClick={() => setInfo(false)}>
-                    Got it
+          <IncomeView
+            rows={rows}
+            drawdown={drawdown}
+            year={shownYear}
+            onYear={setYear}
+            max={top}
+            markers={death ? [{ year: death, label: 'survivor' }] : []}
+            label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
+            ages={ages}
+            sliderId="year-slider"
+            head={
+              <>
+                <div className="chart-head">
+                  <p style={{ fontWeight: 600 }}>Where each year’s money comes from</p>
+                  <p className="note">Before tax · today’s dollars</p>
+                  <button
+                    type="button"
+                    className="info-button"
+                    aria-expanded={info}
+                    aria-label="How to read this chart"
+                    onClick={() => setInfo(!info)}
+                  >
+                    i
                   </button>
                 </div>
-              )}
-              <IncomeChart
-                rows={rows}
-                year={shownYear}
-                max={top}
-                markers={death ? [{ year: death, label: 'survivor' }] : []}
-                label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
-              />
-              {rows.length > 0 && shownYear !== undefined && (
-                <YearSlider
-                  id="year-slider"
-                  first={rows[0]!.year}
-                  last={rows.at(-1)!.year}
-                  value={shownYear}
-                  onChange={setYear}
-                  {...INCOME_INSET}
-                />
-              )}
-              {shownYear !== undefined && (
-                <AccountBars rows={drawdown} year={shownYear} onChange={setYear} />
-              )}
-            </div>
-            <Breakdown row={rows.find((r) => r.year === shownYear)} ages={ages} />
-          </div>
+                {info && <HowToRead onClose={() => setInfo(false)} />}
+              </>
+            }
+          />
         </UpdatingState>
       </section>
       {learn && (

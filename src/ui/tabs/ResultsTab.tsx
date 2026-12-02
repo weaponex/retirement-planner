@@ -15,8 +15,8 @@ import {
   estateSteps,
   firstDeathYear,
   incomeRows,
-  SOURCES,
-  SOURCE_NAMES,
+  moneyIn,
+  moneyOut,
   taxRows,
   type BalanceRow,
   type IncomeRow,
@@ -30,11 +30,11 @@ import {
   TaxChart,
 } from '../charts/charts';
 import { ChartTable } from '../charts/ChartTable';
-import { INCOME_INSET, IncomeChart, IncomeLegend } from '../charts/IncomeChart';
-import { AccountBars } from '../charts/AccountBars';
+import { IN_LINES, IncomeView, OUT_LINES } from '../charts/IncomeView';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
+import { AuditDownload } from '../results/AuditDownload';
 import { Goals } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
@@ -111,6 +111,7 @@ function useShortfallBanner(result: Result): string | undefined {
 
 function Charts({ result }: { result: Result }) {
   const strategyId = usePlan((s) => s.inputs.withdrawal.strategyId);
+  const spouses = usePlan((s) => s.inputs.spouses);
   const names: [string, string] = [useSpouseName(0), useSpouseName(1)];
   const toToday = useToday();
   const [chart, setChart] = useState<ChartId>('balances');
@@ -142,11 +143,15 @@ function Charts({ result }: { result: Result }) {
   const balanceAt = data.balances.find((r) => r.year === shown);
   const incomeAt = data.income.find((r) => r.year === shown);
   const lastSurvivor = result.plan.rows.at(-1)?.spouse[0].alive ? names[0] : names[1];
+  const ages = spouses.map((s) => (s.birthYear !== null ? shown - s.birthYear : '?')).join(' / ');
+  // The table view: the breakdown's lines, one column each (A18).
   const incomeColumns = [
     { label: 'Year', value: (r: IncomeRow) => r.year },
-    ...SOURCES.map((s) => ({ label: SOURCE_NAMES[s], value: (r: IncomeRow) => money(r[s]) })),
-    { label: 'Tax', value: (r: IncomeRow) => money(r.tax) },
-    { label: 'Spending need', value: (r: IncomeRow) => money(r.spendNeed) },
+    ...IN_LINES.map((l) => ({ label: l.label, value: (r: IncomeRow) => money(r[l.key]) })),
+    { label: 'Total in', value: (r: IncomeRow) => money(moneyIn(r)) },
+    ...OUT_LINES.map((l) => ({ label: l.label, value: (r: IncomeRow) => money(r[l.key]) })),
+    { label: 'Total out', value: (r: IncomeRow) => money(moneyOut(r)) },
+    { label: 'Not covered', value: (r: IncomeRow) => money(r.shortfall) },
   ];
   return (
     <section className="card">
@@ -219,39 +224,19 @@ function Charts({ result }: { result: Result }) {
             />
           ) : (
             <>
-              <IncomeChart
+              <IncomeView
                 rows={data.income}
+                drawdown={data.drawdown}
                 year={incomeAt ? shown : undefined}
+                onYear={setYear}
                 markers={death ? [{ year: death, label: 'survivor' }] : []}
                 label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
+                ages={ages}
+                sliderId="income-year"
               />
-              {data.income.length > 0 && (
-                <YearSlider
-                  id="income-year"
-                  first={data.income[0]!.year}
-                  last={data.income.at(-1)!.year}
-                  value={incomeAt ? shown : data.income[0]!.year}
-                  onChange={setYear}
-                  {...INCOME_INSET}
-                />
-              )}
-              {incomeAt && (
-                <p className="year-readout" aria-live="polite">
-                  <b>{shown}</b>
-                  {SOURCES.filter((s) => incomeAt[s] > 0).map((s) => (
-                    <span key={s}>
-                      {' '}
-                      · {SOURCE_NAMES[s]} {money(incomeAt[s])}
-                    </span>
-                  ))}{' '}
-                  · Tax {money(incomeAt.tax)} · Spending need {money(incomeAt.spendNeed)}
-                </p>
-              )}
-              <IncomeLegend />
-              {incomeAt && <AccountBars rows={data.drawdown} year={shown} onChange={setYear} />}
               <p className="note">
-                Before tax. The same chart as on the Withdrawals tab, for the strategy you chose;
-                there you can compare strategies and look at one year.
+                Before tax. The same chart and table as on the Withdrawals tab, for the strategy you
+                chose; there you can compare strategies.
               </p>
             </>
           ))}
@@ -325,6 +310,7 @@ function ResultsBody({ result }: { result: Result }) {
       <Goals result={result} />
       <WarningsList />
       <Charts result={result} />
+      <AuditDownload result={result} />
     </UpdatingState>
   );
 }

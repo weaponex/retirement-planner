@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
-// Sales as markers on the income chart (A15) and the chosen year's account
-// bars with Play and Pause (A16).
+// Sales as markers on the income chart (A15), the chosen year's account bars
+// with Play and Pause (A16), and where the money went, with the breakdown that
+// balances (A18).
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccountBars, PLAY_STEP_MS } from '../../src/ui/charts/AccountBars';
+import { AccountBars, axisTicks, PLAY_STEP_MS } from '../../src/ui/charts/AccountBars';
 import type { BalanceGroup, Drawdown, DrawdownRow, IncomeRow } from '../../src/ui/charts/data';
 import { gross, IncomeChart } from '../../src/ui/charts/IncomeChart';
+import { Breakdown } from '../../src/ui/charts/IncomeView';
 
 function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
   return {
@@ -26,6 +28,10 @@ function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
     spendNeed: 55_000,
     assetCosts: 0,
     purchases: 0,
+    borrowed: 0,
+    contributions: 0,
+    savedToNonreg: 0,
+    shortfall: 0,
     ...extra,
   };
 }
@@ -47,6 +53,32 @@ describe('IncomeChart sales (A15)', () => {
     expect(marks[0]!.textContent).toBe('Sale $600k');
     // The scale fits the yearly money, not the sale: the top gridline is $70k.
     expect(container.textContent).toContain('$70k');
+  });
+});
+
+describe('where the money went (A18)', () => {
+  // $70k in; $55k spending, $12k asset costs, $10k tax: $7k not covered.
+  const short = income(2030, { assetCosts: 12_000, shortfall: 7_000 });
+
+  it('draws a not-covered band above the stack in a short year, and none otherwise', () => {
+    const { container, rerender } = render(<IncomeChart rows={[short, short]} label="Income" />);
+    expect(container.querySelector('[data-shortfall]')).not.toBeNull();
+    rerender(<IncomeChart rows={incomeRows} label="Income" />);
+    expect(container.querySelector('[data-shortfall]')).toBeNull();
+  });
+
+  it('balances the breakdown: total in + not covered = total out', () => {
+    render(<Breakdown row={short} ages="70 / 68" />);
+    const table = screen.getByRole('table', { name: '2030 breakdown' });
+    const cell = (name: string) =>
+      Array.from(table.querySelectorAll('tr'))
+        .find((tr) => tr.querySelector('th')?.textContent === name)
+        ?.querySelector('td.num')?.textContent;
+    expect(cell('Total in')).toBe('$70,000');
+    expect(cell('Total out')).toBe('$77,000');
+    expect(cell('Not covered (shortfall)')).toBe('$7,000');
+    expect(cell('Asset costs and mortgage payments')).toBe('$12,000');
+    expect(screen.getByText('$70,000 in + $7,000 not covered = $77,000 out.')).toBeTruthy();
   });
 });
 
@@ -104,6 +136,16 @@ describe('AccountBars (A16)', () => {
     );
     expect(container.textContent).toContain('−$45k');
     expect(container.textContent).toContain('drawn from savings this year $55,000');
+  });
+
+  it('marks round amounts on a y axis with gridlines across the bars', () => {
+    expect(axisTicks(420_000)).toEqual([100_000, 200_000, 300_000, 400_000]);
+    expect(axisTicks(1_300_000)).toEqual([250_000, 500_000, 750_000, 1_000_000, 1_250_000]);
+    const { container } = render(<Harness start={2028} />);
+    const labels = Array.from(container.querySelectorAll('.account-bars-gridline span')).map(
+      (e) => e.textContent,
+    );
+    expect(labels).toEqual(['$0', '$100k', '$200k', '$300k', '$400k']);
   });
 
   it('keeps one scale for every year, so a smaller balance draws a shorter bar', () => {

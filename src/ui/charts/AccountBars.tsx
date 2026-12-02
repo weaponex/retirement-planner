@@ -12,6 +12,8 @@ import { BALANCE_GROUPS } from './data';
 /** How long Play shows each year. */
 export const PLAY_STEP_MS = 500;
 const THOUSAND = 1000;
+/** A draw that rounds to $0k gets no label. */
+const HALF_K = 500;
 
 export function prefersReducedMotion(): boolean {
   return (
@@ -41,6 +43,29 @@ export function usePlay(first: number, last: number, value: number, onChange: (y
 }
 
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
+const MILLION = 1_000_000;
+/** An axis label: $250k, $1.5M. */
+const axisFmt = (v: number) =>
+  v >= MILLION
+    ? `$${(v / MILLION).toLocaleString('en-CA', { maximumFractionDigits: 2 })}M`
+    : kfmt(v);
+/** About this many gridlines above $0. */
+const TICKS = 4;
+const NICE = [1, 2, 2.5, 5, 10];
+
+/** Round steps from $0 to the top of the scale (the gridlines). */
+export function axisTicks(top: number): number[] {
+  if (top <= 0) return [];
+  const raw = top / TICKS;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  // The round step closest to a quarter of the scale.
+  const step = NICE.map((n) => n * p).reduce((b, v) =>
+    Math.abs(v - raw) < Math.abs(b - raw) ? v : b,
+  );
+  const out: number[] = [];
+  for (let v = step; v <= top + 1e-9; v += step) out.push(v);
+  return out;
+}
 
 /** The groups with money in some year; an empty one gets no bar. */
 export const drawdownGroups = (rows: DrawdownRow[]) =>
@@ -81,6 +106,13 @@ export function AccountBars({ rows, year, onChange }: AccountBarsProps) {
         )}
       </div>
       <div className="account-bars-row">
+        <div className="account-bars-grid" aria-hidden="true">
+          {[0, ...axisTicks(top)].map((v) => (
+            <div key={v} className="account-bars-gridline" style={{ bottom: pct(v) }}>
+              <span>{v === 0 ? '$0' : axisFmt(v)}</span>
+            </div>
+          ))}
+        </div>
         {groups.map((g) => (
           <Bar key={g.id} id={g.id} name={g.name} d={row.groups[g.id]} pct={pct} year={year} />
         ))}
@@ -125,7 +157,7 @@ function Bar({
           className="account-bar-left"
           style={{ height: pct(left), background: BALANCE_COLOURS[id] }}
         />
-        {drawn > 0 && (
+        {drawn >= HALF_K && (
           <div className="account-bar-drawn" style={{ bottom: pct(left), height: pct(drawn) }}>
             <span className="account-bar-draw-label">−{kfmt(drawn)}</span>
           </div>
@@ -137,6 +169,7 @@ function Bar({
       </div>
       <p className="account-bar-name">{name}</p>
       <p className="note">End {kfmt(d.end)}</p>
+      {drawn >= HALF_K && <p className="note account-bar-drawn-note">−{kfmt(drawn)} drawn</p>}
     </div>
   );
 }

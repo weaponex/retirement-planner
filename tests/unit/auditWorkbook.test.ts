@@ -1,0 +1,136 @@
+// The audit workbook (A17): the .xlsx writer, and the sheets' numbers against
+// the engine's rows and the screens' rows.
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../../src/engine/config/load';
+import { runPlan } from '../../src/engine/index';
+import { readyToRun } from '../../src/state/readiness';
+import { incomeRows, moneyIn, moneyOut } from '../../src/ui/charts/data';
+import { auditFile, auditSource } from '../../src/ui/export/auditFile';
+import { auditSheets, SHEETS } from '../../src/ui/export/auditWorkbook';
+import { colName, crc32, workbookParts, type Cell, type Sheet } from '../../src/ui/export/xlsx';
+import { completePlan } from './helpers/draftPlan';
+
+const TODAY = new Date('2026-06-01T00:00:00Z');
+
+/** The stored zip's files, checking each CRC. */
+function unzip(bytes: Uint8Array): Record<string, string> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const dec = new TextDecoder();
+  const out: Record<string, string> = {};
+  let at = 0;
+  while (view.getUint32(at, true) === 0x04034b50) {
+    const crc = view.getUint32(at + 14, true);
+    const size = view.getUint32(at + 18, true);
+    const nameLen = view.getUint16(at + 26, true);
+    const name = dec.decode(bytes.subarray(at + 30, at + 30 + nameLen));
+    const data = bytes.subarray(at + 30 + nameLen, at + 30 + nameLen + size);
+    expect(crc32(data)).toBe(crc);
+    out[name] = dec.decode(data);
+    at += 30 + nameLen + size;
+  }
+  return out;
+}
+
+function run() {
+  const r = readyToRun(completePlan(), loadConfig());
+  if (!r.ready) throw new Error('the test plan should be complete');
+  const result = runPlan(r.inputs, { revision: 1, appVersion: 'test', today: TODAY });
+  return { inputs: r.inputs, result };
+}
+
+const value = (c: Cell): number => {
+  if (typeof c === 'number') return c;
+  if (c && typeof c === 'object' && typeof c.v === 'number') return c.v;
+  throw new Error(`not a number: ${JSON.stringify(c)}`);
+};
+const header = (s: Sheet) => s.rows[0]!.map((c) => (c && typeof c === 'object' ? c.v : c));
+const col = (s: Sheet, name: string) => {
+  const i = header(s).indexOf(name);
+  expect(i, name).toBeGreaterThanOrEqual(0);
+  return i;
+};
+
+describe('the .xlsx writer', () => {
+  it('names columns like a spreadsheet', () => {
+    expect([0, 25, 26, 27, 701, 702].map(colName)).toEqual(['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA']);
+  });
+
+  it('writes a zip of the workbook parts, with formulas, inline text and escaped names', () => {
+    const parts = workbookParts([
+      {
+        name: 'A & B',
+        rows: [
+          ['Year', { f: 'SUM(B2:B3)', v: 3 }],
+          [1, 'x<y'],
+        ],
+      },
+    ]);
+    expect(Object.keys(parts)).toContain('xl/worksheets/sheet1.xml');
+    expect(parts['xl/workbook.xml']).toContain('name="A &amp; B"');
+    expect(parts['xl/workbook.xml']).toContain('fullCalcOnLoad="1"');
+    const sheet = parts['xl/worksheets/sheet1.xml']!;
+    expect(sheet).toContain('<c r="B1"><f>SUM(B2:B3)</f><v>3</v></c>');
+    expect(sheet).toContain('<t xml:space="preserve">x&lt;y</t>');
+  });
+
+  it('makes a file whose every part reads back with a matching checksum', () => {
+    const { inputs, result } = run();
+    const file = auditFile(inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
+    expect(file.name).toBe('retirement-plan-audit-2026-06-01.xlsx');
+    const files = unzip(file.bytes);
+    expect(Object.keys(files)).toHaveLength(5 + Object.keys(SHEETS).length);
+    expect(files['xl/workbook.xml']).toContain('name="Year by year"');
+  });
+});
+
+describe('the audit workbook (A17)', () => {
+  const { inputs, result } = run();
+  const src = auditSource(inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
+  const sheets = auditSheets(src);
+  const sheet = (name: string) => sheets.find((s) => s.name === name)!;
+  const years = sheet(SHEETS.years);
+  const rows = years.rows.slice(1, 1 + result.plan.rows.length);
+
+  it('balances every year: total in + not covered = total out', () => {
+    const [i, s, o] = ['Total in', 'Not covered (shortfall)', 'Total out'].map((n) =>
+      col(years, n),
+    );
+    for (const r of rows) expect(value(r[i!]) + value(r[s!]) - value(r[o!])).toBeCloseTo(0, 4);
+  });
+
+  it('works out each year’s spending need again from the Assumptions sheet', () => {
+    const need = col(years, 'Spending need');
+    const again = col(years, 'Spending need, worked out here');
+    rows.forEach((r, k) => {
+      expect(value(r[need])).toBeCloseTo(result.plan.rows[k]!.spendNeedNom, 4);
+      expect(value(r[again])).toBeCloseTo(value(r[need]), 4);
+    });
+    const f = rows[0]![again] as { f: string };
+    expect(f.f).toContain("'Assumptions'!$B$");
+  });
+
+  it('shows in Today dollars what the Income by source chart and its table show', () => {
+    const today = sheet(SHEETS.today);
+    const strategy = result.strategies.find((s) => s.strategyId === inputs.withdrawal.strategyId)!;
+    const deflate = (n: number, year: number) =>
+      n / (1 + src.inflation) ** (year - inputs.planStartYear);
+    const screen = incomeRows(strategy.rows, deflate);
+    const [i, o, s, t] = ['Total in', 'Total out', 'Not covered (shortfall)', 'Tax'].map((n) =>
+      col(today, n),
+    );
+    screen.forEach((r, k) => {
+      const row = today.rows[k + 1]!;
+      expect(value(row[i!])).toBeCloseTo(moneyIn(r), 4);
+      expect(value(row[o!])).toBeCloseTo(moneyOut(r), 4);
+      expect(value(row[s!])).toBeCloseTo(r.shortfall, 4);
+      expect(value(row[t!])).toBeCloseTo(r.tax, 4);
+    });
+  });
+
+  it('rolls each account forward: start + in − out = end', () => {
+    const acc = sheet(SHEETS.accounts);
+    const end = col(acc, 'December 31 balance (engine)');
+    const again = col(acc, 'Balance worked out here');
+    for (const r of acc.rows.slice(1)) expect(value(r[again])).toBeCloseTo(value(r[end]), 4);
+  });
+});

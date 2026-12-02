@@ -424,3 +424,8 @@ Changed at the review of 2026-11-26 (the author accepted every proposed fix that
 - **Decision 20 narrowed:** no cottage-designation comparison (A11).
 - **Decision 21 simplified:** a vehicle keeps a falling value and its replacement is a yearly cost; no vehicle loans (A10).
 - **Purchases:** cash out is the price less any new mortgage, which is entered in today's dollars and can't exceed the price; unfunded money is a debt in the estate (A9).
+
+Added after the author's review of the results, 2026-12-02:
+
+- **Results can be checked by hand:** an audit workbook (.xlsx) on Results holds every year's money in and out, each account's balance and the tax, with formulas that add them up again, the rules used and how the engine works out a year (design decision A17).
+- **The income chart and its table show where the money went:** spending, asset costs, contributions, tax, savings, and any shortfall, the same on Results and Withdrawals (A18). A vehicle can only lose value (A19).

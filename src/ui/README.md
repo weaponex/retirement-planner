@@ -27,13 +27,19 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - `results/`: `MissingSections` (what is missing, by tab, AR-W4), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
-  `WarningsList` (empty until stage 6), `ConfigNotice` and `TaxYearChip`, `IntegrityError`.
+  `WarningsList` (empty until stage 6), `ConfigNotice` and `TaxYearChip`, `IntegrityError`,
+  `AuditDownload` (the audit workbook button, A17).
 - `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `INCOME_INSET`,
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
-  chart in SVG, shared by Withdrawals and Results; sales are markers, A15), `AccountBars.tsx` (the
-  chosen year's drawdown, one bar per account type, with Play and Pause, A16), `data.ts` (chart rows in today's dollars, `drawdownRows` for the account bars: rent
+  chart in SVG; sales are markers, A15; where the money went and any shortfall as bands, A18),
+  `IncomeView.tsx` (the chart, slider, legend, account bars and the balancing `Breakdown`, shared
+  by Withdrawals and Results, A18), `AccountBars.tsx` (the chosen year's drawdown, one bar per
+  account type, with a y axis and Play and Pause, A16), `data.ts` (chart rows in today's dollars, `drawdownRows` for the account bars: rent
   and sales as income sources, and Property, Mortgages and
   Purchase debt in the estate steps), `ChartTable`.
+- `export/`: `xlsx.ts` (a small .xlsx writer: sheets, formulas, styles, a stored zip),
+  `auditWorkbook.ts` (the audit workbook's sheets and formulas, A17), `auditFile.ts` (gathers
+  the run's inputs and rules and names the file).
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
 - `content/`: `glossary.ts`, `explanations.ts`, `disclaimer.ts`. `common.tsx`: `Section`,
   `Strip`, `useRule`, `RuleValue`, `useSpouseName`, `CLASS_COLOURS`, `SOURCE_COLOURS`.

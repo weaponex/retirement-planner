@@ -28,7 +28,12 @@ function sourceOf(accountId: string): 'registered' | 'nonreg' | 'tfsa' {
   return 'registered'; // rrsp (RRSP/RRIF) and lira (LIRA/LIF)
 }
 
-/** The Withdrawals chart's rows: money by source before tax, tax, and what went to the TFSA. */
+/**
+ * The Withdrawals chart's rows: money in by source, and where it went (tax, the
+ * spending need, asset costs, purchases, contributions, savings) or the
+ * shortfall. Money in + borrowed = the uses − the shortfall: the household
+ * identity (invariants.ts).
+ */
 export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
   return rows.map((r) => {
     const income: IncomeBySourceNom = {
@@ -63,8 +68,12 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       clawbackNom += sp.clawbackNom;
     }
     let savedToTfsaNom = 0;
+    let savedToNonregNom = 0;
+    let contributionsNom = 0;
     for (const [id, a] of Object.entries(r.accounts)) {
       if (sourceOf(id) === 'tfsa') savedToTfsaNom += a.depositsNom;
+      else if (sourceOf(id) === 'nonreg') savedToNonregNom += a.depositsNom;
+      contributionsNom += a.contributionsNom;
     }
     return {
       year: r.year,
@@ -75,6 +84,10 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       spendNeedNom: r.spendNeedNom,
       assetCostsNom,
       purchasesNom,
+      borrowedNom: r.purchaseShortfallNom,
+      contributionsNom,
+      savedToNonregNom,
+      shortfallNom: r.shortfallNom,
     };
   });
 }
