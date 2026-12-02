@@ -113,17 +113,7 @@ export function balanceRows(
       tfsa: 0,
     };
     for (const [id, v] of Object.entries(r.balancesEndNom)) {
-      const type = id.split('-')[0];
-      const group: BalanceGroup = pensionIds.has(id)
-        ? 'pension'
-        : type === 'tfsa'
-          ? 'tfsa'
-          : type === 'nonreg'
-            ? 'nonreg'
-            : type === 'lira' || type === 'lif'
-              ? 'locked'
-              : 'registered';
-      out[group] += toToday(v, r.year + 1);
+      out[groupOf(id, pensionIds)] += toToday(v, r.year + 1);
     }
     return out;
   });
@@ -186,4 +176,57 @@ export function estateSteps(estate: Result['estate']): WaterfallStep[] {
     { name: 'After-tax legacy', base: 0, value: estate.afterTaxLegacyToday, kind: 'total' },
   );
   return steps;
+}
+
+/** An account's balance group: the id's type prefix decides it (AR2-R3, AR2-R4). */
+export function groupOf(id: string, pensionIds: ReadonlySet<string>): BalanceGroup {
+  if (pensionIds.has(id)) return 'pension';
+  const type = id.split('-')[0];
+  if (type === 'tfsa') return 'tfsa';
+  if (type === 'nonreg') return 'nonreg';
+  if (type === 'lira' || type === 'lif') return 'locked';
+  return 'registered';
+}
+
+export interface Drawdown {
+  /** The balance on January 1. */
+  start: number;
+  /** Withdrawn during the year. */
+  drawn: number;
+  /** The balance on December 31, after growth and deposits. */
+  end: number;
+}
+
+export interface DrawdownRow {
+  year: number;
+  groups: Record<BalanceGroup, Drawdown>;
+}
+
+/**
+ * Each balance group's start, draws and end in one year, for the account bars
+ * (A16). Start and draws are in the year's dollars; the end, like Balances, in
+ * the next year's (AR2-R1).
+ */
+export function drawdownRows(
+  rows: YearRow[],
+  toToday: ToToday,
+  pensionIds: ReadonlySet<string> = new Set(),
+): DrawdownRow[] {
+  return rows.map((r) => {
+    const zero = (): Drawdown => ({ start: 0, drawn: 0, end: 0 });
+    const groups: Record<BalanceGroup, Drawdown> = {
+      registered: zero(),
+      locked: zero(),
+      pension: zero(),
+      nonreg: zero(),
+      tfsa: zero(),
+    };
+    for (const [id, a] of Object.entries(r.accounts)) {
+      const g = groups[groupOf(id, pensionIds)];
+      g.start += toToday(a.startNom, r.year);
+      g.drawn += toToday(a.drawsNom, r.year);
+      g.end += toToday(a.endNom, r.year + 1);
+    }
+    return { year: r.year, groups };
+  });
 }

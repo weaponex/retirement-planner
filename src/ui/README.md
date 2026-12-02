@@ -30,8 +30,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `WarningsList` (empty until stage 6), `ConfigNotice` and `TaxYearChip`, `IntegrityError`.
 - `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `INCOME_INSET`,
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
-  chart in SVG, shared by Withdrawals and Results; sales are markers, A15), `YearBar.tsx` (the
-  chosen year as a bar beside it, with Play and Pause, A16), `data.ts` (chart rows in today's dollars: rent
+  chart in SVG, shared by Withdrawals and Results; sales are markers, A15), `AccountBars.tsx` (the
+  chosen year's drawdown, one bar per account type, with Play and Pause, A16), `data.ts` (chart rows in today's dollars, `drawdownRows` for the account bars: rent
   and sales as income sources, and Property, Mortgages and
   Purchase debt in the estate steps), `ChartTable`.
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.

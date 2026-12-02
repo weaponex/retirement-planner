@@ -1690,64 +1690,122 @@ fieldset:disabled .choice-card {
   }
 }
 
-/* The income chart with the chosen year's bar beside it (A16). */
-.chart-with-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px;
-  gap: 16px;
-  align-items: start;
+/* The chosen year's drawdown, one bar per account type (A16). */
+.account-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
 }
-.year-bar {
+.account-bars-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.account-bars-head p {
+  margin: 0;
+}
+.account-bars-row {
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+}
+.account-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
-.year-bar-year {
+.account-bar p {
   margin: 0;
+  text-align: center;
 }
-.year-bar-track {
+.account-bar-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+.account-bar-track {
   position: relative;
-  width: 44px;
-  height: 220px;
+  width: 56px;
+  height: 200px;
   border-bottom: 1px solid #cfccc5;
 }
-.year-bar-stack {
+.account-bar-left,
+.account-bar-drawn {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column-reverse;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transition:
+    height 0.4s ease,
+    bottom 0.4s ease;
 }
-.year-bar-seg {
-  flex: none;
-  transition: height 0.4s ease;
+.account-bar-drawn,
+.swatch.account-bars-drawn {
+  background: repeating-linear-gradient(45deg, rgba(220, 38, 38, 0.25) 0 3px, #dc2626 3px 5px);
+  outline: 1px solid #b91c1c;
 }
-.year-bar-need {
+.account-bar-draw-label {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+.account-bar-end {
   position: absolute;
   left: -8px;
   right: -8px;
-  border-top: 2px dashed #1c1c1a;
+  border-top: 2px solid #1c1c1a;
   transition: bottom 0.4s ease;
 }
-.year-bar[data-reduced] .year-bar-seg,
-.year-bar[data-reduced] .year-bar-need {
+.swatch.account-bars-endkey {
+  height: 2px;
+  background: #1c1c1a;
+}
+.account-bars[data-reduced] .account-bar-left,
+.account-bars[data-reduced] .account-bar-drawn,
+.account-bars[data-reduced] .account-bar-end {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .year-bar-seg,
-  .year-bar-need {
+  .account-bar-left,
+  .account-bar-drawn,
+  .account-bar-end {
     transition: none;
   }
 }
-.year-bar-total {
-  margin: 0;
-}
 @media (max-width: 760px) {
-  .chart-with-bar {
-    grid-template-columns: minmax(0, 1fr);
+  .account-bar-track {
+    width: 36px;
+    height: 150px;
   }
-  .year-bar-track {
-    height: 140px;
+  .account-bar-draw-label {
+    font-size: 11px;
+  }
+}
+.account-bar {
+  padding-top: 20px;
+}
+.account-bar-start {
+  position: absolute;
+  left: 50%;
+  margin-bottom: 6px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  transition: bottom 0.4s ease;
+}
+.account-bars[data-reduced] .account-bar-start {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-bar-start {
+    transition: none;
   }
 }

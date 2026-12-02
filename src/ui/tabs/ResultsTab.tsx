@@ -11,6 +11,7 @@ import {
   usedGroups,
   balanceRows,
   balanceTotal,
+  drawdownRows,
   estateSteps,
   firstDeathYear,
   incomeRows,
@@ -30,7 +31,7 @@ import {
 } from '../charts/charts';
 import { ChartTable } from '../charts/ChartTable';
 import { INCOME_INSET, IncomeChart, IncomeLegend } from '../charts/IncomeChart';
-import { YearBar } from '../charts/YearBar';
+import { AccountBars } from '../charts/AccountBars';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
@@ -129,6 +130,7 @@ function Charts({ result }: { result: Result }) {
       income: incomeRows(strategy.rows, toToday),
       tax: taxRows(result.plan.rows, toToday),
       estate: estateSteps(result.estate),
+      drawdown: drawdownRows(result.plan.rows, toToday, pensionIds),
     };
   }, [result, strategyId, toToday, pensionIds]);
   const total = balanceTotal;
@@ -217,27 +219,22 @@ function Charts({ result }: { result: Result }) {
             />
           ) : (
             <>
-              <div className="chart-with-bar">
-                <div>
-                  <IncomeChart
-                    rows={data.income}
-                    year={incomeAt ? shown : undefined}
-                    markers={death ? [{ year: death, label: 'survivor' }] : []}
-                    label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
-                  />
-                  {data.income.length > 0 && (
-                    <YearSlider
-                      id="income-year"
-                      first={data.income[0]!.year}
-                      last={data.income.at(-1)!.year}
-                      value={incomeAt ? shown : data.income[0]!.year}
-                      onChange={setYear}
-                      {...INCOME_INSET}
-                    />
-                  )}
-                </div>
-                {incomeAt && <YearBar rows={data.income} year={shown} onChange={setYear} />}
-              </div>
+              <IncomeChart
+                rows={data.income}
+                year={incomeAt ? shown : undefined}
+                markers={death ? [{ year: death, label: 'survivor' }] : []}
+                label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
+              />
+              {data.income.length > 0 && (
+                <YearSlider
+                  id="income-year"
+                  first={data.income[0]!.year}
+                  last={data.income.at(-1)!.year}
+                  value={incomeAt ? shown : data.income[0]!.year}
+                  onChange={setYear}
+                  {...INCOME_INSET}
+                />
+              )}
               {incomeAt && (
                 <p className="year-readout" aria-live="polite">
                   <b>{shown}</b>
@@ -251,6 +248,7 @@ function Charts({ result }: { result: Result }) {
                 </p>
               )}
               <IncomeLegend />
+              {incomeAt && <AccountBars rows={data.drawdown} year={shown} onChange={setYear} />}
               <p className="note">
                 Before tax. The same chart as on the Withdrawals tab, for the strategy you chose;
                 there you can compare strategies and look at one year.

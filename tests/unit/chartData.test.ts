@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { YearRow } from '../../src/engine/types';
-import { balanceRows, usedGroups } from '../../src/ui/charts/data';
+import { balanceRows, drawdownRows, usedGroups } from '../../src/ui/charts/data';
 
 describe('balanceRows (AR2-R1)', () => {
   it('converts a year-end balance with the next year’s deflator', () => {
@@ -32,5 +32,32 @@ describe('balanceRows (AR2-R1)', () => {
     );
     expect(rows[0]).toMatchObject({ pension: 400, locked: 0, registered: 100 });
     expect(usedGroups(rows).map((g) => g.id)).toEqual(['registered', 'pension']);
+  });
+});
+
+describe('drawdownRows (A16)', () => {
+  it('sums each group’s start, draws and end; the end in the next year’s dollars', () => {
+    const acct = (startNom: number, drawsNom: number, endNom: number) => ({
+      startNom,
+      drawsNom,
+      endNom,
+    });
+    const row = {
+      year: 2027,
+      accounts: {
+        'rrsp-0-1': acct(100_000, 10_000, 94_500),
+        'rrif-1-1': acct(50_000, 5_000, 47_000),
+        'tfsa-0-1': acct(20_000, 0, 27_000),
+        'lira-0-2': acct(30_000, 0, 31_500),
+      },
+    } as unknown as YearRow;
+    const toToday = (n: number, year: number) => n / 1.02 ** (year - 2026);
+    const [r] = drawdownRows([row], toToday, new Set(['lira-0-2']));
+    expect(r!.groups.registered.start).toBeCloseTo(150_000 / 1.02, 9);
+    expect(r!.groups.registered.drawn).toBeCloseTo(15_000 / 1.02, 9);
+    expect(r!.groups.registered.end).toBeCloseTo(141_500 / 1.02 ** 2, 9);
+    expect(r!.groups.tfsa).toMatchObject({ drawn: 0 });
+    expect(r!.groups.pension.start).toBeCloseTo(30_000 / 1.02, 9);
+    expect(r!.groups.locked.start).toBe(0);
   });
 });

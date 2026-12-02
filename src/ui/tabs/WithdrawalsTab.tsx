@@ -13,9 +13,9 @@ import { usePlan } from '../../state/react';
 import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, SOURCE_COLOURS, Strip, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
-import { firstDeathYear, incomeRows, type IncomeRow } from '../charts/data';
+import { drawdownRows, firstDeathYear, incomeRows, type IncomeRow } from '../charts/data';
 import { gross, INCOME_INSET, IncomeChart } from '../charts/IncomeChart';
-import { YearBar } from '../charts/YearBar';
+import { AccountBars } from '../charts/AccountBars';
 import { YearSlider } from '../charts/YearSlider';
 import { MissingSections } from '../results/MissingSections';
 import { OPPOSITE_DIRECTIONS, STRATEGIES } from '../content/explanations';
@@ -384,6 +384,12 @@ export function WithdrawalsTab() {
     [result, toToday],
   );
   const rows = all.find((s) => s.id === withdrawal.strategyId)?.rows ?? [];
+  const accounts = usePlan((s) => s.inputs.accounts);
+  // The plan's own rows follow the chosen strategy, so the bars match the chart.
+  const drawdown = useMemo(() => {
+    const pensionIds = new Set(accounts.filter((a) => a.dcPension).map((a) => a.id));
+    return result ? drawdownRows(result.plan.rows, toToday, pensionIds) : [];
+  }, [result, toToday, accounts]);
   // One scale for all three strategies, so switching changes only the shapes.
   const top = Math.max(0, ...all.flatMap((s) => s.rows.map(gross)));
   const shownYear = year !== undefined && rows.some((r) => r.year === year) ? year : rows[0]?.year;
@@ -544,30 +550,26 @@ export function WithdrawalsTab() {
                   </button>
                 </div>
               )}
-              <div className="chart-with-bar">
-                <div>
-                  <IncomeChart
-                    rows={rows}
-                    year={shownYear}
-                    max={top}
-                    markers={death ? [{ year: death, label: 'survivor' }] : []}
-                    label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
-                  />
-                  {rows.length > 0 && shownYear !== undefined && (
-                    <YearSlider
-                      id="year-slider"
-                      first={rows[0]!.year}
-                      last={rows.at(-1)!.year}
-                      value={shownYear}
-                      onChange={setYear}
-                      {...INCOME_INSET}
-                    />
-                  )}
-                </div>
-                {shownYear !== undefined && (
-                  <YearBar rows={rows} year={shownYear} onChange={setYear} max={top} />
-                )}
-              </div>
+              <IncomeChart
+                rows={rows}
+                year={shownYear}
+                max={top}
+                markers={death ? [{ year: death, label: 'survivor' }] : []}
+                label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
+              />
+              {rows.length > 0 && shownYear !== undefined && (
+                <YearSlider
+                  id="year-slider"
+                  first={rows[0]!.year}
+                  last={rows.at(-1)!.year}
+                  value={shownYear}
+                  onChange={setYear}
+                  {...INCOME_INSET}
+                />
+              )}
+              {shownYear !== undefined && (
+                <AccountBars rows={drawdown} year={shownYear} onChange={setYear} />
+              )}
             </div>
             <Breakdown row={rows.find((r) => r.year === shownYear)} ages={ages} />
           </div>
