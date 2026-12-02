@@ -16,6 +16,8 @@ const THOUSAND = 1000;
 /** A band's name shows only where it is at least this tall. */
 const MIN_LABEL_HEIGHT = 15;
 const CHAR_WIDTH = 6.4;
+/** Sale markers closer than this share the top row only by taking turns. */
+const SALE_LABEL_GAP = 90;
 
 const SHORT: Record<Source, string> = {
   work: 'Work',
@@ -30,7 +32,10 @@ const SHORT: Record<Source, string> = {
 };
 const DARK_TEXT: Partial<Record<Source, string>> = { work: '#1C1C1A', oas: '#0B3B36' };
 
-export const gross = (r: IncomeRow) => SOURCES.reduce((t, s) => t + r[s], 0);
+/** The stacked sources: a sale is a one-off, so it shows as a marker, not a band (A15). */
+export const STACKED = SOURCES.filter((s) => s !== 'sales');
+/** The money in the stack: every source but sales. */
+export const gross = (r: IncomeRow) => STACKED.reduce((t, s) => t + r[s], 0);
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
 
 /** Where the first and last year sit, from the chart's edges (for `YearSlider`). */
@@ -54,7 +59,7 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
   if (rows.length === 0) return null;
   const first = rows[0]!.year;
   const last = rows.at(-1)!.year;
-  const top = Math.max(max ?? 0, ...rows.map(gross), 1);
+  const top = Math.max(max ?? 0, ...rows.map(gross), ...rows.map((r) => r.spendNeed), 1);
   const xOf = (y: number) => W0 + ((y - first) / Math.max(last - first, 1)) * (W1 - W0);
   const yOf = (v: number) => H0 - (v / top) * (H0 - HT);
   const band = (lo: (r: IncomeRow) => number, hi: (r: IncomeRow) => number) => {
@@ -64,10 +69,13 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
       .map((r) => `${xOf(r.year).toFixed(1)},${yOf(lo(r)).toFixed(1)}`);
     return `M${upper.join(' L')} L${lower.join(' L')} Z`;
   };
-  const cum = (r: IncomeRow, n: number) => SOURCES.slice(0, n).reduce((t, s) => t + r[s], 0);
+  const cum = (r: IncomeRow, n: number) => STACKED.slice(0, n).reduce((t, s) => t + r[s], 0);
   const need = (r: IncomeRow) => Math.min(r.spendNeed, gross(r));
   const needTax = (r: IncomeRow) => Math.min(r.spendNeed + r.tax, gross(r));
-  const line = `M${rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(need(r)).toFixed(1)}`).join(' L')}`;
+  // The need line is not capped at the stack: in a year a sale pays for
+  // spending, the gap under the line is what the sale covered.
+  const line = `M${rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(r.spendNeed).toFixed(1)}`).join(' L')}`;
+  const sales = rows.filter((r) => r.sales > 0);
   const grid = [1, 2, 3].map((k) => (top * k) / 3);
   return (
     <svg
@@ -124,7 +132,7 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
       >
         $0
       </text>
-      {SOURCES.map((s, i) => (
+      {STACKED.map((s, i) => (
         <path
           key={s}
           d={band(
@@ -137,7 +145,7 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
       <path d={band(need, needTax)} fill="url(#hTax)" />
       <path d={band(needTax, gross)} fill="url(#hSave)" />
       <path d={line} fill="none" stroke="#1C1C1A" strokeWidth="2" strokeDasharray="6 4" />
-      {SOURCES.map((s, i) => {
+      {STACKED.map((s, i) => {
         const best = rows.reduce((b, r) => (r[s] > b[s] ? r : b), rows[0]!);
         const h = (best[s] / top) * (H0 - HT);
         if (h < MIN_LABEL_HEIGHT) return null;
@@ -160,6 +168,39 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
         );
       })}
       <line x1={W0} x2={W1} y1={yOf(0)} y2={yOf(0)} stroke="#CFCCC5" />
+      {sales.map((r, i) => {
+        const x = xOf(r.year);
+        // Close sales take turns on two label rows so they don't overlap.
+        const near = i > 0 && x - xOf(sales[i - 1]!.year) < SALE_LABEL_GAP;
+        const y = near && i % 2 === 1 ? 24 : 12;
+        const text = `Sale ${kfmt(r.sales)}`;
+        const w = text.length * CHAR_WIDTH;
+        const tx = Math.max(W0 + w / 2, Math.min(W1 - w / 2, x));
+        return (
+          <g key={r.year} data-sale={r.year}>
+            <line
+              x1={x}
+              x2={x}
+              y1={y + 4}
+              y2={yOf(0)}
+              stroke={SOURCE_COLOURS.sales}
+              strokeWidth="1.5"
+              strokeDasharray="2 3"
+            />
+            <circle cx={x} cy={y + 4} r="3" fill={SOURCE_COLOURS.sales} />
+            <text
+              x={tx}
+              y={y}
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="600"
+              fill={SOURCE_COLOURS.sales}
+            >
+              {text}
+            </text>
+          </g>
+        );
+      })}
       {year !== undefined && (
         <line x1={xOf(year)} x2={xOf(year)} y1="8" y2={yOf(0)} stroke="#1C1C1A" strokeWidth="1.5" />
       )}
@@ -202,12 +243,18 @@ export function IncomeLegend() {
   };
   return (
     <div className="legend">
-      {SOURCES.map((s) => (
+      {STACKED.map((s) => (
         <span key={s}>
           <span className="swatch" style={{ background: SOURCE_COLOURS[s] }} />
           {names[s]}
         </span>
       ))}
+      <span>
+        <svg width="10" height="10" aria-hidden="true">
+          <circle cx="5" cy="5" r="3.5" fill={SOURCE_COLOURS.sales} />
+        </svg>
+        Sale of an asset (marked, not stacked)
+      </span>
       <span>
         <svg width="18" height="6" aria-hidden="true">
           <line

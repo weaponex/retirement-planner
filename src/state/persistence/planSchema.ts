@@ -3,7 +3,7 @@
 // is accepted. Input ranges, not rule values.
 import { z } from 'zod';
 import { ASSET_CLASSES } from '../../engine/config/keys';
-import { monthlyRate } from '../../engine/assets/mortgage';
+import { loanMonthlyRate } from '../../engine/assets/mortgage';
 import { MAX_FEE, MAX_OWNED_ASSETS } from '../../engine/constants';
 import { CATEGORY_IDS, GROUP_IDS } from '../categories';
 
@@ -183,12 +183,12 @@ export function assetIssues(
   } else if (a.replacement) {
     at(['replacement'], 'Only a vehicle has a replacement');
   }
-  const mortgageKind = a.kind === 'home' || a.kind === 'cottage' || a.kind === 'rental';
+  const mortgageKind = a.kind !== 'other';
   if (a.mortgage && !mortgageKind)
-    at(['mortgage'], 'Only a home, cottage or rental has a mortgage');
+    at(['mortgage'], 'Only a home, cottage, rental or vehicle has a mortgage or loan');
   if (a.mortgage && !now) at(['mortgage'], 'A mortgage held today needs the asset owned now');
   if (a.mortgage && a.mortgage.balanceNom > 0) {
-    const interest = a.mortgage.balanceNom * monthlyRate(a.mortgage.rate);
+    const interest = a.mortgage.balanceNom * loanMonthlyRate(a.mortgage.rate, a.kind);
     if (a.mortgage.paymentMonthlyNom <= interest) {
       at(
         ['mortgage', 'paymentMonthlyNom'],

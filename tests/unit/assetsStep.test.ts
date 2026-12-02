@@ -178,4 +178,35 @@ describe('assets.atSecondDeath', () => {
     expect(p.realPropertyMortgagesNom).toBe(50_000);
     expect(p.mortgagesNom).toBe(50_000);
   });
+
+  it('a vehicle loan is paid down monthly-compounded and counts as a debt, not against probate (A14)', () => {
+    const car: OwnedAssetInput = {
+      id: 'vehicle-1',
+      kind: 'vehicle',
+      name: 'Car',
+      owner: 0,
+      owned: 'now',
+      valueToday: 30_000,
+      growth: { mode: 'fixed', rate: -0.15 },
+      replacement: { priceToday: 40_000, everyYears: 10 },
+      mortgage: { balanceNom: 20_000, rate: 0.06, paymentMonthlyNom: 500 },
+    };
+    const { inputs, state } = setup([car]);
+    expect(inputs.ownedAssets[0]!.mortgage!.rateMonthly).toBeCloseTo(0.005, 12);
+    const { amounts } = startOfYear(state, inputs, yearContext(0, cfg));
+    const m = amounts.perAsset['vehicle-1']!;
+    // Month by month at 0.5%: the first month's interest is 20,000 × 0.005 = $100.
+    let balance = 20_000;
+    let interest = 0;
+    for (let month = 0; month < 12; month++) {
+      interest += balance * 0.005;
+      balance = balance * 1.005 - 500;
+    }
+    expect(m.mortgageInterestNom).toBeCloseTo(interest, 6);
+    expect(m.mortgagePaymentsNom).toBe(6_000);
+    expect(m.mortgageEndNom).toBeCloseTo(20_000 + m.mortgageInterestNom - m.mortgagePaymentsNom, 6);
+    const p = atSecondDeath(state.ownedAssets);
+    expect(p.mortgagesNom).toBe(20_000);
+    expect(p.realPropertyMortgagesNom).toBe(0);
+  });
 });

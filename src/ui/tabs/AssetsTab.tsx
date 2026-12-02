@@ -312,7 +312,23 @@ function NewMortgage({ path, present }: { path: string; present: boolean }) {
 
 function Mortgage({ a }: { a: Asset }) {
   const p = `ownedAssets.${a.id}`;
-  if (a.kind === 'vehicle') return null;
+  if (a.kind === 'vehicle') {
+    // A vehicle loan held today (A14); a replacement is paid in cash.
+    return (
+      <Group
+        title="Loan"
+        note="Fixed payment, as on your statement, compounded monthly. Replacements are paid in cash."
+      >
+        <MortgageFields
+          path={`${p}.mortgage`}
+          present={!!a.mortgage}
+          tick="Loan today"
+          empty={{ balanceNom: null, rate: null, paymentMonthlyNom: null }}
+          fields={['balanceNom', 'paymentMonthlyNom', 'Balance today', 'Monthly payment']}
+        />
+      </Group>
+    );
+  }
   if (a.owned !== 'now') {
     return (
       <Group title="Mortgage" note="Taken out at the purchase; no more than the price.">
@@ -513,7 +529,7 @@ export function AssetsTab() {
     <>
       <b>{money(total)}</b> in {assets.length} asset{assets.length === 1 ? '' : 's'}
     </>,
-    mortgages > 0 ? `Mortgages ${money(mortgages)}` : undefined,
+    mortgages > 0 ? `Mortgages and loans ${money(mortgages)}` : undefined,
     rent > 0 ? `Rent ${money(rent)} a month` : undefined,
   ].filter(Boolean);
   return (
@@ -545,7 +561,7 @@ export function AssetsTab() {
                   Value today
                 </th>
                 <th scope="col" className="num wide-only">
-                  Mortgage
+                  Mortgage or loan
                 </th>
                 <th scope="col">What happens</th>
                 <th scope="col">

@@ -30,6 +30,7 @@ import {
 } from '../charts/charts';
 import { ChartTable } from '../charts/ChartTable';
 import { INCOME_INSET, IncomeChart, IncomeLegend } from '../charts/IncomeChart';
+import { YearBar } from '../charts/YearBar';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
@@ -216,22 +217,27 @@ function Charts({ result }: { result: Result }) {
             />
           ) : (
             <>
-              <IncomeChart
-                rows={data.income}
-                year={incomeAt ? shown : undefined}
-                markers={death ? [{ year: death, label: 'survivor' }] : []}
-                label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
-              />
-              {data.income.length > 0 && (
-                <YearSlider
-                  id="income-year"
-                  first={data.income[0]!.year}
-                  last={data.income.at(-1)!.year}
-                  value={incomeAt ? shown : data.income[0]!.year}
-                  onChange={setYear}
-                  {...INCOME_INSET}
-                />
-              )}
+              <div className="chart-with-bar">
+                <div>
+                  <IncomeChart
+                    rows={data.income}
+                    year={incomeAt ? shown : undefined}
+                    markers={death ? [{ year: death, label: 'survivor' }] : []}
+                    label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
+                  />
+                  {data.income.length > 0 && (
+                    <YearSlider
+                      id="income-year"
+                      first={data.income[0]!.year}
+                      last={data.income.at(-1)!.year}
+                      value={incomeAt ? shown : data.income[0]!.year}
+                      onChange={setYear}
+                      {...INCOME_INSET}
+                    />
+                  )}
+                </div>
+                {incomeAt && <YearBar rows={data.income} year={shown} onChange={setYear} />}
+              </div>
               {incomeAt && (
                 <p className="year-readout" aria-live="polite">
                   <b>{shown}</b>

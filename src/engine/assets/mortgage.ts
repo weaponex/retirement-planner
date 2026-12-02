@@ -8,6 +8,14 @@ export function monthlyRate(rate: number): number {
   return (1 + rate / MORTGAGE_COMPOUNDINGS_PER_YEAR) ** (1 / perPeriod) - 1;
 }
 
+/**
+ * The monthly rate of an asset's loan: a vehicle loan compounds monthly (rate ÷ 12,
+ * as car loans are quoted; A14); a mortgage compounds half-yearly.
+ */
+export function loanMonthlyRate(rate: number, kind: string): number {
+  return kind === 'vehicle' ? rate / MONTHS_PER_YEAR : monthlyRate(rate);
+}
+
 export interface YearSchedule {
   interest: number;
   payments: number;

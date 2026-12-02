@@ -5,7 +5,7 @@
 import type { Config } from './config/load';
 import { planValue } from './config/read';
 import { cppAt65FromStart, residenceYears } from './benefits/residence';
-import { monthlyRate } from './assets/mortgage';
+import { loanMonthlyRate, monthlyRate } from './assets/mortgage';
 import { MONTHS_PER_YEAR } from './constants';
 import type {
   AssetEvent,
@@ -231,7 +231,7 @@ function normalizeAssets(
         a.mortgage && {
           mortgage: {
             balanceNom: a.mortgage.balanceNom,
-            rateMonthly: monthlyRate(a.mortgage.rate),
+            rateMonthly: loanMonthlyRate(a.mortgage.rate, a.kind),
             paymentMonthlyNom: a.mortgage.paymentMonthlyNom,
           },
         }),

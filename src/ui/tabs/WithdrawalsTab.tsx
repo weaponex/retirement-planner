@@ -15,6 +15,7 @@ import { RuleValue, Section, SOURCE_COLOURS, Strip, useSpouseName } from '../com
 import { bundledConfig, planConfig } from '../config';
 import { firstDeathYear, incomeRows, type IncomeRow } from '../charts/data';
 import { gross, INCOME_INSET, IncomeChart } from '../charts/IncomeChart';
+import { YearBar } from '../charts/YearBar';
 import { YearSlider } from '../charts/YearSlider';
 import { MissingSections } from '../results/MissingSections';
 import { OPPOSITE_DIRECTIONS, STRATEGIES } from '../content/explanations';
@@ -543,23 +544,30 @@ export function WithdrawalsTab() {
                   </button>
                 </div>
               )}
-              <IncomeChart
-                rows={rows}
-                year={shownYear}
-                max={top}
-                markers={death ? [{ year: death, label: 'survivor' }] : []}
-                label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
-              />
-              {rows.length > 0 && shownYear !== undefined && (
-                <YearSlider
-                  id="year-slider"
-                  first={rows[0]!.year}
-                  last={rows.at(-1)!.year}
-                  value={shownYear}
-                  onChange={setYear}
-                  {...INCOME_INSET}
-                />
-              )}
+              <div className="chart-with-bar">
+                <div>
+                  <IncomeChart
+                    rows={rows}
+                    year={shownYear}
+                    max={top}
+                    markers={death ? [{ year: death, label: 'survivor' }] : []}
+                    label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
+                  />
+                  {rows.length > 0 && shownYear !== undefined && (
+                    <YearSlider
+                      id="year-slider"
+                      first={rows[0]!.year}
+                      last={rows.at(-1)!.year}
+                      value={shownYear}
+                      onChange={setYear}
+                      {...INCOME_INSET}
+                    />
+                  )}
+                </div>
+                {shownYear !== undefined && (
+                  <YearBar rows={rows} year={shownYear} onChange={setYear} max={top} />
+                )}
+              </div>
             </div>
             <Breakdown row={rows.find((r) => r.year === shownYear)} ages={ages} />
           </div>

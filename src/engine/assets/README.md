@@ -13,6 +13,7 @@ dollars only.
 - `kinds.ts`: `KINDS` (per kind: `principalResidence`, `personalUse`, `incomeProducing`, `noTax`,
   `realProperty`), `ASSET_KINDS`, `isPersonalUse(kind, otherUse?)`.
 - `mortgage.ts`: `monthlyRate(rate)` (`(1 + rate/2)^(1/6) − 1`, compounded twice a year);
+  `loanMonthlyRate(rate, kind)` (a vehicle loan: `rate ÷ 12`, compounded monthly, A14);
   `yearSchedule(balance, rateMonthly, payment)`: 12 payments, the last capped at what is owed.
 - `tax.ts`: `gainOnSale(asset, proceedsNom)`: 0 for a principal residence, a vehicle or a
   personal-use asset sold at a loss; otherwise proceeds less cost.

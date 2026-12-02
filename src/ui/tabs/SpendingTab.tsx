@@ -393,6 +393,7 @@ const COST_CATEGORIES: Record<string, string[]> = {
   propertyTaxYearToday: ['Property tax'],
   insuranceYearToday: ['Home and auto insurance'],
   mortgage: ['Mortgage and rent'],
+  vehicleLoan: ['Auto payment'],
   utilitiesYearToday: ['Hydro', 'Gas and fuel'],
 };
 
@@ -407,7 +408,9 @@ function AssetCostsNotice() {
       if (typeof v === 'number' && v > 0) COST_CATEGORIES[k]?.forEach((c) => cats.add(c));
     }
     const newLoan = (a.owned !== 'now' && a.owned.mortgage) || a.downsize?.mortgage ? true : false;
-    if (a.mortgage || newLoan) COST_CATEGORIES.mortgage!.forEach((c) => cats.add(c));
+    const loanCats =
+      a.kind === 'vehicle' ? COST_CATEGORIES.vehicleLoan! : COST_CATEGORIES.mortgage!;
+    if (a.mortgage || newLoan) loanCats.forEach((c) => cats.add(c));
     return cats.size > 0 ? [{ name: a.name || a.id, cats: [...cats] }] : [];
   });
   if (lines.length === 0) return null;
