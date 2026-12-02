@@ -1,0 +1,86 @@
+// A whole session in a real browser: enter a plan that runs short, edit it
+// fast while it updates, export it, reload the page (nothing is kept), import
+// the file and get the same results, download the audit workbook, move the
+// year with the keyboard, and check every tab at phone width.
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+import { enterCouple, openApp, tab, waitForResults } from './helpers';
+
+const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Estate', 'Results'];
+
+/** The Results page's text, to compare two runs of the same plan (a loaded plan has no change summary). */
+async function headline(page: Page) {
+  await waitForResults(page);
+  const text = await page.locator('main').innerText();
+  return text
+    .split('\n')
+    .filter((l) => !l.startsWith('Last change:'))
+    .join('\n');
+}
+
+test('a session: short plan, fast edits, export, reload, import, audit, keyboard', async ({
+  page,
+}) => {
+  await openApp(page);
+  await enterCouple(page, { monthly: 15000, rrsp: 300000 });
+  await waitForResults(page);
+  await expect(page.getByText(/Money runs out at/)).toBeVisible();
+
+  // Typing quickly: only the last value counts, and the results catch up.
+  await tab(page, 'Spending');
+  const monthly = page.getByLabel('Monthly spending in the active years');
+  for (const v of ['9000', '12000', '7000', '14000']) await monthly.fill(v);
+  const before = await headline(page);
+
+  // Export, reload (the plan is gone), import: the same results.
+  const exported = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const file = await (await exported).path();
+  expect(JSON.parse(await readFile(file, 'utf8')).inputs.spending.monthlyTotalToday).toBe(14000);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Start your plan' })).toBeVisible();
+  await page.locator('input[type="file"]').first().setInputFiles(file);
+  expect(await headline(page)).toBe(before);
+
+  // The audit workbook is a zip (an .xlsx) named for the day.
+  const audit = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download the audit workbook (.xlsx)' }).click();
+  const dl = await audit;
+  expect(dl.suggestedFilename()).toMatch(/^retirement-plan-audit-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const bytes = await readFile(await dl.path());
+  expect(bytes.subarray(0, 2).toString()).toBe('PK');
+  expect(bytes.byteLength).toBeGreaterThan(10_000);
+
+  // The year moves with the keyboard and stops at the ends; the breakdown follows.
+  await tab(page, 'Withdrawals');
+  const slider = page.locator('#year-slider');
+  await slider.focus();
+  await page.keyboard.press('Home');
+  const first = Number(await slider.inputValue());
+  await page.keyboard.press('ArrowLeft');
+  expect(Number(await slider.inputValue())).toBe(first);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('table', { name: `${first + 1} breakdown` })).toBeVisible();
+  await page.keyboard.press('End');
+  const last = Number(await slider.inputValue());
+  await page.keyboard.press('ArrowRight');
+  expect(Number(await slider.inputValue())).toBe(last);
+  await expect(page.getByRole('table', { name: `${last} breakdown` })).toBeVisible();
+  const check = await page.locator('.breakdown-check').innerText();
+  const [a, b, c] = [...check.matchAll(/\$([\d,]+)/g)].map((m) => Number(m[1]!.replace(/,/g, '')));
+  expect(Math.abs(a! + b! - c!)).toBeLessThanOrEqual(1);
+});
+
+test('every tab fits a phone screen with no sideways scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openApp(page);
+  await enterCouple(page);
+  await waitForResults(page);
+  for (const name of TABS) {
+    await tab(page, name);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide, name).toBeLessThanOrEqual(1);
+  }
+});
