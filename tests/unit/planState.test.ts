@@ -240,6 +240,7 @@ describe('changeSummary', () => {
     legacy?: number;
     tax?: number;
     clawback?: number;
+    warnings?: string[];
   }) =>
     ({
       goals: {
@@ -247,6 +248,7 @@ describe('changeSummary', () => {
         legacy: { afterTaxLegacyToday: o.legacy ?? 100_000 },
       },
       plan: { summary: { lifetimeTaxToday: o.tax ?? 50_000, clawbackYears: o.clawback ?? 0 } },
+      warnings: (o.warnings ?? []).map((id) => ({ id, title: `Title ${id}` })),
     }) as unknown as Result;
 
   it('names one edit, counts several, and says when there were none', () => {
@@ -279,5 +281,18 @@ describe('changeSummary', () => {
       'first shortfall year 2041 → none',
     ]);
     expect(changeSummary(result({}), result({ legacy: 100_000.4 }), [], d).changes).toEqual([]);
+  });
+
+  it('lists warnings added and cleared, by id', () => {
+    const s = changeSummary(
+      result({ warnings: ['oas_clawback:0', 'bridge_years'] }),
+      result({ warnings: ['oas_clawback:0', 'oas_clawback:1'] }),
+      [],
+      d,
+    );
+    expect(s.changes).toEqual([
+      'new warning: Title oas_clawback:1',
+      'warning cleared: Title bridge_years',
+    ]);
   });
 });

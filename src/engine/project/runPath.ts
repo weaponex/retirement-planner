@@ -10,6 +10,8 @@ import { lastYear } from '../solver/startOfYear';
 import { solveYear } from '../solver/yearSolve';
 import { secondDeath } from './death';
 import { initialState } from './initialState';
+import { COVERED_TOLERANCE } from '../constants';
+import { factsOf, WarningScan } from '../warnings/evaluate';
 
 export interface PathResult {
   /** Every year's row with `detail: 'full'`; empty with `'summary'`. */
@@ -17,8 +19,7 @@ export interface PathResult {
   summary: PlanSummary;
 }
 
-/** Years of the plan with a shortfall above this are counted as not covered. */
-export const COVERED_TOLERANCE = 0.01;
+export { COVERED_TOLERANCE };
 
 export function runPath(
   inputs: NormalizedInputs,
@@ -41,6 +42,8 @@ export function runPath(
   let clawbackYears = 0;
   let savedToTfsaNom = 0;
   let lastRow: YearRow | undefined;
+  // Every run's warnings, read one row at a time (M1).
+  const scan = new WarningScan(inputs, cfg);
 
   while (state.year <= end) {
     const ctx = ctxFor(state.yearIndex);
@@ -71,6 +74,7 @@ export function runPath(
     for (const [id, a] of Object.entries(row.accounts)) {
       if (state.accounts.find((x) => x.id === id)?.type === 'tfsa') savedToTfsaNom += a.depositsNom;
     }
+    scan.add(row);
     if (detail === 'full') rows.push(row);
     lastRow = row;
     state = nextState;
@@ -89,7 +93,7 @@ export function runPath(
       legacyIsPreTax: false,
       clawbackYears,
       savedToTfsaNom,
-      warningFacts: {},
+      warningFacts: factsOf(scan.finish(firstShortfallYear === undefined)),
     },
   };
 }

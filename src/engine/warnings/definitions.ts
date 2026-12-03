@@ -1,0 +1,168 @@
+// The nine warnings (design: Warnings, Warning contract M1). Each definition
+// holds what its warning is about, its unit, its title and text (conditional
+// wording) and the inputs it links to. The checks themselves run over the
+// year rows in `evaluate.ts`; the numeric triggers come from
+// `warnings.triggers` in the config.
+import type { WarningCode, WarningUnit } from '../types';
+
+/** What one warning found: its years and the figures its text needs. */
+export interface Finding {
+  code: WarningCode;
+  /** 'household', a spouse index, or an account id for a per-account warning. */
+  about: 'household' | 0 | 1 | string;
+  /** Calendar years it fires in, ascending; [] for an inputs warning. */
+  years: number[];
+  /** The number tips move, in the definition's unit; larger is worse. */
+  measure: number;
+  /** Figures for the text: names, dollar amounts (today's), ages. */
+  facts: Record<string, string | number>;
+}
+
+export interface Definition {
+  code: WarningCode;
+  basis: 'plan' | 'inputs';
+  unit: WarningUnit;
+  title: (f: Finding) => string;
+  /** `when` is the collapsed years ("first in 2041, for 6 years"). */
+  text: (f: Finding, when: string) => string;
+  /** The related inputs; the screen links to the first. */
+  inputPaths: (f: Finding) => string[];
+}
+
+const money = (n: number) =>
+  new Intl.NumberFormat('en-CA', {
+    style: 'currency',
+    currency: 'CAD',
+    maximumFractionDigits: 0,
+  }).format(Math.round(n));
+
+const spouseInputs = (o: 0 | 1, fields: string[]) => fields.map((f) => `spouses.${o}.${f}`);
+const bothSpouses = (fields: string[]) => [...spouseInputs(0, fields), ...spouseInputs(1, fields)];
+
+export const DEFINITIONS: Record<WarningCode, Definition> = {
+  money_runs_out: {
+    code: 'money_runs_out',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'Savings run low',
+    text: (f, when) =>
+      `Under these assumptions, savings fall below ${f.facts.yearsOfSpending} years of spending, ${when}, though every year is covered.`,
+    inputPaths: () => [
+      'spending.active',
+      ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
+      'estate.survivorPct',
+    ],
+  },
+  oas_clawback: {
+    code: 'oas_clawback',
+    basis: 'plan',
+    unit: 'years',
+    title: (f) => `OAS clawback · ${f.facts.name}`,
+    text: (f, when) =>
+      `Under these assumptions, ${f.facts.name}'s income is within ${money(Number(f.facts.nearToday))} of the OAS clawback threshold, or above it, ${when}.`,
+    inputPaths: (f) => [
+      ...spouseInputs(f.about as 0 | 1, ['oasStartAge', 'cppStartAge', 'retirementYear']),
+      'withdrawal.bracketLevel',
+      'spending.active',
+    ],
+  },
+  rrif_forced_income: {
+    code: 'rrif_forced_income',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'Withdrawals force extra income',
+    text: (f, when) =>
+      `Under these assumptions, required withdrawals bring in more than ${money(Number(f.facts.aboveToday))} above what is spent, ${when}. The extra is saved.`,
+    inputPaths: () => [
+      'withdrawal.bracketLevel',
+      ...bothSpouses(['cppStartAge', 'oasStartAge']),
+      'spending.active',
+      'estate.survivorPct',
+    ],
+  },
+  large_registered_at_second_death: {
+    code: 'large_registered_at_second_death',
+    basis: 'plan',
+    unit: 'dollars_today',
+    title: () => 'Large registered balance at the second death',
+    text: (f) =>
+      `Under these assumptions, ${money(f.measure)} is still in RRSPs, RRIFs and LIFs at the second death in ${f.years[0]}, and all of it is taxed on the final return.`,
+    inputPaths: () => [
+      'withdrawal.bracketLevel',
+      ...bothSpouses(['cppStartAge', 'oasStartAge', 'retirementYear']),
+      'spending.active',
+    ],
+  },
+  legacy_missed: {
+    code: 'legacy_missed',
+    basis: 'plan',
+    unit: 'dollars_today',
+    title: () => 'Legacy goal missed',
+    text: (f) =>
+      `Under these assumptions, the after-tax legacy is ${money(f.measure)} below the goal of ${money(Number(f.facts.goalToday))}.`,
+    inputPaths: () => [
+      'spending.active',
+      'estate.survivorPct',
+      ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
+      'estate.legacyGoalToday',
+    ],
+  },
+  bridge_years: {
+    code: 'bridge_years',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'Short before CPP and OAS start',
+    text: (f, when) =>
+      `Under these assumptions, spending is not covered before both spouses' CPP and OAS have started, ${when}.`,
+    inputPaths: () => [
+      ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
+      'spending.active',
+    ],
+  },
+  survivor_tax_jump: {
+    code: 'survivor_tax_jump',
+    basis: 'plan',
+    unit: 'points',
+    title: (f) => `Survivor's tax rises · ${f.facts.name}`,
+    text: (f) =>
+      `Under these assumptions, ${f.facts.name}'s average tax rate rises from ${f.facts.before}% to ${f.facts.after}% in ${f.years[0]}, the first year alone.`,
+    inputPaths: () => [
+      'estate.survivorPct',
+      'withdrawal.bracketLevel',
+      ...bothSpouses(['cppStartAge', 'oasStartAge']),
+    ],
+  },
+  money_locked_in_lira: {
+    code: 'money_locked_in_lira',
+    basis: 'plan',
+    unit: 'years',
+    title: (f) => `Money locked in a LIRA · ${f.facts.name}`,
+    text: (f, when) =>
+      `Under these assumptions, spending is short while ${f.facts.name}'s LIRA still holds ${money(Number(f.facts.lockedToday))}, which can't be drawn before it becomes a LIF at ${f.facts.conversionAge}, ${when}.`,
+    inputPaths: (f) => [`accounts.${String(f.about)}.conversionAge`],
+  },
+  optimistic_returns: {
+    code: 'optimistic_returns',
+    basis: 'inputs',
+    unit: 'points',
+    title: () => 'Optimistic returns',
+    text: (f) =>
+      `${f.facts.list}: more than half a point above FP Canada's guideline. Results under these returns may be better than the guideline suggests.`,
+    inputPaths: () => ['investing.returnOverride'],
+  },
+};
+
+/** The order warnings are listed in (design: the nine warnings). */
+export const ORDER: WarningCode[] = [
+  'money_runs_out',
+  'oas_clawback',
+  'rrif_forced_income',
+  'large_registered_at_second_death',
+  'legacy_missed',
+  'bridge_years',
+  'survivor_tax_jump',
+  'money_locked_in_lira',
+  'optimistic_returns',
+];
+
+export { money };

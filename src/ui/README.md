@@ -27,7 +27,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - `results/`: `MissingSections` (what is missing, by tab, AR-W4), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
-  `WarningsList` (empty until stage 6), `ConfigNotice` and `TaxYearChip`, `IntegrityError`,
+  `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and
+  "Finding tips…" until the tips arrive), `ConfigNotice` and `TaxYearChip`, `IntegrityError`,
   `AuditDownload` (the audit workbook button, A17).
 - `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `INCOME_INSET`,
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
@@ -58,7 +59,10 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 ## Side Effects
 
 - `App.tsx` reads and writes `rp.disclaimer.seen` in localStorage (failures are ignored) and
-  focuses the input a link points to.
+  focuses the input a link points to: one frame after the tab opens, the element with that
+  `data-path`, whose first input, select or button takes the focus. A `Section` whose
+  `focusPaths` holds the link's path opens first. `tabFor` sends start ages and conversion ages
+  to Withdrawals.
 
 ## Verification
 

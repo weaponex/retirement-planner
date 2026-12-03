@@ -628,8 +628,8 @@ export interface PlanSummary {
   legacyIsPreTax: boolean;
   clawbackYears: number;
   savedToTfsaNom: number;
-  /** Empty until stage 6. */
-  warningFacts: Record<string, unknown>;
+  /** Each plan warning that fires, by warning id: its measure (M1). */
+  warningFacts: Record<string, number>;
 }
 
 export interface IncomeBySourceNom {
@@ -681,8 +681,37 @@ export interface Comparison {
   oppositeDirections: boolean;
 }
 
-/** Defined in stage 6 (Known gaps M1, warningFacts). */
-export type Warning = never;
+export type WarningCode =
+  | 'money_runs_out'
+  | 'oas_clawback'
+  | 'rrif_forced_income'
+  | 'large_registered_at_second_death'
+  | 'legacy_missed'
+  | 'bridge_years'
+  | 'survivor_tax_jump'
+  | 'money_locked_in_lira'
+  | 'optimistic_returns';
+
+export type WarningUnit = 'years' | 'dollars_today' | 'points';
+
+/** One warning on the user's plan (design: Warning contract, M1). */
+export interface Warning {
+  /** The code, plus ':<spouse>' or ':<account id>' for a per-spouse or per-account warning. */
+  id: string;
+  code: WarningCode;
+  basis: 'plan' | 'inputs';
+  scope: 'household' | Owner;
+  /** Calendar years it fires in, ascending; [] for an inputs warning. */
+  years: number[];
+  /** The collapsed years: "in 2041", "first in 2041 (age 72), for 6 years". */
+  when: string;
+  /** What tips move, in `unit`; larger is worse. */
+  measure: number;
+  unit: WarningUnit;
+  title: string;
+  text: string;
+  inputPaths: string[];
+}
 
 export interface Result {
   revision: number;
@@ -730,7 +759,7 @@ export interface Result {
     probateToday: number;
     afterTaxLegacyToday: number;
   };
-  /** Empty until stage 6. */
+  /** The user's plan's warnings, in the design's order. */
   warnings: Warning[];
 }
 
@@ -744,8 +773,10 @@ export interface Tip {
 
 export interface Tips {
   revision: number;
-  /** At most 3 per warning; empty until stage 6. */
+  /** At most 3 per warning id, the largest effects first. */
   byWarning: Record<string, Tip[]>;
+  /** Lines shown under a warning's tips that are not fixes: the returns 0.5 point lower. */
+  notes: Record<string, string[]>;
 }
 
 export interface EngineError {

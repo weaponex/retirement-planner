@@ -1209,6 +1209,50 @@ fieldset:disabled .choice-card {
   flex-direction: column;
   gap: 6px;
 }
+/* Warnings on Results (mockup Results). */
+.warnings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.warning {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.warning p {
+  margin: 0;
+}
+.warning .warning-title {
+  font-weight: 600;
+}
+.warning .warning-text {
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+.warning .warning-lead {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.warning-tips {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.warning .note {
+  color: var(--amber-text);
+  margin-top: 6px;
+}
+.warning .link {
+  color: var(--amber-text);
+}
 .error-box {
   border: 1px solid var(--bad-line);
   background: var(--bad-bg);

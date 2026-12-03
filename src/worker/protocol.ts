@@ -40,7 +40,7 @@ export function handleRun(
     tips = runTips(inputs, result);
   } catch (error) {
     console.warn('Tips failed and were dropped:', error);
-    tips = { revision, byWarning: {} };
+    tips = { revision, byWarning: {}, notes: {} };
   }
   post({ type: 'tips', revision, tips });
 }

@@ -27,7 +27,6 @@ describe('runPlan', () => {
     expect(r.appVersion).toBe('1.2.3');
     expect(r.configStatus.taxYear).toBe(2026);
     expect(r.configStatus.outOfDate).toBe(false);
-    expect(r.warnings).toEqual([]);
   });
 
   it('compares each strategy with Registered last, which differs from itself by 0', () => {
@@ -83,9 +82,9 @@ describe('runPlan', () => {
 });
 
 describe('runTips', () => {
-  it('returns no tips until the warnings exist', () => {
-    const result = runPlan(couplePlan(), options);
-    expect(runTips(couplePlan(), result)).toEqual({ revision: 3, byWarning: {} });
+  it('returns no tips for a plan with no warnings', () => {
+    const result = { ...runPlan(couplePlan(), options), warnings: [] };
+    expect(runTips(couplePlan(), result)).toEqual({ revision: 3, byWarning: {}, notes: {} });
   });
 });
 

@@ -692,6 +692,7 @@ function ReturnsSection() {
   return (
     <Section
       title="Returns and fees"
+      focusPaths={['investing.returnOverride']}
       summary={[
         mix ? (
           <>
@@ -704,7 +705,7 @@ function ReturnsSection() {
         investing.rebalance ? 'Rebalanced yearly' : 'Not rebalanced',
       ]}
     >
-      <div>
+      <div data-path="investing.returnOverride">
         <p className="mix-group">Expected return, before fees</p>
         {ASSET_CLASSES.map((c) => (
           <ReturnRow key={c} c={c} />

@@ -2,7 +2,7 @@
   "warnings.triggers": {
     "value": {
       "money_runs_out": {
-        "final_years": 5
+        "years_of_spending": 3
       },
       "oas_clawback": {
         "near_today": 5000
@@ -18,25 +18,26 @@
       "survivor_tax_jump": {
         "rate_points": 0.05
       },
+      "money_locked_in_lira": {},
       "optimistic_returns": {}
     },
     "unit": "none",
     "taxYear": 2026,
     "indexed": false,
     "source": {
-      "url": "author decision, 2026-11-18",
+      "url": "author decision, 2026-12-03",
       "locator": "docs/designs/retirement-planner.md#design-values-version-1"
     },
-    "fetchedOn": "2026-11-18",
+    "fetchedOn": "2026-12-03",
     "validation": {
       "status": "validated",
       "by": "weaponex",
-      "on": "2026-11-18"
+      "on": "2026-12-03"
     }
   },
   "warnings.nudge_steps": {
     "value": {
-      "spending_phase_pct": 0.05,
+      "spending_active_pct": 0.05,
       "cpp_oas_start_years": 1,
       "retirement_year": 1,
       "survivor_pct_points": 0.05
@@ -45,14 +46,14 @@
     "taxYear": 2026,
     "indexed": false,
     "source": {
-      "url": "author decision, 2026-11-19",
+      "url": "author decision, 2026-12-03",
       "locator": "docs/designs/retirement-planner.md#design-values-version-1 (bracket level nudges to the other level, so it has no step value)"
     },
-    "fetchedOn": "2026-11-19",
+    "fetchedOn": "2026-12-03",
     "validation": {
       "status": "validated",
       "by": "weaponex",
-      "on": "2026-11-26"
+      "on": "2026-12-03"
     }
   }
 }

@@ -257,9 +257,13 @@ export function App() {
   // A link to an input opens its tab, then focuses the field.
   useEffect(() => {
     if (!focus || view === 'settings') return;
-    const el = document.querySelector<HTMLElement>(`[data-path="${focus}"]`);
-    el?.scrollIntoView?.({ block: 'center' });
-    el?.querySelector<HTMLElement>('input, select')?.focus();
+    // A frame later, so a section the link opened has drawn its fields.
+    const frame = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-path="${focus}"]`);
+      el?.scrollIntoView?.({ block: 'center' });
+      el?.querySelector<HTMLElement>('input, select, button')?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [view, focus]);
 
   const welcome = empty && !started && view !== 'settings';

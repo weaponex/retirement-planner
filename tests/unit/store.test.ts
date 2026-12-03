@@ -33,6 +33,7 @@ const fakeResult = (revision: number, legacy = 100_000) =>
       legacy: { afterTaxLegacyToday: legacy },
     },
     plan: { summary: { lifetimeTaxToday: 1000, clawbackYears: 0 } },
+    warnings: [],
   }) as unknown as Result;
 
 beforeEach(() => vi.useFakeTimers());
@@ -88,10 +89,10 @@ describe('the store', () => {
 
   it('keeps tips and errors for the latest revision only', () => {
     const { store, cb } = setup(completePlan());
-    cb().onTips({ revision: 5, byWarning: {} });
+    cb().onTips({ revision: 5, byWarning: {}, notes: {} });
     expect(store.getState().tips).toBeUndefined();
-    cb().onTips({ revision: 0, byWarning: {} });
-    expect(store.getState().tips).toEqual({ revision: 0, byWarning: {} });
+    cb().onTips({ revision: 0, byWarning: {}, notes: {} });
+    expect(store.getState().tips).toEqual({ revision: 0, byWarning: {}, notes: {} });
     cb().onError({ revision: 9, appVersion: 'x', kind: 'unexpected', message: 'old' });
     expect(store.getState().error).toBeUndefined();
     cb().onError({ revision: 0, appVersion: 'x', kind: 'unexpected', message: 'boom' });

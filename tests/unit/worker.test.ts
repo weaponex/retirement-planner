@@ -48,7 +48,11 @@ describe('handleRun', () => {
     const replies: WorkerReply[] = [];
     handleRun(request(6), (r) => replies.push(r));
     expect(replies.map((r) => r.type)).toEqual(['result', 'tips']);
-    expect(replies[1]).toEqual({ type: 'tips', revision: 6, tips: { revision: 6, byWarning: {} } });
+    expect(replies[1]).toEqual({
+      type: 'tips',
+      revision: 6,
+      tips: { revision: 6, byWarning: {}, notes: {} },
+    });
     expect(warn).toHaveBeenCalledOnce();
   });
 });
@@ -94,7 +98,7 @@ function setup() {
 }
 
 const fakeResult = (revision: number) => ({ revision }) as Result;
-const fakeTips = (revision: number): Tips => ({ revision, byWarning: {} });
+const fakeTips = (revision: number): Tips => ({ revision, byWarning: {}, notes: {} });
 
 describe('createEngineClient', () => {
   it('sends the run with the app version and passes replies on', () => {

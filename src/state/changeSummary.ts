@@ -68,6 +68,11 @@ export function changeSummary(
   const cb0 = previous.plan.summary.clawbackYears;
   const cb1 = current.plan.summary.clawbackYears;
   if (cb0 !== cb1) changes.push(`clawback years ${cb0} → ${cb1}`);
-  // Warnings added or cleared join this list in stage 6, when warnings exist.
+  const before = new Set(previous.warnings.map((w) => w.id));
+  const after = new Set(current.warnings.map((w) => w.id));
+  for (const w of current.warnings) if (!before.has(w.id)) changes.push(`new warning: ${w.title}`);
+  for (const w of previous.warnings) {
+    if (!after.has(w.id)) changes.push(`warning cleared: ${w.title}`);
+  }
   return { edit: describeEdits(edits, draft), changes };
 }

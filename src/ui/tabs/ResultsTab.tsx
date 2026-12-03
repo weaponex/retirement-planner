@@ -50,6 +50,8 @@ const CHARTS: { id: ChartId; label: string }[] = [
 
 /** The tab an input path is on. */
 export function tabFor(path: string): TabId {
+  // Start ages and conversion ages are set on the Withdrawals tab.
+  if (/.(cppStartAge|oasStartAge|conversionAge)$/.test(path)) return 'withdrawals';
   if (path.startsWith('spouses')) return 'household';
   if (
     path.startsWith('accounts') ||

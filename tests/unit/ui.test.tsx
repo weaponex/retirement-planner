@@ -443,10 +443,41 @@ describe('Results', () => {
     nav('Results');
     expect(screen.getAllByText('Missed')).toHaveLength(2);
     expect(screen.getByText(/Money runs out at/)).toBeTruthy();
-    expect(screen.getByText(/below/)).toBeTruthy();
+    expect(screen.getAllByText(/below/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Short from \d{4}/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Change goal' }));
     expect(store.getState().view).toBe('estate');
+  });
+
+  it('lists warnings with their tips and links, and counts them on the badge', () => {
+    let d = setAt(completePlan(), 'estate.legacyGoalToday', 5_000_000);
+    d = setAt(d, 'investing.returnOverride.us_equity', 0.2);
+    const { store } = renderApp(d);
+    nav('Results');
+    const card = screen.getByRole('region', { name: 'Warnings' });
+    const warnings = store.getState().result!.warnings;
+    expect(warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining(['legacy_missed', 'optimistic_returns']),
+    );
+    for (const w of warnings) expect(within(card).getByText(w.title)).toBeTruthy();
+    const badge = within(screen.getByRole('navigation', { name: 'Plan' })).getByText(
+      String(warnings.length),
+    );
+    expect(badge.className).toContain('badge-warnings');
+    // A tip names its change and links to its input.
+    const tips = store.getState().tips!.byWarning['legacy_missed'] ?? [];
+    expect(tips.length).toBeGreaterThan(0);
+    expect(within(card).getByText(tips[0]!.text, { exact: false })).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Review returns' }));
+    expect(store.getState()).toMatchObject({ view: 'savings', focus: 'investing.returnOverride' });
+    expect(document.querySelector('[data-path="investing.returnOverride"]')).toBeTruthy();
+  });
+
+  it('says it is finding tips until they arrive', () => {
+    const { store } = renderApp(setAt(completePlan(), 'estate.legacyGoalToday', 5_000_000));
+    nav('Results');
+    act(() => store.setState({ tips: undefined }));
+    expect(screen.getAllByText('Finding tips…').length).toBeGreaterThan(0);
   });
 
   it('shows the safety-check error with its details', () => {

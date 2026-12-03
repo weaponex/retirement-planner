@@ -109,6 +109,7 @@ function SetupSections() {
     <>
       <Section
         title="When to start CPP and OAS"
+        focusPaths={[0, 1].flatMap((i) => [`spouses.${i}.cppStartAge`, `spouses.${i}.oasStartAge`])}
         summary={spouses.map((s, i) => (
           <>
             {names[i]}: CPP at <b>{s.cppStartAge ?? '?'}</b> · OAS at <b>{s.oasStartAge ?? '?'}</b>
@@ -151,6 +152,7 @@ function SetupSections() {
       </Section>
       <Section
         title="Converting RRSP and LIRA"
+        focusPaths={accounts.map((a) => `accounts.${a.id}.conversionAge`)}
         summary={
           owners.length === 0
             ? ['No RRSP or LIRA yet']
@@ -452,7 +454,7 @@ export function WithdrawalsTab() {
               );
             })}
           </div>
-          <div className="options-row" aria-live="polite">
+          <div className="options-row" aria-live="polite" data-path="withdrawal.bracketLevel">
             {withdrawal.strategyId === 'registered_last' && (
               <span>No settings for this strategy.</span>
             )}

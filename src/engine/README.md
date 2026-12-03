@@ -13,6 +13,7 @@ Worker calls.
 ## Interface
 
 - `constants.ts`: engine settings, not rule values:
+  - `COVERED_TOLERANCE` (a year counts as covered when under $0.01 short);
   - `MONTHS_PER_YEAR`, `SOLVER_PRECISION`, `SOLVER_MAX_STEPS` (40: enough to narrow $10 billion
     to $0.01);
   - `SPLIT_STEP`, `MAX_SPLIT_PASSES` (3), `SPLIT_TIE_TOLERANCE`;
@@ -35,7 +36,7 @@ Worker calls.
     `AssetYearAmounts` and the row's `OwnedAssetYear`; each spouse's `nonCapitalLosses`;
   - the results: `YearRow` (with `AccountYear`, `SpouseYear` and `EstateYear`), `PlanSummary`,
     `StrategyResult`; for the screens, `Result`, `Comparison`, `Tips`, `Tip`, `EngineError` and
-    `Warning` (a placeholder until stage 6);
+    `Warning` (with `WarningCode` and `WarningUnit`);
   - the id unions, including `EngineAccountType` (adds `rrif` and `lif`).
 - `units.ts`: `TodayDollars` and `FutureDollars` (branded), `makeDeflator(cfg)`,
   `normalizeInputs(inputs, cfg)` (also resolves gross pay, the CPP estimate at its start
@@ -44,7 +45,7 @@ Worker calls.
   year with sales before purchases, A2), `toDisplay(rows, deflator)`.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
-  `runTips(inputs, result): Tips` (empty until stage 6); `engineError(error, revision,
+  `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `engineError(error, revision,
   appVersion): EngineError`; and the re-exports `loadConfig`, `applyRuleOverrides`,
   `configStatus`, `configDefaults`, `normalizeInputs`, `toDisplay`.
 - `invariants.ts`: `EngineIntegrityError`, `failedChecks(next, row, checks)`,
@@ -65,6 +66,7 @@ Worker calls.
   - [project](./project/README.md): a whole plan (`runPath`).
   - [simulate](./simulate/README.md): the user's plan, the strategies and the baseline.
   - [results](./results/README.md): the goals, comparisons, year-one sale tax and estate figures.
+  - [warnings](./warnings/README.md): the nine warnings and their computed tips (stage 6).
 
 ## Invariants
 

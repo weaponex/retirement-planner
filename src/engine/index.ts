@@ -19,6 +19,8 @@ import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
 import type { EngineError, PlanInputs, Result, Tips } from './types';
 import { makeDeflator, normalizeInputs, toDisplay } from './units';
+import { evaluate } from './warnings/evaluate';
+import { computeTips } from './warnings/tips';
 
 export { applyRuleOverrides, configDefaults, configStatus, loadConfig, normalizeInputs, toDisplay };
 export type { EngineError, PlanInputs, PlanSummary, Result, Tips, YearRow } from './types';
@@ -90,13 +92,20 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
     placement: { baseline: sim.baseline, vsBaseline },
     yearOneSale: { ...userSale, taxToday: userSale.taxNom / deflator(0) },
     estate: estateSummary(sim.plan.rows, plan, deflator),
-    warnings: [],
+    warnings: evaluate(
+      sim.plan.rows,
+      sim.plan.summary.spendingCovered,
+      plan,
+      inputs.investing,
+      [0, 1].map((o) => inputs.spouses[o]!.name?.trim() || `Spouse ${o + 1}`) as [string, string],
+      cfg,
+    ),
   };
 }
 
-/** The warning tips: none until the warnings are built in stage 6. */
-export function runTips(_inputs: PlanInputs, result: Result): Tips {
-  return { revision: result.revision, byWarning: {} };
+/** The warning tips (the Worker's second message): nudged reruns of the user's plan. */
+export function runTips(inputs: PlanInputs, result: Result): Tips {
+  return computeTips(inputs, result, planConfig(inputs));
 }
 
 /** What the error screen shows for a failed run. */

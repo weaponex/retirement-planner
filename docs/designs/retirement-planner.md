@@ -734,6 +734,54 @@ All result text is conditional and comparative. Strategy, shape and preset names
 *   **Starting set (8):** listed with their triggers in [Design values](#design-values-version-1). Not in version 1: "low chance of success" (it needs variable returns), "next tax bracket", "unbalanced incomes" and "contribution room exceeded" (covered by the bracket-filling strategy and the comparisons), and "high early withdrawal rate" (it would fire for intentional bridge-year draw-downs).
 *   **Computed tips:** for a warning measured on the plan's results, the engine reruns the plan once with each related input nudged up and once nudged down by its configured step. It ranks the inputs by how much they move the warning and shows the top three with the size of the effect. Wording is always conditional: "Under these assumptions, delaying OAS by 2 years removes 4 of 6 clawback years."
 
+#### Warning contract (M1, approved by the author 2026-12-03)
+
+This closes Known gap M1: the `Warning` type, `warningFacts` and, for each warning, what it checks, whom it is about, which years it counts, the number its tips move and the inputs it links to. Text is built by the engine from each definition, so the screens only lay it out.
+
+```text
+WarningCode = 'money_runs_out' | 'oas_clawback' | 'rrif_forced_income'
+  | 'large_registered_at_second_death' | 'legacy_missed' | 'bridge_years'
+  | 'survivor_tax_jump' | 'money_locked_in_lira' | 'optimistic_returns'
+
+Warning {
+  code: WarningCode,
+  basis: 'plan' | 'inputs',                  // plan: from the user's plan's rows; inputs: from the inputs alone
+  scope: 'household' | 0 | 1,                // a spouse index when it is about one spouse
+  years: number[],                           // calendar years it fires in, ascending; [] for an inputs warning
+  when: string,                              // the collapsed years: "in 2041", "first in 2041 (age 64), for 6 years"
+  measure: number,                           // what tips move, in `unit`; larger is worse
+  unit: 'years' | 'dollars_today' | 'points',
+  title: string, text: string,               // from the definition, conditional wording
+  inputPaths: string[]                       // the related inputs; the screen links to the first
+}
+PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warning that fires: its measure
+```
+
+*   **Where they are worked out:** `evaluate(result, inputs, cfg)` in `src/engine/warnings/evaluate.ts` runs every definition on the user's plan and fills `Result.warnings`, ordered as in the table below. `warningFacts(rows, inputs, cfg)` fills each `PlanSummary.warningFacts` (the plan, every strategy and the placement baseline) with the measure of each plan warning that fires, so the change summary and the tips compare warnings without re-reading rows. Dollar amounts are compared in today's dollars (÷ the year's deflator); thresholds that are rule values (the OAS recovery threshold) are read for each year from the config, never typed in.
+*   **Collapsed years (`when`):** one year: "in 2041"; several: "first in 2041, for 6 years" (years counted, not a span). A spouse warning adds that spouse's age in the first year: "first in 2041 (age 72), for 6 years".
+*   **The nine warnings** (triggers from `warnings.triggers`, in today's dollars):
+
+| Code | Fires when | Scope | Years | Measure (unit) | Related inputs |
+|---|---|---|---|---|---|
+| `money_runs_out` | Every year is covered (`goals.spending.met`), and at the end of some year before the second death year the accounts' total balance (not property) is less than `years_of_spending` × that year's spending need | Household | Each such year | Years (years) | Active-years spending, retirement years, CPP and OAS start ages, survivor percentage; returns (see Tips) |
+| `oas_clawback` | In a year the spouse receives OAS, their taxable income is within `near_today` of the OAS recovery threshold, or above it | Per spouse (one warning per spouse that fires) | Each such year | Years (years) | That spouse's OAS and CPP start ages, retirement year, the bracket level (when "Fill lower brackets first" is chosen), active-years spending |
+| `rrif_forced_income` | In a year no one works, the year's forced draws (RRIF and LIF minimums, and the bracket top-up) are above 0 and the surplus is more than `above_need_today` | Household | Each such year | Years (years) | The bracket level, CPP and OAS start ages, active-years spending, survivor percentage |
+| `large_registered_at_second_death` | The registered balances taxed on the final return (`estate.deemedRegisteredNom`) are more than `above_today` | Household | The second death year | That balance (dollars_today) | The bracket level, CPP and OAS start ages, active-years spending, retirement years |
+| `legacy_missed` | `goals.legacy.status` is `missed` | Household | The second death year | The amount below the goal (dollars_today) | Active-years spending, survivor percentage, retirement years, CPP and OAS start ages |
+| `bridge_years` | A shortfall in a year after the first retirement (while every living spouse works, savings are not drawn for living costs, A28) and before both spouses' CPP and OAS have started | Household | Each such year | Years (years) | Retirement years, CPP and OAS start ages, active-years spending |
+| `survivor_tax_jump` | The survivor's average tax rate (tax ÷ taxable income) in the first full year alone is more than `rate_points` above their rate in the last year as a couple | The survivor | That first year alone | The rise (points) | Survivor percentage, the bracket level, CPP and OAS start ages |
+| `money_locked_in_lira` | A shortfall in a year after the first retirement while a LIRA (or a DC pension held as one) still holds money because its owner is below its conversion age; one warning per such account | That account's owner | Each such year | Years (years) | That account's conversion age |
+| `optimistic_returns` | Any return override is above its limit (FP Canada + `planning.override_margin`); one warning lists every such class | Household | — (inputs) | — | `investing.returnOverride` |
+
+*   **Texts** (examples; every text is conditional): "Under these assumptions, savings fall below 3 years of spending, first in 2058, for 4 years." "Alex's income is within $5,000 of the OAS clawback threshold or above it, first in 2042 (age 70), for 6 years." "The LIRA lira-0-1 holds $210,000 until Alex turns 71 while spending is short, first in 2033 (age 60), for 3 years."
+*   **Tips (`runTips`):** only plan warnings get tips; `optimistic_returns` has none (it links to the returns on the Savings tab).
+    *   **Nudges:** each related input is moved once up and once down by its step in `warnings.nudge_steps`: active-years spending × (1 ± `spending_active_pct`), every category or the one total; each spouse's CPP start age, OAS start age and retirement year ± 1 year (`cpp_oas_start_years`, `retirement_year`); the survivor percentage ± `survivor_pct_points`; the bracket level to the other level. A nudge outside the input's range in the plan schema (CPP 60–70, OAS 65–70, a retirement year in the plan's years, survivor 0–100%) is skipped.
+    *   **One run per nudge:** every distinct nudge is run once (the user's strategy and preset, summary detail), and every warning is read from that run's `warningFacts`; about 20 runs for a couple.
+    *   **Effect and ranking:** effect = the warning's measure in the plan − its measure in the nudged run (0 if it no longer fires). A nudge that makes spending not covered when it was covered is dropped. Each warning shows at most three tips, the largest effects first, effects above 0 only; ties keep the order of the nudge list. Text: "Under these assumptions, delaying Alex's OAS by 1 year removes 4 of 6 clawback years."
+    *   **Returns (money runs out only):** one more run with every class's return lowered by `planning.override_margin`. It is not a fix, so it is never ranked; it is shown under the tips as a sensitivity line: "With returns 0.5 point lower, savings fall below 3 years of spending in 9 years."
+    *   **The LIRA's conversion age:** for `money_locked_in_lira`, the engine reruns the plan with that account's conversion age set to each age from its current value down to 55, and gives the latest age at which none of the warning's years are short: "Converting it to a LIF at 63 covers these years." If no age covers them, it says so.
+    *   A rerun that fails is dropped and logged; the other tips are still returned.
+
 ### Design values (version 1)
 
 The author's planning choices, stored in `planning.json` and `warnings.json`, each sourced as "author decision" with the date it was made.
@@ -785,7 +833,7 @@ The author's planning choices, stored in `planning.json` and `warnings.json`, ea
 
 | Input | Step |
 |---|---|
-| Active-years spending (every category's monthly amount, or the one total; input path `spending.active`) | ±5% (at stage 6 the `spending_phase_pct` nudge step becomes `spending_active_pct`) |
+| Active-years spending (every category's monthly amount, or the one total; input path `spending.active`) | ±5% (the `spending_active_pct` nudge step; renamed from `spending_phase_pct` by the author, 2026-12-03) |
 | Expected returns (for "Money runs out" only) | every class's return lowered by `planning.override_margin` (0.5 point); down only, since a higher return would be the optimistic case |
 | CPP/OAS start age | ±1 year |
 | Bracket level (when "Fill lower brackets first" is chosen) | the other level |
@@ -891,7 +939,7 @@ YearRow {
 // surplusNom are 0: what is saved appears as deposits.
 PlanSummary { spendingCovered, firstShortfallYear?, totalShortfallNom, totalShortfallToday,
   lifetimeTaxNom, lifetimeTaxToday, afterTaxLegacyNom, legacyIsPreTax, clawbackYears,
-  savedToTfsaNom, warningFacts }             // warningFacts is {} until stage 6;
+  savedToTfsaNom, warningFacts }             // warningFacts: each plan warning that fires, its measure (M1);
                                              // legacyIsPreTax is false from stage 3;
                                              // lifetime tax includes final-return tax and probate
 StrategyResult {                             // one per strategy, every run
@@ -930,14 +978,15 @@ Result {
     balancesToday, propertyToday, mortgagesToday, purchaseDebtToday,   // at the end of that year
     deemedRegisteredToday, deemedGainsToday, // notes on the tax bar
     finalReturnTaxToday, probateToday, afterTaxLegacyToday },
-  warnings: Warning[]                        // [] until stage 6 (Known gaps M1, warningFacts)
+  warnings: Warning[]                        // the user's plan ([Warning contract](#warning-contract-m1-approved-by-the-author-2026-12-03))
 }
 Comparison {                                 // this variant − the other
   lifetimeTaxDiffToday, legacyDiffToday,
   oppositeDirections: boolean }              // one better, the other worse: lower tax but a
                                              // smaller legacy, or the reverse (under $1 ignored)
 Tips { revision,
-  byWarning: { [warningCode]: Tip[] } }      // at most 3 per warning; filled in stage 6
+  byWarning: { [warningId]: Tip[] },         // at most 3 per warning, the largest effects first
+  notes: { [warningId]: string[] } }         // lines under the tips that are not fixes
 Tip { inputPath, change: string,             // for example "+2 years"
   effect: number, text: string }             // conditional wording ([Advice wording](#advice-wording))
 EngineError { revision, appVersion,
@@ -1153,6 +1202,15 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
     | Assets reference plan, 26 years | 18–20 ms | 66–70 ms | 1.50–1.56 s |
 
     Both targets are met. The assets plan is slower than at SA27 (14 ms a run, 1.17 s); timing the builds before A27, at A27/A28 and at A29 gave 1.27 s, 1.34 s and 1.52 s for its tips, within the run-to-run spread of one another, so no single change is the cause. The check is repeated before stage 8.
+
+*   **Stage 6, with the real warnings (2026-12-03):** `runPlan` now also evaluates the warnings, and `runTips` makes one summary run per distinct nudge on a related input (13 to 16 for these plans), plus the LIRA search and the returns line when those warnings fire. In Node, on the same machine, middle of three runs after a warm-up:
+
+    | Plan | Warnings | First message | Tips |
+    |---|---|---|---|
+    | Reference plan, 34 years | 1 (`rrif_forced_income`) | 79–97 ms | 146–158 ms |
+    | Assets reference plan, 26 years | 4 | 61–72 ms | 192–204 ms |
+
+    Both targets are met with a wide margin: the real number of reruns is far below the 100 the earlier checks timed. The check is still repeated in the browser before stage 8.
 
 ### Verification (G10)
 
@@ -1770,7 +1828,7 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 
 | Finding | Gap | Close before |
 |---|---|---|
-| M1 | `NormalizedInputs`, the engine state, the `YearRow` fields, the reference CSV columns and the `Result` contract are defined in [Data contracts](#data-contracts). Still open: the `warningFacts` content and the `Warning` type | Stage 6 |
+| M1 | `NormalizedInputs`, the engine state, the `YearRow` fields, the reference CSV columns and the `Result` contract are defined in [Data contracts](#data-contracts). The `Warning` type and `warningFacts` are drafted in [Warning contract](#warning-contract-m1-approved-by-the-author-2026-12-03), approved by the author on 2026-12-03 | Closed 2026-12-03 |
 | B5-1 | The Config contract says fee levels can be changed in Settings, but only single-value (`number`) keys can be overridden, and `planning.fee_levels` is one structured value, so Settings shows it read-only. The Custom fee covers other fees. Decide: split it into three number keys, or keep it read-only and change the contract's wording | Stage 7 |
 | B5-3 | Closed 2026-11-26. The author's stage 5 review is built, and the ten config keys it added are validated with the other twelve unvalidated entries (all 86 are now validated). The tax treatment of payroll contributions is sourced: CRA's list of deductions and credits puts lines 30800 (base CPP) and 31200 (EI premiums) under federal non-refundable tax credits and line 22215 (enhanced CPP, CPP2) under net income as a deduction. The author then moved `federal.oas.base_at_65` to the October–December 2026 amount ($762.50, was $742.31 for January–March); the reference test holds the fixture's build-time value (`AS_BUILT` in `referencePlan.test.ts`), since fixture files are not rebuilt without the author | Done |
 | B5-4 | The author's second stage 5 review (2026-11-25) is built (every item in [stage5-review-2.md](../reviews/2026-11-25/stage5-review-2.md)). The hand check behind AR2-R1 found two engine conventions the author may want to look at: foreign dividends in sheltered accounts lose withholding tax (about 0.2% a year with an equity-heavy mix), and each year's yield is credited before the price return, so it compounds within the year (about +0.04% a year) | Author review, before `stage-5` |
@@ -1799,7 +1857,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | 4 | Variants, the strategy runs, comparisons, results, Worker | Speed check of the stage 3 engine on the reference machine (done 2026-11-24; [Performance](#performance)) |
 | 5 | Store, screens (six tabs and Settings; Assets added in Stage A), live recalculation, change summary; the plan schema from file 43, which the readiness check uses | O24, O27, O28 (resolved 2026-11-24) |
 | A | Assets ([Stage A files](#stage-a-assets-files)) | `stage-5` tagged (done 2026-11-26); the Assets mockup approved (OA6, done 2026-11-26); the review of 2026-11-26 resolved in this design ([goldfish_review_report.md](../reviews/2026-11-26/goldfish_review_report.md)) |
-| 6 | Warnings and computed tips | — |
+| 6 | Warnings and computed tips | `stage-assets` tagged (done 2026-12-03); the Warning contract approved (M1, done 2026-12-03) |
 | 7 | Saving, export/import, sample plan | — |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
@@ -2062,7 +2120,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
     *   `planning.override_margin`;
     *   `planning.survivor_spending`;
     *   `warnings.triggers` and `warnings.nudge_steps`;
-    *   `warnings.triggers` and `warnings.nudge_steps`. At stage 6, `warnings.triggers.money_runs_out` changes from `final_years: 5` to the near-miss trigger (3 years of spending) and `warnings.nudge_steps` gains the returns step ([Design values](#design-values-version-1)). `warnings.triggers` is validated, so the author makes that change;
+    *   `warnings.triggers` and `warnings.nudge_steps`. At stage 6, `warnings.triggers.money_runs_out` changes from `final_years: 5` to `years_of_spending: 3`, `warnings.triggers` gains `money_locked_in_lira: {}`, and `warnings.nudge_steps.spending_phase_pct` is renamed `spending_active_pct`. The returns nudge reads `planning.override_margin` itself, so it needs no key of its own. Both entries are validated, so the author made these changes (2026-12-03);
 
     Each author value is sourced as "author decision" with the date of the decision.
 
@@ -2211,7 +2269,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   **Proposed Changes**: `checkYear(prev: PlanState, next: PlanState, row: YearRow, ctx)` applies the [Verification](#verification-g10) checks within `INVARIANT_TOLERANCE`, including the account and household conservation identities stated there.
 
-##### 39. `./src/engine/warnings/definitions.ts`, `./evaluate.ts`, `./tips.ts` (Create, stage 6)
+##### 39. `./src/engine/warnings/definitions.ts`, `./evaluate.ts`, `./tips.ts` (Exists, stage 6)
 
 *   **Proposed Changes**:
     *   **`definitions.ts`:** one object per warning, holding its check, explanation, basis, years, scope, unit and related input paths.
@@ -2304,7 +2362,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
     *   **Updating state:** while a run is in progress, the previous figures stay, faded, under "Updating…"; no Recalculate button.
     *   **Results badge:** on the tab label: warning count, "Incomplete", "Updating", "Short from <year>" or "Error".
     *   **Change summary:** what the last change did, naming the edit, on the line under the goals.
-    *   **Warnings:** each with tips and links that focus the related input.
+    *   **Warnings:** each with tips and links that focus the related input; "Finding tips…" until the tips arrive; a plan warning with no tip says that no related input, moved one step, changes it, and links to its first input. A link opens the input's tab (start ages and conversion ages are on Withdrawals) and any closed section holding it.
     *   **Config notice:** shown when values are unvalidated or out of date.
     *   **Integrity error:** shows the details with a "Copy details" button.
 

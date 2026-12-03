@@ -281,7 +281,7 @@ export function SpendingTab() {
   const active = activeMonthly(sp);
   return (
     <div className="content">
-      <section className="card">
+      <section className="card" data-path="spending.active">
         <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
           <div style={{ flex: '999 1 320px' }}>
             <h2 className="card-title">Monthly spending, after tax</h2>

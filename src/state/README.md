@@ -27,7 +27,8 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 - `defaults.ts`: `emptyPlan(cfg, today)` (eight $0 accounts, CPP and OAS at 70, no owned assets),
   `newAccount`, `newOwnedAsset(kind, id)`, `ASSET_KIND_NAMES`, `STARTING_ACCOUNT_TYPES`,
   `defaultLifeExpectancy(sex, age, cfg)`, `startingMix`.
-- `changeSummary.ts`: `changeSummary(previous, current, edits, draft)`, `describeEdits`.
+- `changeSummary.ts`: `changeSummary(previous, current, edits, draft)` (the headline numbers, and
+  warnings added or cleared by id), `describeEdits`.
 - `labels.ts`: `fieldLabel(path, draft)`. `categories.ts`: the 29 persisted category ids, the group ids and `groupOf`.
 - `mix.ts`: `setMixShare` (the sliders), `mixTotal`. `format.ts`: money and percent formats.
 - `persistence/planSchema.ts`: the zod schema with the input ranges and the caps; the owned-asset

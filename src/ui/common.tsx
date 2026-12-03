@@ -1,7 +1,7 @@
 // Shared screen pieces (design: Screens; docs/designs/mockups/): sections that
 // open and close with a summary beside the title, the grey strips that state
 // a rule value with an Edit link to Settings, and the spouse names.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { usePlan } from '../state/react';
 import { formatRuleKey } from './rules';
 
@@ -9,15 +9,23 @@ export function Section({
   title,
   summary,
   defaultOpen = false,
+  focusPaths,
   children,
 }: {
   title: string;
+  /** Input paths inside it: a link to one of them opens the section. */
+  focusPaths?: string[] | undefined;
   /** The parts of the line beside the title. */
   summary?: ReactNode[] | undefined;
   defaultOpen?: boolean | undefined;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const focus = usePlan((s) => s.focus);
+  const wanted = focus !== undefined && (focusPaths?.includes(focus) ?? false);
+  const [open, setOpen] = useState(defaultOpen || wanted);
+  useEffect(() => {
+    if (wanted) setOpen(true);
+  }, [wanted, focus]);
   return (
     <section className="section">
       <button

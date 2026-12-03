@@ -72,3 +72,6 @@ export const OVERRIDE_RANGES = {
   /** The life-expectancy tables (`planning.life_expectancy.*`). */
   lifeExpectancy: { min: 60, max: 110 },
 } as const;
+
+/** Years of the plan with a shortfall above this are counted as not covered. */
+export const COVERED_TOLERANCE = 0.01;
