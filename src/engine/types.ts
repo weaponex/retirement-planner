@@ -216,6 +216,10 @@ export interface OwnedAssetInput {
   replacement?: { priceToday: number; everyYears: number };
   /** Other only. */
   otherUse?: 'personal' | 'investment';
+  /** Commission and legal fees on a sale or downsize, as a share of the price (A30). */
+  sellingCostPct?: number;
+  /** Land transfer tax, legal fees and other closing costs on a purchase or downsize, as a share of the price (A30). */
+  buyingCostPct?: number;
 }
 
 export interface PlanInputs {
@@ -330,6 +334,8 @@ export interface AssetEvent {
   kind: 'sale' | 'purchase';
   priceNom?: number;
   newMortgage?: NormalizedMortgage;
+  /** The sale's selling costs or the purchase's closing costs, as a share of the price (A30). */
+  costPct?: number;
 }
 
 export interface NormalizedInputs {

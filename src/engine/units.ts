@@ -184,6 +184,8 @@ function normalizeAssets(
   const events: AssetEvent[] = [];
   const ownedAssets = (inputs.ownedAssets ?? []).map((a): NormalizedOwnedAsset => {
     const now = a.owned === 'now';
+    const selling = a.sellingCostPct ? { costPct: a.sellingCostPct } : {};
+    const buying = a.buyingCostPct ? { costPct: a.buyingCostPct } : {};
     const c = a.costs ?? {};
     const costsYear =
       (c.propertyTaxYearToday ?? 0) +
@@ -200,23 +202,25 @@ function normalizeAssets(
         kind: 'purchase',
         priceNom,
         ...(loan && { newMortgage: loan }),
+        ...buying,
       });
     }
     if (a.sale) {
       const year = 'year' in a.sale ? a.sale.year : firstDeath + 1;
-      if (year <= last) events.push({ year, assetId: a.id, kind: 'sale' });
+      if (year <= last) events.push({ year, assetId: a.id, kind: 'sale', ...selling });
     }
     if (a.downsize) {
       const f = factor(a.downsize.year);
       const priceNom = a.downsize.toPriceToday * f;
       const loan = newMortgage(a.downsize.mortgage, f, priceNom);
-      events.push({ year: a.downsize.year, assetId: a.id, kind: 'sale' });
+      events.push({ year: a.downsize.year, assetId: a.id, kind: 'sale', ...selling });
       events.push({
         year: a.downsize.year,
         assetId: a.id,
         kind: 'purchase',
         priceNom,
         ...(loan && { newMortgage: loan }),
+        ...buying,
       });
     }
     return {

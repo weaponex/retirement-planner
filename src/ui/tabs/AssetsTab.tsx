@@ -160,9 +160,34 @@ function Basics({ a }: { a: Asset }) {
             label="Price (today’s $)"
             hint="Rises with inflation to the purchase year."
           />
+          <BuyingCost path={p} />
         </div>
       )}
     </Group>
+  );
+}
+
+/** Closing costs on a purchase or a downsize's new home (A30). */
+function BuyingCost({ path }: { path: string }) {
+  return (
+    <PercentInput
+      path={`${path}.buyingCostPct`}
+      label="Buying costs"
+      stored="fraction"
+      hint="Land transfer tax, legal fees and other closing costs, as a share of the price. Paid with the purchase and added to its original cost."
+    />
+  );
+}
+
+/** Commission and legal fees on a sale or a downsize (A30). */
+function SellingCost({ path }: { path: string }) {
+  return (
+    <PercentInput
+      path={`${path}.sellingCostPct`}
+      label="Selling costs"
+      stored="fraction"
+      hint="Real estate commission, legal fees and other costs, as a share of the sale price. They come off the proceeds and the capital gain."
+    />
   );
 }
 
@@ -393,6 +418,12 @@ function Selling({ a }: { a: Asset }) {
       {current === 'year' && (
         <div className="fields-3">
           <AgeInput path={`${p}.sale.year`} label="Sale year" />
+          <SellingCost path={p} />
+        </div>
+      )}
+      {current === 'first_death' && (
+        <div className="fields-3">
+          <SellingCost path={p} />
         </div>
       )}
       {current === 'downsize' && a.downsize && (
@@ -403,6 +434,10 @@ function Selling({ a }: { a: Asset }) {
               path={`${p}.downsize.toPriceToday`}
               label="New home’s price (today’s $)"
             />
+          </div>
+          <div className="fields-3">
+            <SellingCost path={p} />
+            <BuyingCost path={p} />
           </div>
           <NewMortgage path={`${p}.downsize.mortgage`} present={!!a.downsize.mortgage} />
         </>

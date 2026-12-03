@@ -126,6 +126,9 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
     if (a.valueToday === null) delete a.valueToday;
     if (a.originalCostPaidNom === null) delete a.originalCostPaidNom;
   }
+  // An empty selling or buying cost means none (A30).
+  if (a.sellingCostPct === null) delete a.sellingCostPct;
+  if (a.buyingCostPct === null) delete a.buyingCostPct;
   return a;
 }
 

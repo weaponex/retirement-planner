@@ -101,6 +101,8 @@ const dbPension = z
 // (Stage A; design: Assets data contracts, "Fields by kind").
 
 const assetRate = z.number().min(-0.5).max(0.5);
+/** The largest selling or buying cost, as a share of the price (A30). */
+export const MAX_TRANSACTION_COST = 0.2;
 const mortgageRate = z.number().min(0).max(0.25);
 const newMortgage = z
   .object({ balanceToday: money, rate: mortgageRate, paymentMonthlyToday: money })
@@ -162,6 +164,8 @@ const ownedAsset = z
       .strict()
       .optional(),
     otherUse: z.enum(['personal', 'investment']).optional(),
+    sellingCostPct: z.number().min(0).max(MAX_TRANSACTION_COST).optional(),
+    buyingCostPct: z.number().min(0).max(MAX_TRANSACTION_COST).optional(),
   })
   .strict();
 
@@ -204,6 +208,8 @@ export function assetIssues(
     if (!a.replacement) at(['replacement', 'priceToday'], 'Enter the replacement price');
     if (a.costs) at(['costs'], 'A vehicle has no costs here');
     if (a.sale) at(['sale'], 'A vehicle is not sold here');
+    if (a.sellingCostPct !== undefined || a.buyingCostPct !== undefined)
+      at(['sellingCostPct'], 'A vehicle has no selling or buying costs here');
   } else if (a.replacement) {
     at(['replacement'], 'Only a vehicle has a replacement');
   }

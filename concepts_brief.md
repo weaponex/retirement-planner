@@ -218,7 +218,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * DB pension commuted value (taking a lump sum instead of the pension).
   * Dividends and interest: every return is growth that stays in the account (author, 2026-12-03), so there is no dividend income or foreign withholding tax to model.
   * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.
-  * Proposed for the Assets tab, not yet decided: land transfer tax, HST, commissions, property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50, a HELOC or reverse mortgage.
+  * Proposed for the Assets tab, not yet decided: land transfer tax and HST worked out from the rules (since 2026-12-03 the user enters selling and buying costs as a share of the price), property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50, a HELOC or reverse mortgage.
 
 ## Alternatives Weighed
 

@@ -58,6 +58,8 @@ const ASSET_FIELDS: Record<string, string> = {
   rent: 'rent',
   'rent.monthlyToday': 'monthly rent',
   'rent.otherExpensesYearToday': 'other rental expenses',
+  sellingCostPct: 'selling costs',
+  buyingCostPct: 'buying costs',
   sale: 'sale',
   'sale.year': 'sale year',
   downsize: 'downsize',

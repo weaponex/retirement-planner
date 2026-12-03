@@ -73,6 +73,8 @@ export interface StartOfYear {
  * listed), then each held asset's rent, costs, other expenses, vehicle
  * replacement and mortgage schedule for the year, × this year's inflation
  * factor. A sale pays off its mortgage; a purchase starts its new mortgage.
+ * A sale's selling costs come off its proceeds and its gain; a purchase's
+ * closing costs are paid with it and added to its original cost (A30).
  */
 export function startOfYear(
   state: PlanState,
@@ -106,8 +108,9 @@ export function startOfYear(
     if (!a || !amt) continue;
     if (e.kind === 'sale') {
       if (!a.held) continue;
-      const proceeds = a.valueNom - a.mortgageBalanceNom;
-      const gain = gainOnSale(a, a.valueNom);
+      const sellingCost = a.valueNom * (e.costPct ?? 0);
+      const proceeds = a.valueNom - a.mortgageBalanceNom - sellingCost;
+      const gain = gainOnSale(a, a.valueNom - sellingCost);
       amt.saleNom += a.valueNom;
       amt.mortgagePayoffNom += a.mortgageBalanceNom;
       amt.saleProceedsNom += proceeds;
@@ -127,15 +130,16 @@ export function startOfYear(
       });
     } else {
       const price = e.priceNom ?? 0;
+      const closing = price * (e.costPct ?? 0);
       const loan = e.newMortgage;
       amt.purchaseNom += price;
       amt.mortgageNewNom += loan?.balanceNom ?? 0;
-      amt.purchaseCashNom += price - (loan?.balanceNom ?? 0);
+      amt.purchaseCashNom += price + closing - (loan?.balanceNom ?? 0);
       assets.set(a.id, {
         ...a,
         held: true,
         valueNom: price,
-        costNom: price,
+        costNom: price + closing,
         mortgageBalanceNom: loan?.balanceNom ?? 0,
         rateMonthly: loan?.rateMonthly ?? 0,
         paymentMonthlyNom: loan?.paymentMonthlyNom ?? 0,

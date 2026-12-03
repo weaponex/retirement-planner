@@ -136,6 +136,8 @@ const asset = (n: number, lastYear: number): fc.Arbitrary<OwnedAssetInput> =>
       lose: fc.double({ min: 0, max: 0.3, noNaN: true }),
       everyYears: fc.integer({ min: 1, max: 20 }),
       use: fc.constantFrom(...(['personal', 'investment'] as const)),
+      sellingCost: fc.option(fc.double({ min: 0, max: 0.2, noNaN: true }), { nil: undefined }),
+      buyingCost: fc.option(fc.double({ min: 0, max: 0.2, noNaN: true }), { nil: undefined }),
     })
     .map((r) => {
       const kind = r.kind;
@@ -179,6 +181,9 @@ const asset = (n: number, lastYear: number): fc.Arbitrary<OwnedAssetInput> =>
         }
       }
       if (kind === 'rental') a.rent = { monthlyToday: r.rent };
+      // Selling and buying costs (A30), on anything but a vehicle.
+      if (kind !== 'vehicle' && r.sellingCost !== undefined) a.sellingCostPct = r.sellingCost;
+      if (kind !== 'vehicle' && r.buyingCost !== undefined) a.buyingCostPct = r.buyingCost;
       if (kind === 'other') a.otherUse = r.use;
       if (kind !== 'vehicle') {
         const earliest = later ? purchaseYear + 1 : START_YEAR;
