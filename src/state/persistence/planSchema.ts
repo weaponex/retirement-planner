@@ -13,7 +13,22 @@ export const MAX_DB_PER_SPOUSE = 2;
 
 /** The birth years a plan accepts. */
 export const BIRTH_YEAR_MIN = 1930;
-export const BIRTH_YEAR_MAX = 2000;
+/**
+ * The youngest age a plan takes (A25): the first row of FP Canada's
+ * life-expectancy tables (`planning.life_expectancy.*`), which set the default
+ * target. A test keeps the two the same.
+ */
+export const MIN_PLAN_AGE = 20;
+/** The latest birth year a plan starting in `planStartYear` takes. */
+export const latestBirthYear = (planStartYear: number) => planStartYear - MIN_PLAN_AGE;
+
+/** The message for a birth year after `latestBirthYear`, else undefined. */
+export function birthYearIssue(birthYear: number, planStartYear: number): string | undefined {
+  const latest = latestBirthYear(planStartYear);
+  return birthYear > latest
+    ? `The birth year must be ${latest} or earlier (age ${MIN_PLAN_AGE} or older)`
+    : undefined;
+}
 
 const money = z.number().finite().min(0);
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -22,7 +37,8 @@ const owner = z.union([z.literal(0), z.literal(1)]);
 const spouse = z
   .object({
     name: z.string().max(40),
-    birthYear: int(BIRTH_YEAR_MIN, BIRTH_YEAR_MAX),
+    // The latest year depends on the plan's start year: checked below (A25).
+    birthYear: int(BIRTH_YEAR_MIN, 2100),
     birthMonth: int(1, 12),
     sexAtBirth: z.enum(['F', 'M']),
     retirementYear: int(1980, 2100),
@@ -328,6 +344,10 @@ export const planSchema = z
       }
     });
     plan.spouses.forEach((s, i) => {
+      const tooYoung = birthYearIssue(s.birthYear, plan.planStartYear);
+      if (tooYoung) {
+        ctx.addIssue({ code: 'custom', path: ['spouses', i, 'birthYear'], message: tooYoung });
+      }
       if (s.cppAt65Today === undefined && s.cppAtStartToday === undefined) {
         ctx.addIssue({
           code: 'custom',

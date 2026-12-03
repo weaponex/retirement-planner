@@ -7,7 +7,7 @@ import { MONTHS_PER_YEAR } from '../engine/constants';
 import type { PlanInputs } from '../engine/types';
 import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
 import { fieldLabel } from './labels';
-import { planSchema } from './persistence/planSchema';
+import { birthYearIssue, planSchema } from './persistence/planSchema';
 
 export interface Missing {
   /** The input path to focus. */
@@ -132,6 +132,17 @@ export function readyToRun(draft: PlanDraft, cfg?: Config): Readiness {
   if (parsed.success) return { ready: true, inputs: parsed.data as PlanInputs };
   const seen = new Set<string>();
   const missing: Missing[] = [];
+  // The plan-level checks run only once every field passes, so a birth year
+  // that is too late is reported here straight away (A25).
+  filled.spouses.forEach((s, i) => {
+    const start = filled.planStartYear;
+    if (typeof s.birthYear !== 'number' || typeof start !== 'number') return;
+    const issue = birthYearIssue(s.birthYear, start);
+    if (!issue) return;
+    const path = `spouses.${i}.birthYear`;
+    seen.add(path);
+    missing.push({ path, message: `${fieldLabel(path, filled)}: ${issue}` });
+  });
   for (const issue of parsed.error.issues) {
     const path = inputPath(filled, issue.path);
     if (seen.has(path)) continue;

@@ -297,6 +297,7 @@ The design-level decisions for Stage A. "Drafting" means the author chose while 
 | A22 | **Sharing the mix of an account with no mix of its own** (author, 2026-12-02, from the pressure tests): such an account uses the plan's mix, so turning on "Use this mix for every account" on it clears the other accounts' own mixes and every account uses the plan's mix. | Author, 2026-12-02 |
 | A23 | **Non-registered dividends and interest show as reinvested** (author, 2026-12-02: a working year showed money "from non-registered" while both spouses worked). The engine still pays the yield out as cash (O30), so balances, tax and every result are unchanged; on the chart, the year breakdown and the audit workbook's Year by year and Today dollars sheets, the part the year puts back into non-registered (up to its deposits) is neither money in nor saved. Only yield spent that year shows as money from non-registered. | Author, 2026-12-02 |
 | A24 | **The site names its version** (author, 2026-12-02): `tools/appVersion.ts` reads `git describe` at build time, so the version is the nearest stage tag, the commits since it and the commit, for example "stage-5+22 (4152e85)" ("+ edits" when built with uncommitted changes; package.json's version without git). It is shown in small grey type under the footer's disclaimer and written, as before, into plan exports, the audit workbook and engine error details, so any file or screenshot can be traced to its code. The deploy checks out the full history so the tags are there. | Author, 2026-12-02 |
+| A25 | **The latest birth year follows the plan** (author, 2026-12-02, replacing a fixed 2000 with no recorded reason): a spouse can be born up to the plan's start year minus 20 (`MIN_PLAN_AGE`, `latestBirthYear` in `planSchema.ts`), the first age of FP Canada's life-expectancy tables (`planning.life_expectancy.*`) that set the default target; a test keeps the two the same. The earliest stays 1930. | Author, 2026-12-02 |
 | A12 | **Probate follows the Act:** the probate base is no longer reduced by the final-return tax, which the Estate Administration Tax Act does not deduct (found while reading the Act for BA-7). This changes the protected reference plan's estate rows, rebuilt in push 2. | Author, 2026-11-30 |
 
 ### Components and data flow
@@ -825,7 +826,7 @@ PlanInputs {
 }
 SpouseInput {
   name: string,               // shown on the Household tab
-  birthYear [1930..2000], birthMonth [1..12], sexAtBirth: 'F' | 'M',
+  birthYear [1930..planStartYear − 20] (A25), birthMonth [1..12], sexAtBirth: 'F' | 'M',
   retirementYear, lifeExpectancyTarget [60..105],
   cppAt65Today?,             // monthly estimate at 65, as My Service Canada shows it
   cppAtStartToday?,          // or the estimate at cppStartAge (AR-H2); one of the two is required;

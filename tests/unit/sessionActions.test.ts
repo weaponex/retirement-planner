@@ -48,7 +48,7 @@ type Action =
 /** Fields a user types into, with values from sensible to absurd. */
 const FIELDS: [string, fc.Arbitrary<unknown>][] = [
   ['spouses.0.birthYear', fc.oneof(fc.integer({ min: 1, max: 2100 }), fc.constant(null))],
-  ['spouses.1.birthYear', fc.integer({ min: 1930, max: 2000 })],
+  ['spouses.1.birthYear', fc.integer({ min: 1930, max: 2006 })],
   ['spouses.0.retirementYear', fc.oneof(fc.integer({ min: 1990, max: 2080 }), fc.constant(null))],
   ['spouses.1.retirementYear', fc.integer({ min: 2000, max: 2070 })],
   ['spouses.0.lifeExpectancyTarget', fc.integer({ min: 0, max: 130 })],

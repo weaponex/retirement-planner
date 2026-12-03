@@ -19,7 +19,7 @@ import {
 } from './defaults';
 import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
 import { readyToRun, type Missing } from './readiness';
-import { BIRTH_YEAR_MAX, BIRTH_YEAR_MIN } from './persistence/planSchema';
+import { BIRTH_YEAR_MIN, latestBirthYear } from './persistence/planSchema';
 
 export const RUN_DELAY_MS = 500;
 
@@ -118,7 +118,9 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       }
       // The birth year is saved as it is typed: wait for a full year in range, or
       // the first digit ("1") would fill a target of the plan's start year.
-      if (s.birthYear < BIRTH_YEAR_MIN || s.birthYear > BIRTH_YEAR_MAX) return inputs;
+      if (s.birthYear < BIRTH_YEAR_MIN || s.birthYear > latestBirthYear(inputs.planStartYear!)) {
+        return inputs;
+      }
       const age = inputs.planStartYear! - s.birthYear;
       return setAt(
         inputs,
