@@ -15,8 +15,6 @@ describe('classReturns (FR-M6)', () => {
     for (const c of ASSET_CLASSES) {
       const gross = valueOf<number>(cfg, `market.${c}.geometric_return`);
       expect(r[c].total).toBeCloseTo(gross - fees.index_etf!, 12);
-      expect(r[c].yield).toBe(0);
-      expect(r[c].price).toBe(r[c].total);
     }
   });
 
@@ -28,13 +26,6 @@ describe('classReturns (FR-M6)', () => {
   it('uses a custom fee', () => {
     expect(planFee(cfg, { ...investing, feeLevel: 'custom', customFee: 0.011 })).toBe(0.011);
     expect(planFee(cfg, { ...investing, feeLevel: 'advisor' })).toBe(fees.advisor);
-  });
-
-  it('income types follow the class', () => {
-    const r = classReturns(cfg, investing);
-    expect(r.cad_equity.incomeType).toBe('eligibleDividends');
-    expect(r.em_equity.incomeType).toBe('foreignDividends');
-    expect(r.cash.incomeType).toBe('interest');
   });
 });
 

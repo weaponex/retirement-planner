@@ -65,13 +65,13 @@ describe('zero tax', () => {
           );
           const inflation = cfg.entries.get('market.inflation')!.value as number;
           const cash = classReturns(cfg, plan.investing).cash;
-          // Yield on the start-of-year balance, the draw at the start of the
-          // year, then the price return on what remains (design: Timing).
+          // The draw at the start of the year, then the whole return, as
+          // growth, on what remains (design: Timing; A29).
           let balance = thousands * 1_000;
           for (let t = 0; t < r.rows.length; t++) {
             const need = monthly * MONTHS_PER_YEAR * (1 + inflation) ** t;
             const draw = Math.min(need, balance);
-            balance = (balance * (1 + cash.yield) - draw) * (1 + cash.price);
+            balance = (balance - draw) * (1 + cash.total);
             const row = r.rows[t]!;
             expect(row.spouse[0].taxNom + row.spouse[1].taxNom).toBeCloseTo(0, 6);
             if (need > draw) return; // a shortfall: the closed form stops here

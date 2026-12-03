@@ -4,7 +4,7 @@
 // two-pass pension split, the surplus, price returns, then the invariants.
 // Everything here is in future dollars.
 import { lifLimits } from '../accounts/liraLif';
-import { cashYield, netGains, reinvestYield, type CashYield } from '../accounts/nonRegistered';
+import { netGains } from '../accounts/nonRegistered';
 import { rrifMinimum } from '../accounts/rrspRrif';
 import { fitsInRoom, recordWithdrawal, useRoom } from '../accounts/tfsa';
 import * as assets from '../assets/step';
@@ -14,7 +14,7 @@ import { cppAt, cppFullYear } from '../benefits/cpp';
 import { dbPayment, dbSurvivorBase } from '../benefits/db';
 import { oasAt } from '../benefits/oas';
 import { survivorBenefits } from '../benefits/survivor';
-import { ASSET_CLASSES, type AssetClass } from '../config/keys';
+import { ASSET_CLASSES } from '../config/keys';
 import { plain } from '../config/read';
 import { checkYear, EngineIntegrityError, type YearChecks } from '../invariants';
 import { targetHoldings } from '../invest/placement';
@@ -60,18 +60,11 @@ import { available, registeredDraw, registeredLast, withDraws } from '../withdra
 import { placeSurplus, surplusShares, type Deposit } from '../withdraw/surplus';
 import { MAX_SPLIT_PASSES, NON_CAPITAL_LOSS_YEARS } from '../constants';
 import { bisect } from './bisect';
-import {
-  assembleIncome,
-  noCashYield,
-  noFixedIncome,
-  splitEligible,
-  type FixedIncome,
-} from './incomeAssembly';
+import { assembleIncome, noFixedIncome, splitEligible, type FixedIncome } from './incomeAssembly';
 import { deathYear, spouseForYear, startOfYear } from './startOfYear';
 
 const OWNERS: Owner[] = [0, 1];
 const other = (o: Owner): Owner => (o === 0 ? 1 : 0);
-const SHELTERED = new Set(['rrsp', 'rrif', 'lira', 'lif', 'tfsa']);
 
 // ------------------------------------------------------------ start of year
 
@@ -80,9 +73,6 @@ export interface PreparedYear {
   state: PlanState;
   /** Each account's value after the start-of-year step, before the rebalance. */
   startValues: Record<string, number>;
-  reinvested: Record<string, { reinvested: number; withholding: number }>;
-  /** Each sheltered account's yield net of withholding, by class, to credit after the draws. */
-  yieldCredit: Record<string, Record<AssetClass, number>>;
   rebalanceGains: [number, number];
   /** Each RRIF/LIF's minimum and maximum, on its start-of-year balance. */
   limits: Record<string, { min: number; max: number }>;
@@ -95,13 +85,12 @@ export interface PreparedYear {
   assets: AssetYearAmounts;
 }
 
-/** Steps 0 to 2 and the sheltered-yield reinvestment. */
+/** Steps 0 to 2. */
 export function prepareYear(
   state: PlanState,
   inputs: NormalizedInputs,
   ctx: YearContext,
   variant: Variant,
-  returns: ClassReturns,
 ): PreparedYear {
   let s = state.firstDeathYear === state.year - 1 ? firstDeathTransfer(state) : state;
   // The owned assets: the handover, this year's sales and purchases, and the
@@ -140,26 +129,9 @@ export function prepareYear(
     s = { ...s, accounts: r.accounts };
     rebalanceGains = r.realizedGains;
   }
-  // Sheltered yields are worked out on the start-of-year balance and credited
-  // after the year's draws (`creditYields`), so they never enlarge the balance
-  // the RRIF and LIF limits are measured on.
-  const reinvested: PreparedYear['reinvested'] = {};
-  const yieldCredit: PreparedYear['yieldCredit'] = {};
-  for (const a of s.accounts) {
-    if (!SHELTERED.has(a.type)) continue;
-    const r = reinvestYield(a, returns, ctx);
-    reinvested[a.id] = { reinvested: r.reinvested, withholding: r.withholding };
-    const credit = {} as Record<AssetClass, number>;
-    for (const cls of ASSET_CLASSES) {
-      credit[cls] = r.account.holdings[cls].valueNom - a.holdings[cls].valueNom;
-    }
-    yieldCredit[a.id] = credit;
-  }
   return {
     state: s,
     startValues,
-    reinvested,
-    yieldCredit,
     rebalanceGains,
     limits,
     tfsaRoomStart: [s.spouses[0].tfsaRoomNom, s.spouses[1].tfsaRoomNom],
@@ -230,21 +202,6 @@ export function fixedIncome(
 export const fixedTotal = (f: FixedIncome) =>
   f.cpp + f.oas + f.db + f.survivorCpp + f.survivorDb + f.pay;
 
-/** Each owner's non-registered cash yield on the start-of-year balance. */
-export function ownerCashYields(state: PlanState, returns: ClassReturns): [CashYield, CashYield] {
-  const out: [CashYield, CashYield] = [noCashYield(), noCashYield()];
-  for (const a of state.accounts) {
-    if (a.type !== 'nonreg') continue;
-    const y = cashYield(a, returns);
-    const t = out[a.owner];
-    t.interest += y.interest;
-    t.eligibleDividends += y.eligibleDividends;
-    t.foreignDividends += y.foreignDividends;
-    t.total += y.total;
-  }
-  return out;
-}
-
 // ------------------------------------------------------------- the solve
 
 interface Evaluation {
@@ -261,7 +218,6 @@ interface YearSetup {
   inputs: NormalizedInputs;
   ctx: YearContext;
   fixed: [FixedIncome, FixedIncome];
-  yields: [CashYield, CashYield];
   /** The rebalance's realized gains plus each owner's asset gains. */
   rebalanceGains: [number, number];
   /** Each owner's share of rental operating income (may be negative). */
@@ -283,7 +239,6 @@ function incomesFor(setup: YearSetup, draws: Draw[]): [TaxableIncome, TaxableInc
       setup.state.spouses[o],
       setup.fixed[o],
       draws.filter((d) => setup.owners.get(d.accountId) === o),
-      setup.yields[o],
       setup.rebalanceGains[o],
       setup.operating[o],
     ),
@@ -323,8 +278,6 @@ function evaluate(setup: YearSetup, draws: Draw[], split: SplitChoice): Evaluati
   const cash =
     fixedTotal(setup.fixed[0]) +
     fixedTotal(setup.fixed[1]) +
-    setup.yields[0].total +
-    setup.yields[1].total +
     setup.assetCashIn +
     draws.reduce((s, d) => s + d.amountNom, 0) -
     taxes[0].total -
@@ -489,13 +442,12 @@ export const noEstate = (): EstateYear => ({
   afterTaxLegacyNom: 0,
 });
 
-/** Applies the year's draws, then the sheltered yields, then the deposits, to the accounts and the TFSA room. */
+/** Applies the year's draws, then the deposits, to the accounts and the TFSA room. */
 function settle(
   state: PlanState,
   draws: Draw[],
   deposits: Deposit[],
   mixOf: (a: AccountState) => Weights,
-  yieldCredit: PreparedYear['yieldCredit'],
 ): { state: PlanState; drawnBy: Record<string, number>; depositedBy: Record<string, number> } {
   const drawnBy: Record<string, number> = {};
   const depositedBy: Record<string, number> = {};
@@ -514,9 +466,6 @@ function settle(
         ) as PlanState['spouses'];
       }
     }
-    // The sheltered yield is credited after the draws and before any deposit,
-    // so a deposit buys at the holdings' weights including it.
-    holdings = creditYields([{ ...a, holdings }], yieldCredit)[0]!.holdings;
     const into = depositedBy[a.id] ?? 0;
     if (into > 0) {
       holdings = buy(holdings, into, currentWeights(holdings, mixOf(a)));
@@ -531,26 +480,7 @@ function settle(
   return { state: { ...state, accounts, spouses }, drawnBy, depositedBy };
 }
 
-/** Credits each sheltered account's yield (net of withholding) to its classes. */
-export function creditYields(
-  accounts: AccountState[],
-  credit: PreparedYear['yieldCredit'],
-): AccountState[] {
-  return accounts.map((a) => {
-    const c = credit[a.id];
-    if (!c) return a;
-    const holdings = { ...a.holdings };
-    for (const cls of ASSET_CLASSES) {
-      holdings[cls] = {
-        valueNom: a.holdings[cls].valueNom + c[cls],
-        costNom: a.holdings[cls].costNom + c[cls],
-      };
-    }
-    return { ...a, holdings };
-  });
-}
-
-/** Step 7: price returns on what remains. Returns the new accounts and each account's price return. */
+/** Step 7: the whole return after fees, as growth, on what remains (A29). Returns the new accounts and each account's return. */
 export function applyPriceReturns(
   accounts: AccountState[],
   returns: ClassReturns,
@@ -560,7 +490,7 @@ export function applyPriceReturns(
     const holdings = { ...a.holdings };
     let gained = 0;
     for (const cls of ASSET_CLASSES) {
-      const g = a.holdings[cls].valueNom * returns[cls].price;
+      const g = a.holdings[cls].valueNom * returns[cls].total;
       gained += g;
       holdings[cls] = { ...a.holdings[cls], valueNom: a.holdings[cls].valueNom + g };
     }
@@ -599,7 +529,7 @@ export function solveYear(
   options: SolveOptions = {},
 ): SolvedYear {
   const returns = classReturns(ctx.cfg, inputs.investing);
-  const p = gainsFor(prepareYear(state, inputs, ctx, variant, returns), options);
+  const p = gainsFor(prepareYear(state, inputs, ctx, variant), options);
   const s = p.state;
   const am = p.assets;
 
@@ -608,7 +538,6 @@ export function solveYear(
     inputs,
     ctx,
     fixed: fixedIncome(s, inputs, ctx),
-    yields: ownerCashYields(s, returns),
     // Asset gains are taxed in their own year and net with the carried loss (step 2).
     rebalanceGains: [
       p.rebalanceGains[0] + am.bySpouse[0].gainsNom,
@@ -716,7 +645,7 @@ export function solveYear(
     afterDraws,
     combinedShares(surplus, setup, afterDraws, forcedBy),
   );
-  const settled = settle(s, result.draws, deposits, p.mixOf, p.yieldCredit);
+  const settled = settle(s, result.draws, deposits, p.mixOf);
 
   // Step 7: price returns, LIF earnings, the assets' growth, contributions, carried losses.
   const priced = applyPriceReturns(settled.state.accounts, returns);
@@ -724,10 +653,7 @@ export function solveYear(
     a.type === 'lif'
       ? {
           ...a,
-          lifPrevEarningsNom:
-            (p.reinvested[a.id]?.reinvested ?? 0) -
-            (p.reinvested[a.id]?.withholding ?? 0) +
-            priced.priceReturn[a.id]!,
+          lifPrevEarningsNom: priced.priceReturn[a.id]!,
         }
       : a,
   );
@@ -765,8 +691,9 @@ export function solveYear(
       startNom: p.startValues[a.id] ?? 0,
       contributionsNom: contributed.byAccount[a.id] ?? 0,
       depositsNom: settled.depositedBy[a.id] ?? 0,
-      reinvestedYieldNom: p.reinvested[a.id]?.reinvested ?? 0,
-      withholdingNom: p.reinvested[a.id]?.withholding ?? 0,
+      // No account pays a yield (A29); the fields stay so the reference files keep their columns.
+      reinvestedYieldNom: 0,
+      withholdingNom: 0,
       priceReturnNom: priced.priceReturn[a.id] ?? 0,
       drawsNom: settled.drawnBy[a.id] ?? 0,
       endNom: accountValue(a),
@@ -806,7 +733,7 @@ export function solveYear(
     spouse: spouseRows,
     accounts: accountRows,
     balancesEndNom: Object.fromEntries(accounts.map((a) => [a.id, accountValue(a)])),
-    cashYieldNom: setup.yields[0].total + setup.yields[1].total,
+    cashYieldNom: 0,
     employerContributionsNom: contributed.employerTotal,
     spendNeedNom: need,
     afterTaxCashNom: result.cash,

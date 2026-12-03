@@ -54,16 +54,9 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
     failed.push('spending need');
   }
 
-  // Each account: start + contributions + deposits + reinvested yield − withholding + price return − draws = end.
+  // Each account: start + contributions + deposits + return − draws = end (no yield, A29).
   for (const [id, a] of Object.entries(row.accounts)) {
-    const end =
-      a.startNom +
-      a.contributionsNom +
-      a.depositsNom +
-      a.reinvestedYieldNom -
-      a.withholdingNom +
-      a.priceReturnNom -
-      a.drawsNom;
+    const end = a.startNom + a.contributionsNom + a.depositsNom + a.priceReturnNom - a.drawsNom;
     if (!close(end, a.endNom)) failed.push(`account identity ${id}`);
     if (!close(row.balancesEndNom[id] ?? NaN, a.endNom)) failed.push(`balancesEndNom ${id}`);
   }
@@ -74,13 +67,12 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   const tax = row.spouse.reduce((s, p) => s + p.taxNom, 0);
   const deposits = Object.values(row.accounts).reduce((s, a) => s + a.depositsNom, 0);
   const draws = Object.values(row.accounts).reduce((s, a) => s + a.drawsNom, 0);
-  // draws + fixed + pay after tax + cash yield + asset cash in − tax − deposits
+  // draws + fixed + pay after tax + asset cash in − tax − deposits
   // − contributions − (asset cash out − purchase shortfall) = need − shortfall (Stage A).
   const lhs =
     draws +
     fixed +
     pay +
-    row.cashYieldNom +
     row.assetCashInNom -
     tax -
     deposits -

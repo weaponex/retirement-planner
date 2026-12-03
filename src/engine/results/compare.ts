@@ -2,7 +2,6 @@
 // Data contracts, Results for the screens). Amounts in today's dollars are each
 // year's future-dollar amount divided by that year's deflator.
 import type { Config } from '../config/load';
-import { classReturns } from '../invest/returns';
 import type { Jurisdiction } from '../jurisdiction/types';
 import { initialState } from '../project/initialState';
 import { COVERED_TOLERANCE } from '../project/runPath';
@@ -108,7 +107,7 @@ export function yearOneSaleTax(
   const solve = (options: SolveOptions) => solveYear(state, inputs, ctx, variant, options);
   const tax = (options: SolveOptions) =>
     solve(options).row.spouse.reduce((sum, sp) => sum + sp.taxNom, 0);
-  const prepared = prepareYear(state, inputs, ctx, variant, classReturns(cfg, inputs.investing));
+  const prepared = prepareYear(state, inputs, ctx, variant);
   return {
     gainsNom: prepared.rebalanceGains[0] + prepared.rebalanceGains[1],
     taxNom: tax({}) - tax({ ignoreRebalanceGains: true }),

@@ -5,7 +5,7 @@
 //   npm run config:check -- --strict  also fail on unfetched or unvalidated values
 import { buildConfig, checkBundle, configStatus } from '../src/engine/config/load';
 import { ALL_KEYS } from '../src/engine/config/keys';
-import { currentYear, readBundle, sourcesKeys, yieldWarnings } from './lib';
+import { currentYear, readBundle, sourcesKeys } from './lib';
 
 const strict = process.argv.includes('--strict');
 const year = currentYear();
@@ -28,7 +28,6 @@ console.log(`config ${year}: ${ALL_KEYS.length} keys, schema OK, SOURCES.md matc
 console.log(`  unfetched:   ${status.unfetchedKeys.length}`);
 console.log(`  unvalidated: ${status.unvalidatedKeys.length}`);
 if (status.outOfDate) console.log(`  out of date: the current year is later than ${year}`);
-for (const w of yieldWarnings(readBundle(year))) console.warn(`  warning: ${w}`);
 
 if (strict && (status.unfetchedKeys.length > 0 || status.unvalidatedKeys.length > 0)) {
   console.error('strict: every value must be fetched and validated.');

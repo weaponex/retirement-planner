@@ -6,29 +6,12 @@ import type { Config } from '../config/load';
 import { planObject, planValue } from '../config/read';
 import type { InvestingInputs } from '../types';
 
-export type IncomeType = 'eligibleDividends' | 'foreignDividends' | 'interest';
-
 export interface ClassReturn {
-  /** Gross return less the plan's fee. */
+  /** Gross return less the plan's fee: all of it growth that stays in the account (A29). */
   total: number;
-  /** Cash yield on the start-of-year balance: always 0, every return is growth (A29). */
-  yield: number;
-  /** The whole return, kept in the account as growth; can be negative. */
-  price: number;
-  incomeType: IncomeType;
 }
 
 export type ClassReturns = Record<AssetClass, ClassReturn>;
-
-/** Each class pays one income type (design: Cash yields). */
-export const INCOME_TYPE: Record<AssetClass, IncomeType> = {
-  cad_equity: 'eligibleDividends',
-  us_equity: 'foreignDividends',
-  intl_equity: 'foreignDividends',
-  em_equity: 'foreignDividends',
-  bonds: 'interest',
-  cash: 'interest',
-};
 
 export const STOCK_CLASSES: readonly AssetClass[] = [
   'cad_equity',
@@ -51,8 +34,8 @@ export function planFee(cfg: Config, investing: InvestingInputs): number {
  * For each class: gross = the user's override if set, else FP Canada's
  * compound return (both before fees); total = gross − fee. Every account
  * treats the whole return as growth that stays in the account, whatever the
- * mix (A29): no class pays dividends or interest, so yield = 0 and price =
- * total. A non-registered gain is taxed only when it is sold.
+ * mix (A29): no class pays dividends or interest. A non-registered gain is
+ * taxed only when it is sold.
  */
 export function classReturns(cfg: Config, investing: InvestingInputs): ClassReturns {
   const fee = planFee(cfg, investing);
@@ -61,7 +44,7 @@ export function classReturns(cfg: Config, investing: InvestingInputs): ClassRetu
     const gross =
       investing.returnOverride?.[cls] ?? planValue(cfg, `market.${cls}.geometric_return`);
     const total = gross - fee;
-    out[cls] = { total, yield: 0, price: total, incomeType: INCOME_TYPE[cls] };
+    out[cls] = { total };
   }
   return out;
 }

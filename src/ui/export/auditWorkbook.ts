@@ -5,7 +5,6 @@
 import type { ConfigDefault } from '../../engine/config/load';
 import { assetCash } from '../../engine/assets/step';
 import { deaths } from '../../engine/project/death';
-import { nonregYieldShown } from '../../engine/simulate/simulate';
 import { firstRetirementYear } from '../../engine/solver/startOfYear';
 import { monthlyNeed } from '../../engine/project/spendingNeed';
 import type { NormalizedInputs, PlanInputs, Result, YearRow } from '../../engine/types';
@@ -83,7 +82,6 @@ interface YearMoney {
   oas: number;
   registered: number;
   nonregDraws: number;
-  cashYield: number;
   tfsa: number;
   rent: number;
   sales: number;
@@ -106,7 +104,6 @@ export function yearMoney(r: YearRow): YearMoney {
   const deposits = (t: string) =>
     sum(Object.entries(r.accounts).map(([id, a]) => (typeOf(id) === t ? a.depositsNom : 0)));
   const assets = Object.values(r.ownedAssets ?? {});
-  const shown = nonregYieldShown(r);
   return {
     pay: sum(r.spouse.map((s) => s.payNom)),
     db: sum(r.spouse.map((s) => s.dbNom)),
@@ -114,7 +111,6 @@ export function yearMoney(r: YearRow): YearMoney {
     oas: sum(r.spouse.map((s) => s.oasNom)),
     registered: draws((t) => t !== 'tfsa' && t !== 'nonreg'),
     nonregDraws: draws((t) => t === 'nonreg'),
-    cashYield: shown.spentYieldNom,
     tfsa: draws((t) => t === 'tfsa'),
     rent: sum(assets.map((a) => a.rentNom)),
     sales: sum(assets.map((a) => assetCash(a).salesNom)),
@@ -127,7 +123,7 @@ export function yearMoney(r: YearRow): YearMoney {
     contributions:
       sum(Object.values(r.accounts).map((a) => a.contributionsNom)) - r.employerContributionsNom,
     savedTfsa: deposits('tfsa'),
-    savedNonreg: shown.savedToNonregNom,
+    savedNonreg: deposits('nonreg'),
     shortfall: r.shortfallNom,
   };
 }
@@ -139,7 +135,6 @@ const IN_KEYS = [
   'oas',
   'registered',
   'nonregDraws',
-  'cashYield',
   'tfsa',
   'rent',
   'sales',
@@ -161,7 +156,6 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   oas: 'OAS',
   registered: 'RRSP / RRIF / LIF draws',
   nonregDraws: 'Non-registered draws',
-  cashYield: 'Non-registered dividends and interest spent',
   tfsa: 'TFSA draws',
   rent: 'Rent',
   sales: 'Sales, after paying off the mortgage',
@@ -295,10 +289,7 @@ function todaySheet(src: AuditSource, factors: number[]): Sheet {
     { name: 'CPP', cols: ['cpp'] },
     { name: 'OAS', cols: ['oas'] },
     { name: 'RRSP / RRIF / LIF', cols: ['registered'] },
-    {
-      name: 'Non-registered (draws + dividends and interest spent)',
-      cols: ['nonregDraws', 'cashYield'],
-    },
+    { name: 'Non-registered', cols: ['nonregDraws'] },
     { name: 'TFSA', cols: ['tfsa'] },
     { name: 'Rent', cols: ['rent'] },
     { name: 'Sales', cols: ['sales'] },
@@ -379,28 +370,18 @@ function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
       H('January 1 balance'),
       H('Contributions (from pay; a DC pension also the employer’s)'),
       H('Deposits (money not needed)'),
-      H('Reinvested yield'),
-      H('Foreign withholding'),
-      H('Price return'),
+      H('Return (growth, A29)'),
       H('Draws'),
       H('December 31 balance (engine)'),
       H('Balance worked out here'),
       H('Difference (0)'),
-      H('Investment return (yield − withholding + price)'),
     ],
   ];
   let x = 1;
   for (const r of src.result.plan.rows) {
     for (const [id, a] of Object.entries(r.accounts)) {
       x++;
-      const end =
-        a.startNom +
-        a.contributionsNom +
-        a.depositsNom +
-        a.reinvestedYieldNom -
-        a.withholdingNom +
-        a.priceReturnNom -
-        a.drawsNom;
+      const end = a.startNom + a.contributionsNom + a.depositsNom + a.priceReturnNom - a.drawsNom;
       rows.push([
         r.year,
         id,
@@ -409,21 +390,18 @@ function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
         M(a.startNom),
         M(a.contributionsNom),
         M(a.depositsNom),
-        M(a.reinvestedYieldNom),
-        M(a.withholdingNom),
         M(a.priceReturnNom),
         M(a.drawsNom),
         M(a.endNom),
-        F(`E${x}+F${x}+G${x}+H${x}-I${x}+J${x}-K${x}`, end),
-        F(`ROUND(L${x}-M${x},2)`, 0),
-        F(`H${x}-I${x}+J${x}`, a.reinvestedYieldNom - a.withholdingNom + a.priceReturnNom),
+        F(`E${x}+F${x}+G${x}+H${x}-I${x}`, end),
+        F(`ROUND(J${x}-K${x},2)`, 0),
       ]);
     }
   }
   return {
     name: SHEETS.accounts,
     rows,
-    widths: [7, 12, 12, 20, ...Array(11).fill(14)],
+    widths: [7, 12, 12, 20, ...Array(8).fill(14)],
     freeze: { rows: 1, cols: 2 },
   };
 }
@@ -784,7 +762,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       `${SHEETS.accounts}`,
-      'One row per account per year: January 1 balance + contributions + deposits + reinvested yield − withholding + price return − draws = December 31 balance. The next year starts from that balance.',
+      'One row per account per year: January 1 balance + contributions + deposits + return − draws = December 31 balance. The next year starts from that balance. No account pays dividends or interest: the whole return is growth that stays in the account (A29).',
     ],
     [
       `${SHEETS.bars}`,
@@ -812,7 +790,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       '2',
-      'Non-registered accounts pay their cash yield; sheltered accounts’ yield is credited after the draws. On Year by year and Today dollars, as on the screens, the part of that yield the year puts back into non-registered counts as reinvested: it is neither money in nor saved, so those sheets’ "Saved to non-registered" is the Accounts sheet’s deposits less it. RRIF and LIF minimums and LIF maximums are set on the January 1 balances.',
+      'No account pays dividends or interest: the whole return is growth, added at the end of the year (A29). RRIF and LIF minimums and LIF maximums are set on the January 1 balances.',
     ],
     [
       '3',

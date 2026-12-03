@@ -17,7 +17,7 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 - `incomeAssembly.ts`: `FixedIncome`; `assembleIncome(spouse, fixed, draws, cashYield,
   realizedGains, operatingIncome?)` (a rental's operating income, which may be negative, is
   ordinary income; the spouse's carried non-capital losses become `lossDeductionNom`);
-  `splitEligible(...)`; `noFixedIncome`, `noCashYield`.
+  `splitEligible(...)`; `noFixedIncome`.
 - `yearSolve.ts`
   - `solveYear(state, inputs, ctx, variant, options?)`: a `SolvedYear`, `{ nextState, row,
     endState, taxed }`: the end-of-year state and each spouse's income after the split with the tax
@@ -25,15 +25,15 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
     `EngineIntegrityError` if the solve does not converge or an invariant fails. `options.fixedSplit` solves once at that split (tests); `options.ignoreRebalanceGains` treats the rebalance's gains as zero (the year-one sale tax, `gainsFor`).
   - Helpers: `prepareYear` (also runs the assets' `startOfYear` and drops losses older than
     `NON_CAPITAL_LOSS_YEARS`), `grossPayFor`, `fixedIncome` (a working spouse's pay after tax,
-    from `workingTax`), `fixedTotal`, `ownerCashYields`, `plannedContributions`, `updateLosses`,
-    `gainsFor`, `creditYields`, `applyPriceReturns`, `advance`.
+    from `workingTax`), `fixedTotal`, `plannedContributions`, `updateLosses`,
+    `gainsFor`, `applyPriceReturns`, `advance`.
 
 ## Invariants
 
 - The order within a year is the design's, with two choices made here: the first-death transfer
-  runs before the conversions, so the survivor's age drives them; and sheltered yields are worked
-  out on the start-of-year balance but credited after the year's draws and before any deposit, so
-  they never enlarge the balance the RRIF and LIF limits are measured on (stage 3 decision S6).
+  runs before the conversions, so the survivor's age drives them. No account pays a yield (A29),
+  so the year's whole return is applied after the draws and deposits (step 7); stage 3 decision
+  S6's crediting of sheltered yields no longer applies.
 - Two splits whose household tax differs by less than `SPLIT_TIE_TOLERANCE` are a tie, settled by
   the tie rule (stage 3 decision S5).
 - A RRIF has no maximum; a LIF's limits are fixed at the start of the year.

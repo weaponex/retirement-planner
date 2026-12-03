@@ -28,9 +28,8 @@ withdraw.
     balance. A LIRA returns `{ 0, 0 }`.
 - `tfsa.ts`: `addYearlyRoom(spouse, ctx)` (nothing in year index 0), `fitsInRoom`, `firstTfsa`,
   `useRoom`, `recordWithdrawal`.
-- `nonRegistered.ts`: `sellProRata(account, amount)`, `cashYield(account, returns)` (by income
-  type), `netGains(realized, carriedLoss)`, `reinvestYield(account, returns, ctx)` (sheltered
-  accounts, net of `market.foreign_withholding_rate` on foreign dividends).
+- `nonRegistered.ts`: `sellProRata(account, amount)` and `netGains(realized, carriedLoss)`.
+  No account pays a yield (A29).
 
 ## Invariants
 
