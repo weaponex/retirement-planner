@@ -394,6 +394,8 @@ export function runPlan(inputs, cfgEntries) {
     const alive = [0, 1].map((i) => year <= deathYear[i]);
     const isWorkingYear = year < firstRetirement;
     const working = [0, 1].map((i) => alive[i] && year < sp[i].retirementYear);
+    // A28: while every living spouse still works, savings are drawn only for a purchase's cash.
+    const allWorking = alive.some(Boolean) && [0, 1].every((i) => !alive[i] || working[i]);
     const afterFirstDeath = year > firstDeathYear;
 
     // ---- step 1 (part): first-death transfers, before the January 1 conversions (decision 5)
@@ -778,7 +780,23 @@ export function runPlan(inputs, cfgEntries) {
         return best;
       }
 
+      // A28 [N63]: while every living spouse works, W pays only for a purchase. With C0 the
+      // after-tax cash at W = 0 and P the year's purchase cash, W is solved so that after-tax
+      // cash = C0 + max(0, P − max(0, C0 − (target − P))); W = 0 when that is 0. The living gap
+      // max(0, (target − P) − C0) is the shortfall. This plan has no purchases (assets.mjs
+      // throws on one), so P = 0 and W = 0 in every such year.
+      const purchaseCash = 0;
+      function solveAllWorking(s) {
+        const C0 = evaluate(0, s).cash;
+        const living = target - purchaseCash;
+        const purchaseNeed = Math.max(0, purchaseCash - Math.max(0, C0 - living));
+        const shortfall = Math.max(0, living - C0);
+        if (purchaseNeed <= 0) return { W: 0, shortfall };
+        throw new Error('purchases are not exercised by this fixture');
+      }
+
       function solve(s) {
+        if (allWorking) return solveAllWorking(s);
         const f = (W) => evaluate(W, s).cash - target;
         if (f(0) >= 0) return { W: 0, shortfall: 0 };
         if (f(available) < 0) return { W: available, shortfall: -f(available) };
@@ -811,7 +829,8 @@ export function runPlan(inputs, cfgEntries) {
         current = { from: best.from, share: best.share };
       }
       split = { ...current };
-      if (sol.shortfall > 0) throw new Error(`shortfall in ${year} not exercised by this fixture`);
+      if (sol.shortfall > 0 && !allWorking)
+        throw new Error(`shortfall in ${year} not exercised by this fixture`);
 
       // ---- apply the year's draws
       for (const a of accounts) {

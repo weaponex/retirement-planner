@@ -346,9 +346,14 @@ interface PlannedContribution {
   accountId: string;
   owner: Owner;
   amount: number;
+  /** False for an employer's DC pension contribution (A27). */
+  fromPay: boolean;
 }
 
-/** This year's contributions of each spouse still working, indexed (paid from the year's cash). */
+/**
+ * This year's contributions of each spouse still working, indexed: their own,
+ * paid from the year's cash, and an employer's to a DC pension, which is not (A27).
+ */
 export function plannedContributions(
   s: PlanState,
   inputs: NormalizedInputs,
@@ -357,28 +362,39 @@ export function plannedContributions(
   const indexed = ctx.deflator(ctx.yearIndex);
   const out: PlannedContribution[] = [];
   for (const input of inputs.accounts) {
-    const amount = input.annualContributionNom * indexed;
     const sp = s.spouses[input.owner];
-    if (amount <= 0 || !sp.alive || !sp.working) continue;
+    if (!sp.alive || !sp.working) continue;
     if (!s.accounts.some((a) => a.id === input.id)) continue;
-    out.push({ accountId: input.id, owner: input.owner, amount });
+    const own = input.annualContributionNom * indexed;
+    const employer = input.employerContributionNom * indexed;
+    if (own > 0) out.push({ accountId: input.id, owner: input.owner, amount: own, fromPay: true });
+    if (employer > 0) {
+      out.push({ accountId: input.id, owner: input.owner, amount: employer, fromPay: false });
+    }
   }
   return out;
 }
 
 /**
  * Contributions land at the end of the year, after the price returns: a TFSA
- * within room; a converted RRIF or LIF takes none. What can't go in goes to the
- * owner's first non-registered account.
+ * within room; a converted RRIF or LIF takes none. What the owner paid that
+ * can't go in goes to their first non-registered account; an employer's
+ * contribution to a pension that is already a LIF stops (A27).
  */
 function landContributions(
   accounts: AccountState[],
   spousesIn: PlanState['spouses'],
   planned: PlannedContribution[],
   mixOf: (a: AccountState) => Weights,
-): { accounts: AccountState[]; spouses: PlanState['spouses']; byAccount: Record<string, number> } {
+): {
+  accounts: AccountState[];
+  spouses: PlanState['spouses'];
+  byAccount: Record<string, number>;
+  employerTotal: number;
+} {
   let spouses = spousesIn;
   const byAccount: Record<string, number> = {};
+  let employerTotal = 0;
   const add = (id: string, v: number) => (byAccount[id] = (byAccount[id] ?? 0) + v);
   for (const c of planned) {
     const current = accounts.find((a) => a.id === c.accountId)!;
@@ -392,6 +408,10 @@ function landContributions(
       put = 0;
     }
     if (put > 0) add(current.id, put);
+    if (!c.fromPay) {
+      employerTotal += put;
+      continue;
+    }
     if (c.amount - put > 0) {
       const nonreg = accounts
         .filter((a) => a.type === 'nonreg' && a.owner === current.owner)
@@ -403,7 +423,7 @@ function landContributions(
     const v = byAccount[a.id] ?? 0;
     return v > 0 ? { ...a, holdings: buy(a.holdings, v, currentWeights(a.holdings, mixOf(a))) } : a;
   });
-  return { accounts: next, spouses, byAccount };
+  return { accounts: next, spouses, byAccount, employerTotal };
 }
 
 /** The non-capital losses after this year: the used part taken oldest first, a new loss added (A8). */
@@ -626,7 +646,7 @@ export function solveYear(
   // cash, and this year's contributions, all paid from the year's cash.
   const need = spendingNeed(inputs, s, ctx);
   const planned = plannedContributions(s, inputs, ctx);
-  const contributionTotal = planned.reduce((sum, c) => sum + c.amount, 0);
+  const contributionTotal = planned.reduce((sum, c) => sum + (c.fromPay ? c.amount : 0), 0);
   const target = need + am.cashOutNom + contributionTotal;
   const drawDown = variant.strategyId === 'early_rrsp' ? drawDownYears(inputs, deaths(inputs)) : [];
   const extra = (W: number): Draw[] =>
@@ -638,8 +658,20 @@ export function solveYear(
   const evalAt = (W: number, split: SplitChoice) =>
     evaluate(setup, [...forced, ...extra(W)], split);
   const most = available(base, ctx);
+  // While every living spouse works, savings pay for nothing but a purchase
+  // (A28): living costs, asset costs and contributions come from the year's
+  // income, and what it can't cover is not covered.
+  const working = s.spouses.every((sp) => !sp.alive || sp.working);
+  const nonPurchase = target - am.purchaseCashNom;
   const solve = (split: SplitChoice): number => {
-    const f = (W: number) => evalAt(W, split).cash - target;
+    let goal = target;
+    if (working) {
+      const cash0 = evalAt(0, split).cash;
+      const purchaseNeed = Math.max(0, am.purchaseCashNom - Math.max(0, cash0 - nonPurchase));
+      if (purchaseNeed <= 0) return 0;
+      goal = cash0 + purchaseNeed;
+    }
+    const f = (W: number) => evalAt(W, split).cash - goal;
     if (f(0) >= 0) return 0;
     if (f(most) < 0) return most;
     const r = bisect(f, 0, most);
@@ -671,7 +703,12 @@ export function solveYear(
   // Step 6: surplus or shortfall. A shortfall goes to purchases first (A9).
   const surplus = Math.max(0, result.cash - target);
   const short = Math.max(0, target - result.cash);
-  const purchaseShortfall = Math.min(short, am.purchaseCashNom);
+  // While working, the gap in what income must cover is not covered, and only
+  // what savings could not add for a purchase is borrowed (A28).
+  const livingShort = working
+    ? Math.min(short, Math.max(0, nonPurchase - evalAt(0, split).cash))
+    : 0;
+  const purchaseShortfall = Math.min(short - livingShort, am.purchaseCashNom);
   const shortfall = short - purchaseShortfall;
   const afterDraws = withDraws({ ...base, drawsSoFar: [] }, result.draws);
   const deposits = placeSurplus(
@@ -770,6 +807,7 @@ export function solveYear(
     accounts: accountRows,
     balancesEndNom: Object.fromEntries(accounts.map((a) => [a.id, accountValue(a)])),
     cashYieldNom: setup.yields[0].total + setup.yields[1].total,
+    employerContributionsNom: contributed.employerTotal,
     spendNeedNom: need,
     afterTaxCashNom: result.cash,
     surplusNom: surplus,

@@ -22,6 +22,7 @@ const SPOUSE_FIELDS: Record<string, string> = {
 const ACCOUNT_FIELDS: Record<string, string> = {
   balanceToday: 'balance',
   annualContributionToday: 'yearly contribution',
+  employerContributionToday: 'employer contribution',
   tfsaRoomToday: 'TFSA room',
   conversionAge: 'conversion age',
   lifUnlock50: '50% unlock',

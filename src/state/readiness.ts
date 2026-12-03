@@ -50,6 +50,18 @@ function fillUnused(draft: PlanDraft, cfg?: Config): PlanDraft {
       d = { ...d, spouses };
     }
   });
+  // An empty employer contribution means none (A27).
+  if (d.accounts.some((a) => a.employerContributionToday === null)) {
+    d = {
+      ...d,
+      accounts: d.accounts.map((a) => {
+        if (a.employerContributionToday !== null) return a;
+        const copy = { ...a };
+        delete copy.employerContributionToday;
+        return copy;
+      }),
+    };
+  }
   const groups = draft.spending.groupsMonthlyToday;
   if (groups && Object.values(groups).some((v) => v === null)) {
     d = setAt(

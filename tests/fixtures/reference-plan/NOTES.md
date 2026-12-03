@@ -45,7 +45,7 @@ Withdrawal strategy `registered_last`.
 
 What the rows exercise: two working years (2026, 2027) run through the year solver (Stage A), with
 living costs, pay after tax, contributions paid from the year's cash and the non-registered accounts
-drawn to pay them, and the first rebalance realizing a gain and a loss; two mixed years (2028, 2029)
+no longer drawn to pay them (A28: their gap is a shortfall), and the first rebalance realizing a gain and a loss; two mixed years (2028, 2029)
 with Jordan still working, paid, taxed under A8 and contributing; RRSP → RRIF (2032, 2035); LIRA → LIF with
 the unlock into an existing RRIF (2033); an unconverted RRSP drawn as a lump sum (2034); the
 non-registered accounts drawn down first (2028–2035); registered draws pro rata across both spouses
@@ -58,7 +58,7 @@ final return with deemed registered income, deemed gains and a clawback recomput
 return; the home as an owned asset (growth, the joint handover at the first death, its end-of-year
 value in the estate) and probate without the final-return tax (A12).
 
-Not exercised: TFSA draws, shortfalls, the clawback in a living year, `fill_brackets`,
+Not exercised: TFSA draws, shortfalls in retired years, purchase shortfalls, the clawback in a living year, `fill_brackets`,
 `early_rrsp`, rebalancing off, same-year deaths, stage 2 decisions 11 (unlock with no RRSP/RRIF) and
 12 (a spouse with no non-registered account), spending categories, rule overrides, `full` and
 `none` DB indexing, and a plan start later than the config's tax year (`rebaseConfig` is
@@ -439,7 +439,69 @@ differently. Where the alternative was run in a scratch copy, its size is given.
   spouses' non-registered accounts pro rata, and their gains are taxed in the year (the old
   decision 9a rule of untaxed forced sales went with the working-year path).
 - **N61. Not exercised:** a deceased spouse still working, same-year deaths, purchases, sales,
-  rent, costs, mortgages, vehicles, other assets, purchase shortfalls, spending shortfalls and sale
+  rent, costs, mortgages, vehicles, other assets, purchase shortfalls, spending shortfalls outside the A28 years (2026–2027) and sale
   money in a surplus. The calculator throws rather than guess if any occurs.
 - **N62. Config.** The current `config/2026` values, including `federal.oas.base_at_65` at $762.50
   a month (so the old `AS_BUILT` pin no longer applies).
+
+## A28 rebuild (2026-12-03)
+
+Rebuilt by a separate session for design decision A28 ("No savings for living costs while
+working"), with the author's approval, as for A7. Read only the files listed at the top of these
+notes (the A28 row of the decisions table, the A28 bullet under step 5 of the year pseudocode and
+"Step 5, the solve" in "Assets in the year"). No engine code, engine tests, tools or git history
+were read. `inputs.json` is unchanged; the CSV header (139 columns) is unchanged.
+
+**What changed in the calculator** (`plan.mjs` only). A year in which every living spouse still
+works (`allWorking`; here 2026 and 2027, before Avery retires in 2028) no longer bisects for W.
+`solveAllWorking` takes C0, the after-tax cash at W = 0 (pay after tax, the non-registered cash
+yield, any RRIF/LIF minimums and asset cash in, less tax), and sets W so that after-tax cash =
+C0 + max(0, P − max(0, C0 − (target − P))), with P the year's purchase cash. This plan has no
+purchases, so P = 0 and W = 0; the shortfall is max(0, target − C0). The calculator still throws on
+a purchase (not exercised) and on a shortfall in any other year. `check-tax.mjs` still matches
+21/21, and every account, asset and household identity still holds to $0.05.
+
+**Rows that changed.** 1,491 cells, in every year from 2026 to 2059:
+
+| | 2026 before | 2026 after | 2027 before | 2027 after |
+|---|---:|---:|---:|---:|
+| Avery's non-registered draw (`nonreg-0-1`) | 35,785.88 | 0.00 | 35,854.93 | 0.00 |
+| Jordan's non-registered draw (`nonreg-1-1`) | 7,533.87 | 0.00 | 8,665.12 | 0.00 |
+| Avery's `realizedGainsNom` | 20,417.34 | 11,000.00 | 10,476.04 | 0.00 |
+| `afterTaxCashNom` | 101,000.01 | 57,680.26 | 103,121.00 | 59,519.97 |
+| `shortfallNom` | 0.00 | **43,319.74** | 0.00 | **43,601.03** |
+| `purchaseShortfallNom` | 0.00 | 0.00 | 0.00 | 0.00 |
+
+- **2026:** no draws while both work. After-tax cash is Jordan's pay after tax ($53,576.13) + the
+  cash yield ($4,600.00) − tax ($495.87) = $57,680.26 against a target of $101,000 (living costs
+  $60,000 + contributions $41,000), so $43,319.74 is not covered. Avery's realized gain is now the
+  first rebalance's alone ($11,000). The non-registered accounts end the year higher (Avery
+  $197,790.00, was $160,536.90; Jordan $46,640.00, was $38,797.24).
+- **2027:** the same; shortfall $43,601.03. The larger non-registered balances raise the cash
+  yield ($4,888.60, was $3,986.68) and move the rebalance targets, so every account's yield,
+  withholding and price return shift slightly.
+- **2028 onward:** Avery has retired, so the usual solve draws again (2028 non-registered draws
+  $37,043.57 and $9,653.53, were $37,992.67 and $10,676.07). With about $92,600 more saved at the
+  end of 2027, taxes, splits and draws differ in every later year; the first surplus
+  is still in 2038 but larger ($9,082.89, was $2,390.08).
+- **Estate (2059):** deemed registered income $336,090.96 (was $272,322.02), deemed gains
+  $30,440.68 (was $7,847.80), final-return tax $163,111.79 (was $123,519.36), probate $22,457.60
+  (was $20,432.51), after-tax legacy $3,732,431.96 (was $3,419,269.72).
+
+No purchase shortfall occurs in any year (there are no purchases). Dollar amounts quoted in the
+earlier sections (for example N56's 2026 after-tax cash of $101,000) are from the Stage A build;
+the CSV is the reference.
+
+- **N63. (high impact) The A28 shortfall falls on the need, and contributions are still made in
+  full.** The design says the year's income pays the need, asset costs and contributions, and that
+  a shortfall goes to purchases first, then to the need (`shortfallNom`). The calculator therefore
+  keeps the target at need + asset cash out + contributions, lands the full $41,000 (2026) and
+  $41,861 (2027) of contributions at the end of the year, and records the whole gap as
+  `shortfallNom`, so the household identity reads … − contributions = need − shortfall (2026:
+  $16,680.26 of the $60,000 need is covered). If the engine instead cut contributions before
+  leaving living costs unmet, 2026 would contribute nothing and still be short $2,319.74 (C0 <
+  $60,000), so `contributionsNom`, `shortfallNom` and every later balance would move by about
+  $41,000 a year. Worth the author's look: under this reading the plan reports a living
+  shortfall in a year in which it still puts $41,000 into savings.
+- **N64. "Every living spouse still works"** is read per spouse (`alive` and before their own
+  retirement year), not as `year < firstRetirement`; the two agree here.

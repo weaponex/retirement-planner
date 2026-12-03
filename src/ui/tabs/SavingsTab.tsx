@@ -445,8 +445,13 @@ function DcPension({ a }: { a: Account }) {
         <CurrencyInput path={`${p}.balanceToday`} label="Value today" />
         <CurrencyInput
           path={`${p}.annualContributionToday`}
-          label="Yearly contributions, until retiring"
-          hint="Yours and your employer’s together."
+          label="Your yearly contribution, until retiring"
+          hint="Taken from pay."
+        />
+        <CurrencyInput
+          path={`${p}.employerContributionToday`}
+          label="Employer’s yearly contribution"
+          hint="Paid in by the employer, not from pay."
         />
         <AgeInput path={`${p}.conversionAge`} label="Becomes a LIF at age" min={55} max={71} />
       </div>

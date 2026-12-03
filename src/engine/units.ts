@@ -74,6 +74,7 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
       type: a.type,
       balanceNom: atPlanStart(a.balanceToday),
       annualContributionNom: atPlanStart(a.annualContributionToday),
+      employerContributionNom: atPlanStart(a.employerContributionToday ?? 0),
       ...(a.positions && {
         positions: Object.fromEntries(
           Object.entries(a.positions).map(([cls, p]) => [

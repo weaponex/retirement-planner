@@ -41,7 +41,10 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   const failed: string[] = [];
   const tol = INVARIANT_TOLERANCE;
 
-  const contributions = Object.values(row.accounts).reduce((s, a) => s + a.contributionsNom, 0);
+  // Paid from pay: every contribution but the employers' (A27).
+  const contributions =
+    Object.values(row.accounts).reduce((s, a) => s + a.contributionsNom, 0) -
+    row.employerContributionsNom;
 
   // Spending: after-tax cash meets the need, asset costs and contributions, or a shortfall is recorded.
   if (

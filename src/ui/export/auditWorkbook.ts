@@ -123,7 +123,9 @@ export function yearMoney(r: YearRow): YearMoney {
     need: r.spendNeedNom,
     assetCosts: sum(assets.map((a) => assetCash(a).costsNom)),
     purchases: sum(assets.map((a) => a.purchaseCashNom)),
-    contributions: sum(Object.values(r.accounts).map((a) => a.contributionsNom)),
+    // From pay: the employers' DC pension contributions are not (A27).
+    contributions:
+      sum(Object.values(r.accounts).map((a) => a.contributionsNom)) - r.employerContributionsNom,
     savedTfsa: deposits('tfsa'),
     savedNonreg: shown.savedToNonregNom,
     shortfall: r.shortfallNom,
@@ -375,7 +377,7 @@ function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
       H('Owner'),
       H('Group (account bar)'),
       H('January 1 balance'),
-      H('Contributions from pay'),
+      H('Contributions (from pay; a DC pension also the employer’s)'),
       H('Deposits (money not needed)'),
       H('Reinvested yield'),
       H('Foreign withholding'),

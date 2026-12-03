@@ -68,6 +68,7 @@ describe('toDisplay', () => {
     accounts: {},
     balancesEndNom: { 'rrsp-0-1': 10_000 },
     cashYieldNom: 0,
+    employerContributionsNom: 0,
     spendNeedNom: 4000,
     afterTaxCashNom: 4000,
     surplusNom: 0,

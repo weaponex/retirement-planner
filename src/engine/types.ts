@@ -120,6 +120,12 @@ export interface AccountInput {
   mix?: Record<AssetClass, number>;
   /** A LIRA that holds a defined contribution pension (AR-S6); shown as a pension. */
   dcPension?: boolean;
+  /**
+   * DC pension only: the employer's yearly contribution, until the owner retires
+   * (A27). It goes into the pension but is not paid from pay;
+   * `annualContributionToday` is the owner's own, from pay.
+   */
+  employerContributionToday?: number;
 }
 
 export interface DbPensionInput {
@@ -270,6 +276,8 @@ export interface NormalizedAccount {
   type: AccountType;
   balanceNom: number;
   annualContributionNom: number;
+  /** DC pension only: the employer's yearly contribution, not paid from pay (A27). */
+  employerContributionNom: number;
   positions?: Partial<Record<AssetClass, NormalizedPosition>>;
   originalCostNom?: number;
   tfsaRoomNom?: number;
@@ -584,6 +592,11 @@ export interface YearRow {
   balancesEndNom: Record<string, number>;
   /** Non-registered yield paid out as cash. */
   cashYieldNom: number;
+  /**
+   * The employers' DC pension contributions this year (A27): part of
+   * `accounts[id].contributionsNom`, but not paid from pay.
+   */
+  employerContributionsNom: number;
   spendNeedNom: number;
   afterTaxCashNom: number;
   surplusNom: number;

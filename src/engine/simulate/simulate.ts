@@ -92,6 +92,8 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       contributionsNom += a.contributionsNom;
     }
     const savedToNonregNom = shown.savedToNonregNom;
+    // Contributions from pay: the employers' DC contributions are not (A27).
+    contributionsNom -= r.employerContributionsNom;
     return {
       year: r.year,
       incomeBySourceNom: income,

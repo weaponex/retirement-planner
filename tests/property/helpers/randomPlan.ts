@@ -67,6 +67,8 @@ const account = (n: number): fc.Arbitrary<AccountInput> =>
       conversionAge: fc.integer({ min: 55, max: 71 }),
       lifUnlock50: fc.boolean(),
       costShare: fc.double({ min: 0, max: 2, noNaN: true }),
+      dcPension: fc.boolean(),
+      employer: money(30_000),
     })
     .map((r) => {
       const a: AccountInput = {
@@ -74,8 +76,14 @@ const account = (n: number): fc.Arbitrary<AccountInput> =>
         owner: r.owner,
         type: r.type,
         balanceToday: r.balanceToday,
-        annualContributionToday: r.type === 'lira' ? 0 : r.annualContributionToday,
+        // A plain LIRA takes no contributions; a DC pension (held as a LIRA) does,
+        // with the employer's too (A27).
+        annualContributionToday: r.type === 'lira' && !r.dcPension ? 0 : r.annualContributionToday,
       };
+      if (r.type === 'lira' && r.dcPension) {
+        a.dcPension = true;
+        a.employerContributionToday = r.employer;
+      }
       if (r.type === 'tfsa') a.tfsaRoomToday = r.tfsaRoomToday;
       if (r.type === 'rrsp' || r.type === 'lira') a.conversionAge = r.conversionAge;
       if (r.type === 'lira') a.lifUnlock50 = r.lifUnlock50;

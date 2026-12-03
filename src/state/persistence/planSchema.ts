@@ -73,10 +73,15 @@ const account = z
       .strict()
       .optional(),
     dcPension: z.boolean().optional(),
+    employerContributionToday: money.optional(),
   })
   .strict()
   .refine((a) => a.id.startsWith(`${a.type}-${a.owner}-`), {
     message: 'the account id must match its type and owner',
+  })
+  .refine((a) => a.employerContributionToday === undefined || a.dcPension === true, {
+    message: 'only a DC pension has employer contributions',
+    path: ['employerContributionToday'],
   });
 
 const dbPension = z

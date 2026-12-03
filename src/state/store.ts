@@ -288,6 +288,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         const account = withSharedMix(inputs, {
           ...newAccount('lira', owner, nextAccountId('lira', owner), cfg),
           dcPension: true,
+          employerContributionToday: 0,
         });
         change({ ...inputs, accounts: [...inputs.accounts, account] }, 'accounts');
       },
