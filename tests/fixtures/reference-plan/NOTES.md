@@ -505,3 +505,18 @@ the CSV is the reference.
   shortfall in a year in which it still puts $41,000 into savings.
 - **N64. "Every living spouse still works"** is read per spouse (`alive` and before their own
   retirement year), not as `year < firstRetirement`; the two agree here.
+
+## A29 rebuild (2026-12-03)
+
+Design decision A29 (author, 2026-12-03): every return is growth that stays in the account, in
+every account and whatever the mix. `classReturns` in `plan.mjs` now gives each class yield 0 and
+price = total; nothing else in the calculator changed, and the yield code it keeps carries zeros.
+The rows were regenerated with the author's approval; the header is unchanged (34 rows, 139
+columns). `check-tax.mjs` still passes 21/21.
+
+- **No cash yield, no withholding:** `cashYieldNom`, every `reinvestedYieldNom` and every
+  `withholdingNom` are $0 in every year.
+- **2026:** the $4,600 non-registered yield no longer pays toward living costs while both work
+  (A28), so the shortfall is $47,868.62 (was $43,319.74).
+- **Estate (2059):** final-return tax $153,428.59 (was $163,111.79), after-tax legacy
+  $3,756,421.25 (was $3,732,431.96).

@@ -216,7 +216,8 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Capital cost allowance and recapture on rentals; default growth rates for assets from the config.
   * Random lifespans, long-term-care cost shocks, an inheritance. (Selling or buying a home or other asset is in scope since the amendment of 2026-11-26.)
   * DB pension commuted value (taking a lump sum instead of the pension).
-  * Still disputed (see Key Decisions): foreign dividend withholding tax, general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.
+  * Dividends and interest: every return is growth that stays in the account (author, 2026-12-03), so there is no dividend income or foreign withholding tax to model.
+  * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.
   * Proposed for the Assets tab, not yet decided: land transfer tax, HST, commissions, property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50, a HELOC or reverse mortgage.
 
 ## Alternatives Weighed

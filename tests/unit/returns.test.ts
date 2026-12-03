@@ -9,14 +9,14 @@ const fees = valueOf<Record<string, number>>(cfg, 'planning.fee_levels');
 const margin = valueOf<number>(cfg, 'planning.override_margin');
 
 describe('classReturns (FR-M6)', () => {
-  it('has one row per class with the fee subtracted and price = total - yield', () => {
+  it('has one row per class with the fee subtracted, all of it growth (A29)', () => {
     const r = classReturns(cfg, investing);
     expect(Object.keys(r).sort()).toEqual([...ASSET_CLASSES].sort());
     for (const c of ASSET_CLASSES) {
       const gross = valueOf<number>(cfg, `market.${c}.geometric_return`);
       expect(r[c].total).toBeCloseTo(gross - fees.index_etf!, 12);
-      expect(r[c].yield).toBe(valueOf(cfg, `market.${c}.yield`));
-      expect(r[c].price).toBeCloseTo(r[c].total - r[c].yield, 12);
+      expect(r[c].yield).toBe(0);
+      expect(r[c].price).toBe(r[c].total);
     }
   });
 

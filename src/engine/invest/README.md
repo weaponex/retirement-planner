@@ -23,7 +23,7 @@ and [Placement and the growth-to-safety shift](../../../docs/designs/retirement-
 ## Invariants
 
 - `[returns.ts]` total = gross − fee; an override replaces the gross return before the fee;
-  price = total − yield.
+  yield = 0 and price = total: every return is growth that stays in the account (A29).
 - `[glide.ts]` The change in year *t* is shape(*t*) − shape(*t₀*), so the first year uses
   today's mix (SR1-M7). The stock share is clamped to 0..1; proportions within stocks and within
   bonds and cash are kept; the fallbacks follow the design.

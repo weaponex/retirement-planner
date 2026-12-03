@@ -105,8 +105,8 @@ function classReturns(inputs, ctx) {
   for (const c of CLASSES) {
     const gross = inputs.investing.returnOverride?.[c] ?? ctx.plain(`market.${c}.geometric_return`);
     const total = gross - fee;
-    const y = ctx.plain(`market.${c}.yield`);
-    out[c] = { total, yield: y, price: total - y, incomeType: INCOME_TYPE[c] };
+    // A29: every return is growth that stays in the account; no class pays a yield.
+    out[c] = { total, yield: 0, price: total, incomeType: INCOME_TYPE[c] };
   }
   return out;
 }

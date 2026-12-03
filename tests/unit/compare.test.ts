@@ -135,10 +135,12 @@ describe('yearOneSaleTax', () => {
     expect(r.taxNom).toBeGreaterThan(0);
   });
 
-  it('is negative when the sale realizes a net loss (the loss saves tax)', () => {
-    // The helper plan's bonds are sold below cost.
+  it('never adds tax when the sale realizes a net loss', () => {
+    // The helper plan's bonds are sold below cost. The loss saves tax only
+    // against a gain the same year; otherwise it is carried forward.
     const r = yearOneSaleTax(normalized(), cfg, ontario, deflator, user);
-    expect(Math.sign(r.taxNom)).toBe(Math.sign(r.gainsNom));
+    expect(r.gainsNom).toBeLessThan(0);
+    expect(r.taxNom).toBeLessThanOrEqual(0);
   });
 
   it('is 0 when the non-registered positions already match the preset (no gain realized)', () => {

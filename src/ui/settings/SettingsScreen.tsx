@@ -334,7 +334,6 @@ function ReturnsTable() {
         <tr>
           <th>Asset class</th>
           <th>Expected return, before fees</th>
-          <th>Paid out each year as dividends or interest</th>
         </tr>
       </thead>
       <tbody>
@@ -344,14 +343,11 @@ function ReturnsTable() {
             <td>
               <RuleField k={'market.' + id + '.geometric_return'} caption="" />
             </td>
-            <td>
-              <RuleField k={'market.' + id + '.yield'} caption="" />
-            </td>
           </tr>
         ))}
         <tr>
           <th scope="row">Inflation</th>
-          <td colSpan={2}>
+          <td>
             <RuleField k="market.inflation" caption="" />
           </td>
         </tr>
@@ -396,11 +392,16 @@ const CONVERSION = [
   'ontario.lif.unlock_share',
 ];
 const SPLITTING = pick('federal.split.');
-const MARKET_TABLE = pick('market.').filter((k) => k !== 'market.foreign_withholding_rate');
-const INVESTMENT_FIELDS = ['market.foreign_withholding_rate', 'planning.override_margin'];
+/** Unused since every return is growth (A29): no yields, so no withholding on them. */
+const UNUSED_MARKET = [
+  ...pick('market.').filter((k) => k.endsWith('.yield')),
+  'market.foreign_withholding_rate',
+];
+const MARKET_TABLE = pick('market.').filter((k) => !UNUSED_MARKET.includes(k));
+const INVESTMENT_FIELDS = ['planning.override_margin'];
 const ESTATE = ['ontario.probate.threshold', 'ontario.probate.rate'];
-/** Not shown: the placement presets left the screens with AR-S3. */
-export const HIDDEN = ['planning.presets'];
+/** Not shown: the placement presets left the screens with AR-S3; yields and withholding with A29. */
+export const HIDDEN = ['planning.presets', ...UNUSED_MARKET];
 
 type SectionId =
   'tax' | 'payroll' | 'cpp' | 'oas' | 'registered' | 'investments' | 'estate' | 'planner';
@@ -476,7 +477,7 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'investments',
     title: 'Investments',
-    intro: 'Starting returns and yields by asset class, inflation, withholding and fee levels.',
+    intro: 'Starting returns by asset class, inflation and fee levels.',
     keys: [...MARKET_TABLE, ...INVESTMENT_FIELDS, 'planning.fee_levels'],
   },
   {

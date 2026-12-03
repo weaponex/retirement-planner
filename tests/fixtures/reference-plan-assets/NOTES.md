@@ -284,3 +284,17 @@ are only summarized here:
 - **N40–N46** tax as in Tax scope (21/21 cases), monthly config × 12, RRIF minimum at row age − 1,
   price return = gross − fee − yield, shape changes as fractions, first-year fractions
   (12 − birth month)/12, bracket thresholds never fall.
+
+## A29 rebuild (2026-12-03)
+
+Design decision A29 (author, 2026-12-03): every return is growth that stays in the account, in
+every account and whatever the mix. `classReturns` in `plan.mjs` now gives each class yield 0 and
+price = total; nothing else in the calculator changed, and the yield code it keeps carries zeros.
+The rows were regenerated with the author's approval; the header is unchanged (26 rows, 212
+columns). `check-tax.mjs` still passes 21/21.
+
+- **No cash yield, no withholding:** `cashYieldNom`, every `reinvestedYieldNom` and every
+  `withholdingNom` are $0 in every year (2051's cash yield was $32,402.93).
+- **2026:** no tax on investment income (was $152.27 and −$3.30).
+- **Estate (2051):** final-return tax $393,837.29 (was $331,932.26), more unrealized gains being
+  deemed sold; after-tax legacy $4,296,972.82 (was $4,283,942.48).

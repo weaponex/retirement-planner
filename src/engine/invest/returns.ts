@@ -11,9 +11,9 @@ export type IncomeType = 'eligibleDividends' | 'foreignDividends' | 'interest';
 export interface ClassReturn {
   /** Gross return less the plan's fee. */
   total: number;
-  /** Cash yield on the start-of-year balance; never negative. */
+  /** Cash yield on the start-of-year balance: always 0, every return is growth (A29). */
   yield: number;
-  /** total − yield; can be negative. */
+  /** The whole return, kept in the account as growth; can be negative. */
   price: number;
   incomeType: IncomeType;
 }
@@ -49,8 +49,10 @@ export function planFee(cfg: Config, investing: InvestingInputs): number {
 
 /**
  * For each class: gross = the user's override if set, else FP Canada's
- * compound return (both before fees); total = gross − fee; yield from the
- * config (or its override); price = total − yield.
+ * compound return (both before fees); total = gross − fee. Every account
+ * treats the whole return as growth that stays in the account, whatever the
+ * mix (A29): no class pays dividends or interest, so yield = 0 and price =
+ * total. A non-registered gain is taxed only when it is sold.
  */
 export function classReturns(cfg: Config, investing: InvestingInputs): ClassReturns {
   const fee = planFee(cfg, investing);
@@ -59,8 +61,7 @@ export function classReturns(cfg: Config, investing: InvestingInputs): ClassRetu
     const gross =
       investing.returnOverride?.[cls] ?? planValue(cfg, `market.${cls}.geometric_return`);
     const total = gross - fee;
-    const y = planValue(cfg, `market.${cls}.yield`);
-    out[cls] = { total, yield: y, price: total - y, incomeType: INCOME_TYPE[cls] };
+    out[cls] = { total, yield: 0, price: total, incomeType: INCOME_TYPE[cls] };
   }
   return out;
 }
