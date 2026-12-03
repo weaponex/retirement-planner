@@ -4,6 +4,7 @@
 // the inputs are converted once, in that order (design: Config contract).
 import { applyRuleOverrides } from './config/overrides';
 import { configDefaults, configStatus, loadConfig, rebaseConfig, type Config } from './config/load';
+import { workingBudget, type WorkingBudget } from './budget';
 import { EngineIntegrityError } from './invariants';
 import { ontario } from './jurisdiction/ontario';
 import {
@@ -21,6 +22,7 @@ import { makeDeflator, normalizeInputs, toDisplay } from './units';
 
 export { applyRuleOverrides, configDefaults, configStatus, loadConfig, normalizeInputs, toDisplay };
 export type { EngineError, PlanInputs, PlanSummary, Result, Tips, YearRow } from './types';
+export type { WorkingBudget } from './budget';
 
 export interface RunOptions {
   revision: number;
@@ -36,10 +38,22 @@ function defaults(): Config {
   return bundled;
 }
 
+/** The plan's config, as every run uses it: the defaults, its overrides, rebased to its start year. */
+function planConfig(inputs: PlanInputs): Config {
+  return rebaseConfig(
+    applyRuleOverrides(defaults(), inputs.ruleOverrides ?? {}),
+    inputs.planStartYear,
+  );
+}
+
+/** The first year's budget while both spouses work (A26); undefined once either has retired. */
+export function firstYearBudget(inputs: PlanInputs): WorkingBudget | undefined {
+  const cfg = planConfig(inputs);
+  return workingBudget(normalizeInputs(inputs, cfg), cfg);
+}
+
 export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
-  const base = defaults();
-  const overrides = inputs.ruleOverrides ?? {};
-  const cfg = rebaseConfig(applyRuleOverrides(base, overrides), inputs.planStartYear);
+  const cfg = planConfig(inputs);
   const plan = normalizeInputs(inputs, cfg);
   const deflator = makeDeflator(cfg);
   const sim = simulate(plan, cfg, ontario);
@@ -69,7 +83,7 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
   return {
     revision: options.revision,
     appVersion: options.appVersion,
-    configStatus: configStatus(base, overrides, options.today),
+    configStatus: configStatus(defaults(), inputs.ruleOverrides ?? {}, options.today),
     plan: { variantId: sim.plan.variantId, summary: sim.plan.summary, rows: sim.plan.rows },
     goals: goals(sim.plan.rows, sim.plan.summary, plan, deflator),
     strategies,

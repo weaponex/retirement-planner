@@ -4,6 +4,7 @@
 // (zero balances, no CPP, no OAS residence, death next year, huge spending).
 // Made-up households only. Not a test file.
 import fc from 'fast-check';
+import { firstYearBudget } from '../../../src/engine/index';
 import type {
   AccountInput,
   AssetClass,
@@ -195,7 +196,8 @@ const MIXES: Record<AssetClass, number>[] = [
 ];
 
 /** A complete plan the schema accepts. */
-export const randomPlan: fc.Arbitrary<PlanInputs> = fc
+/** Any generated plan, including one whose working years spend more than their income (A26). */
+export const anyPlan: fc.Arbitrary<PlanInputs> = fc
   .tuple(spouse('Alex'), spouse('Sam'))
   .chain(([a, b]) => {
     const lastYear = Math.max(
@@ -262,6 +264,29 @@ export const randomPlan: fc.Arbitrary<PlanInputs> = fc
       withdrawal: { strategyId: r.strategyId, bracketLevel: r.bracketLevel },
     } satisfies PlanInputs;
   });
+
+const withinBudget = (p: PlanInputs) => (firstYearBudget(p)?.leftToday ?? 0) >= -1;
+
+/**
+ * `p` brought within its working-years budget (A26): living costs while working
+ * lowered first, then contributions set to $0. Undefined when asset costs alone
+ * are more than the income.
+ */
+function fitBudget(p: PlanInputs): PlanInputs | undefined {
+  const b = firstYearBudget(p);
+  if (!b || b.leftToday >= -1) return p;
+  const living = p.spending.workingMonthlyToday ?? 0;
+  const lower = Math.max(0, Math.floor(living + b.leftToday / 12) - 1);
+  let q: PlanInputs = { ...p, spending: { ...p.spending, workingMonthlyToday: lower } };
+  if (withinBudget(q)) return q;
+  q = { ...q, accounts: q.accounts.map((a) => ({ ...a, annualContributionToday: 0 })) };
+  return withinBudget(q) ? q : undefined;
+}
+
+/** A plan the app will run: within its working-years budget (A26). */
+export const randomPlan: fc.Arbitrary<PlanInputs> = anyPlan
+  .map(fitBudget)
+  .filter((p): p is PlanInputs => p !== undefined);
 
 /** A spouse's TFSA room is shared by their TFSAs: keep it on the first one. */
 function dedupeTfsaRoom(accounts: AccountInput[]): AccountInput[] {

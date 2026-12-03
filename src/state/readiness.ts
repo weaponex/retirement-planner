@@ -8,6 +8,8 @@ import type { PlanInputs } from '../engine/types';
 import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
 import { fieldLabel } from './labels';
 import { birthYearIssue, planSchema } from './persistence/planSchema';
+import { firstYearBudget } from '../engine/index';
+import { money } from './format';
 
 export interface Missing {
   /** The input path to focus. */
@@ -126,10 +128,43 @@ function inputPath(draft: PlanDraft, path: (string | number)[]): string {
   return path.join('.');
 }
 
+/** "a", "a and b", "a, b and c". */
+const listed = (xs: string[]) =>
+  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+
+/** Within a dollar a year: rounding in the amounts typed. */
+const BUDGET_TOLERANCE = 1;
+
+/**
+ * While both spouses work, living costs, asset costs and contributions must fit
+ * in the year's income (A26). Shown on "Living costs while working" and on Results.
+ */
+function overBudget(inputs: PlanInputs): Missing | undefined {
+  const b = firstYearBudget(inputs);
+  if (!b || b.leftToday >= -BUDGET_TOLERANCE) return undefined;
+  const income = b.payToday + b.otherIncomeToday;
+  const parts = [
+    `living costs ${money(b.livingToday)}`,
+    ...(b.assetCostsToday > 0 ? [`asset costs ${money(b.assetCostsToday)}`] : []),
+    ...(b.contributionsToday > 0 ? [`contributions ${money(b.contributionsToday)}`] : []),
+  ];
+  return {
+    path: 'spending.workingMonthlyToday',
+    message:
+      `${fieldLabel('spending.workingMonthlyToday', inputs as unknown as PlanDraft)}: while both spouses work, ` +
+      `${listed(parts)} come to ${money(income - b.leftToday)} a year, more than the ` +
+      `${money(income)} of take-home pay and other income. Lower them by ${money(-b.leftToday)} a year.`,
+  };
+}
+
 export function readyToRun(draft: PlanDraft, cfg?: Config): Readiness {
   const filled = fillUnused(draft, cfg);
   const parsed = planSchema.safeParse(filled);
-  if (parsed.success) return { ready: true, inputs: parsed.data as PlanInputs };
+  if (parsed.success) {
+    const inputs = parsed.data as PlanInputs;
+    const over = overBudget(inputs);
+    return over ? { ready: false, missing: [over] } : { ready: true, inputs };
+  }
   const seen = new Set<string>();
   const missing: Missing[] = [];
   // The plan-level checks run only once every field passes, so a birth year
