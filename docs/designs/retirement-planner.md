@@ -783,7 +783,7 @@ Warning {
   measure: number,                           // what tips move, in `unit`; larger is worse
   unit: 'years' | 'dollars_today' | 'points',
   title: string, text: string,               // from the definition, conditional wording
-  inputPaths: string[]                       // the related inputs; the screen links to the first
+  inputPaths: string[]                       // the related inputs (none of a one-person plan's empty second slot); the screen links to the first
 }
 PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warning that fires: its measure
 ```
@@ -794,7 +794,7 @@ PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warn
 
 | Code | Fires when | Scope | Years | Measure (unit) | Related inputs |
 |---|---|---|---|---|---|
-| `money_runs_out` | Every year is covered (`goals.spending.met`), and at the end of some year before the second death year the accounts' total balance (not property) is less than `years_of_spending` × that year's spending need | Household | Each such year | Years (years) | Active-years spending, retirement years, CPP and OAS start ages, survivor percentage; returns (see Tips) |
+| `money_runs_out` | Every year is covered (`goals.spending.met`), and at the end of some year before the second death year, and not while every living spouse still works (author, 2026-12-04), the accounts' total balance (not property) is less than `years_of_spending` × that year's spending need | Household | Each such year | Years (years) | Active-years spending, retirement years, CPP and OAS start ages, survivor percentage; returns (see Tips) |
 | `oas_clawback` | In a year the spouse receives OAS, their taxable income is within `near_today` of the OAS recovery threshold, or above it | Per spouse (one warning per spouse that fires) | Each such year | Years (years) | That spouse's OAS and CPP start ages, retirement year, the bracket level (when "Fill lower brackets first" is chosen), active-years spending |
 | `rrif_forced_income` | In a year no one works, the year's forced draws (RRIF and LIF minimums, and the bracket top-up) are above 0 and the surplus is more than `above_need_today` | Household | Each such year | Years (years) | The bracket level, CPP and OAS start ages, active-years spending, survivor percentage |
 | `large_registered_at_second_death` | The registered balances taxed on the final return (`estate.deemedRegisteredNom`) are more than `above_today` | Household | The second death year | That balance (dollars_today) | The bracket level, CPP and OAS start ages, active-years spending, retirement years |

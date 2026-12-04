@@ -124,6 +124,39 @@ describe('money runs out (near miss)', () => {
     });
     expect(codes(last)).not.toContain('money_runs_out');
   });
+
+  it('does not count years while every living spouse works (A28)', () => {
+    const base = couplePlan();
+    const working = normalized(
+      couplePlan({
+        spouses: [
+          { ...base.spouses[0], retirementYear: 2041 },
+          { ...base.spouses[1], retirementYear: 2045 },
+        ],
+      }),
+    );
+    const low = (year: number) =>
+      rows((r) => {
+        if (r.year === year) r.balancesEndNom = { 'rrsp-0-1': 0 };
+      });
+    expect(findings(low(2040), true, working).map((x) => x.code)).not.toContain('money_runs_out');
+    // Once one has retired, household spending is drawn, so it counts.
+    expect(findings(low(2042), true, working).map((x) => x.code)).toContain('money_runs_out');
+  });
+
+  it('links only to the inputs of people in a one-person plan (Stage S)', () => {
+    const base = couplePlan();
+    const one = normalized({ ...base, spouses: [base.spouses[0]] });
+    const rs = rows((r) => {
+      r.spouse[1].alive = false;
+      if (r.year === 2040) r.balancesEndNom = {};
+    });
+    const [w] = evaluate(rs, true, one, base.investing, ['Alex', ''], cfg).filter(
+      (x) => x.code === 'money_runs_out',
+    );
+    expect(w?.inputPaths).toContain('spouses.0.retirementYear');
+    expect(w?.inputPaths.some((p) => p.startsWith('spouses.1.'))).toBe(false);
+  });
 });
 
 describe('OAS clawback', () => {

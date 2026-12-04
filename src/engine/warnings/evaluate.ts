@@ -111,8 +111,9 @@ export class WarningScan {
       jurisdiction: ontario,
     };
 
-    // Money runs out (near miss): checked against coverage in `finish`.
-    if (row.year < this.end) {
+    // Money runs out (near miss): checked against coverage in `finish`. Not while every
+    // living spouse works: savings are not drawn for living costs then (A28).
+    if (row.year < this.end && !allWorking) {
       const balances = Object.values(row.balancesEndNom).reduce((s, b) => s + b, 0);
       if (balances < this.t.money_runs_out.years_of_spending * row.spendNeedNom) {
         this.low.push(row.year);
@@ -346,7 +347,12 @@ export function evaluate(
       unit: def.unit,
       title: def.title(withName),
       text: def.text(withName, when),
-      inputPaths: def.inputPaths(withName),
+      // A one-person plan's empty second slot has no inputs to link to (Stage S).
+      inputPaths: def
+        .inputPaths(withName)
+        .filter(
+          (p) => !OWNERS.some((o) => !inputs.spouses[o].present && p.startsWith(`spouses.${o}.`)),
+        ),
     };
   });
 }
