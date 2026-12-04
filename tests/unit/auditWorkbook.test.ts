@@ -199,7 +199,14 @@ describe('the audit workbook with borrowing against property (Stage D, DD13)', (
         valueToday: 600_000,
         originalCostPaidNom: 300_000,
         growth: { mode: 'inflation' },
-        borrowing: { kind: 'heloc', limitPct: 0.65, rate: 0.07, balanceNom: 40_000 },
+        borrowing: {
+          kind: 'heloc',
+          limitPct: 0.65,
+          rate: 0.07,
+          balanceNom: 40_000,
+          investNom: 50_000,
+          investOwner: 0,
+        },
       },
       {
         id: 'home-1',
@@ -246,6 +253,15 @@ describe('the audit workbook with borrowing against property (Stage D, DD13)', (
       expect(value(r[again])).toBeCloseTo(value(r[end]), 4);
       expect((r[again] as { f: string }).f).toMatch(/^Y\d+\+AA\d+-AB\d+\+AC\d+-AD\d+-AE\d+$/);
     }
+  });
+
+  it('shows what is owed for investments and the interest deducted (D20)', () => {
+    const assets = sheet(SHEETS.assets);
+    const owed = col(assets, 'Of which owed for investments, December 31');
+    const deducted = col(assets, 'Interest deducted (on money borrowed to invest)');
+    const cottage = assets.rows.slice(1).filter((r) => String(r[1]).startsWith('Cottage'));
+    expect(value(cottage[0]![owed])).toBe(50_000);
+    expect(value(cottage[0]![deducted])).toBeCloseTo(50_000 * 0.07, 6);
   });
 
   it('takes what is owed off the estate', () => {

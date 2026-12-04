@@ -115,6 +115,9 @@ export function newPropertyLoan(
     rate: prev?.rate ?? null,
     ...(kind === 'reverse_mortgage' && { fromAge: prev?.fromAge ?? null }),
     ...(ownedNow && { balanceNom: prev?.balanceNom ?? null }),
+    // A HELOC on a property owned now can carry money borrowed to invest (D20).
+    ...(ownedNow && kind === 'heloc' && { investNom: prev?.investNom ?? null }),
+    ...(prev?.investOwner !== undefined && kind === 'heloc' && { investOwner: prev.investOwner }),
   };
 }
 

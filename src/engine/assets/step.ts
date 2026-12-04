@@ -45,6 +45,7 @@ const zeroAmounts = (): AssetAmounts => ({
   loanRepaidNom: 0,
   loanInterestNom: 0,
   loanInterestPaidNom: 0,
+  loanDeductibleInterestNom: 0,
 });
 
 /** The plan-start state of each asset: held if owned now, else waiting for its purchase. */
@@ -66,8 +67,17 @@ export function initialAssets(inputs: NormalizedInputs): OwnedAssetState[] {
       renewals: a.mortgage?.renewals ?? [],
       // A loan already owing at the start (D18); a future purchase starts with none.
       loanBalanceNom: held ? (a.borrowing?.balanceNom ?? 0) : 0,
+      loanInvestNom: held ? (a.borrowing?.investNom ?? 0) : 0,
     };
   });
+}
+
+/** Shares with a dead spouse's passed to the survivor. */
+function survivorShares(shares: [number, number], alive: [boolean, boolean]): [number, number] {
+  const [a0, a1] = alive;
+  if (a0 === a1) return shares;
+  const total = shares[0] + shares[1];
+  return a0 ? [total, 0] : [0, total];
 }
 
 /** After the first death, the deceased's shares pass to the survivor at cost. */
@@ -156,13 +166,13 @@ export function startOfYear(
       ...zeroAmounts(),
       startNom: h.held ? h.valueNom : 0,
       mortgageStartNom: h.held ? h.mortgageBalanceNom : 0,
-      loanStartNom: h.held ? h.loanBalanceNom : 0,
+      loanStartNom: h.held ? h.loanBalanceNom + h.loanInvestNom : 0,
     };
   }
 
   const bySpouse: AssetYearAmounts['bySpouse'] = [
-    { operatingIncomeNom: 0, gainsNom: 0 },
-    { operatingIncomeNom: 0, gainsNom: 0 },
+    { operatingIncomeNom: 0, gainsNom: 0, interestDeductionNom: 0 },
+    { operatingIncomeNom: 0, gainsNom: 0, interestDeductionNom: 0 },
   ];
   const saleProceedsByOwner: [number, number] = [0, 0];
   const events = inputs.assetEvents.filter((e) => e.year === state.year);
@@ -174,11 +184,13 @@ export function startOfYear(
     if (e.kind === 'sale') {
       if (!a.held) continue;
       const sellingCost = a.valueNom * (e.costPct ?? 0);
-      const proceeds = a.valueNom - a.mortgageBalanceNom - a.loanBalanceNom - sellingCost;
+      // The sale repays the mortgage, then the whole HELOC, spending and investment parts (D14, D21).
+      const owed = a.loanBalanceNom + a.loanInvestNom;
+      const proceeds = a.valueNom - a.mortgageBalanceNom - owed - sellingCost;
       const gain = gainOnSale(a, a.valueNom - sellingCost);
       amt.saleNom += a.valueNom;
       amt.mortgagePayoffNom += a.mortgageBalanceNom;
-      amt.loanPayoffNom += a.loanBalanceNom;
+      amt.loanPayoffNom += owed;
       amt.saleProceedsNom += proceeds;
       amt.gainNom += gain;
       for (const o of [0, 1] as Owner[]) {
@@ -195,6 +207,7 @@ export function startOfYear(
         paymentMonthlyNom: 0,
         renewals: [],
         loanBalanceNom: 0,
+        loanInvestNom: 0,
       });
     } else {
       const price = e.priceNom ?? 0;
@@ -213,6 +226,7 @@ export function startOfYear(
         paymentMonthlyNom: loan?.paymentMonthlyNom ?? 0,
         renewals: loan?.renewals ?? [],
         loanBalanceNom: 0,
+        loanInvestNom: 0,
       });
     }
   }
@@ -244,9 +258,16 @@ export function startOfYear(
       const b = input.borrowing;
       if (b && KINDS[a.kind].canBorrow) {
         amt.loanLimitNom = loanOpen(a, input, inputs, state) ? b.limitPct * a.valueNom : 0;
-        // A HELOC's interest on the January 1 balance is paid monthly (D19); never deducted (D13).
+        // A HELOC's interest on the January 1 balance is paid monthly (D19). The spending
+        // part's is never deducted (D13); the investment part's is, by whoever owns the
+        // investments, the survivor after a death (D20, D22).
         if (b.kind === 'heloc') {
-          amt.loanBaseInterestNom = a.loanBalanceNom * b.rateMonthly * MONTHS_PER_YEAR;
+          const yearly = b.rateMonthly * MONTHS_PER_YEAR;
+          amt.loanBaseInterestNom = (a.loanBalanceNom + a.loanInvestNom) * yearly;
+          amt.loanDeductibleInterestNom = a.loanInvestNom * yearly;
+          const shares = survivorShares(b.investShares, alive);
+          for (const o of [0, 1] as Owner[])
+            bySpouse[o].interestDeductionNom += shares[o] * amt.loanDeductibleInterestNom;
         }
       }
     }
@@ -293,6 +314,8 @@ export interface LoanMonths {
 interface Loan {
   id: string;
   heloc: boolean;
+  /** Owed for investments (D20): charged interest, never drawn or repaid here. */
+  investNom: number;
   rateMonthly: number;
   limitNom: number;
   startNom: number;
@@ -330,6 +353,7 @@ export function loanMonths(
     loans.push({
       id: a.id,
       heloc: b.kind === 'heloc',
+      investNom: a.loanInvestNom,
       rateMonthly: b.rateMonthly,
       limitNom: amounts.perAsset[a.id]?.loanLimitNom ?? 0,
       startNom: a.loanBalanceNom,
@@ -350,7 +374,7 @@ export function loanMonths(
   for (let m = 0; m < MONTHS_PER_YEAR; m++) {
     let extraMonth = 0;
     for (const l of loans) {
-      const interest = l.balanceNom * l.rateMonthly;
+      const interest = (l.balanceNom + l.investNom) * l.rateMonthly;
       l.interestNom += interest;
       if (l.heloc) extraMonth += (l.balanceNom - l.startNom) * l.rateMonthly;
       else l.balanceNom += interest;
@@ -360,7 +384,8 @@ export function loanMonths(
     if (net < 0) {
       let need = -net;
       for (const l of ordered) {
-        const d = Math.min(Math.max(0, l.limitNom - l.balanceNom), need);
+        // The investment part takes up room under the one limit (D23).
+        const d = Math.min(Math.max(0, l.limitNom - l.balanceNom - l.investNom), need);
         l.balanceNom += d;
         l.drawnNom += d;
         need -= d;
@@ -489,7 +514,9 @@ export function yearRecord(
       loanDrawnNom: m.loanDrawnNom,
       loanRepaidNom: m.loanRepaidNom,
       loanPayoffNom: m.loanPayoffNom,
-      loanEndNom: a.held ? a.loanBalanceNom : 0,
+      loanEndNom: a.held ? a.loanBalanceNom + a.loanInvestNom : 0,
+      loanInvestEndNom: a.held ? a.loanInvestNom : 0,
+      loanDeductibleInterestNom: m.loanDeductibleInterestNom,
     };
   }
   return out;
@@ -521,9 +548,9 @@ export function atSecondDeath(assets: OwnedAssetState[]): AtSecondDeath {
     out.deemedGainsNom += gainOnSale(a, a.valueNom);
     out.propertyNom += a.valueNom;
     out.mortgagesNom += a.mortgageBalanceNom;
-    out.propertyLoansNom += a.loanBalanceNom;
+    out.propertyLoansNom += a.loanBalanceNom + a.loanInvestNom;
     if (KINDS[a.kind].realProperty) {
-      out.realPropertyMortgagesNom += a.mortgageBalanceNom + a.loanBalanceNom;
+      out.realPropertyMortgagesNom += a.mortgageBalanceNom + a.loanBalanceNom + a.loanInvestNom;
     }
   }
   return out;

@@ -890,11 +890,21 @@ describe('Assets (Stage A)', () => {
       limitPct: null,
       rate: null,
       balanceNom: null,
+      investNom: null,
     });
     expect(loan.queryByLabelText('Opens from age')).toBeNull();
     fireEvent.change(loan.getByLabelText('Limit'), { target: { value: '40' } });
     fireEvent.change(loan.getByLabelText('Interest rate'), { target: { value: '7' } });
     fireEvent.change(loan.getByLabelText('Owed on it today'), { target: { value: '20000' } });
+    // Money borrowed to invest (D20): who holds the investments is asked once there is some.
+    expect(loan.queryByRole('group', { name: 'Investments held by' })).toBeNull();
+    fireEvent.change(loan.getByLabelText('Owed today for investments'), {
+      target: { value: '150000' },
+    });
+    const held = within(loan.getByRole('group', { name: 'Investments held by' }));
+    expect((held.getByLabelText('Joint') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(held.getByLabelText('Sam'));
+    expect(asset().borrowing).toMatchObject({ investNom: 150_000, investOwner: 1 });
     // Switching kind keeps what was typed and asks for the opening age.
     fireEvent.click(loan.getByLabelText('Reverse mortgage'));
     fireEvent.change(loan.getByLabelText('Opens from age'), { target: { value: '70' } });

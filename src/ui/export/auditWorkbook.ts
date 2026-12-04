@@ -550,6 +550,8 @@ const LOAN_HEADERS = [
   'HELOC or reverse mortgage, December 31 (engine)',
   'Worked out here',
   'Difference (0)',
+  'Of which owed for investments, December 31',
+  'Interest deducted (on money borrowed to invest)',
 ];
 
 function assetsSheet(src: AuditSource): Sheet {
@@ -644,6 +646,8 @@ function assetsSheet(src: AuditSource): Sheet {
                   a.loanPayoffNom,
               ),
               F(`ROUND(AF${x}-AG${x},2)`, 0),
+              M(a.loanInvestEndNom),
+              M(a.loanDeductibleInterestNom),
             ]
           : []),
       ]);

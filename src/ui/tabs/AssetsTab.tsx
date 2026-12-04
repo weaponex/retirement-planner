@@ -469,14 +469,15 @@ function Borrowing({ a }: { a: Asset }) {
   const note =
     b?.kind === 'reverse_mortgage'
       ? 'Nothing is paid back while you live there: each month’s interest is added to what is owed, which comes off the estate. Drawn only after any HELOC is used up.'
-      : 'Interest is paid each month. Money left over in a year pays it down. HELOCs are drawn before any reverse mortgage.';
+      : 'Interest is paid each month. Money left over in a year pays down what was borrowed for spending. HELOCs are drawn before any reverse mortgage.';
   return (
     <Group
       title="Borrowing against it"
       note={
         <>
           Drawn only once someone has retired, in years savings can’t cover what is needed, up to
-          the limit. Borrowed money isn’t taxed, and its interest isn’t deducted. {b && note}
+          the limit. Borrowed money isn’t taxed, and interest on money borrowed for spending isn’t
+          deducted. {b && note}
         </>
       }
     >
@@ -516,9 +517,38 @@ function Borrowing({ a }: { a: Asset }) {
               max={110}
             />
           )}
+          {b.kind === 'heloc' && a.owned === 'now' && (
+            <CurrencyInput
+              path={`${p}.investNom`}
+              label="Owed today for investments"
+              hint="Borrowed to buy investments that earn income. Its interest is deducted; it is repaid only when the property is sold, or from the estate."
+            />
+          )}
         </div>
       )}
+      {b?.kind === 'heloc' && (b.investNom ?? 0) > 0 && <InvestOwner a={a} path={p} />}
     </Group>
+  );
+}
+
+/** Who owns what the HELOC bought, and so deducts its interest (D22); the property's owner by default. */
+function InvestOwner({ a, path }: { a: Asset; path: string }) {
+  const setInput = usePlan((s) => s.setInput);
+  const names = [useSpouseName(0), useSpouseName(1)];
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
+  if (single) return null;
+  const value = a.borrowing?.investOwner ?? a.owner;
+  return (
+    <SegmentedChoice
+      legend="Investments held by"
+      options={[
+        { value: '0', label: names[0]! },
+        { value: '1', label: names[1]! },
+        { value: 'joint', label: 'Joint' },
+      ]}
+      value={String(value)}
+      onChange={(v) => setInput(`${path}.investOwner`, v === 'joint' ? 'joint' : Number(v))}
+    />
   );
 }
 
@@ -637,7 +667,8 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
   // A HELOC or reverse mortgage owing today counts too (D18).
   const mortgage =
     (a.owned === 'now' ? (a.mortgage?.balanceNom ?? 0) : (a.owned.mortgage?.balanceToday ?? 0)) +
-    (a.borrowing?.balanceNom ?? 0);
+    (a.borrowing?.balanceNom ?? 0) +
+    (a.borrowing?.investNom ?? 0);
   return (
     <>
       <tr data-path={`ownedAssets.${a.id}`}>
@@ -720,7 +751,11 @@ export function AssetsTab() {
   }, [focus]);
   const total = assets.reduce((s, a) => s + ((a.owned === 'now' ? a.valueToday : 0) ?? 0), 0);
   const mortgages = assets.reduce(
-    (s, a) => s + (a.mortgage?.balanceNom ?? 0) + (a.borrowing?.balanceNom ?? 0),
+    (s, a) =>
+      s +
+      (a.mortgage?.balanceNom ?? 0) +
+      (a.borrowing?.balanceNom ?? 0) +
+      (a.borrowing?.investNom ?? 0),
     0,
   );
   const rent = assets.reduce((s, a) => s + (a.rent?.monthlyToday ?? 0), 0);

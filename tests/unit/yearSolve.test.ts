@@ -262,3 +262,101 @@ describe('borrowing against property in the year (Stage D, D1, D11)', () => {
     expect(loan.plan.summary).toEqual(plain.plan.summary);
   });
 });
+
+describe('a HELOC segment borrowed to invest (D20 to D23)', () => {
+  const TODAY = new Date('2026-06-01T00:00:00Z');
+  const run = (p: PlanInputs) => runPlan(p, { revision: 1, appVersion: 'test', today: TODAY });
+  /**
+   * The couple's savings are all in Alex's TFSA, so their taxable income is
+   * CPP, OAS and Alex's workplace pension whatever is drawn (pension splitting
+   * may share the pension, so tax is compared for the household). A $100,000
+   * investment segment at 6% charges $6,000 of interest a year, all deductible.
+   */
+  const plan = (borrowing: OwnedAssetInput['borrowing'], sale?: number): PlanInputs => {
+    const base = couplePlan();
+    return {
+      ...base,
+      dbPensions: [
+        {
+          owner: 0,
+          lifetimeAnnualToday: 60_000,
+          startAge: 65,
+          indexing: 'full',
+          survivorPct: 0.6,
+        },
+      ],
+      accounts: [
+        {
+          id: 'tfsa-0-1',
+          owner: 0,
+          type: 'tfsa',
+          balanceToday: 2_000_000,
+          annualContributionToday: 0,
+          tfsaRoomToday: 0,
+        },
+      ],
+      ownedAssets: [
+        {
+          id: 'home-1',
+          kind: 'home',
+          name: 'Home',
+          owner: 'joint',
+          owned: 'now',
+          valueToday: 1_000_000,
+          growth: { mode: 'inflation' },
+          ...(borrowing && { borrowing }),
+          ...(sale && { sale: { year: sale } }),
+        },
+      ],
+    };
+  };
+  const invest = { kind: 'heloc' as const, limitPct: 0.65, rate: 0.06, investNom: 100_000 };
+  const taxable = (row: { spouse: { taxableIncomeNom: number }[] }) =>
+    row.spouse[0]!.taxableIncomeNom + row.spouse[1]!.taxableIncomeNom;
+  const tax = (row: { spouse: { taxNom: number }[] }) =>
+    row.spouse[0]!.taxNom + row.spouse[1]!.taxNom;
+
+  it('deducts the interest from the owner’s income, lowering the tax', () => {
+    const spend = run(plan({ ...invest, investNom: 0, balanceNom: 100_000 }));
+    const inv = run(plan({ ...invest, investOwner: 0 }));
+    const [a, b] = [spend.plan.rows[0]!, inv.plan.rows[0]!];
+    // The same $6,000 of interest is paid either way; only the investment part's is deducted.
+    expect(b.ownedAssets['home-1']!.loanInterestPaidNom).toBeCloseTo(6_000, 6);
+    expect(b.ownedAssets['home-1']!.loanDeductibleInterestNom).toBeCloseTo(6_000, 6);
+    expect(a.ownedAssets['home-1']!.loanDeductibleInterestNom).toBe(0);
+    expect(taxable(b)).toBeCloseTo(taxable(a) - 6_000, 4);
+    expect(tax(b)).toBeLessThan(tax(a));
+  });
+
+  it('is interest only: what is owed stays the same and money left over never repays it', () => {
+    const r = run(plan({ ...invest, investOwner: 0 }));
+    for (const row of r.plan.rows) {
+      const loan = row.ownedAssets['home-1']!;
+      expect(loan.loanInvestEndNom).toBe(100_000);
+      expect(loan.loanRepaidNom).toBe(0);
+    }
+    // Owed at the end, it comes off the estate.
+    expect(r.plan.rows.at(-1)!.estate.propertyLoansNom).toBe(100_000);
+  });
+
+  it('counts against the one limit, leaving less to borrow for spending', () => {
+    const r = run(plan({ ...invest, investOwner: 0 }));
+    const row = r.plan.rows[0]!.ownedAssets['home-1']!;
+    expect(row.loanLimitNom).toBeCloseTo(650_000, 6);
+    expect(row.loanEndNom).toBe(100_000);
+  });
+
+  it('is repaid from a sale, after which nothing is deducted', () => {
+    const r = run(plan({ ...invest, investOwner: 0 }, 2030));
+    const sold = r.plan.rows.find((x) => x.year === 2030)!.ownedAssets['home-1']!;
+    expect(sold.loanPayoffNom).toBeCloseTo(100_000, 6);
+    expect(sold.loanDeductibleInterestNom).toBe(0);
+    expect(sold.loanInvestEndNom).toBe(0);
+  });
+
+  it('splits the deduction for jointly held investments', () => {
+    const r = run(plan({ ...invest, investOwner: 'joint' }));
+    const spend = run(plan({ ...invest, investNom: 0, balanceNom: 100_000 }));
+    expect(taxable(r.plan.rows[0]!)).toBeCloseTo(taxable(spend.plan.rows[0]!) - 6_000, 4);
+  });
+});

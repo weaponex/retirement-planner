@@ -234,6 +234,42 @@ describe('property loans (Stage D)', () => {
   };
   const i = 0.06 / 12;
 
+  it('an investment segment pays interest, deducts it for its owner, and takes room under the limit (D20 to D23)', () => {
+    const asset: OwnedAssetInput = {
+      ...homeAsset(500_000),
+      borrowing: {
+        kind: 'heloc',
+        limitPct: 0.5,
+        rate: 0.06,
+        balanceNom: 20_000,
+        investNom: 200_000,
+        investOwner: 1,
+      },
+    };
+    const { inputs, state } = setup([asset]);
+    const s = startOfYear(state, inputs, ctx);
+    const amt = s.amounts.perAsset['home-1']!;
+    // Interest on both parts is paid; only the investment part's is deducted, by Sam.
+    expect(amt.loanBaseInterestNom).toBeCloseTo(220_000 * i * 12, 6);
+    expect(amt.loanDeductibleInterestNom).toBeCloseTo(12_000, 6);
+    expect(s.amounts.bySpouse.map((b) => b.interestDeductionNom)).toEqual([0, 12_000]);
+    // $250,000 limit − $220,000 owed: a $60,000 gap can borrow only about $30,000.
+    const m = loanMonths(s.state, s.amounts, inputs, 60_000, 0);
+    expect(m.borrowedNom).toBeCloseTo(30_000, 6);
+    expect(m.shortfallNom).toBeGreaterThan(29_000);
+    // Money left over repays the spending part only.
+    const r = loanMonths(s.state, s.amounts, inputs, 0, 50_000);
+    expect(r.repaidNom).toBeCloseTo(20_000, 0);
+    expect(r.state.ownedAssets[0]!.loanInvestNom).toBe(200_000);
+    // After Sam's death, Alex deducts it all (D22).
+    const dead: PlanState = {
+      ...state,
+      spouses: [state.spouses[0], { ...state.spouses[1], alive: false }],
+    };
+    const d = startOfYear(dead, inputs, ctx);
+    expect(d.amounts.bySpouse.map((b) => b.interestDeductionNom)).toEqual([12_000, 0]);
+  });
+
   it('a steady HELOC balance costs 12 months of interest, paid as a cost of the year (D19)', () => {
     const { s, m } = year(heloc(100_000), 0, 0);
     expect(s.amounts.perAsset['home-1']!.loanBaseInterestNom).toBeCloseTo(100_000 * i * 12, 6);

@@ -226,7 +226,7 @@ interface YearSetup {
   fixed: [FixedIncome, FixedIncome];
   /** The rebalance's realized gains plus each owner's asset gains. */
   rebalanceGains: [number, number];
-  /** Each owner's share of rental operating income (may be negative). */
+  /** Each owner's share of rental operating income, less interest on money borrowed to invest (may be negative). */
   operating: [number, number];
   /** Gross rent and sale proceeds after payoff (cash in). */
   assetCashIn: number;
@@ -550,7 +550,11 @@ export function solveYear(
       p.rebalanceGains[0] + am.bySpouse[0].gainsNom,
       p.rebalanceGains[1] + am.bySpouse[1].gainsNom,
     ],
-    operating: [am.bySpouse[0].operatingIncomeNom, am.bySpouse[1].operatingIncomeNom],
+    // Interest on money borrowed to invest is deducted like a rental loss (D20).
+    operating: [
+      am.bySpouse[0].operatingIncomeNom - am.bySpouse[0].interestDeductionNom,
+      am.bySpouse[1].operatingIncomeNom - am.bySpouse[1].interestDeductionNom,
+    ],
     assetCashIn: am.cashInNom,
     rentBy: rentByOwner(s, am),
     saleProceedsByOwner: am.saleProceedsByOwner,

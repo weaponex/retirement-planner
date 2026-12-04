@@ -244,9 +244,38 @@ describe('property loans and renewals (Stage D, DD2)', () => {
       rateMonthly: 0.005,
       fromAge: 0,
       balanceNom: 40_000,
+      investNom: 0,
+      investShares: [0.5, 0.5],
     });
     expect(n.ownedAssets[1]!.borrowing?.fromAge).toBe(62);
     expect(n.ownedAssets[1]!.borrowing?.rateMonthly).toBeCloseTo(1.03 ** (1 / 6) - 1, 12);
+  });
+
+  it('keeps a HELOC’s investment segment and who deducts it; a reverse mortgage has none (D20, D22)', () => {
+    const n = normalizeInputs(
+      couplePlan({
+        ownedAssets: [
+          {
+            ...home,
+            borrowing: {
+              kind: 'heloc',
+              limitPct: 0.5,
+              rate: 0.06,
+              investNom: 80_000,
+              investOwner: 1,
+            },
+          },
+          {
+            ...home,
+            id: 'home-2',
+            borrowing: { kind: 'reverse_mortgage', limitPct: 0.55, rate: 0.06, fromAge: 62 },
+          },
+        ],
+      }),
+      cfg,
+    );
+    expect(n.ownedAssets[0]!.borrowing).toMatchObject({ investNom: 80_000, investShares: [0, 1] });
+    expect(n.ownedAssets[1]!.borrowing).toMatchObject({ investNom: 0 });
   });
 
   it('renewals are sorted by year with their monthly rates', () => {

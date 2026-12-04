@@ -159,6 +159,11 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
   if (a.borrowing) {
     let b = a.borrowing;
     if (b.balanceNom === null) b = without(b, 'balanceNom');
+    // Nothing borrowed to invest means none (D20); its owner then doesn't matter.
+    if (b.investNom === null || b.investNom === undefined || b.investNom === 0) {
+      if ('investNom' in b) b = without(b, 'investNom');
+      if ('investOwner' in b) b = without(b, 'investOwner');
+    }
     if (b.kind === 'heloc' && b.fromAge === null) b = without(b, 'fromAge');
     a.borrowing = b;
   }

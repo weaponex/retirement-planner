@@ -342,13 +342,18 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | D10 | **"Other asset" is hidden the same way.** The Assets tab offers only real estate: a home, a cottage or second home, and a rental. The engine keeps the "other" kind, so the protected assets reference plan and older plan files still run. | Author, 2026-12-04 |
 | D11 | **Spending paid for by borrowing counts as covered, with a warning.** The spending goal is met; a new plan warning says the plan borrows against property, from which year, and what is owed at the end, which the after-tax legacy already takes off. The year breakdown shows the borrowing as money in. | Author, 2026-12-04 |
 | D12 | **Checking borrowing results:** a fourth protected reference plan, `tests/fixtures/reference-plan-borrowing/`, a made-up retired couple whose savings run out, with a HELOC on the cottage, a reverse mortgage on the home that opens at an age, and a mortgage renewal. A separate session builds it from the written design without seeing the engine; the author reviews its rows before the `stage-d` tag. Two property tests: in a plan that never falls short, adding a HELOC or reverse mortgage changes nothing; no draw takes what is owed above the limit. | Author, 2026-12-04 |
-| D13 | **No tax deduction for the interest.** HELOC and reverse mortgage interest pays living costs, so it is not deducted. This is a rule without a number: stage D's first step reads it from the Income Tax Act's page and cites it in `config/SOURCES.md`, "Rules without numbers" (as BA-7 did). | Author, 2026-12-04 |
+| D13 | **No tax deduction for the interest** on money borrowed for living costs (a HELOC's spending part and a reverse mortgage); D20 adds a deductible part for money borrowed to invest. This is a rule without a number: stage D's first step reads it from the Income Tax Act's page and cites it in `config/SOURCES.md`, "Rules without numbers" (as BA-7 did). | Author, 2026-12-04 |
 | D14 | **A sale or downsize repays the property's loan** from the proceeds, like its mortgage (A21 applies to what the proceeds can't cover). A downsize's new home starts with no loan; the user sets one up again. | Author, 2026-12-04 |
 | D15 | **A first death doesn't trigger repayment.** A joint property's loan carries on with the survivor until a sale or the death that ends the plan. | Author, 2026-12-04 |
 | D16 | **Probate:** these loans are debts on real property, so they come off the probate base like a mortgage. | Author, 2026-12-04 |
 | D17 | **Where it is entered:** each property's editor on the Assets tab has "Borrowing against it": none, a HELOC or a reverse mortgage, with its limit as a share of the value, its rate, and, for a reverse mortgage, the age it opens from. The mortgage section lists renewals, each a year and a new rate. | Author, 2026-12-04 |
 | D18 | **A loan can already be owing at the plan start:** a HELOC or reverse mortgage takes its balance from the statement, in nominal dollars like a mortgage held today. A balance above the limit is allowed; the loan then lends nothing more until what is owed falls below the limit. | Author, 2026-12-04 |
 | D19 | **Interest is charged monthly and moves the year's cash.** Within each year, loans are worked out month by month: the year's gap, or the money left over, is spread evenly over its 12 months, and each month's interest is charged on that month's opening balance (a HELOC at `rate ÷ 12`; a reverse mortgage at its rate compounded twice a year, as `monthlyRate`). A HELOC's interest is paid that month; a reverse mortgage's is added to the balance. So a year's interest includes interest on what was borrowed or repaid earlier that year. | Author, 2026-12-04 |
+| D20 | **Money borrowed to invest is deducted** (author, 2026-12-04, amending D13): a HELOC can carry a second amount owed at the plan start, borrowed to buy investments that earn income. Its interest is deducted from the income of whoever owns the investments (ITA s. 20(1)(c), the same section D13 cites), like a rental's loss; the HELOC's spending part stays non-deductible. Only a balance already owed: the plan never borrows to invest. | Author, 2026-12-04 |
+| D21 | **The investment part is interest only.** Its interest is paid each month with the rest of the HELOC's (D19); what is owed stays the same and money left over never repays it (only the spending part, D3). A sale repays it from the proceeds (D14); otherwise the estate does, as a debt on real property (D16). | Author, 2026-12-04 |
+| D22 | **Who deducts:** the loan names who owns the investments: one spouse, the other or joint (half each); the property's owner by default. After a death, the survivor deducts it all. In a one-person plan it is that person. | Author, 2026-12-04 |
+| D23 | **One limit:** what is owed for investments counts against the HELOC's limit (as a readvanceable mortgage or a split HELOC does), so it leaves less room to borrow for spending. | Author, 2026-12-04 |
+| D24 | **Checked by worked unit tests,** not a fifth reference plan: the deduction is one amount off a spouse's income, and the tax calculation is already checked by the reference plans. The borrowing reference plan stays untouched (it has no investment part). | Author, 2026-12-04 |
 
 ### Components and data flow
 
@@ -768,10 +773,11 @@ Decisions [D1 to D17](#decisions-for-the-borrowing-stage-d-from-2026-12-04). Sta
 *   **Inputs (D17):** each real-estate asset can carry one loan (D4): `borrowing: { kind: 'heloc' | 'reverse_mortgage', limitPct, rate, fromAge? }`. `limitPct` is the share of the property's value that can be owed (D2); `fromAge`, for a reverse mortgage only, is the youngest owner's age from which it can be drawn (D5); `balanceNom`, what is owed at the plan start, from the statement (D18; $0 if none). A mortgage held today or taken at a purchase or downsize can list `renewals: { year, rate }[]` (D6).
 *   **The limit (D2):** at the start of each year, the most that can be owed is `limitPct` × the property's value that day; $0 once the property is sold, before it is bought, and, for a reverse mortgage, before the youngest living owner reaches `fromAge`.
 *   **Drawing (D1, D4):** in a year when not every living spouse works (A28), what the accounts can't cover of the spending need, asset costs and contributions (`shortfallNom` before this stage, after the purchase shortfall of A9) is borrowed: from HELOCs first, then reverse mortgages, each kind in the order the assets are listed, each up to its limit less what it already owes. Borrowed money is not income and is not taxed. What the loans can't cover stays a shortfall. A draw never takes what is owed above the limit; interest alone may. A balance owed at the start above the limit is allowed (D18).
-*   **Interest and repayment (D3, D13, D19):** interest is charged monthly and never deducted.
+*   **Interest and repayment (D3, D13, D19):** interest is charged monthly; on money borrowed for spending it is never deducted.
     *   **The months of a year:** after the withdrawal solve, the year's gap (what the accounts can't cover) or its money left over is spread evenly over 12 months. Each month, interest is charged on the opening balance; a month short of cash draws its share (HELOCs first, D4), and a month with cash to spare repays HELOCs first, in the order listed. What is left after December is the year's surplus, saved as before (`placeSurplus`), or its shortfall.
     *   **HELOC:** interest at `rate ÷ 12`, paid each month, so it is an asset cost of the year: the withdrawal solve's target includes the interest on the January 1 balance; interest on what is drawn during the year is borrowed with it, and interest saved by repaying during the year adds to the money left over.
     *   **Reverse mortgage:** no payments. Each month's interest, at `monthlyRate(rate)` (compounded twice a year like a mortgage), is added to the balance, as is each month's draw.
+*   **Money borrowed to invest (D20 to D23):** a HELOC on a property owned now can carry `investNom`, owed at the start for investments, with `investOwner` (0, 1 or 'joint'; the property's owner if absent). It is interest only: its interest, at `rate ÷ 12` on a balance that never changes, is paid each month with the rest (in `cashOutNom`) and deducted from its owner's income, passed in with a rental's operating income (`bySpouse[o].interestDeductionNom`, D22; the survivor's after a death). It counts against the limit, so a month draws at most `limit − spending part − investment part`. Money left over repays only the spending part. A sale repays both parts; otherwise both come off the estate and the probate base. The loan's yearly fields (start, interest, paid, payoff, end) cover both parts; `loanInvestEndNom` and `loanDeductibleInterestNom` show the investment part.
 *   **Renewals (D6):** on January 1 of a renewal year, the time left is worked out from the balance, the old monthly rate and the payment (`n = −ln(1 − i·B/P) / ln(1 + i)`), and the payment is set so the balance is paid off over that time at the new rate. A renewal before the mortgage starts or after it is paid off does nothing.
 *   **Sales and deaths (D14, D15):** a sale or downsize repays the loan from the proceeds, after the mortgage; what the proceeds can't cover is a cost of that year (A21). A downsize's new home starts with no loan. A first death changes nothing: the survivor keeps the property and what it owes.
 *   **Estate (D16):** what is owed at the death that ends the plan is a debt on real property: it comes off the probate base and the after-tax legacy, like a mortgage.
@@ -1207,24 +1213,29 @@ OwnedAssetInput { ...fields above,
     limitPct,                                                 // share of the value, 0 to 1 (D2)
     rate,                                                     // yearly, as the lender quotes it
     fromAge?,                                                 // reverse mortgage only: youngest owner (D5)
-    balanceNom? } }                                           // owed at the plan start, from the statement (D18)
+    balanceNom?,                                              // owed at the plan start, from the statement (D18)
+    investNom?, investOwner? } }                              // HELOC only: owed for investments, and who owns them (D20, D22)
 mortgage?: { ...fields above, renewals?: { year, rate }[] }    // held at the plan start (D6)
 NewMortgage { ...fields above, renewals?: { year, rate }[] }   // at a purchase or downsize (D6)
 NormalizedOwnedAsset { ...fields above,
   borrowing?: { kind, limitPct, rateMonthly, fromAge,         // fromAge: 0 for a HELOC; startOfYear checks
-    balanceNom } }                                            // the youngest living owner's age each year
+    balanceNom, investNom, investShares } }                   // the youngest living owner's age each year
 NormalizedMortgage { ...fields above, renewals?: { year, rateMonthly }[] }   // ascending
 OwnedAssetState { ...fields above,
   renewals: { year, rateMonthly }[],                          // the current mortgage's renewals to come
-  loanBalanceNom }                                            // borrowing.balanceNom at the start
+  loanBalanceNom,                                             // borrowing.balanceNom at the start: the spending part
+  loanInvestNom }                                             // borrowing.investNom: fixed until a sale (D21)
 AssetYearAmounts.perAsset[id] { ...fields above,
   loanStartNom, loanBaseInterestNom,                          // HELOC interest on the January 1 balance, in cashOutNom
   loanLimitNom, loanPayoffNom,                                // the most that can be owed this year; repaid at a sale
   loanDrawnNom, loanRepaidNom, loanInterestNom,               // filled by loanMonths (D19)
-  loanInterestPaidNom }                                       // all of a HELOC's interest, none of a reverse mortgage's
+  loanInterestPaidNom,                                        // all of a HELOC's interest, none of a reverse mortgage's
+  loanDeductibleInterestNom }                                 // the investment part's interest (D20)
+AssetYearAmounts.bySpouse[o] { ...fields above, interestDeductionNom }   // taken off operating income in the solve
 OwnedAssetYear { ...fields above,
   loanStartNom, loanLimitNom, loanInterestNom, loanInterestPaidNom,
-  loanDrawnNom, loanRepaidNom, loanPayoffNom, loanEndNom }    // start + interest − paid + drawn − repaid − payoff = end
+  loanDrawnNom, loanRepaidNom, loanPayoffNom, loanEndNom,     // start + interest − paid + drawn − repaid − payoff = end
+  loanInvestEndNom, loanDeductibleInterestNom }               // the investment part (D20)
 YearRow { ...fields above,
   borrowedNom,                                                // drawn on property loans this year (money in)
   loanRepaidNom,                                              // HELOCs repaid from money left over
@@ -2973,6 +2984,11 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 ###### DD16. Documents (Modify)
 
 *   **Proposed Changes**: `AGENTS.md` (`stage-d` in the Stages section); the READMEs of `src/engine`, `src/engine/assets`, `src/engine/solver`, `src/engine/warnings`, `src/state` and `src/ui`; `config/SOURCES.md` (D13); this design's stage table and file entries marked done.
+
+###### DD18. Money borrowed to invest (added after push 3; D20 to D24)
+
+*   **Files:** `src/engine/types.ts`, `src/engine/units.ts`, `src/engine/assets/step.ts`, `src/engine/solver/yearSolve.ts`, `src/state/persistence/planSchema.ts`, `src/state/readiness.ts`, `src/state/labels.ts`, `src/state/defaults.ts`, `src/ui/tabs/AssetsTab.tsx` ("Owed today for investments" and "Investments held by"), `src/ui/tabs/spendingTotals.ts` (its interest in every stage), `src/ui/export/auditWorkbook.ts` (two more loan columns), `config/SOURCES.md` (D20's rule), the READMEs and the brief.
+*   **Tests:** `tests/unit/units.test.ts`, `assetsStep.test.ts` (interest, the deduction's owner and survivor, the shared limit, repaying only the spending part), `yearSolve.test.ts` (worked: $6,000 of interest lowers the household's taxable income by $6,000; interest only; repaid at a sale; joint), `planState.test.ts`, `ui.test.tsx`, `auditWorkbook.test.ts`, `spendingTotals.test.ts`, `death.test.ts` (the state's new field).
 
 ###### DD17. Timing (by hand; recorded under [Performance](#performance))
 

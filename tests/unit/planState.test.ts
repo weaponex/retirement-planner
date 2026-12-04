@@ -361,8 +361,48 @@ describe('borrowing and renewals in the plan file (Stage D, DD8)', () => {
     ).toContain("Two renewals can't share a year");
   });
 
+  it('takes money borrowed to invest on a HELOC owned now, and nowhere else (D20, D22)', () => {
+    const heloc = { kind: 'heloc', limitPct: 0.5, rate: 0.06 };
+    expect(
+      messages(withAsset({ ...home, borrowing: { ...heloc, investNom: 80_000, investOwner: 1 } })),
+    ).toEqual([]);
+    expect(
+      messages(
+        withAsset({
+          ...home,
+          borrowing: {
+            kind: 'reverse_mortgage',
+            limitPct: 0.5,
+            rate: 0.06,
+            fromAge: 62,
+            investNom: 1,
+          },
+        }),
+      ).join(' '),
+    ).toContain('Only a HELOC can carry money borrowed to invest');
+    expect(
+      messages(
+        withAsset({
+          ...home,
+          owned: { purchaseYear: 2030, priceToday: 500_000 },
+          valueToday: undefined,
+          borrowing: { ...heloc, investNom: 80_000 },
+        }),
+      ).join(' '),
+    ).toContain('Money borrowed to invest needs the property owned now');
+    // An empty amount means none, and its owner is dropped with it.
+    const r = readyToRun(
+      withAsset({ ...home, borrowing: { ...heloc, investNom: null, investOwner: 1 } }),
+      cfg,
+    );
+    expect(r.ready && r.inputs.ownedAssets[0]!.borrowing).toEqual(heloc);
+  });
+
   it('labels the new fields', () => {
     const d = withAsset(home);
+    expect(fieldLabel('ownedAssets.home-1.borrowing.investNom', d)).toBe(
+      'Home: owed today for investments',
+    );
     expect(fieldLabel('ownedAssets.home-1.borrowing.limitPct', d)).toBe('Home: borrowing limit');
     expect(fieldLabel('ownedAssets.home-1.mortgage.renewals.1.rate', d)).toBe(
       'Home: renewal 2 rate',

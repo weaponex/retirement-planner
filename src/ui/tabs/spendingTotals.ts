@@ -147,6 +147,13 @@ export function assetCostsIn(a: Asset, year: number, planStart: number): AssetCo
   if (b?.kind === 'heloc' && year === planStart && num(b.balanceNom) > 0) {
     out.push({ label: 'HELOC interest', monthly: (num(b.balanceNom) * num(b.rate)) / MONTHS });
   }
+  // Money borrowed to invest is owed until a sale (D21), so its interest runs in every stage.
+  if (b?.kind === 'heloc' && a.owned === 'now' && num(b.investNom) > 0) {
+    out.push({
+      label: 'HELOC interest, invested (deducted)',
+      monthly: (num(b.investNom) * num(b.rate)) / MONTHS,
+    });
+  }
   if (a.replacement && num(a.replacement.everyYears) > 0) {
     out.push({
       label: 'Replacement, set aside',

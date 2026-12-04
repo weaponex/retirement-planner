@@ -116,6 +116,15 @@ describe('assetCostsIn', () => {
       monthly: 100,
     });
     expect(assetCostsIn(heloc, 2030, 2026).map((x) => x.label)).not.toContain('HELOC interest');
+    // Money borrowed to invest is owed until a sale, so its interest is in every stage (D21).
+    const invested: Asset = {
+      ...home,
+      borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06, investNom: 120_000 },
+    };
+    expect(assetCostsIn(invested, 2040, 2026).at(-1)).toEqual({
+      label: 'HELOC interest, invested (deducted)',
+      monthly: 600,
+    });
 
     const car: Asset = {
       id: 'vehicle-1',

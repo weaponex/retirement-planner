@@ -79,6 +79,8 @@ const ASSET_FIELDS: Record<string, string> = {
   'borrowing.rate': 'borrowing rate',
   'borrowing.fromAge': 'age the reverse mortgage opens from',
   'borrowing.balanceNom': 'owed on it today',
+  'borrowing.investNom': 'owed today for investments',
+  'borrowing.investOwner': 'who owns the investments',
 };
 
 /** "renewal 2 rate" for `…renewals.1.rate` (Stage D, D6). */

@@ -222,6 +222,14 @@ export interface PropertyLoanInput {
   fromAge?: number;
   /** Owed at the plan start, from the statement (nominal; D18). */
   balanceNom?: number;
+  /**
+   * HELOC only: a further amount owed at the plan start that was borrowed to
+   * invest (D20). Interest only, repaid at a sale or from the estate (D21); its
+   * interest is deducted (D20, ITA s. 20(1)(c)); it counts against the limit (D23).
+   */
+  investNom?: number;
+  /** Who owns the investments it bought, and so deducts the interest (D22); the property's owner if absent. */
+  investOwner?: AssetOwner;
 }
 
 /** An owned asset on the Assets tab (Stage A; design: Assets data contracts). */
@@ -390,6 +398,10 @@ export interface NormalizedPropertyLoan {
   fromAge: number;
   /** Owed at the plan start (D18). */
   balanceNom: number;
+  /** Owed at the plan start for investments (D20); 0 without. */
+  investNom: number;
+  /** Who deducts its interest, as shares (D22). */
+  investShares: [number, number];
 }
 
 export interface NormalizedOwnedAsset {
@@ -501,8 +513,10 @@ export interface OwnedAssetState {
   paymentMonthlyNom: number;
   /** The current mortgage's renewals still to come (D6). */
   renewals: NormalizedRenewal[];
-  /** What the HELOC or reverse mortgage owes (Stage D); 0 without one. */
+  /** What the HELOC or reverse mortgage owes for spending (Stage D); 0 without one. */
   loanBalanceNom: number;
+  /** What the HELOC owes for investments (D20): fixed until a sale repays it. */
+  loanInvestNom: number;
 }
 
 export interface SplitChoice {
@@ -562,14 +576,16 @@ export interface AssetAmounts {
   loanInterestNom: number;
   /** The part of it paid in cash: all of a HELOC's, none of a reverse mortgage's. */
   loanInterestPaidNom: number;
+  /** The interest on the investment segment, deducted (D20). */
+  loanDeductibleInterestNom: number;
 }
 
 export interface AssetYearAmounts {
   events: AssetEvent[];
   perAsset: Record<string, AssetAmounts>;
   bySpouse: [
-    { operatingIncomeNom: number; gainsNom: number },
-    { operatingIncomeNom: number; gainsNom: number },
+    { operatingIncomeNom: number; gainsNom: number; interestDeductionNom: number },
+    { operatingIncomeNom: number; gainsNom: number; interestDeductionNom: number },
   ];
   /** Gross rent + sale proceeds after payoff. */
   cashInNom: number;
@@ -612,6 +628,10 @@ export interface OwnedAssetYear {
   loanRepaidNom: number;
   loanPayoffNom: number;
   loanEndNom: number;
+  /** Of the loan, what is owed for investments at the end of the year (D20). */
+  loanInvestEndNom: number;
+  /** The year's interest on the investment segment, deducted (D20). */
+  loanDeductibleInterestNom: number;
 }
 
 export type DrawIncomeType = 'pensionEligible' | 'otherOrdinary' | 'tfsa' | 'nonregPrincipal';

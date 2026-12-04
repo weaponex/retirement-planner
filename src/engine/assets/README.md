@@ -52,6 +52,10 @@ dollars only.
   balance is a cost in `cashOutNom`; a reverse mortgage's is added to what is owed. A draw
   never takes what is owed above the limit. A sale repays the loan after the mortgage; a first
   death changes nothing (D14, D15). A renewal keeps the mortgage's end date (D6).
+- `[step.ts]` A HELOC's part borrowed to invest (`loanInvestNom`, D20 to D23) is interest only: its
+  interest is paid with the rest and goes to `bySpouse[o].interestDeductionNom` for whoever owns
+  the investments (the survivor after a death), which the solver takes off operating income. It
+  takes room under the limit, is never repaid from money left over, and a sale repays it.
 - The probate base (Ontario, A12) is non-registered balances + property − real-property
   mortgages; `atSecondDeath` reports the parts.
 

@@ -124,8 +124,9 @@ const newMortgage = z
   .object({ balanceToday: money, rate: mortgageRate, paymentMonthlyToday: money, renewals })
   .strict();
 /**
- * A HELOC or reverse mortgage (Stage D, D2 to D5, D18). The age range only
- * checks typing: the lender's minimum is what the user enters.
+ * A HELOC or reverse mortgage (Stage D, D2 to D5, D18), with a HELOC's part
+ * borrowed to invest and who owns the investments (D20, D22). The age range
+ * only checks typing: the lender's minimum is what the user enters.
  */
 const borrowing = z
   .object({
@@ -134,6 +135,8 @@ const borrowing = z
     rate: mortgageRate,
     fromAge: int(18, 110).optional(),
     balanceNom: money.optional(),
+    investNom: money.optional(),
+    investOwner: z.union([z.literal(0), z.literal(1), z.literal('joint')]).optional(),
   })
   .strict();
 
@@ -320,6 +323,14 @@ export function assetIssues(
     if ((a.borrowing.balanceNom ?? 0) > 0 && !now) {
       at(['borrowing', 'balanceNom'], 'A balance owed today needs the property owned now');
     }
+    // An investment loan is a HELOC already owing on a property owned now (D20).
+    if ((a.borrowing.investNom ?? 0) > 0) {
+      if (a.borrowing.kind !== 'heloc') {
+        at(['borrowing', 'investNom'], 'Only a HELOC can carry money borrowed to invest');
+      } else if (!now) {
+        at(['borrowing', 'investNom'], 'Money borrowed to invest needs the property owned now');
+      }
+    }
   }
   return out;
 }
@@ -357,6 +368,12 @@ function oneOrTwoIssues(
       out.push({
         path: ['ownedAssets', i, 'owner'],
         message: 'In a plan for one person, you own it',
+      });
+    }
+    if (a.borrowing?.investOwner !== undefined && a.borrowing.investOwner !== 0) {
+      out.push({
+        path: ['ownedAssets', i, 'borrowing', 'investOwner'],
+        message: 'In a plan for one person, you own the investments',
       });
     }
     if (a.sale && 'atFirstDeath' in a.sale) {

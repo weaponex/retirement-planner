@@ -229,7 +229,7 @@ function renewalsOf(list: MortgageRenewal[] | undefined): { renewals?: Normalize
  * twice a year and opens when the youngest living owner reaches `fromAge`
  * (D5, D19), which `assets.startOfYear` checks each year.
  */
-function propertyLoan(b: PropertyLoanInput): NormalizedPropertyLoan {
+function propertyLoan(b: PropertyLoanInput, owner: AssetOwner): NormalizedPropertyLoan {
   const heloc = b.kind === 'heloc';
   return {
     kind: b.kind,
@@ -237,6 +237,9 @@ function propertyLoan(b: PropertyLoanInput): NormalizedPropertyLoan {
     rateMonthly: heloc ? helocMonthlyRate(b.rate) : monthlyRate(b.rate),
     fromAge: heloc ? 0 : (b.fromAge ?? 0),
     balanceNom: b.balanceNom ?? 0,
+    // Only a HELOC carries an investment segment (D20); its owner deducts (D22).
+    investNom: heloc ? (b.investNom ?? 0) : 0,
+    investShares: [...SHARES[b.investOwner ?? owner]] as [number, number],
   };
 }
 
@@ -337,7 +340,7 @@ function normalizeAssets(
         ? atPlanStart(a.replacement.priceToday) / a.replacement.everyYears
         : 0,
       ...(a.otherUse !== undefined && { otherUse: a.otherUse }),
-      ...(a.borrowing && { borrowing: propertyLoan(a.borrowing) }),
+      ...(a.borrowing && { borrowing: propertyLoan(a.borrowing, a.owner) }),
     };
   });
   const order = (e: AssetEvent) => (e.kind === 'sale' ? 0 : 1);
