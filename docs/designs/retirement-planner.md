@@ -1,4 +1,4 @@
-# Canadian Retirement Planner (Ontario Couple, Version 1)
+# Canadian Retirement Planner (Ontario, Version 1)
 
 *   **Author:** weaponex
 *   **Status:** Proposed
@@ -20,6 +20,8 @@ The app has six input tabs (Household, Savings, Assets, Spending, Withdrawals, E
 The tool shows the effect of choices the user makes and explains why they differ. It does not give personal advice and never moves money. The app's security policy blocks it from sending network requests, so what the user enters stays in their browser; [Hosting](#hosting-and-repository-author) states the limits of that protection.
 
 Version 1 is for the author and two friends, modelled as Ontario couples. The long-term intent is to release it free to all Canadians.
+
+**One-person plans (Stage S, 2026-12-03).** A plan can be for one person who never married, is divorced or is widowed. Everything below that says "the couple" or "each spouse" applies to that one person as it already does to a survivor after the first death; [One-person plans](#one-person-plans-stage-s) lists what differs.
 
 **Assets (Stage A, 2026-11-26).** A sixth input tab, **Assets**, holds what the couple owns besides savings accounts and workplace pensions: the home, cottages or second homes, rental properties, vehicles, and a generic "other asset". Each asset changes in value every year, may cost money to keep, may carry a mortgage, may earn rent, and may be bought or sold in a chosen year. The plan counts all of that in each year's cash, in each spouse's tax, and in the estate at the second death.
 
@@ -108,7 +110,6 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 ## Non-Goals
 
 *   **Other provinces and Quebec.** Version 1 is Ontario only. No Ontario-specific values are hard-coded in the engine, so other provinces can be added later; Quebec (QPP, separate tax system) is not part of that promise.
-*   **Single people.** Version 1 models couples; all three test households are couples (O16).
 *   **Child-related planning other than legacy.** No RESP, no Canada Child Benefit.
 *   **Personal advice or open-ended optimization.** The app shows results of choices the user makes and compares them with simple baselines and with each other. It never says "you should", and it does not search for or pick a strategy.
 *   **Accounts, sync, servers.** No sign-in, no cloud storage, no sharing except by exporting a file.
@@ -128,7 +129,7 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Probate at the first death,** and probate or tax on property outside Ontario (BA-3).
 *   **Transaction costs worked out from rules:** land transfer tax from its brackets, and HST on new homes (BA-4). The user enters selling and buying costs as a share of the price (A30).
 *   **Shared ownership other than 50/50,** and owners outside the couple (BA-5).
-*   **Borrowing against property:** a HELOC, a reverse mortgage, refinancing, or a mortgage larger than a purchase's price; a mortgage keeps its payment until paid off, with no renewal changes (BA-6). Vehicle loans are not modelled.
+*   **Borrowing against property:** a HELOC, a reverse mortgage, refinancing, or a mortgage larger than a purchase's price; a mortgage keeps its payment until paid off, with no renewal changes (BA-6). A vehicle loan held today is modelled (A14); a loan for a later vehicle is not.
 *   **Plan file compatibility before the production release:** a plan exported before a schema change may not load after it (decision A7, BA-8).
 
 ## Success Criteria for Version 1
@@ -232,6 +233,12 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 *   **When**: The user sets "downsize in 2041 to $600,000" on the home.
 *   **Then**: The 2041 breakdown on Withdrawals shows the sale, the purchase and the money saved; and the after-tax legacy changes on Results.
 
+### CUJ 8: A widowed person plans alone (Stage S)
+
+*   **Given**: A new plan, and a widowed person who receives a CPP survivor benefit.
+*   **When**: The user chooses "Just me" on the Household tab, enters their own details and the survivor benefit they receive each month, and adds their accounts.
+*   **Then**: Results show one person's years, taxed as a single filer, with the survivor benefit rising with inflation and capped with their own CPP once it starts; the Estate tab has no survivor section, and the after-tax legacy is at their death.
+
 ## Technical Plan (Architecture)
 
 ### Decisions made for this plan
@@ -303,7 +310,19 @@ The design-level decisions for Stage A. "Drafting" means the author chose while 
 | A28 | **No savings for living costs while working** (author, 2026-12-03): while every living spouse still works (the years before the first retirement), the engine draws savings only for a purchase's cash. Living costs, asset costs and contributions come from that year's income; what it can't cover is not covered (`shortfallNom`, in red), and only purchase cash the draws could not raise is a purchase shortfall. Required RRIF and LIF minimums are still taken. The first reference plan, whose 2026 drew savings while both worked, was rebuilt from this design with the author's approval, as for A7. | Author, 2026-12-03 |
 | A29 | **Every return is growth that stays in the account** (author, 2026-12-03, after a working year showed money "from non-registered": the tax on its dividends was more than pay had left): in every account, registered, TFSA and non-registered, whatever the mix, no class pays dividends or interest. `classReturns` gives yield 0 and price = total, so the whole return after fees is applied as the year's growth (step 7), on what remains after the draws. A non-registered gain is taxed only when it is sold: in a draw, a rebalance or the final return. With no yield there is nothing to withhold, so `market.<class>.yield` and `market.foreign_withholding_rate` stay in the config, unchanged, but no longer affect any result and leave the Settings screen. The yield code (cash yield, sheltered yield, withholding, A23's display and `config:check`'s yield warning) was removed after the `stage-assets` tag; the row fields `cashYieldNom`, `reinvestedYieldNom` and `withholdingNom` stay, always 0, so the reference files keep their columns. This supersedes O30's cash yields, the foreign withholding decision and A23's effect. Placement presets now differ only through when non-registered gains are realized. Both reference plans paid yields and were rebuilt from this design with the author's approval. | Author, 2026-12-03 |
 | A30 | **Selling and buying costs on owned assets** (author, 2026-12-03, closing part of BA-4): each asset except a vehicle takes two optional shares of the price the user enters, `sellingCostPct` (real estate commission, legal fees and other selling costs) and `buyingCostPct` (land transfer tax, legal fees and other closing costs), each 0 to `MAX_TRANSACTION_COST` (20%); empty means none. They are the user's own estimates, not rule values, so there is no config key and no land transfer tax table. The selling cost applies to a sale in a year, a sale at the first death and a downsize's sale: it comes off the proceeds (`saleProceedsNom`) and off the proceeds of disposition, so it lowers the capital gain (the home's gain stays 0). The buying cost applies to a later purchase and a downsize's new home: it is paid with the purchase (`purchaseCashNom` = price + buying cost − new mortgage) and added to the asset's original cost; the asset's value and `purchaseNom` stay the price. No row field is added, so the reference files are unchanged; on the Assets sheet the selling cost is the sale less the payoff less the proceeds. The deemed sale at the second death has no selling cost. On the Assets tab, "Buying costs" sits next to a later purchase's price and in the downsize fields, "Selling costs" next to the sale year, under "Sell at the first death" and in the downsize fields. | Author, 2026-12-03 |
+| A31 | **Four stages before stage 7** (author, 2026-12-03, from the remaining-work list): S, one-person households (A13); D, borrowing (BA-6); C, long-term care costs; R, random lifespans and returns ([Alternative C](#alternative-c-random-returns-and-stress-paths)), in that order. Each adds plan fields, so all four come before stage 7 freezes the saved-plan fixture (`tests/fixtures/saved-plans/v1.json`). Each starts by amending the brief and this design. | Author, 2026-12-03 |
 | A12 | **Probate follows the Act:** the probate base is no longer reduced by the final-return tax, which the Estate Administration Tax Act does not deduct (found while reading the Act for BA-7). This changes the protected reference plan's estate rows, rebuilt in push 2. | Author, 2026-11-30 |
+
+#### Decisions for the one-person stage (S, from 2026-12-03)
+
+Recorded as they are made; the rest of this design and the brief are amended once the list is complete.
+
+| # | Decision | Source |
+|---|---|---|
+| S1 | **Who a one-person plan is for:** a person who never married, is divorced or is widowed. A widowed person enters any CPP survivor benefit and workplace pension survivor share already being paid as fixed yearly amounts; the plan does not work them out from the late spouse's record. | Author, 2026-12-03 |
+| S2 | **Switching between one person and a couple** is a choice on the Household tab. Switching to one person is refused while spouse 2 owns anything (an account, a pension, or a share of an asset); the tab lists each with a link to it, so the user deletes it or changes its owner. Nothing is hidden or moved automatically, so the results always match the screen. | Author, 2026-12-03 |
+| S3 | **Survivor pensions already being paid** change over time: the CPP survivor benefit rises with inflation each year, as CPP does; a workplace pension survivor share takes an indexing percent, as a workplace pension does. Once the person's own CPP starts, the two CPP amounts together are capped at `federal.cpp.survivor.max_combined`, the cap applied at a first death today. | Author, 2026-12-03 |
+| S4 | **Checking one-person results:** a third protected reference plan, `tests/fixtures/reference-plan-single/`, a made-up widowed person with a survivor pension, a home, a rental and a death age, whose rows the author reviews before the `stage-s` tag; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan whose spouse 2 has died and left everything to them. | Author, 2026-12-03 |
 
 ### Components and data flow
 
@@ -704,6 +723,18 @@ These additions apply to every year, working or retired (A5):
 *   **Probate:** `Jurisdiction.probate({ nonRegisteredNom, propertyNom, realPropertyMortgagesNom })`. Ontario's rule: base = non-registered balances + `propertyNom` − mortgages on real property (every asset except vehicles), not below 0 (the final-return tax is not deducted, A12); probate = 0 at or below `ontario.probate.threshold`, else `ontario.probate.rate` × (base − threshold). Source: the Estate Administration Tax Act, 1998, which deducts only encumbrances on real property (read under BA-7).
 *   **Sources for the rules without numbers,** read from their pages in Stage A's first step and cited in `config/SOURCES.md` (BA-7): the principal residence exemption and the denial of losses on personal-use property (Income Tax Act); the deduction of interest on money borrowed to earn rent, rental operating losses against other income, and their carry-forward as non-capital losses deducted from taxable income (CRA's rental income guide and line 25200); and the half-yearly compounding of Canadian fixed-rate mortgages (the usual practice; the Interest Act requires the rate to be stated yearly or half-yearly). No numeric value comes from memory; the inclusion rate stays `federal.capital_gains.inclusion_rate`.
 
+### One-person plans (Stage S)
+
+Decisions [S1 to S4](#decisions-for-the-one-person-stage-s-from-2026-12-03). A one-person plan runs on the same engine as a survivor's years after a first death; nothing new is computed except the survivor income already being paid.
+
+*   **Inputs:** `spouses` has one entry. Accounts, pensions and assets are owned by that person (owner 0); "joint" is not offered. `estate.survivorPct` is kept in the file but not used or shown.
+*   **The engine:** the year state starts with one living person and no first death. Tax is `personalTax` for a single filer; the pension split search is skipped (there is no one to split with). Spending is the amount entered, with no survivor percentage.
+*   **Survivor income (S3):** the CPP survivor benefit, in today's dollars, rises with inflation from the plan start; once the person's own CPP starts, their own CPP plus the survivor benefit is capped at `federal.cpp.survivor.max_combined` (the cap `survivor.ts` applies at a first death). The workplace pension survivor share follows its indexing like a DB pension, and is eligible pension income for the pension credit. Both stop at the person's death.
+*   **Death and estate:** the person's death is "the second death" in every rule: the final return, probate and the after-tax legacy are worked out in that year, as in [Death and estate](#death-and-estate-o12-o23).
+*   **Warnings:** `survivor_tax_jump` never fires, as it needs a first death. The others apply as written; "before both spouses' CPP and OAS have started" means the one person's.
+*   **Screens:** one column of profile fields on Household, one bar per person on the tax chart, no owner choice on Savings and Assets, no survivor section on Estate, and no pension splitting line on Withdrawals.
+*   **Checks (S4):** a third protected reference plan, `tests/fixtures/reference-plan-single/` (a made-up widowed person with a CPP survivor benefit, a DB survivor share, a home, a rental and a death age), whose rows the author reviews before the `stage-s` tag; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan in which spouse 2 owns nothing and dies in the first year, given the survivor benefits that plan computed (SS8).
+
 ### Results and comparisons (O13)
 
 #### Result definitions
@@ -854,7 +885,7 @@ Definitions in a TypeScript-like notation; `src/engine/types.ts` is the code for
 PlanInputs {
   schemaVersion: 1
   planStartYear: number [current year]                 // the year the values are entered; stored, not rechecked on load
-  spouses: [SpouseInput, SpouseInput]
+  spouses: [SpouseInput] | [SpouseInput, SpouseInput]   // one person or a couple (Stage S, S2)
   accounts: AccountInput[]                  // at most 8 per spouse
   dbPensions: DbPensionInput[]              // at most 2 per spouse
   spending: {
@@ -899,6 +930,11 @@ SpouseInput {
   grossPayToday?             // or gross pay (AR-H5), which replaces both: the marginal rate on the
                              // next dollar and pay after income tax, CPP, CPP2 and EI
                              // (tax/payroll.ts); required while still working
+  survivorIncome?: {         // one-person plans only: paid now after a spouse's death (S1, S3)
+    cppMonthlyToday?,        // the CPP survivor benefit; rises with inflation; with the
+                             // person's own CPP, capped at federal.cpp.survivor.max_combined
+    dbAnnualToday?, dbIndexing?: 'full' | 'fixed' | 'none', dbIndexRate?
+  }
 }
 assetClass = 'cad_equity' | 'us_equity' | 'intl_equity' | 'em_equity' | 'bonds' | 'cash'
 AccountInput {
@@ -1278,6 +1314,8 @@ Later decisions win over the mockups (`Assets.html` was updated for A4 and A10 o
 
 #### Household tab
 
+**One person or a couple (Stage S, S2):** a choice at the top, "Just me" or "The two of us"; a new plan starts as a couple. Choosing "Just me" is refused while spouse 2 owns an account, a pension or a share of an asset: the tab lists each one with a link to it, so the user deletes it or changes its owner. For one person, a "Paid to you as a survivor" section holds the CPP survivor benefit (monthly) and a workplace pension survivor share (yearly, with its indexing).
+
 The profile of each spouse only: name, birth year and month, sex at birth, the age they retire at (AR-H1; the plan keeps the year), life expectancy target (with the note that a lower target raises the risk of outliving the plan), the CPP estimate at the start age set on Withdrawals (AR-H2; it starts at Service Canada's average CPP at 65 moved to that age, and the user replaces it with their own), the year they arrived in Canada (AR-H4; empty for someone born here), and gross yearly pay while working (AR-H5), with the marginal rate and take-home pay worked out from it.
 
 #### Savings tab
@@ -1322,6 +1360,8 @@ The profile of each spouse only: name, birth year and month, sex at birth, the a
 *   **Fixed layout:** switching strategy changes only numbers and chart shapes; nothing below the cards moves, so the user can click between strategies and compare.
 
 #### Estate tab
+
+For one person (Stage S), "When one of you dies" is not shown and "What you leave behind" is at that person's death.
 
 *   "When one of you dies": the survivor spending percentage (default 70%, with the reason in one line), the first death assumed at the earlier life expectancy target, and a list of what changes at the first death (accounts roll over, OAS stops, CPP survivor benefit and DB survivor share start, single-person tax).
 *   "What you leave behind": the after-tax legacy goal, a pointer to the home on the Assets tab, property, mortgages and any purchase debt (Stage A), the probate rate as a strip with an Edit link to Settings, the beneficiary assumption from [Death and estate](#death-and-estate-o12-o23), and a note on the final return.
@@ -1799,7 +1839,7 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 *   **Variable returns:** random markets and named stress paths, to show sequence risk, a chance of success, and the value of the growth-to-safety shift.
 *   **Other provinces:** new jurisdiction modules and config files; Quebec needs separate pension and tax handling.
-*   **Single people and a general "other income" stream:** not needed by the test group (O16); for a public release.
+*   **A general "other income" stream:** not needed by the test group (O16); for a public release. (One-person plans were added in Stage S.)
 *   **Per-category survivor percentages:** survivor spending by category instead of one percentage.
 *   **Random inflation:** inflation that varies by year, linked to returns, to show inflation risk to unindexed income.
 *   **Editable placement and growth-to-safety settings:** priority lists and user-set points, once the presets have been tested.
@@ -1838,7 +1878,7 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | BA-3 | No probate at the first death; no property outside Ontario | Future improvement |
 | BA-4 | No land transfer tax or HST worked out from the rules; since A30 the user enters selling and buying costs as a share of the price | Future improvement |
 | BA-5 | Joint ownership is 50/50 only; no owners outside the couple | Future improvement |
-| BA-6 | Mortgages keep their payment to the end: no renewals, HELOCs, reverse mortgages or refinancing; no vehicle loans | Future improvement |
+| BA-6 | Mortgages keep their payment to the end: no renewals, HELOCs, reverse mortgages or refinancing; a vehicle loan only if held today (A14) | Stage D (A31) |
 | BA-7 | Closed 2026-11-30: the rules without numbers were read from their source pages and recorded in `config/SOURCES.md`, "Rules without numbers". The design was corrected where they differ: non-capital losses expire after 20 years | Done |
 | BA-8 | A plan exported before Stage A can't be loaded after it (A7) | After the production release |
 | BA-9 | A vehicle's gain is taken as 0 (personal-use property almost always sells for less than its cost) | Future improvement |
@@ -1858,7 +1898,11 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | 5 | Store, screens (six tabs and Settings; Assets added in Stage A), live recalculation, change summary; the plan schema from file 43, which the readiness check uses | O24, O27, O28 (resolved 2026-11-24) |
 | A | Assets ([Stage A files](#stage-a-assets-files)) | `stage-5` tagged (done 2026-11-26); the Assets mockup approved (OA6, done 2026-11-26); the review of 2026-11-26 resolved in this design ([goldfish_review_report.md](../reviews/2026-11-26/goldfish_review_report.md)) |
 | 6 | Warnings and computed tips | `stage-assets` tagged (done 2026-12-03); the Warning contract approved (M1, done 2026-12-03) |
-| 7 | Saving, export/import, sample plan | — |
+| S | One-person households (A13, A31) | `stage-6` tagged; the brief and this design amended for a one-person plan |
+| D | Borrowing: HELOCs, renewals and refinancing, reverse mortgages, loans for later vehicles (BA-6, A31) | `stage-s` tagged; the brief and this design amended |
+| C | Long-term care costs (A31) | `stage-d` tagged; the brief and this design amended |
+| R | Random lifespans and returns (A31) | `stage-c` tagged; the brief and this design amended |
+| 7 | Saving, export/import, sample plan | `stage-r` tagged (A31) |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.
@@ -2635,6 +2679,107 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   Coverage: engine 90%, state and worker 80%, UI 70%.
 *   The author reviews `git diff tests/fixtures config` before the `stage-assets` tag.
 *   Manual: enter a made-up plan with a home, a cottage and a mortgage, and check one year's breakdown by hand.
+
+#### Stage S (one-person plans) files
+
+##### Stage placement
+
+*   **Stage S (one-person plans)**, after the `stage-6` tag and before stage D (A31), tagged `stage-s`. Decisions [S1 to S4](#decisions-for-the-one-person-stage-s-from-2026-12-03); behaviour in [One-person plans](#one-person-plans-stage-s).
+*   **Where an SS entry and an earlier file entry in this plan differ, the SS entry wins.**
+*   **Two pushes,** each passing `npm run typecheck && npm run lint && npm test` and `PW_CHANNEL=msedge npx playwright test`:
+    1.  **Push 1: the engine and the plan file** (SS1–SS8). No screen changes; a one-person plan can be built in tests and by import.
+    2.  **Push 2: the screens and the checks** (SS9–SS15).
+*   **Every file this stage changes is listed below**; an agent changes no other file without asking. Each entry names its tests.
+*   **Existing fixtures do not change.** A couple's plan gives the same rows as before; both reference plans and both tax-case files pass untouched.
+
+##### How one person is carried in the engine
+
+*   `normalize` (`units.ts`) pads a one-person plan to two spouse slots. Slot 1 is `present: false`: never alive (its death year is the year before `planStartYear`), owning nothing, with no pay, CPP, OAS or pension. Everything after `normalize` already handles a spouse who is not alive, as it does after a first death, so the year solver, the withdrawal strategies, the split (skipped when a spouse is not alive) and the estate need no new branch.
+*   `firstDeathYear` is never set for an absent spouse, so there is no first-death transfer, no computed survivor benefit and no survivor percentage (`spendingNeed.ts` already applies it only after a first death).
+*   Rows keep both slots; slot 1 is `alive: false` in every year. The screens and the workbook show slot 1 only when `plan.spouses.length === 2`.
+
+##### Push 1: the engine and the plan file
+
+###### SS1. `./src/engine/types.ts` (Modify)
+
+*   **Proposed Changes**: `PlanInputs.spouses: [SpouseInput] | [SpouseInput, SpouseInput]`; `SpouseInput.survivorIncome?` as in [Data contracts](#data-contracts); `NormalizedSpouse.present: boolean` and `survivorIncome` in future-dollar form.
+
+###### SS2. `./src/engine/units.ts` (Modify)
+
+*   **Proposed Changes**: `normalize` pads one person to two slots as above, and converts `survivorIncome` (the CPP amount × 12 as a yearly amount; the DB share as a DB pension's indexing). `deathYears` uses the absent slot's death year.
+*   Tests: `tests/unit/units.test.ts` (a one-person plan normalizes to an absent slot 1; a couple is unchanged).
+
+###### SS3. `./src/engine/benefits/survivor.ts` (Modify)
+
+*   **Proposed Changes**: `paidSurvivorIncome(spouse, ownCppNom, year, ctx): { cpp, db }`: the CPP survivor amount grown with inflation from `planStartYear`; once own CPP is above 0, `min(survivorCpp, max_combined − ownCpp)`, not below 0; the DB share by its indexing. The cap is the one `survivorBenefits` uses (one helper, shared).
+*   Tests: `tests/unit/survivor.test.ts` (growth with inflation; the cap before and after own CPP starts; the DB share's three indexing kinds; zero when no survivor income).
+
+###### SS4. `./src/engine/solver/incomeAssembly.ts`, `./startOfYear.ts` (Modify)
+
+*   **Proposed Changes**: `paidSurvivorIncome` is added to the living person's fixed income each year: CPP as CPP income, the DB share as eligible pension income (pension credit). It stops after the person's death year.
+*   Tests: `tests/unit/startOfYear.test.ts`, `tests/unit/yearSolve.test.ts` (a one-person year: fixed income includes the survivor income; no split is searched).
+
+###### SS5. `./src/engine/project/death.ts`, `./initialState.ts` (Modify)
+
+*   **Proposed Changes**: an absent slot never triggers `firstDeathTransfer`; `initialState` gives it no TFSA room, accounts or losses.
+*   Tests: `tests/unit/death.test.ts` (a one-person plan: no first death; the final return, probate and legacy in the person's death year).
+
+###### SS6. `./src/engine/warnings/tips.ts` (Modify)
+
+*   **Proposed Changes**: nudges for spouse 2's inputs and the survivor percentage are not made for one person.
+*   Tests: `tests/unit/tips.test.ts` (a one-person plan makes no slot-1 or survivor-percentage nudge).
+
+###### SS7. `./src/state/persistence/planSchema.ts`, `./src/state/readiness.ts`, `./src/state/defaults.ts` (Modify)
+
+*   **Proposed Changes**: the one-or-two tuple; `survivorIncome` allowed only on a one-person plan (refused on a couple with "Survivor income is only for a plan for one person"); no account, pension or asset owned by slot 1 or jointly in a one-person plan; readiness checks only the people present. A new plan stays a couple.
+*   Tests: `tests/unit/exportImport.test.ts` (a one-person plan round-trips; each refusal).
+
+###### SS8. `./tests/fixtures/reference-plan-single/` (Create), `./tests/reference/referencePlanSingle.test.ts` (Create), `./tests/property/single.test.ts` (Create)
+
+*   **Proposed Changes**:
+    *   The reference plan in [One-person plans](#one-person-plans-stage-s) (S4), built in a separate session the author starts from this design, not from the engine; the implementer waits for it to be committed. Its test mirrors `referencePlan.test.ts`.
+    *   The property test: for random couple plans in which spouse 2 owns nothing and dies in the plan's first year, a one-person plan for spouse 0 starting the next year, with that year's balances and the survivor benefits the couple plan computed entered as survivor income, gives the same rows for spouse 0, the accounts and the estate within $1. A second property: a one-person plan with no survivor income never has a pension split, a survivor percentage or a `survivor_tax_jump` warning.
+
+##### Push 2: the screens and the checks
+
+###### SS9. `./src/state/store.ts`, `./src/state/labels.ts` (Modify)
+
+*   **Proposed Changes**: `setHousehold('single' | 'couple')`. To one person: refused while slot 1 owns anything, returning the list of items (account, pension or asset, each with its `data-path`); otherwise slot 1 is removed. To a couple: a new slot 1 from the defaults. Labels say "you" for one person where they say a spouse's name.
+*   Tests: `tests/unit/store.test.ts` (the refusal and its list; the switch both ways).
+
+###### SS10. `./src/ui/tabs/HouseholdTab.tsx` (Modify)
+
+*   **Proposed Changes**: the "Just me" / "The two of us" choice; the refusal list with links (`setView` and focus, as warnings do); one profile column; the "Paid to you as a survivor" section.
+*   Tests: `tests/unit/ui.test.tsx`.
+
+###### SS11. `./src/ui/tabs/SavingsTab.tsx`, `./AssetsTab.tsx`, `./EstateTab.tsx`, `./WithdrawalsTab.tsx` (Modify)
+
+*   **Proposed Changes**: no owner choice (Savings, Assets); no "When one of you dies" (Estate); one CPP and OAS row and no pension-splitting line (Withdrawals).
+*   Tests: `tests/unit/ui.test.tsx`.
+
+###### SS12. `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/results/Goals.tsx`, `./src/ui/charts/data.ts`, `./src/ui/export/auditWorkbook.ts` (Modify)
+
+*   **Proposed Changes**: one person's series on the tax and income charts; the workbook's spouse columns for slot 0 only, its checks unchanged.
+*   Tests: `tests/unit/chartData.test.ts`, `tests/unit/auditWorkbook.test.ts`.
+
+###### SS13. `./tests/e2e/single.spec.ts` (Create)
+
+*   **Proposed Changes**: CUJ 8: choose "Just me" with an account owned by spouse 2 and see it refused with a link; remove it; choose "Just me"; enter a CPP survivor benefit; Results show one person, and the Estate tab has no survivor section.
+
+###### SS14. Documents (Modify)
+
+*   **Proposed Changes**: `AGENTS.md` (`stage-s` in the Stages section); the READMEs of `src/engine`, `src/engine/benefits`, `src/engine/project`, `src/engine/solver`, `src/state` and `src/ui`; this design's stage table and file entries marked done.
+
+###### SS15. Timing (by hand; recorded under [Performance](#performance))
+
+*   **Proposed Changes**: time the one-person reference plan as in SA27; it should be faster than a couple's, as the split search is skipped.
+
+##### Stage S verification
+
+*   `npm run typecheck`, `npm run lint`, `npx prettier --check .`, `npm test` and `npm run config:check` pass at each push, with `PW_CHANNEL=msedge npx playwright test`. No config key is added: the cap and inflation already exist.
+*   Coverage: engine 90%, state and worker 80%, UI 70%.
+*   The author reviews `git diff tests/fixtures config` before the `stage-s` tag: only the new `reference-plan-single/` appears.
+*   Manual: enter a made-up widowed person with a CPP survivor benefit that starts below the cap, delay their own CPP to 70, and check that year's cap by hand.
 
 ### Verification Plan
 

@@ -1,8 +1,8 @@
-# Canadian Retirement Planner (Ontario Couple, Version 1)
+# Canadian Retirement Planner (Ontario, Version 1)
 
 * **Author:** weaponex
 * **Date:** 2026-11-17
-* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part)
+* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans)
 
 ## Overview
 
@@ -16,7 +16,7 @@ The user can move freely among the three areas, change any input, then press **R
 
 The tool teaches. It does not give personal advice and never moves money. Nothing the user types leaves the browser. Plans save automatically in the browser and can be exported to a file and imported again.
 
-**First users:** the author and a few trusted friends and family, all modelled as an Ontario couple. **Long-term intent:** share it free with all Canadians.
+**First users:** the author and a few trusted friends and family, all modelled as an Ontario couple; since the amendment of 2026-12-03 a plan can also be for one person. **Long-term intent:** share it free with all Canadians.
 
 **Why build it when paid tools exist:** the goal is not to beat paid tools. It is to offer a free, private tool that calculates, in after-tax dollars on the user's own plan, what tax-aware investing and withdrawal choices are worth.
 
@@ -39,6 +39,15 @@ Each asset has:
 Rentals: rent less expenses and mortgage interest is taxed as the owner's income each year and adds to each year's cash. On a sale, the mortgage is paid off, tax is worked out, and what is left goes into savings: TFSA room first, then non-registered. At the second death, every asset except the home is taxed as if sold. Businesses, collectibles and annuities, each with its own tax rules, are left for later.
 
 The value for the user: the plan finally sees money tied up in property, income from it, and the tax on it, including the most common late-life move, which is selling or downsizing the home.
+
+**Amended 2026-12-03: one-person plans.** A plan can be for one person who never married, is divorced or is widowed, not only for a couple (design decisions A13 and S1 to S4). Everything a couple's plan does still applies to that person, as it already does for a survivor after the first death: tax as a single filer, no pension splitting, one death, and the estate and probate at that death.
+
+- **Choosing:** the Household tab switches between one person and a couple. Switching to one person is refused while spouse 2 owns anything (an account, a pension, or a share of an asset); the tab lists each with a link, so the user deletes it or changes its owner. Nothing is hidden or moved automatically.
+- **Widowed:** a CPP survivor benefit and a workplace pension survivor share already being paid are entered as yearly amounts, not worked out from the late spouse's record. CPP rises with inflation and the pension share by its own indexing percent. Once the person's own CPP starts, the two CPP amounts together are capped at the combined maximum from the config, the same cap used at a first death.
+- **What drops away:** survivor spending, joint ownership, pension splitting and the "Survivor tax jump" warning, which have no meaning for one person.
+- **Checks:** a third protected reference plan, a made-up widowed person with a survivor pension, a home, a rental and a death age; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan in which spouse 2 has died and left everything to them.
+
+The value for the user: single, divorced and widowed people, who were shut out entirely, can make a plan.
 
 **Starting point:** a clean rewrite built with AI coding agents. Only `retirement-planner-context.md` carries over, and only as a record of decisions and past defects. Its "intended spec" section (§4) conflicts with this brief in several places and must not be treated as the specification (see Analysis, item 10).
 
@@ -205,6 +214,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Reference tests that actually run, and accounting checks on every run.
   * Educational wording and a visible disclaimer.
   * **Assets tab (amendment, 2026-11-26):** the home (moved from the Estate tab, tax-free as a principal residence), cottages or second homes, rentals, vehicles and a generic "other asset"; an owner per asset (one spouse or joint); a value, a yearly change and an optional mortgage; asset costs on Assets, not Spending; optional purchase and sale years, with vehicles replaced every N years; net rent taxed as income and in the cash flow; capital gains tax on sales and at the second death (none on the home); and a full cash flow in the working years, with living costs while working.
+  * **One-person plans (amendment, 2026-12-03):** a plan for one person who never married, is divorced or is widowed, with survivor pensions already being paid entered as yearly amounts.
 * **Out-of-Scope Non-Goals (version 1):**
   * Quebec/QPP and other provinces (the design leaves room for them).
   * RESP, Canada Child Benefit, or any child-related planning other than legacy.
