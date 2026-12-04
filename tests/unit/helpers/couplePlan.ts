@@ -6,7 +6,9 @@ import { ontario } from '../../../src/engine/jurisdiction/ontario';
 import { makeDeflator, normalizeInputs } from '../../../src/engine/units';
 import type {
   NormalizedInputs,
+  CouplePlanInputs,
   PlanInputs,
+  SpouseInput,
   TaxableIncome,
   YearContext,
 } from '../../../src/engine/types';
@@ -14,7 +16,7 @@ import type {
 export const START_YEAR = 2026;
 
 /** Two retired spouses, 65 and 63 in the start year, with every account type. */
-export function couplePlan(overrides: Partial<PlanInputs> = {}): PlanInputs {
+export function couplePlan(overrides: Partial<PlanInputs> = {}): CouplePlanInputs {
   return {
     schemaVersion: 1,
     planStartYear: START_YEAR,
@@ -123,7 +125,7 @@ export function couplePlan(overrides: Partial<PlanInputs> = {}): PlanInputs {
       bracketLevel: 'first_bracket',
     },
     ...overrides,
-  };
+  } as CouplePlanInputs; // the overrides never make it one person
 }
 
 /** The bundled config, rebased to the helper plan's start year. */
@@ -167,5 +169,26 @@ export function homeAsset(valueToday: number): PlanInputs['ownedAssets'][number]
     owned: 'now',
     valueToday,
     growth: { mode: 'inflation' },
+  };
+}
+
+/**
+ * The helper couple's first spouse alone (Stage S): spouse 2's accounts and
+ * pensions removed, any asset owned by spouse 1 alone, with optional survivor
+ * income already being paid.
+ */
+export function onePersonPlan(
+  survivorIncome?: SpouseInput['survivorIncome'],
+  base: PlanInputs = couplePlan(),
+): PlanInputs {
+  const [one] = base.spouses;
+  return {
+    ...base,
+    spouses: [{ ...one, ...(survivorIncome && { survivorIncome }) }],
+    accounts: base.accounts.filter((a) => a.owner === 0),
+    dbPensions: base.dbPensions.filter((d) => d.owner === 0),
+    ownedAssets: base.ownedAssets
+      .filter((a) => a.owner !== 1)
+      .map((a) => ({ ...a, owner: 0 as const })),
   };
 }

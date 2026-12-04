@@ -14,8 +14,10 @@ import type {
   NormalizedInputs,
   NormalizedMortgage,
   NormalizedOwnedAsset,
+  NormalizedSpouse,
   OwnedAssetInput,
   PlanInputs,
+  SurvivorIncomeInput,
   YearRow,
 } from './types';
 
@@ -31,6 +33,52 @@ export type Deflator = (yearIndex: number) => number;
 export function makeDeflator(cfg: Config): Deflator {
   const inflation = planValue(cfg, 'market.inflation');
   return (yearIndex) => (1 + inflation) ** yearIndex;
+}
+
+/**
+ * A one-person plan's second slot (Stage S): never alive (its death year is the
+ * year before the plan start) and owning nothing, so every rule that handles a
+ * spouse who has died handles it, with no first death.
+ */
+function padSpouses(
+  planStartYear: number,
+  spouses: NormalizedSpouse[],
+): NormalizedInputs['spouses'] {
+  if (spouses.length === 2) return spouses as NormalizedInputs['spouses'];
+  const one = spouses[0]!;
+  const absent: NormalizedSpouse = {
+    birthYear: one.birthYear,
+    birthMonth: one.birthMonth,
+    sexAtBirth: one.sexAtBirth,
+    retirementYear: one.retirementYear,
+    lifeExpectancyTarget: planStartYear - 1 - one.birthYear,
+    cppAt65Nom: 0,
+    cppStartAge: one.cppStartAge,
+    oasStartAge: one.oasStartAge,
+    yearsInCanadaAt65: 0,
+    grossPayNom: 0,
+    present: false,
+  };
+  return [one, absent];
+}
+
+/** Survivor pensions already being paid, in plan-start dollars (S3). */
+function survivorIncomeAtStart(
+  si: SurvivorIncomeInput,
+  ageAtStart: number,
+): NonNullable<NormalizedSpouse['survivorIncome']> {
+  return {
+    cppAnnualNom: atPlanStart((si.cppMonthlyToday ?? 0) * MONTHS_PER_YEAR),
+    ...(si.dbAnnualToday !== undefined &&
+      si.dbAnnualToday > 0 && {
+        db: {
+          annualNom: atPlanStart(si.dbAnnualToday),
+          indexing: si.dbIndexing ?? 'full',
+          ...(si.dbIndexRate !== undefined && { indexRate: si.dbIndexRate }),
+          fromAge: ageAtStart,
+        },
+      }),
+  };
 }
 
 /** Today's dollars at the plan start are future dollars at year index 0. */
@@ -49,25 +97,35 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
   const s = inputs.spending;
   return {
     planStartYear: inputs.planStartYear,
-    spouses: inputs.spouses.map((sp) => {
-      const cppAt65 =
-        sp.cppAtStartToday !== undefined
-          ? cppAt65FromStart(sp.cppAtStartToday, sp.cppStartAge, cfg)
-          : (sp.cppAt65Today ?? 0);
-      return {
-        birthYear: sp.birthYear,
-        birthMonth: sp.birthMonth,
-        sexAtBirth: sp.sexAtBirth,
-        retirementYear: sp.retirementYear,
-        lifeExpectancyTarget: sp.lifeExpectancyTarget,
-        cppAt65Nom: atPlanStart(cppAt65),
-        cppStartAge: sp.cppStartAge,
-        oasStartAge: sp.oasStartAge,
-        yearsInCanadaAt65:
-          sp.yearsInCanadaAt65 ?? residenceYears(sp.birthYear, sp.arrivedInCanadaYear, cfg),
-        grossPayNom: atPlanStart(sp.grossPayToday ?? 0),
-      };
-    }) as NormalizedInputs['spouses'],
+    spouses: padSpouses(
+      inputs.planStartYear,
+      inputs.spouses.map((sp) => {
+        const cppAt65 =
+          sp.cppAtStartToday !== undefined
+            ? cppAt65FromStart(sp.cppAtStartToday, sp.cppStartAge, cfg)
+            : (sp.cppAt65Today ?? 0);
+        return {
+          birthYear: sp.birthYear,
+          birthMonth: sp.birthMonth,
+          sexAtBirth: sp.sexAtBirth,
+          retirementYear: sp.retirementYear,
+          lifeExpectancyTarget: sp.lifeExpectancyTarget,
+          cppAt65Nom: atPlanStart(cppAt65),
+          cppStartAge: sp.cppStartAge,
+          oasStartAge: sp.oasStartAge,
+          yearsInCanadaAt65:
+            sp.yearsInCanadaAt65 ?? residenceYears(sp.birthYear, sp.arrivedInCanadaYear, cfg),
+          grossPayNom: atPlanStart(sp.grossPayToday ?? 0),
+          present: true,
+          ...(sp.survivorIncome && {
+            survivorIncome: survivorIncomeAtStart(
+              sp.survivorIncome,
+              inputs.planStartYear - sp.birthYear,
+            ),
+          }),
+        };
+      }),
+    ),
     accounts: inputs.accounts.map((a) => ({
       id: a.id,
       owner: a.owner,

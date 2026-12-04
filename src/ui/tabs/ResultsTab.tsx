@@ -107,7 +107,7 @@ function useShortfallBanner(result: Result): string | undefined {
   const row = result.plan.rows.find((r) => r.year === year);
   const alive = ([0, 1] as const).filter((i) => row?.spouse[i].alive);
   const i = alive.length === 1 ? alive[0]! : 1;
-  const age = year - (spouses[i].birthYear ?? year);
+  const age = year - (spouses[i]?.birthYear ?? year);
   return `Money runs out at ${names[i]}’s age ${age}, in ${year}, before the second death.`;
 }
 

@@ -11,7 +11,16 @@ import { COVERED_TOLERANCE } from '../constants';
 import { ontario } from '../jurisdiction/ontario';
 import { runPath } from '../project/runPath';
 import { variants } from '../simulate/variants';
-import type { PlanInputs, PlanSummary, Result, Tip, Tips, Warning, YearRow } from '../types';
+import type {
+  PlanInputs,
+  PlanSummary,
+  Result,
+  SpouseInput,
+  Tip,
+  Tips,
+  Warning,
+  YearRow,
+} from '../types';
 import { normalizeInputs } from '../units';
 import { money } from './definitions';
 
@@ -42,7 +51,7 @@ const round1 = (x: number) => Math.round(x * ONE_DECIMAL) / ONE_DECIMAL;
 /** The smallest effect worth a tip, by unit: a year, a dollar, a tenth of a point. */
 const MIN_EFFECT = { years: 1, dollars_today: 1, points: 0.1 } as const;
 
-const nameOf = (p: PlanInputs, o: 0 | 1) => p.spouses[o].name?.trim() || `Spouse ${o + 1}`;
+const nameOf = (p: PlanInputs, o: 0 | 1) => p.spouses[o]?.name?.trim() || `Spouse ${o + 1}`;
 const years = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 
 function scaleSpending(p: PlanInputs, k: number): PlanInputs {
@@ -67,10 +76,9 @@ function scaleSpending(p: PlanInputs, k: number): PlanInputs {
   };
 }
 
-function withSpouse(p: PlanInputs, o: 0 | 1, change: Partial<PlanInputs['spouses'][0]>) {
-  const spouses = [...p.spouses] as PlanInputs['spouses'];
-  spouses[o] = { ...spouses[o], ...change };
-  return { ...p, spouses };
+function withSpouse(p: PlanInputs, o: 0 | 1, change: Partial<SpouseInput>): PlanInputs {
+  const spouses = p.spouses.map((sp, i) => (i === o ? { ...sp, ...change } : sp));
+  return { ...p, spouses: spouses as PlanInputs['spouses'] };
 }
 
 /** Every nudge the plan allows, each inside its input's range. */
@@ -93,8 +101,8 @@ export function nudges(p: PlanInputs, steps: Steps): Nudge[] {
     },
   );
   const step = steps.cpp_oas_start_years;
-  for (const o of [0, 1] as const) {
-    const sp = p.spouses[o];
+  // One nudge set per person in the plan: a one-person plan has no spouse 2 (SS6).
+  for (const [o, sp] of p.spouses.map((x, i) => [i as 0 | 1, x] as const)) {
     const name = nameOf(p, o);
     for (const [field, label, range] of [
       ['cppStartAge', 'CPP', CPP_AGES],
@@ -142,7 +150,9 @@ export function nudges(p: PlanInputs, steps: Steps): Nudge[] {
   }
   const sv = p.estate.survivorPct;
   const pts = Math.round(steps.survivor_pct_points * PERCENT);
-  if (sv - pts >= SURVIVOR_PCT.min) {
+  // Survivor spending applies only to a couple.
+  const couple = p.spouses.length === 2;
+  if (couple && sv - pts >= SURVIVOR_PCT.min) {
     out.push({
       path: 'estate.survivorPct',
       change: `−${pts} points`,
@@ -150,7 +160,7 @@ export function nudges(p: PlanInputs, steps: Steps): Nudge[] {
       apply: (x) => ({ ...x, estate: { ...x.estate, survivorPct: sv - pts } }),
     });
   }
-  if (sv + pts <= SURVIVOR_PCT.max) {
+  if (couple && sv + pts <= SURVIVOR_PCT.max) {
     out.push({
       path: 'estate.survivorPct',
       change: `+${pts} points`,

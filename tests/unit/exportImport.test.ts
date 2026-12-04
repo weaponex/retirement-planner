@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exportPlan, importPlan } from '../../src/state/persistence/exportImport';
+import { planSchema } from '../../src/state/persistence/planSchema';
+import { couplePlan, homeAsset, onePersonPlan } from './helpers/couplePlan';
 import { completePlan } from './helpers/draftPlan';
 
 describe('exportPlan (AR2-X1)', () => {
@@ -62,5 +64,57 @@ describe('importPlan (AR2-X2)', () => {
     expect(importPlan(file(old), 'old.json')).toEqual({ ok: false, message });
     const withHome = { ...completePlan(), estate: { ...completePlan().estate, homeValueToday: 1 } };
     expect(importPlan(file(withHome), 'old.json')).toEqual({ ok: false, message });
+  });
+});
+
+describe('one-person plans in the plan file (Stage S, SS7)', () => {
+  const issues = (plan: unknown) => {
+    const r = planSchema.safeParse(plan);
+    return r.success ? [] : r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+  };
+
+  it('accepts a one-person plan with survivor income, and round-trips it', () => {
+    const plan = onePersonPlan({
+      cppMonthlyToday: 450,
+      dbAnnualToday: 7_000,
+      dbIndexing: 'fixed',
+      dbIndexRate: 0.02,
+    });
+    expect(issues(plan)).toEqual([]);
+    const text = exportPlan(plan as never, {
+      appVersion: 'x',
+      disclaimer: 'd',
+      now: new Date(),
+    }).text;
+    expect(importPlan(text, 'one.json')).toEqual({ ok: true, inputs: plan });
+  });
+
+  it('refuses survivor income on a couple', () => {
+    const base = couplePlan();
+    const plan = {
+      ...base,
+      spouses: [{ ...base.spouses[0], survivorIncome: { cppMonthlyToday: 100 } }, base.spouses[1]],
+    };
+    expect(issues(plan)).toEqual([
+      'spouses.0.survivorIncome: Survivor income is only for a plan for one person',
+    ]);
+  });
+
+  it('refuses anything owned by spouse 2 or jointly, and a sale at a first death', () => {
+    const one = onePersonPlan();
+    const base = couplePlan();
+    const plan = {
+      ...one,
+      accounts: [...one.accounts, base.accounts.find((a) => a.owner === 1)!],
+      ownedAssets: [
+        { ...homeAsset(500_000), owner: 'joint' as const, sale: { atFirstDeath: true as const } },
+      ],
+    };
+    const found = issues(plan);
+    expect(found).toContain(
+      `accounts.${one.accounts.length}.owner: A plan for one person has no spouse 2`,
+    );
+    expect(found).toContain('ownedAssets.0.owner: In a plan for one person, you own it');
+    expect(found).toContain('ownedAssets.0.sale: A plan for one person has no first death');
   });
 });

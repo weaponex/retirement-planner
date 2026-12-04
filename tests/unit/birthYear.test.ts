@@ -69,8 +69,8 @@ describe('birth year range (A25)', () => {
     const start = s().inputs.planStartYear!;
     s().setInput('spouses.1.lifeExpectancyTarget', null);
     s().setInput('spouses.1.birthYear', start - 19);
-    expect(s().inputs.spouses[1].lifeExpectancyTarget).toBeNull();
+    expect(s().inputs.spouses[1]!.lifeExpectancyTarget).toBeNull();
     s().setInput('spouses.1.birthYear', start - 20);
-    expect(s().inputs.spouses[1].lifeExpectancyTarget).toBeGreaterThan(20);
+    expect(s().inputs.spouses[1]!.lifeExpectancyTarget).toBeGreaterThan(20);
   });
 });

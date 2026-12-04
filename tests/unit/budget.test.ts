@@ -67,7 +67,7 @@ describe('working-years budget (A26)', () => {
     const plan = workingCouple(20_000);
     const oneRetired: PlanInputs = {
       ...plan,
-      spouses: [{ ...plan.spouses[0], retirementYear: START_YEAR }, plan.spouses[1]],
+      spouses: [{ ...plan.spouses[0], retirementYear: START_YEAR }, plan.spouses[1]!],
     };
     expect(firstYearBudget(oneRetired)).toBeUndefined();
   });

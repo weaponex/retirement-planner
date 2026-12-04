@@ -91,6 +91,18 @@ export interface SpouseInput {
   arrivedInCanadaYear?: number;
   /** Gross yearly pay while working (AR-H5, A8). */
   grossPayToday?: number;
+  /** One-person plans only: survivor pensions already being paid (S1, S3). */
+  survivorIncome?: SurvivorIncomeInput;
+}
+
+/** A survivor pension already being paid, entered as it is today (S1, S3). */
+export interface SurvivorIncomeInput {
+  /** The CPP survivor benefit, monthly; rises with inflation. */
+  cppMonthlyToday?: number;
+  /** A workplace pension survivor share, yearly. */
+  dbAnnualToday?: number;
+  dbIndexing?: 'full' | 'fixed' | 'none';
+  dbIndexRate?: number;
 }
 
 export interface PositionInput {
@@ -222,10 +234,14 @@ export interface OwnedAssetInput {
   buyingCostPct?: number;
 }
 
+/** A couple's plan: both spouse entries present. */
+export type CouplePlanInputs = PlanInputs & { spouses: [SpouseInput, SpouseInput] };
+
 export interface PlanInputs {
   schemaVersion: 1;
   planStartYear: number;
-  spouses: [SpouseInput, SpouseInput];
+  /** One person or a couple (Stage S, S2). */
+  spouses: [SpouseInput] | [SpouseInput, SpouseInput];
   accounts: AccountInput[];
   dbPensions: DbPensionInput[];
   spending: {
@@ -267,6 +283,21 @@ export interface NormalizedSpouse {
   yearsInCanadaAt65: number;
   /** Gross yearly pay at the plan start (0 when not working). */
   grossPayNom: number;
+  /**
+   * False for the empty second slot of a one-person plan: never alive (its
+   * death year is the year before the plan start), owning nothing.
+   */
+  present: boolean;
+  /** One-person plans: survivor pensions already being paid, at the plan start. */
+  survivorIncome?: {
+    cppAnnualNom: number;
+    db?: {
+      annualNom: number;
+      indexing: 'full' | 'fixed' | 'none';
+      indexRate?: number;
+      fromAge: number;
+    };
+  };
 }
 
 export interface NormalizedPosition {

@@ -47,8 +47,8 @@ function usePlanConfig() {
 /** "Retires at age": the plan keeps the year, the screen shows the age (AR-H1). */
 function RetirementAge({ i }: { i: 0 | 1 }) {
   const p = `spouses.${i}`;
-  const birthYear = usePlan((st) => st.inputs.spouses[i].birthYear);
-  const year = usePlan((st) => st.inputs.spouses[i].retirementYear);
+  const birthYear = usePlan((st) => st.inputs.spouses[i]!.birthYear);
+  const year = usePlan((st) => st.inputs.spouses[i]!.retirementYear);
   const setInput = usePlan((st) => st.setInput);
   return (
     <Field
@@ -84,7 +84,7 @@ function RetirementAge({ i }: { i: 0 | 1 }) {
  */
 function CppEstimate({ i }: { i: 0 | 1 }) {
   const p = `spouses.${i}`;
-  const s = usePlan((st) => st.inputs.spouses[i]);
+  const s = usePlan((st) => st.inputs.spouses[i]!);
   const setInput = usePlan((st) => st.setInput);
   const clearInput = usePlan((st) => st.clearInput);
   const cfg = usePlanConfig();
@@ -132,7 +132,7 @@ function CppEstimate({ i }: { i: 0 | 1 }) {
 
 /** Gross pay, with the marginal rate and take-home pay worked out from it (AR-H5). */
 function GrossPay({ i }: { i: 0 | 1 }) {
-  const gross = usePlan((st) => st.inputs.spouses[i].grossPayToday ?? null);
+  const gross = usePlan((st) => st.inputs.spouses[i]!.grossPayToday ?? null);
   const cfg = usePlanConfig();
   const pay = gross === null ? undefined : payFromGross(gross, cfg);
   return (
@@ -150,7 +150,7 @@ function GrossPay({ i }: { i: 0 | 1 }) {
 
 function SpouseCard({ i }: { i: 0 | 1 }) {
   const p = `spouses.${i}`;
-  const s = usePlan((st) => st.inputs.spouses[i]);
+  const s = usePlan((st) => st.inputs.spouses[i]!);
   const start = usePlan((st) => st.inputs.planStartYear);
   const setInput = usePlan((st) => st.setInput);
   const cfg = bundledConfig();

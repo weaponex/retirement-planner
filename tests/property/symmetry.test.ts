@@ -19,7 +19,7 @@ function swapped(plan: PlanInputs): PlanInputs {
   const flip = (o: 0 | 1) => (o === 0 ? 1 : 0) as 0 | 1;
   return {
     ...plan,
-    spouses: [plan.spouses[1], plan.spouses[0]],
+    spouses: [plan.spouses[1]!, plan.spouses[0]],
     accounts: plan.accounts.map((a) => ({
       ...a,
       owner: flip(a.owner),

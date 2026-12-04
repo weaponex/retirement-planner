@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { survivorBenefits } from '../../src/engine/benefits/survivor';
+import { paidSurvivorIncome, survivorBenefits } from '../../src/engine/benefits/survivor';
 import { planConfig, valueOf, yearContext } from './helpers/couplePlan';
 
 const cfg = planConfig();
@@ -49,5 +49,43 @@ describe('DB survivor share', () => {
     );
     expect(b.db).toBeCloseTo(12_000, 6);
     expect(b.cpp).toBe(0);
+  });
+});
+
+describe('survivor income already being paid (one person, S3)', () => {
+  const later = yearContext(5, cfg);
+  const inflation5 = later.deflator(5);
+  const income = (db?: { indexing: 'full' | 'fixed' | 'none'; indexRate?: number }) => ({
+    cppAnnualNom: 6_000,
+    ...(db && { db: { annualNom: 10_000, fromAge: 60, ...db } }),
+  });
+
+  it('pays nothing without survivor income', () => {
+    expect(paidSurvivorIncome(undefined, 60, 0, ctx)).toEqual({ cpp: 0, db: 0 });
+  });
+
+  it('raises the CPP survivor benefit with inflation from the plan start', () => {
+    expect(paidSurvivorIncome(income(), 60, 0, ctx).cpp).toBeCloseTo(6_000, 6);
+    expect(paidSurvivorIncome(income(), 65, 0, later).cpp).toBeCloseTo(6_000 * inflation5, 6);
+  });
+
+  it('caps it with the person’s own CPP at the combined maximum, the cap used at a first death', () => {
+    expect(paidSurvivorIncome(income(), 70, maxCombined - 1_000, ctx).cpp).toBeCloseTo(1_000, 6);
+    expect(paidSurvivorIncome(income(), 70, maxCombined, ctx).cpp).toBe(0);
+    expect(paidSurvivorIncome(income(), 70, maxCombined - 1_000, ctx).cpp).toBeCloseTo(
+      survivorBenefits(deceased(100_000), { age: 70, ownCpp: maxCombined - 1_000 }, ctx).cpp,
+      6,
+    );
+  });
+
+  it('indexes the workplace pension share by its own indexing', () => {
+    expect(paidSurvivorIncome(income({ indexing: 'full' }), 65, 0, later).db).toBeCloseTo(
+      10_000 * inflation5,
+      6,
+    );
+    expect(
+      paidSurvivorIncome(income({ indexing: 'fixed', indexRate: 0.01 }), 65, 0, later).db,
+    ).toBeCloseTo(10_000 * 1.01 ** 5, 6);
+    expect(paidSurvivorIncome(income({ indexing: 'none' }), 65, 0, later).db).toBe(10_000);
   });
 });

@@ -2,7 +2,7 @@
 // (design: Accounts, CPP survivor benefit; the year solver, step 1).
 import { BENEFIT_REFERENCE_AGE } from '../constants';
 import { amount, plain } from '../config/read';
-import type { YearContext } from '../types';
+import type { NormalizedSpouse, YearContext } from '../types';
 
 export interface SurvivorInputs {
   /** The deceased's CPP pension for a full year, in this year's dollars. */
@@ -36,11 +36,45 @@ export function survivorBenefits(
       ? plain(ctx, 'federal.cpp.survivor.pct_65_plus') * pension
       : amount(ctx, 'federal.cpp.survivor.flat_under_65') +
         plain(ctx, 'federal.cpp.survivor.pct_under_65') * pension;
-  const room = Math.max(0, amount(ctx, 'federal.cpp.survivor.max_combined') - survivor.ownCpp);
-  const cpp = pension > 0 ? Math.min(raw, room) : 0;
+  const cpp = pension > 0 ? capWithOwnCpp(raw, survivor.ownCpp, ctx) : 0;
   const db = deceased.deceasedDb.reduce(
     (sum, d) => sum + d.lifetimeFullYear * (d.survivorPct / 100),
     0,
   );
   return { cpp, db };
+}
+
+/**
+ * The CPP survivor benefit after the cap: the survivor's own CPP plus the
+ * benefit never exceeds `federal.cpp.survivor.max_combined` (FR-M11, S3).
+ */
+export function capWithOwnCpp(survivorCpp: number, ownCpp: number, ctx: YearContext): number {
+  const room = Math.max(0, amount(ctx, 'federal.cpp.survivor.max_combined') - ownCpp);
+  return Math.min(survivorCpp, room);
+}
+
+/**
+ * A one-person plan's survivor pensions already being paid (S1, S3), for a full
+ * year at `age`: the CPP survivor benefit grown with inflation from the plan
+ * start and capped with the person's own CPP; the DB share by its indexing
+ * (`full`: inflation; `fixed`: `indexRate` a year from the plan start; `none`: flat).
+ */
+export function paidSurvivorIncome(
+  income: NormalizedSpouse['survivorIncome'],
+  age: number,
+  ownCpp: number,
+  ctx: YearContext,
+): SurvivorBenefits {
+  if (!income) return { cpp: 0, db: 0 };
+  const inflation = ctx.deflator(ctx.yearIndex);
+  const cpp = capWithOwnCpp(income.cppAnnualNom * inflation, ownCpp, ctx);
+  const db = income.db;
+  if (!db) return { cpp, db: 0 };
+  const factor =
+    db.indexing === 'full'
+      ? inflation
+      : db.indexing === 'fixed'
+        ? (1 + (db.indexRate ?? 0)) ** Math.max(0, age - db.fromAge)
+        : 1;
+  return { cpp, db: db.annualNom * factor };
 }

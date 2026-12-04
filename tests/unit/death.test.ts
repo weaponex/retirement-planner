@@ -11,11 +11,13 @@ import {
 import { atSecondDeath } from '../../src/engine/assets/step';
 import { ontario } from '../../src/engine/jurisdiction/ontario';
 import { personalTax } from '../../src/engine/tax/personalTax';
+import { runPath } from '../../src/engine/project/runPath';
 import type { OwnedAssetState, PlanState } from '../../src/engine/types';
 import { account, spouseState } from './helpers/accounts';
 import {
   couplePlan,
   normalized,
+  onePersonPlan,
   planConfig,
   valueOf,
   yearContext,
@@ -258,5 +260,28 @@ describe('the final return (stage 3, T10)', () => {
       personalTax({ ...zeroIncome(), otherOrdinary: 170_000 }, 83, ontario, ctx3).total,
       6,
     );
+  });
+});
+
+describe('one person (Stage S)', () => {
+  const plan = onePersonPlan({ cppMonthlyToday: 400 });
+  const variant = {
+    id: 'u',
+    strategyId: 'registered_last',
+    presetId: 'bonds_sheltered_first',
+  } as const;
+  const r = runPath(normalized(plan), planConfig(), ontario, variant, 'full');
+  const death = plan.spouses[0].birthYear + plan.spouses[0].lifeExpectancyTarget;
+
+  it('has no first death: spouse 2 is never alive', () => {
+    expect(deaths(normalized(plan))[1]).toEqual({ spouse: 0, year: death });
+    expect(r.rows.every((row) => !row.spouse[1].alive)).toBe(true);
+  });
+
+  it('ends in the person’s death year, with the estate worked out there only', () => {
+    const last = r.rows.at(-1)!;
+    expect(last.year).toBe(death);
+    expect(last.estate.afterTaxLegacyNom).toBeGreaterThan(0);
+    expect(r.rows.slice(0, -1).every((row) => row.estate.afterTaxLegacyNom === 0)).toBe(true);
   });
 });

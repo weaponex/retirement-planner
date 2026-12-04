@@ -50,6 +50,16 @@ const spouse = z
     yearsInCanadaAt65: int(0, 47).optional(),
     arrivedInCanadaYear: int(1930, 2100).optional(),
     grossPayToday: money.optional(),
+    // One-person plans only (S1, S3): checked below.
+    survivorIncome: z
+      .object({
+        cppMonthlyToday: money.optional(),
+        dbAnnualToday: money.optional(),
+        dbIndexing: z.enum(['full', 'fixed', 'none']).optional(),
+        dbIndexRate: z.number().min(0).max(0.1).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -260,6 +270,50 @@ export function assetIssues(
 }
 
 /** The years [from, to) a home is held; `to` is its sale year (sold on January 1). */
+/**
+ * One person or a couple (Stage S, S1, S2): survivor income only for one
+ * person; in a one-person plan nothing is owned by spouse 2 or jointly, and no
+ * asset is sold at a first death.
+ */
+function oneOrTwoIssues(
+  plan: z.infer<typeof planShape>,
+): { path: (string | number)[]; message: string }[] {
+  const out: { path: (string | number)[]; message: string }[] = [];
+  if (plan.spouses.length === 2) {
+    plan.spouses.forEach((s, i) => {
+      if (s.survivorIncome) {
+        out.push({
+          path: ['spouses', i, 'survivorIncome'],
+          message: 'Survivor income is only for a plan for one person',
+        });
+      }
+    });
+    return out;
+  }
+  const spouse2 = 'A plan for one person has no spouse 2';
+  plan.accounts.forEach((a, i) => {
+    if (a.owner === 1) out.push({ path: ['accounts', i, 'owner'], message: spouse2 });
+  });
+  plan.dbPensions.forEach((d, i) => {
+    if (d.owner === 1) out.push({ path: ['dbPensions', i, 'owner'], message: spouse2 });
+  });
+  plan.ownedAssets.forEach((a, i) => {
+    if (a.owner !== 0) {
+      out.push({
+        path: ['ownedAssets', i, 'owner'],
+        message: 'In a plan for one person, you own it',
+      });
+    }
+    if (a.sale && 'atFirstDeath' in a.sale) {
+      out.push({
+        path: ['ownedAssets', i, 'sale'],
+        message: 'A plan for one person has no first death',
+      });
+    }
+  });
+  return out;
+}
+
 function heldYears(a: OwnedAssetPlan, planStartYear: number, firstDeath: number): [number, number] {
   const from = a.owned === 'now' ? planStartYear : a.owned.purchaseYear;
   const to = !a.sale ? Infinity : 'year' in a.sale ? a.sale.year : firstDeath + 1;
@@ -277,11 +331,11 @@ const category = z
 
 const mixShare = int(0, 100);
 
-export const planSchema = z
+const planShape = z
   .object({
     schemaVersion: z.literal(1),
     planStartYear: int(2000, 2100),
-    spouses: z.tuple([spouse, spouse]),
+    spouses: z.array(spouse).min(1).max(2), // one person or a couple (S2)
     accounts: z.array(account),
     dbPensions: z.array(dbPension),
     ownedAssets: z.array(ownedAsset),
@@ -325,120 +379,122 @@ export const planSchema = z
       .record(z.string(), z.object({ value: z.unknown(), defaultTaxYear: z.number().int() }))
       .optional(),
   })
-  .strict()
-  .superRefine((plan, ctx) => {
-    const sum = Object.values(plan.investing.mix).reduce((a, b) => a + b, 0);
-    if (sum !== 100) {
+  .strict();
+
+export const planSchema = planShape.superRefine((plan, ctx) => {
+  const sum = Object.values(plan.investing.mix).reduce((a, b) => a + b, 0);
+  if (sum !== 100) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['investing', 'mix'],
+      message: `The mix adds up to ${sum}%; it must add up to 100%`,
+    });
+  }
+  const [slower, later] = plan.spending.phases;
+  if (slower.fromYear >= later.fromYear) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['spending', 'phases', 1, 'fromYear'],
+      message: 'The later years must start after the slower years',
+    });
+  }
+  plan.accounts.forEach((a, i) => {
+    if (!a.mix) return;
+    const total = Object.values(a.mix).reduce((x, y) => x + y, 0);
+    if (total !== 100) {
       ctx.addIssue({
         code: 'custom',
-        path: ['investing', 'mix'],
-        message: `The mix adds up to ${sum}%; it must add up to 100%`,
+        path: ['accounts', i, 'mix'],
+        message: `The mix adds up to ${total}%; it must add up to 100%`,
       });
     }
-    const [slower, later] = plan.spending.phases;
-    if (slower.fromYear >= later.fromYear) {
+  });
+  plan.spouses.forEach((s, i) => {
+    const tooYoung = birthYearIssue(s.birthYear, plan.planStartYear);
+    if (tooYoung) {
+      ctx.addIssue({ code: 'custom', path: ['spouses', i, 'birthYear'], message: tooYoung });
+    }
+    if (s.cppAt65Today === undefined && s.cppAtStartToday === undefined) {
       ctx.addIssue({
         code: 'custom',
-        path: ['spending', 'phases', 1, 'fromYear'],
-        message: 'The later years must start after the slower years',
+        path: ['spouses', i, 'cppAtStartToday'],
+        message: 'Enter the CPP estimate',
       });
     }
-    plan.accounts.forEach((a, i) => {
-      if (!a.mix) return;
-      const total = Object.values(a.mix).reduce((x, y) => x + y, 0);
-      if (total !== 100) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['accounts', i, 'mix'],
-          message: `The mix adds up to ${total}%; it must add up to 100%`,
-        });
-      }
-    });
-    plan.spouses.forEach((s, i) => {
-      const tooYoung = birthYearIssue(s.birthYear, plan.planStartYear);
-      if (tooYoung) {
-        ctx.addIssue({ code: 'custom', path: ['spouses', i, 'birthYear'], message: tooYoung });
-      }
-      if (s.cppAt65Today === undefined && s.cppAtStartToday === undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['spouses', i, 'cppAtStartToday'],
-          message: 'Enter the CPP estimate',
-        });
-      }
-      const working = s.retirementYear > plan.planStartYear;
-      if (working && s.grossPayToday === undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['spouses', i, 'grossPayToday'],
-          message: 'Enter the gross yearly pay while working',
-        });
-      }
-      if (s.birthYear + s.lifeExpectancyTarget <= plan.planStartYear) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['spouses', i, 'lifeExpectancyTarget'],
-          message: 'The life expectancy target must be above the current age',
-        });
-      }
-    });
-    const firstRetirement = Math.min(...plan.spouses.map((s) => s.retirementYear));
-    if (firstRetirement > plan.planStartYear && plan.spending.workingMonthlyToday === undefined) {
+    const working = s.retirementYear > plan.planStartYear;
+    if (working && s.grossPayToday === undefined) {
       ctx.addIssue({
         code: 'custom',
-        path: ['spending', 'workingMonthlyToday'],
-        message: 'Enter the living costs while working',
+        path: ['spouses', i, 'grossPayToday'],
+        message: 'Enter the gross yearly pay while working',
       });
     }
-    const deathYears = plan.spouses.map((s) => s.birthYear + s.lifeExpectancyTarget);
-    const lastYear = Math.max(...deathYears);
-    const firstDeath = Math.min(...deathYears);
-    if (plan.ownedAssets.length > MAX_OWNED_ASSETS) {
+    if (s.birthYear + s.lifeExpectancyTarget <= plan.planStartYear) {
       ctx.addIssue({
         code: 'custom',
-        path: ['ownedAssets'],
-        message: `At most ${MAX_OWNED_ASSETS} assets`,
+        path: ['spouses', i, 'lifeExpectancyTarget'],
+        message: 'The life expectancy target must be above the current age',
       });
     }
-    const ids = new Set<string>();
-    plan.ownedAssets.forEach((a, i) => {
-      if (ids.has(a.id)) {
-        ctx.addIssue({ code: 'custom', path: ['ownedAssets', i, 'id'], message: 'Duplicate id' });
-      }
-      ids.add(a.id);
-      for (const issue of assetIssues(a, i, plan.planStartYear, lastYear)) {
-        ctx.addIssue({ code: 'custom', ...issue });
-      }
+  });
+  const firstRetirement = Math.min(...plan.spouses.map((s) => s.retirementYear));
+  if (firstRetirement > plan.planStartYear && plan.spending.workingMonthlyToday === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['spending', 'workingMonthlyToday'],
+      message: 'Enter the living costs while working',
     });
-    // At most one home held in any year (a downsize's sale and purchase share the year).
-    const homes = plan.ownedAssets.flatMap((a, i) =>
-      a.kind === 'home' ? [{ i, years: heldYears(a, plan.planStartYear, firstDeath) }] : [],
-    );
-    homes.forEach((h, k) => {
-      for (const other of homes.slice(0, k)) {
-        if (h.years[0] < other.years[1] && other.years[0] < h.years[1]) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['ownedAssets', h.i, 'owned'],
-            message: 'Only one home can be held in any year',
-          });
-        }
-      }
+  }
+  const deathYears = plan.spouses.map((s) => s.birthYear + s.lifeExpectancyTarget);
+  const lastYear = Math.max(...deathYears);
+  const firstDeath = Math.min(...deathYears);
+  if (plan.ownedAssets.length > MAX_OWNED_ASSETS) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['ownedAssets'],
+      message: `At most ${MAX_OWNED_ASSETS} assets`,
     });
-    for (const o of [0, 1] as const) {
-      if (plan.accounts.filter((a) => a.owner === o).length > MAX_ACCOUNTS_PER_SPOUSE) {
+  }
+  const ids = new Set<string>();
+  plan.ownedAssets.forEach((a, i) => {
+    if (ids.has(a.id)) {
+      ctx.addIssue({ code: 'custom', path: ['ownedAssets', i, 'id'], message: 'Duplicate id' });
+    }
+    ids.add(a.id);
+    for (const issue of assetIssues(a, i, plan.planStartYear, lastYear)) {
+      ctx.addIssue({ code: 'custom', ...issue });
+    }
+  });
+  // At most one home held in any year (a downsize's sale and purchase share the year).
+  const homes = plan.ownedAssets.flatMap((a, i) =>
+    a.kind === 'home' ? [{ i, years: heldYears(a, plan.planStartYear, firstDeath) }] : [],
+  );
+  homes.forEach((h, k) => {
+    for (const other of homes.slice(0, k)) {
+      if (h.years[0] < other.years[1] && other.years[0] < h.years[1]) {
         ctx.addIssue({
           code: 'custom',
-          path: ['accounts'],
-          message: `At most ${MAX_ACCOUNTS_PER_SPOUSE} accounts per spouse`,
-        });
-      }
-      if (plan.dbPensions.filter((d) => d.owner === o).length > MAX_DB_PER_SPOUSE) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['dbPensions'],
-          message: `At most ${MAX_DB_PER_SPOUSE} workplace pensions per spouse`,
+          path: ['ownedAssets', h.i, 'owned'],
+          message: 'Only one home can be held in any year',
         });
       }
     }
   });
+  oneOrTwoIssues(plan).forEach((issue) => ctx.addIssue({ code: 'custom', ...issue }));
+  for (const o of [0, 1] as const) {
+    if (plan.accounts.filter((a) => a.owner === o).length > MAX_ACCOUNTS_PER_SPOUSE) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['accounts'],
+        message: `At most ${MAX_ACCOUNTS_PER_SPOUSE} accounts per spouse`,
+      });
+    }
+    if (plan.dbPensions.filter((d) => d.owner === o).length > MAX_DB_PER_SPOUSE) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dbPensions'],
+        message: `At most ${MAX_DB_PER_SPOUSE} workplace pensions per spouse`,
+      });
+    }
+  }
+});

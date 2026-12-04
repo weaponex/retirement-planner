@@ -6,7 +6,7 @@ import { planObject } from '../../src/engine/config/read';
 import { runPlan, runTips } from '../../src/engine/index';
 import type { PlanInputs } from '../../src/engine/types';
 import { nudges } from '../../src/engine/warnings/tips';
-import { couplePlan, planConfig } from './helpers/couplePlan';
+import { couplePlan, onePersonPlan, planConfig } from './helpers/couplePlan';
 
 const cfg = planConfig();
 const steps = planObject<Parameters<typeof nudges>[1]>(cfg, 'warnings.nudge_steps');
@@ -50,6 +50,15 @@ describe('nudges', () => {
       5_000 * (1 - steps.spending_active_pct),
       6,
     );
+  });
+});
+
+describe('nudges, one person (SS6)', () => {
+  it('makes no nudge for spouse 2 or the survivor percentage', () => {
+    const paths = nudges(onePersonPlan(), steps).map((n) => n.path);
+    expect(paths.some((p) => p.startsWith('spouses.1.'))).toBe(false);
+    expect(paths).not.toContain('estate.survivorPct');
+    expect(paths.some((p) => p.startsWith('spouses.0.'))).toBe(true);
   });
 });
 

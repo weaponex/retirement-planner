@@ -151,14 +151,14 @@ describe('Household', () => {
     expect(cpp.value).toBe('');
     fireEvent.change(cpp, { target: { value: '1,250' } });
     fireEvent.blur(cpp);
-    expect(store.getState().inputs.spouses[1].cppAtStartToday).toBe(1250);
+    expect(store.getState().inputs.spouses[1]!.cppAtStartToday).toBe(1250);
     expect(s.queryByText(/Default: the average CPP at 65/)).toBeNull();
     fireEvent.change(s.getByLabelText('Year you arrived in Canada'), { target: { value: '1995' } });
-    expect(store.getState().inputs.spouses[1].arrivedInCanadaYear).toBe(1995);
+    expect(store.getState().inputs.spouses[1]!.arrivedInCanadaYear).toBe(1995);
     fireEvent.change(s.getByLabelText('Gross yearly pay while working'), {
       target: { value: '90000' },
     });
-    expect(store.getState().inputs.spouses[1].grossPayToday).toBe(90_000);
+    expect(store.getState().inputs.spouses[1]!.grossPayToday).toBe(90_000);
     expect(s.getByText(/Marginal tax rate \d+\.\d% · take-home pay \$[\d,]+ a year/)).toBeTruthy();
   });
 

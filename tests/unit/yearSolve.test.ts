@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { workingTax } from '../../src/engine/tax/payroll';
 import { initialState } from '../../src/engine/project/initialState';
-import { solveYear } from '../../src/engine/solver/yearSolve';
+import { noFixedIncome } from '../../src/engine/solver/incomeAssembly';
+import { fixedIncome, solveYear } from '../../src/engine/solver/yearSolve';
 import type { OwnedAssetInput, PlanInputs, Variant } from '../../src/engine/types';
 import {
   couplePlan,
   normalized,
+  onePersonPlan,
   planConfig,
   valueOf,
   yearContext,
@@ -179,5 +181,31 @@ describe('solveYear with owned assets (Stage A)', () => {
     expect(tfsa.contributionsNom + tfsa.depositsNom).toBeLessThanOrEqual(room + 0.05);
     expect(row.accounts['nonreg-0-1']!.contributionsNom).toBeGreaterThan(0);
     expect(row.spendNeedNom).toBeCloseTo(48_000, 6);
+  });
+});
+
+describe('solveYear, one person (Stage S)', () => {
+  const plan = onePersonPlan({ cppMonthlyToday: 400, dbAnnualToday: 6_000, dbIndexing: 'full' });
+
+  it('adds survivor income already being paid to the person’s fixed income', () => {
+    const inputs = normalized(plan);
+    const state = initialState(inputs, ctx, variant);
+    const withIt = fixedIncome(state, inputs, ctx)[0];
+    const without = fixedIncome(state, normalized(onePersonPlan()), ctx)[0];
+    expect(withIt.cpp).toBe(without.cpp);
+    expect(withIt.survivorCpp).toBeGreaterThan(0);
+    expect(withIt.survivorCpp).toBeLessThanOrEqual(4_800);
+    expect(withIt.survivorDb).toBeCloseTo(6_000, 6);
+    expect(fixedIncome(state, inputs, ctx)[1]).toEqual(noFixedIncome());
+  });
+
+  it('has no living spouse 2 and no pension split', () => {
+    const { row, nextState } = firstYear(plan);
+    expect(row.spouse[1].alive).toBe(false);
+    expect(row.spouse[1].taxNom).toBe(0);
+    expect(row.spouse[0].splitShare).toBe(0);
+    expect(nextState.splitShare.share).toBe(0);
+    expect(nextState.firstDeathYear).toBeUndefined();
+    expect(Object.keys(row.accounts).every((id) => /-0-/.test(id))).toBe(true);
   });
 });

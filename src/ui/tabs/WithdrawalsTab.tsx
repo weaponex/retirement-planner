@@ -52,7 +52,7 @@ function AgeSelect({
   from: number;
   to: number;
 }) {
-  const value = usePlan((s) => s.inputs.spouses[i][field]);
+  const value = usePlan((s) => s.inputs.spouses[i]![field]);
   const setInput = usePlan((s) => s.setInput);
   const path = `spouses.${i}.${field}`;
   const id = `sel-${i}-${field}`;

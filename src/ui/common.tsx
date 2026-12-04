@@ -92,7 +92,7 @@ export function RuleValue({ ruleKey }: { ruleKey: string }) {
 
 /** A spouse's display name. */
 export function useSpouseName(i: 0 | 1): string {
-  return usePlan((s) => s.inputs.spouses[i].name?.trim() || `Spouse ${i + 1}`);
+  return usePlan((s) => s.inputs.spouses[i]?.name?.trim() || `Spouse ${i + 1}`);
 }
 
 export const CLASS_COLOURS: Record<string, string> = {

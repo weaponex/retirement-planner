@@ -13,7 +13,7 @@ import { NO_INCOME, withPay, workingTax } from '../tax/payroll';
 import { cppAt, cppFullYear } from '../benefits/cpp';
 import { dbPayment, dbSurvivorBase } from '../benefits/db';
 import { oasAt } from '../benefits/oas';
-import { survivorBenefits } from '../benefits/survivor';
+import { paidSurvivorIncome, survivorBenefits } from '../benefits/survivor';
 import { ASSET_CLASSES } from '../config/keys';
 import { plain } from '../config/read';
 import { checkYear, EngineIntegrityError, type YearChecks } from '../invariants';
@@ -192,6 +192,12 @@ export function fixedIncome(
         { age: sp.age, ownCpp: f.cpp },
         ctx,
       );
+      f.survivorCpp = b.cpp;
+      f.survivorDb = b.db;
+    }
+    // A one-person plan's survivor pensions already being paid (S3).
+    if (input.survivorIncome) {
+      const b = paidSurvivorIncome(input.survivorIncome, sp.age, f.cpp, ctx);
       f.survivorCpp = b.cpp;
       f.survivorDb = b.db;
     }

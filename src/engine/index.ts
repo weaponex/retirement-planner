@@ -97,7 +97,7 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
       sim.plan.summary.spendingCovered,
       plan,
       inputs.investing,
-      [0, 1].map((o) => inputs.spouses[o]!.name?.trim() || `Spouse ${o + 1}`) as [string, string],
+      [0, 1].map((o) => inputs.spouses[o]?.name?.trim() || `Spouse ${o + 1}`) as [string, string],
       cfg,
     ),
   };

@@ -149,9 +149,10 @@ export function initialState(
   let accounts = inputs.accounts.map((a) =>
     startAccount(a, spouses[a.owner].age, mixOf(a), year, ctx),
   );
-  // Every spouse has a non-registered account, so a surplus always has somewhere to go.
+  // Every spouse has a non-registered account, so a surplus always has somewhere to go
+  // (not the empty second slot of a one-person plan, which never holds money).
   for (const o of [0, 1] as Owner[]) {
-    if (!accounts.some((a) => a.type === 'nonreg' && a.owner === o)) {
+    if (inputs.spouses[o].present && !accounts.some((a) => a.type === 'nonreg' && a.owner === o)) {
       accounts.push({
         id: nextAccountId(accounts, 'nonreg', o),
         owner: o,

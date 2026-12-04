@@ -39,7 +39,7 @@ const draftShape = z
   .object({
     schemaVersion: z.literal(1),
     planStartYear: num,
-    spouses: z.tuple([obj, obj]),
+    spouses: z.array(obj).min(1).max(2),
     accounts: z.array(
       z
         .object({

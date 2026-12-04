@@ -190,7 +190,7 @@ describe('the store', () => {
     s().setInput('spouses.1.lifeExpectancyTarget', 88);
     s().setInput('spouses.1.sexAtBirth', 'M');
     s().setInput('spouses.1.birthYear', 1960);
-    expect(s().inputs.spouses[1].lifeExpectancyTarget).toBe(88);
+    expect(s().inputs.spouses[1]!.lifeExpectancyTarget).toBe(88);
   });
 
   it('waits for a full birth year before filling the target, when sex is chosen first', () => {

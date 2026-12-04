@@ -4,7 +4,7 @@ import { applyRuleOverrides } from '../../src/engine/config/overrides';
 import { makeDeflator, normalizeInputs, toDisplay } from '../../src/engine/units';
 import { noEstate } from '../../src/engine/solver/yearSolve';
 import type { SpouseYear, YearRow } from '../../src/engine/types';
-import { couplePlan, valueOf } from './helpers/couplePlan';
+import { couplePlan, onePersonPlan, valueOf } from './helpers/couplePlan';
 
 const cfg = loadConfig();
 const inflation = valueOf<number>(cfg, 'market.inflation');
@@ -177,5 +177,34 @@ describe('rebaseConfig, three years after the tax year', () => {
     expect(
       valueOf<number>(rebaseConfig(overridden, year + 3), 'federal.credits.basic'),
     ).toBeCloseTo(valueOf<number>(cfg, 'federal.credits.basic') * 1.03 ** 3, 6);
+  });
+});
+
+describe('normalizeInputs, one person (Stage S)', () => {
+  const cfg = rebaseConfig(loadConfig(), couplePlan().planStartYear);
+
+  it('pads a second slot that is never alive and owns nothing', () => {
+    const plan = onePersonPlan({ cppMonthlyToday: 500, dbAnnualToday: 8_000, dbIndexing: 'none' });
+    const n = normalizeInputs(plan, cfg);
+    const [one, absent] = n.spouses;
+    expect(one.present).toBe(true);
+    expect(absent.present).toBe(false);
+    expect(absent.birthYear + absent.lifeExpectancyTarget).toBe(plan.planStartYear - 1);
+    expect(absent.cppAt65Nom + absent.grossPayNom + absent.yearsInCanadaAt65).toBe(0);
+    expect(n.accounts.every((a) => a.owner === 0)).toBe(true);
+    expect(one.survivorIncome).toEqual({
+      cppAnnualNom: 6_000,
+      db: {
+        annualNom: 8_000,
+        indexing: 'none',
+        fromAge: plan.planStartYear - plan.spouses[0].birthYear,
+      },
+    });
+  });
+
+  it('leaves a couple as it was', () => {
+    const n = normalizeInputs(couplePlan(), cfg);
+    expect(n.spouses.map((s) => s.present)).toEqual([true, true]);
+    expect(n.spouses.some((s) => s.survivorIncome)).toBe(false);
   });
 });
