@@ -1,46 +1,20 @@
-// Spending (design: Screens, Spending tab; mockup Spending): monthly after-tax
-// spending by category or as one total, and the three phases.
+// Spending (design: Screens, Spending tab; mockup Spending): the total of
+// every stage's spending, living costs and asset costs together; monthly
+// after-tax spending by category or as one total; and the stages from before
+// retirement to the later years.
 import { useState } from 'react';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
-import { RuleValue, Strip } from '../common';
+import { RuleValue, Section, Strip } from '../common';
 import { bundledConfig } from '../config';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { activeMonthly, laterAboveSlower, phaseMonthly, stageTotals } from './spendingTotals';
 
 const MONTHS = 12;
 type Spending = PlanDraft['spending'];
-
-/** The groups' own monthly amounts (AR-P1). */
-function groupSum(sp: Spending): number {
-  return Object.values(sp.groupsMonthlyToday ?? {}).reduce<number>((s, v) => s + (v ?? 0), 0);
-}
-
-/** Active-years monthly spending: the category and group sum, or the one total. */
-export function activeMonthly(sp: Spending): number {
-  if (sp.mode === 'one_total') return sp.monthlyTotalToday ?? 0;
-  return Object.values(sp.categories).reduce((s, c) => s + (c.monthlyToday ?? 0), 0) + groupSum(sp);
-}
-
-/** A phase's monthly spending (phase 0 slower, 1 later), with each category's override if set. */
-export function phaseMonthly(sp: Spending, phase: 0 | 1): number {
-  const keep = (sp.phases[phase].keepPct ?? 100) / 100;
-  if (sp.mode === 'one_total') return (sp.monthlyTotalToday ?? 0) * keep;
-  return Object.values(sp.categories).reduce(
-    (s, c) => {
-      const o = c.laterOverrideToday?.[phase];
-      return s + (o === null || o === undefined ? (c.monthlyToday ?? 0) * keep : o);
-    },
-    groupSum(sp) * keep,
-  );
-}
-
-/** True when later-years spending is above slower-years spending (O28): allowed, with a note. */
-export function laterAboveSlower(sp: Spending): boolean {
-  return phaseMonthly(sp, 1) > phaseMonthly(sp, 0) + 0.5;
-}
 
 function MoneyBox({
   value,
@@ -281,6 +255,7 @@ export function SpendingTab() {
   const active = activeMonthly(sp);
   return (
     <div className="content">
+      <TotalSpending />
       <section className="card" data-path="spending.active">
         <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
           <div style={{ flex: '999 1 320px' }}>
@@ -325,6 +300,7 @@ export function SpendingTab() {
         )}
 
         <div className="phase-cards">
+          <WorkingCard />
           <div className="phase-card active">
             <span style={{ fontWeight: 600 }}>Active years</span>
             <span className="note">From first retirement</span>
@@ -354,37 +330,169 @@ export function SpendingTab() {
         <p className="note">Survivor spending and the legacy goal are on the Estate tab.</p>
       </section>
       <AssetCostsNotice />
-      <WorkingCosts />
     </div>
   );
 }
 
-/** Living costs while working (A5): one monthly amount, required while anyone works. */
-function WorkingCosts() {
+/**
+ * Before retirement (A5): living costs while working, the first stage, shown
+ * while everyone still works after the start year (a retirement year not yet
+ * entered counts as still working).
+ */
+function WorkingCard() {
   const spouses = usePlan((s) => s.inputs.spouses);
   const start = usePlan((s) => s.inputs.planStartYear);
-  // Shown while both still work after the start year (a retirement year not yet
-  // entered counts as still working).
+  const monthly = usePlan((s) => s.inputs.spending.workingMonthlyToday);
   const bothWork =
     start !== null &&
     spouses.every((sp) => sp.retirementYear === null || sp.retirementYear > start);
   if (!bothWork) return null;
   return (
-    <section className="card">
-      <div>
-        <h2 className="card-title">Before retirement</h2>
-        <p className="card-sub">
-          What the household spends each month until the first of you retires, in today’s dollars.
-          It rises with inflation; pay after tax and savings cover it.
+    <div className="phase-card" data-path="spending.workingMonthlyToday">
+      <span style={{ fontWeight: 600 }}>Before retirement</span>
+      <span className="note">
+        Until the first of you retires. Pay after tax and savings cover it.
+      </span>
+      <CurrencyInput
+        path="spending.workingMonthlyToday"
+        label="Living costs while working (monthly)"
+      />
+      <span className="note">{money((monthly ?? 0) * MONTHS)} a year</span>
+    </div>
+  );
+}
+
+/** "$1,234" or a dash for nothing. */
+const cell = (v: number | undefined) => (v === undefined || v < 0.5 ? '—' : money(v));
+
+/**
+ * Total spending (design: Spending tab): every stage's living costs and the
+ * asset costs entered on the Assets tab, added up. Read-only; closed at first,
+ * with each stage's total on its header line.
+ */
+function TotalSpending() {
+  const draft = usePlan((s) => s.inputs);
+  const setView = usePlan((s) => s.setView);
+  const stages = stageTotals(draft);
+  const assets = (draft.ownedAssets ?? []).filter((a) =>
+    stages.some((st) => (st.assets[a.id]?.length ?? 0) > 0),
+  );
+  const byCategory = draft.spending.mode === 'by_category';
+  const active = stages.find((st) => st.id === 'active')!;
+  const summary = [
+    ...stages.map((st) => `${st.name} ${money(st.total)}/mo`),
+    ...(active.assetTotal > 0
+      ? [`Active: living ${money(active.living)} + assets ${money(active.assetTotal)}`]
+      : []),
+  ];
+  const head = (name: string) => (
+    <th scope="row" className="spend-sub">
+      {name}
+    </th>
+  );
+  return (
+    <Section title="Total spending" summary={summary}>
+      <p className="note">
+        Everything the plan spends each month, in today’s dollars: your living costs, as entered
+        below, and the costs of the assets on the Assets tab. Living costs follow each stage’s
+        share; asset costs don’t.
+      </p>
+      <div className="scroll-x">
+        <table className="table spend-total" aria-label="Monthly spending in each stage">
+          <thead>
+            <tr>
+              <td />
+              {stages.map((st) => (
+                <th key={st.id} scope="col" className="num">
+                  {st.name}
+                  <div className="note">{st.startYear === null ? '' : `from ${st.startYear}`}</div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="spend-head">
+              <th scope="row">Living costs</th>
+              {stages.map((st) => (
+                <td key={st.id} className="num">
+                  {cell(st.living)}
+                </td>
+              ))}
+            </tr>
+            {byCategory &&
+              CATEGORY_GROUPS.map((g) => (
+                <tr key={g.id}>
+                  {head(g.name)}
+                  {stages.map((st) => (
+                    <td key={st.id} className="num">
+                      {cell(st.groups[g.id])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            {assets.map((a) => {
+              const labels = [
+                ...new Set(stages.flatMap((st) => (st.assets[a.id] ?? []).map((x) => x.label))),
+              ];
+              return [
+                <tr key={a.id} className="spend-head">
+                  <th scope="row">
+                    {a.name || a.id}{' '}
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={`Edit ${a.name || a.id} on the Assets tab`}
+                      onClick={() => setView('assets', `ownedAssets.${a.id}`)}
+                    >
+                      Edit on Assets
+                    </button>
+                  </th>
+                  {stages.map((st) => (
+                    <td key={st.id} className="num">
+                      {cell((st.assets[a.id] ?? []).reduce((t, x) => t + x.monthly, 0))}
+                    </td>
+                  ))}
+                </tr>,
+                ...labels.map((label) => (
+                  <tr key={`${a.id}-${label}`}>
+                    {head(label)}
+                    {stages.map((st) => (
+                      <td key={st.id} className="num">
+                        {cell(st.assets[a.id]?.find((x) => x.label === label)?.monthly)}
+                      </td>
+                    ))}
+                  </tr>
+                )),
+              ];
+            })}
+            <tr className="spend-total-row">
+              <th scope="row">Total a month</th>
+              {stages.map((st) => (
+                <td key={st.id} className="num">
+                  {money(st.total)}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Total a year</th>
+              {stages.map((st) => (
+                <td key={st.id} className="num">
+                  {money(st.total * MONTHS)}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {assets.length > 0 && (
+        <p className="note">
+          Asset costs are as entered on the Assets tab, for what is held when each stage starts. A
+          mortgage payment stops when the mortgage is paid off and doesn’t rise with inflation, so
+          it is worth a little less each year. HELOC interest is on what is owed today. Each year’s
+          exact amounts are in the Withdrawals breakdown.
         </p>
-      </div>
-      <div style={{ maxWidth: 360 }}>
-        <CurrencyInput
-          path="spending.workingMonthlyToday"
-          label="Living costs while working (monthly)"
-        />
-      </div>
-    </section>
+      )}
+    </Section>
   );
 }
 

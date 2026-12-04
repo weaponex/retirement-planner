@@ -1,0 +1,134 @@
+// Total spending on the Spending tab: each stage's living costs and the asset
+// costs as entered, held at the stage's start.
+import { describe, expect, it } from 'vitest';
+import { setAt, type PlanDraft } from '../../src/state/draft';
+import { assetCostsIn, stageTotals } from '../../src/ui/tabs/spendingTotals';
+import { completePlan } from './helpers/draftPlan';
+
+type Asset = PlanDraft['ownedAssets'][number];
+
+const home: Asset = {
+  id: 'home-1',
+  kind: 'home',
+  name: 'Home',
+  owner: 'joint',
+  owned: 'now',
+  valueToday: 900_000,
+  growth: { mode: 'inflation' },
+  costs: { propertyTaxYearToday: 6_000, insuranceYearToday: 1_200 },
+  // About 3 years left: $40,000 at 5% with $1,132.27 a month, paid off in 2029.
+  mortgage: { balanceNom: 40_000, rate: 0.05, paymentMonthlyNom: 1_132.27 },
+};
+
+/** Alex and Sam, retired 2030 and 2031 (plan start 2026); slower from 10 at 80%, later from 20 at 60%. */
+function plan(assets: Asset[] = [home]): PlanDraft {
+  let d = completePlan();
+  d = setAt(d, 'spouses.0.retirementYear', 2030);
+  d = setAt(d, 'spouses.1.retirementYear', 2031);
+  d = setAt(d, 'spending.workingMonthlyToday', 4_000);
+  d = setAt(d, 'spending.phases', [
+    { fromYear: 10, keepPct: 80 },
+    { fromYear: 20, keepPct: 60 },
+  ]);
+  return setAt(d, 'ownedAssets', assets);
+}
+
+describe('stageTotals', () => {
+  it('runs from before retirement to the later years, adding living and asset costs', () => {
+    const stages = stageTotals(plan());
+    expect(stages.map((s) => [s.id, s.startYear])).toEqual([
+      ['working', 2026],
+      ['active', 2030],
+      ['slower', 2040],
+      ['later', 2050],
+    ]);
+    expect(stages.map((s) => s.living)).toEqual([4_000, 5_000, 4_000, 3_000]);
+    // The mortgage is paid off in 2029, so it is in the first stage only.
+    const [working, active] = stages;
+    expect(working!.assets['home-1']!.map((x) => x.label)).toEqual([
+      'Property tax',
+      'Insurance',
+      'Mortgage payment',
+    ]);
+    expect(working!.assetTotal).toBeCloseTo(500 + 100 + 1_132.27, 6);
+    expect(active!.assetTotal).toBeCloseTo(600, 6);
+    expect(active!.total).toBeCloseTo(5_600, 6);
+  });
+
+  it('has no before-retirement stage once someone has retired', () => {
+    const d = setAt(plan(), 'spouses.0.retirementYear', 2026);
+    expect(stageTotals(d).map((s) => s.id)).toEqual(['active', 'slower', 'later']);
+  });
+
+  it('splits living costs by group in "By category", with each stage’s share', () => {
+    let d = setAt(plan([]), 'spending.mode', 'by_category');
+    d = setAt(d, 'spending.categories.groceries.monthlyToday', 1_000);
+    d = setAt(d, 'spending.categories.pharmacy.monthlyToday', 200);
+    // Pharmacy rises later, by its own amounts (a different amount later).
+    d = setAt(d, 'spending.categories.pharmacy.laterOverrideToday', [300, 500]);
+    const [, active, slower, later] = stageTotals(d);
+    expect(active!.groups).toMatchObject({ food: 1_000, everyday: 200 });
+    expect(slower!.groups).toMatchObject({ food: 800, everyday: 300 });
+    expect(later!.groups).toMatchObject({ food: 600, everyday: 500 });
+    expect(later!.living).toBe(1_100);
+  });
+});
+
+describe('assetCostsIn', () => {
+  it('counts an asset only while it is held, and a downsize’s new mortgage after it', () => {
+    const later: Asset = {
+      ...home,
+      id: 'cottage-1',
+      kind: 'cottage',
+      owned: {
+        purchaseYear: 2035,
+        priceToday: 400_000,
+        mortgage: { balanceToday: 200_000, rate: 0.05, paymentMonthlyToday: 1_500 },
+      },
+      sale: { year: 2045 },
+    };
+    expect(assetCostsIn(later, 2034, 2026)).toEqual([]);
+    expect(assetCostsIn(later, 2035, 2026).map((x) => x.label)).toContain('Mortgage payment');
+    expect(assetCostsIn(later, 2045, 2026)).toEqual([]);
+
+    const downsized: Asset = {
+      ...home,
+      downsize: {
+        year: 2040,
+        toPriceToday: 500_000,
+        mortgage: { balanceToday: 100_000, rate: 0.05, paymentMonthlyToday: 900 },
+      },
+    };
+    const payment = (y: number) =>
+      assetCostsIn(downsized, y, 2026).find((x) => x.label === 'Mortgage payment')?.monthly;
+    expect(payment(2026)).toBe(1_132.27);
+    expect(payment(2035)).toBeUndefined();
+    expect(payment(2040)).toBe(900);
+  });
+
+  it('adds a HELOC’s interest on what is owed today, and a vehicle’s replacement share', () => {
+    const heloc: Asset = {
+      ...home,
+      borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06, balanceNom: 20_000 },
+    };
+    expect(assetCostsIn(heloc, 2026, 2026).at(-1)).toEqual({
+      label: 'HELOC interest',
+      monthly: 100,
+    });
+    expect(assetCostsIn(heloc, 2030, 2026).map((x) => x.label)).not.toContain('HELOC interest');
+
+    const car: Asset = {
+      id: 'vehicle-1',
+      kind: 'vehicle',
+      name: 'Car',
+      owner: 0,
+      owned: 'now',
+      valueToday: 30_000,
+      growth: { mode: 'fixed', rate: -0.15 },
+      replacement: { priceToday: 48_000, everyYears: 10 },
+    };
+    expect(assetCostsIn(car, 2026, 2026)).toEqual([
+      { label: 'Replacement, set aside', monthly: 400 },
+    ]);
+  });
+});

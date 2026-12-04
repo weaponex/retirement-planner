@@ -1989,3 +1989,38 @@ fieldset:disabled .choice-card {
     display: block;
   }
 }
+
+/* Total spending on the Spending tab: a read-only table of every stage. */
+.spend-total th[scope='row'] {
+  font-size: 13px;
+  color: var(--ink);
+}
+.spend-total .spend-head th,
+.spend-total .spend-head td {
+  font-weight: 600;
+}
+.spend-total th.spend-sub {
+  padding-left: 24px;
+  font-weight: 400;
+  color: var(--label);
+}
+.spend-total .spend-total-row th,
+.spend-total .spend-total-row td {
+  font-weight: 700;
+  border-top: 2px solid var(--ink);
+}
+@media (max-width: 760px) {
+  /* On a phone, a section's summary goes under its title instead of beside it. */
+  .section-head {
+    flex-wrap: wrap;
+  }
+  .section-head .title {
+    min-width: 0;
+    flex: 1;
+  }
+  .section-head .summary {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 26px;
+  }
+}

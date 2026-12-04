@@ -971,6 +971,35 @@ describe('Assets (Stage A)', () => {
     expect(store.getState().inputs.spending.workingMonthlyToday).toBe(5_000);
   });
 
+  it('adds living and asset costs in Total spending, closed with each stage’s total', () => {
+    const plan = setAt(completePlan(), 'ownedAssets', [
+      {
+        id: 'home-1',
+        kind: 'home',
+        name: 'Family home',
+        owner: 'joint',
+        owned: 'now',
+        valueToday: 800_000,
+        growth: { mode: 'inflation' },
+        costs: { propertyTaxYearToday: 6_000 },
+      },
+    ]);
+    const { store } = renderApp(plan);
+    nav('Spending');
+    // Closed: the header line has each stage's total ($5,000 living + $500 property tax).
+    const head = screen.getByRole('button', { name: /^Total spending/, expanded: false });
+    expect(head.textContent).toContain('Active years $5,500/mo');
+    expect(head.textContent).toContain('Active: living $5,000 + assets $500');
+    fireEvent.click(head);
+    const table = within(screen.getByRole('table', { name: 'Monthly spending in each stage' }));
+    const row = (name: string) => table.getByRole('row', { name: new RegExp(`^${name}`) });
+    expect(row('Property tax').textContent).toContain('$500');
+    expect(row('Total a month').textContent).toContain('$5,500');
+    expect(row('Total a year').textContent).toContain('$66,000');
+    fireEvent.click(table.getByRole('button', { name: 'Edit Family home on the Assets tab' }));
+    expect(store.getState()).toMatchObject({ view: 'assets', focus: 'ownedAssets.home-1' });
+  });
+
   it('Estate points to the Assets tab', () => {
     const { store } = renderApp(completePlan());
     nav('Estate');
