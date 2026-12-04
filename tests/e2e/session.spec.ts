@@ -42,11 +42,13 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
   await page.locator('input[type="file"]').first().setInputFiles(file);
   expect(await headline(page)).toBe(before);
 
-  // The audit workbook is a zip (an .xlsx) named for the day.
+  // The audit workbook is a zip (an .xlsx) named after the couple and the time.
   const audit = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download the audit workbook (.xlsx)' }).click();
   const dl = await audit;
-  expect(dl.suggestedFilename()).toMatch(/^retirement-plan-audit-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  expect(dl.suggestedFilename()).toMatch(
+    /^retirement-plan-audit-Alex-and-Sam-\d{4}-\d{2}-\d{2}-\d{6}\.xlsx$/,
+  );
   const bytes = await readFile(await dl.path());
   expect(bytes.subarray(0, 2).toString()).toBe('PK');
   expect(bytes.byteLength).toBeGreaterThan(10_000);

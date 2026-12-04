@@ -42,7 +42,7 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   owed today only on a property owned now, and up to 10 renewals in the mortgage's years, one a
   year)
   and living costs while working, required when the first retirement is after the start year.
-- `persistence/exportImport.ts`: `exportPlan(inputs, meta)` and `importPlan(text, fileName)`, the
+- `persistence/exportImport.ts`: `exportPlan(inputs, meta)` (named by `exportFileName(inputs, now)`: the names in the plan and the local time to the second) and `importPlan(text, fileName)`, the
   export file and its check (AR2-X1, AR2-X2, ahead of stage 7). A file saved before Stage A (no
   `ownedAssets`, or an `estate.homeValueToday`) is refused (A7).
 - `react.ts`: `PlanStoreContext`, `usePlan(selector)`.

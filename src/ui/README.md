@@ -45,7 +45,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `auditWorkbook.ts` (the audit workbook's sheets and formulas, A17; Stage D: the year's
   borrowing, each loan's columns rolled forward on Assets when the plan borrows, and what is owed
   on the Estate sheet), `auditFile.ts` (gathers
-  the run's inputs and rules and names the file).
+  the run's inputs and rules and names the file like the plan file, with `exportFileName`).
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
 - `content/`: `glossary.ts`, `explanations.ts`, `disclaimer.ts`. `common.tsx`: `Section`,
   `Strip`, `useRule`, `RuleValue`, `useSpouseName`, `CLASS_COLOURS`, `SOURCE_COLOURS`.

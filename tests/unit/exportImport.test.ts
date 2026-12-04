@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { exportPlan, importPlan } from '../../src/state/persistence/exportImport';
+import type { PlanDraft } from '../../src/state/draft';
+import { exportFileName, exportPlan, importPlan } from '../../src/state/persistence/exportImport';
 import { planSchema } from '../../src/state/persistence/planSchema';
 import { couplePlan, homeAsset, onePersonPlan } from './helpers/couplePlan';
 import { completePlan } from './helpers/draftPlan';
@@ -12,7 +13,8 @@ describe('exportPlan (AR2-X1)', () => {
       disclaimer: 'Not advice.',
       now: new Date('2026-11-25T12:00:00Z'),
     });
-    expect(file.name).toBe('retirement-plan-2026-11-25.json');
+    // The local time: midday UTC is the same date in Ontario.
+    expect(file.name).toMatch(/^retirement-plan-Alex-and-Sam-2026-11-25-\d{6}\.json$/);
     const parsed = JSON.parse(file.text);
     expect(parsed).toEqual({
       schemaVersion: 1,
@@ -23,6 +25,38 @@ describe('exportPlan (AR2-X1)', () => {
         disclaimer: 'Not advice.',
       },
     });
+  });
+});
+
+describe('exportFileName', () => {
+  // A local time, so the test passes in any time zone.
+  const now = new Date(2026, 10, 25, 9, 5, 7);
+  const named = (...names: (string | null)[]) =>
+    exportFileName({ spouses: names.map((name) => ({ name })) as PlanDraft['spouses'] }, now);
+
+  it('names the file after the couple and the local time to the second', () => {
+    expect(named('Alex', 'Sam')).toBe('retirement-plan-Alex-and-Sam-2026-11-25-090507.json');
+  });
+
+  it('uses one name for one person, and none when the names are empty or the defaults', () => {
+    expect(named('Robin')).toBe('retirement-plan-Robin-2026-11-25-090507.json');
+    expect(named('Spouse 1', 'Spouse 2')).toBe('retirement-plan-2026-11-25-090507.json');
+    expect(named('  ', null)).toBe('retirement-plan-2026-11-25-090507.json');
+    expect(named('Alex', 'Spouse 2')).toBe('retirement-plan-Alex-2026-11-25-090507.json');
+  });
+
+  it('keeps letters in any language and turns other characters into hyphens', () => {
+    expect(named('Zoë Tremblay', 'Jean/Luc')).toBe(
+      'retirement-plan-Zoë-Tremblay-and-Jean-Luc-2026-11-25-090507.json',
+    );
+    expect(named('***', 'Sam')).toBe('retirement-plan-Sam-2026-11-25-090507.json');
+  });
+
+  it('gives two exports a second apart different names', () => {
+    const plan = { spouses: [{ name: 'Alex' }] } as Pick<PlanDraft, 'spouses'>;
+    expect(exportFileName(plan, now)).not.toBe(
+      exportFileName(plan, new Date(now.getTime() + 1000)),
+    );
   });
 });
 

@@ -77,7 +77,8 @@ describe('the .xlsx writer', () => {
   it('makes a file whose every part reads back with a matching checksum', () => {
     const { inputs, result } = run();
     const file = auditFile(inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
-    expect(file.name).toBe('retirement-plan-audit-2026-06-01.xlsx');
+    // Named like the plan file: the names in the plan and the local time.
+    expect(file.name).toMatch(/^retirement-plan-audit-Alex-and-Sam-\d{4}-\d{2}-\d{2}-\d{6}\.xlsx$/);
     const files = unzip(file.bytes);
     expect(Object.keys(files)).toHaveLength(5 + Object.keys(SHEETS).length);
     expect(files['xl/workbook.xml']).toContain('name="Year by year"');

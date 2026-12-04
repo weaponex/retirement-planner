@@ -698,7 +698,7 @@ describe('the second stage 5 review screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     expect(click).toHaveBeenCalledOnce();
     const link = click.mock.contexts[0] as HTMLAnchorElement;
-    expect(link.download).toMatch(/^retirement-plan-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(link.download).toMatch(/^retirement-plan-Alex-and-Sam-\d{4}-\d{2}-\d{2}-\d{6}\.json$/);
     expect(created).toHaveLength(1);
     expect(store.getState().inputs.spouses[0].name).toBe('Alex');
     click.mockRestore();

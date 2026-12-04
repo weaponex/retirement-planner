@@ -4,6 +4,7 @@
 import { rebaseConfig } from '../../engine/config/load';
 import type { PlanInputs, Result } from '../../engine/types';
 import { normalizeInputs } from '../../engine/units';
+import { exportFileName } from '../../state/persistence/exportImport';
 import { STRATEGIES } from '../content/explanations';
 import { defaultsByKey, planConfig } from '../config';
 import { ruleValue } from '../rules';
@@ -45,9 +46,9 @@ export function auditFile(
   names: [string] | [string, string],
   meta: { appVersion: string; now: Date },
 ): { name: string; bytes: Uint8Array<ArrayBuffer> } {
-  const date = meta.now.toISOString().slice(0, 10);
   return {
-    name: `retirement-plan-audit-${date}.xlsx`,
+    // Named like the plan file, so downloads never overwrite one another.
+    name: exportFileName(inputs, meta.now, { prefix: 'retirement-plan-audit', extension: 'xlsx' }),
     bytes: writeXlsx(auditSheets(auditSource(inputs, result, names, meta))),
   };
 }

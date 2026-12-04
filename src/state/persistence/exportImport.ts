@@ -1,7 +1,9 @@
 // The export file and its import (design: Persistence, file 43). Export was
 // built ahead of stage 7 at the author's request (AR2-X1) and Import with it
 // (AR2-X2): the plan as the screens hold it, in the envelope
-// `{ schemaVersion: 1, inputs, meta }`, named `retirement-plan-<date>.json`.
+// `{ schemaVersion: 1, inputs, meta }`, named after the household and the
+// local time, `retirement-plan-Alex-and-Sam-2026-11-25-1430.json`, so two
+// exports never share a name.
 // A plan may be exported unfinished, so import checks the plan's shape, not
 // its completeness; the readiness check then lists anything still missing.
 import { z } from 'zod';
@@ -14,11 +16,38 @@ export interface ExportFile {
   text: string;
 }
 
+/** A spouse's name as it goes in a file name; none for an empty or default name ("Spouse 1"). */
+function namePart(name: string | null | undefined): string | undefined {
+  const trimmed = (name ?? '').trim();
+  if (!trimmed || /^Spouse \d$/.test(trimmed)) return undefined;
+  // Letters and digits in any language; anything else becomes a hyphen.
+  const part = trimmed.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+  return part || undefined;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * A downloaded file's name: the prefix, the names in the plan ("Alex-and-Sam",
+ * or one name for one person) and the local date and time to the second. The
+ * plan file and the audit workbook (`retirement-plan-audit`, `.xlsx`) use it.
+ */
+export function exportFileName(
+  inputs: { spouses: readonly { name?: string | null | undefined }[] },
+  now: Date,
+  file: { prefix: string; extension: string } = { prefix: 'retirement-plan', extension: 'json' },
+): string {
+  const names = inputs.spouses.map((s) => namePart(s.name)).filter((n) => n !== undefined);
+  const when =
+    `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` +
+    `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `${[file.prefix, names.join('-and-'), when].filter(Boolean).join('-')}.${file.extension}`;
+}
+
 export function exportPlan(
   inputs: PlanDraft,
   meta: { appVersion: string; disclaimer: string; now: Date },
 ): ExportFile {
-  const date = meta.now.toISOString().slice(0, 10);
   const envelope = {
     schemaVersion: EXPORT_SCHEMA_VERSION,
     inputs,
@@ -28,7 +57,10 @@ export function exportPlan(
       disclaimer: meta.disclaimer,
     },
   };
-  return { name: `retirement-plan-${date}.json`, text: `${JSON.stringify(envelope, null, 2)}\n` };
+  return {
+    name: exportFileName(inputs, meta.now),
+    text: `${JSON.stringify(envelope, null, 2)}\n`,
+  };
 }
 
 const num = z.number().nullable();
