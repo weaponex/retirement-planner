@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "planStartYear": 2026,
+  "spouses": [
+    {
+      "name": "Morgan",
+      "birthYear": 1955,
+      "birthMonth": 6,
+      "sexAtBirth": "F",
+      "retirementYear": 2016,
+      "lifeExpectancyTarget": 79,
+      "cppAt65Today": 1400,
+      "cppStartAge": 65,
+      "oasStartAge": 65,
+      "yearsInCanadaAt65": 40
+    },
+    {
+      "name": "Robin",
+      "birthYear": 1960,
+      "birthMonth": 1,
+      "sexAtBirth": "M",
+      "retirementYear": 2020,
+      "lifeExpectancyTarget": 92,
+      "cppAt65Today": 1000,
+      "cppStartAge": 70,
+      "oasStartAge": 70,
+      "yearsInCanadaAt65": 32
+    }
+  ],
+  "accounts": [
+    {
+      "id": "nonreg-0-1",
+      "owner": 0,
+      "type": "nonreg",
+      "balanceToday": 15000,
+      "annualContributionToday": 0,
+      "positions": {
+        "cad_equity": {
+          "valueToday": 10000,
+          "originalCostToday": 8000
+        },
+        "bonds": {
+          "valueToday": 5000,
+          "originalCostToday": 5000
+        }
+      }
+    },
+    {
+      "id": "nonreg-1-1",
+      "owner": 1,
+      "type": "nonreg",
+      "balanceToday": 5000,
+      "annualContributionToday": 0,
+      "positions": {
+        "cash": {
+          "valueToday": 5000,
+          "originalCostToday": 5000
+        }
+      }
+    },
+    {
+      "id": "rrsp-0-1",
+      "owner": 0,
+      "type": "rrsp",
+      "balanceToday": 60000,
+      "annualContributionToday": 0,
+      "conversionAge": 65
+    },
+    {
+      "id": "rrsp-1-1",
+      "owner": 1,
+      "type": "rrsp",
+      "balanceToday": 30000,
+      "annualContributionToday": 0,
+      "conversionAge": 71
+    },
+    {
+      "id": "tfsa-0-1",
+      "owner": 0,
+      "type": "tfsa",
+      "balanceToday": 20000,
+      "annualContributionToday": 0,
+      "tfsaRoomToday": 10000
+    },
+    {
+      "id": "tfsa-1-1",
+      "owner": 1,
+      "type": "tfsa",
+      "balanceToday": 10000,
+      "annualContributionToday": 0,
+      "tfsaRoomToday": 8000
+    }
+  ],
+  "dbPensions": [],
+  "ownedAssets": [
+    {
+      "id": "home-1",
+      "kind": "home",
+      "name": "Family home",
+      "owner": "joint",
+      "owned": "now",
+      "valueToday": 900000,
+      "growth": {
+        "mode": "inflation"
+      },
+      "costs": {
+        "propertyTaxYearToday": 5500,
+        "insuranceYearToday": 1800,
+        "maintenanceYearToday": 2500
+      },
+      "borrowing": {
+        "kind": "reverse_mortgage",
+        "limitPct": 0.5,
+        "rate": 0.068,
+        "fromAge": 70
+      }
+    },
+    {
+      "id": "cottage-1",
+      "kind": "cottage",
+      "name": "Lake cottage",
+      "owner": 0,
+      "owned": "now",
+      "valueToday": 220000,
+      "originalCostPaidNom": 150000,
+      "growth": {
+        "mode": "inflation_plus",
+        "rate": 0.005
+      },
+      "costs": {
+        "propertyTaxYearToday": 2200,
+        "insuranceYearToday": 1000
+      },
+      "mortgage": {
+        "balanceNom": 70000,
+        "rate": 0.034,
+        "paymentMonthlyNom": 1400,
+        "renewals": [
+          {
+            "year": 2028,
+            "rate": 0.059
+          }
+        ]
+      },
+      "borrowing": {
+        "kind": "heloc",
+        "limitPct": 0.65,
+        "rate": 0.068,
+        "balanceNom": 55000
+      },
+      "sale": {
+        "year": 2038
+      }
+    }
+  ],
+  "spending": {
+    "mode": "one_total",
+    "monthlyTotalToday": 3000,
+    "categories": {},
+    "phases": [
+      {
+        "fromYear": 15,
+        "keepPct": 80
+      },
+      {
+        "fromYear": 25,
+        "keepPct": 70
+      }
+    ],
+    "assetCostsExcluded": true
+  },
+  "estate": {
+    "survivorPct": 100,
+    "legacyGoalToday": 200000
+  },
+  "investing": {
+    "mixId": "balanced",
+    "mix": {
+      "cad_equity": 20,
+      "us_equity": 25,
+      "intl_equity": 10,
+      "em_equity": 5,
+      "bonds": 35,
+      "cash": 5
+    },
+    "shapeId": "steady",
+    "presetId": "bonds_sheltered_first",
+    "rebalance": true,
+    "feeLevel": "advisor"
+  },
+  "withdrawal": {
+    "strategyId": "registered_last",
+    "bracketLevel": "first_bracket"
+  }
+}

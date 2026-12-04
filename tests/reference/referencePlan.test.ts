@@ -42,8 +42,33 @@ const ASSET_FIELDS = [
   'ownerShare1',
 ];
 
-/** Flattens rows into the design's CSV columns (design: Data contracts, Reference file). */
-export function flatten(rows: YearRow[]): { header: string[]; cells: (string | number)[][] } {
+/** Stage D's loan fields of an owned asset, after the Stage A ones (OwnedAssetYear's order). */
+const LOAN_FIELDS = [
+  'loanStartNom',
+  'loanLimitNom',
+  'loanInterestNom',
+  'loanInterestPaidNom',
+  'loanDrawnNom',
+  'loanRepaidNom',
+  'loanPayoffNom',
+  'loanEndNom',
+];
+
+/** Options for a reference file. `loans`: the file has Stage D's property loan columns. */
+export interface ReferenceOptions {
+  loans?: boolean;
+}
+
+/**
+ * Flattens rows into the design's CSV columns (design: Data contracts, Reference file). With
+ * `loans`, Stage D's columns follow their groups: `estate.propertyLoansNom` after the other
+ * estate fields, each asset's loan fields after its Stage A fields, and the row's
+ * `borrowedNom`, `loanRepaidNom` and `loanExtraInterestNom` at the end.
+ */
+export function flatten(
+  rows: YearRow[],
+  options: ReferenceOptions = {},
+): { header: string[]; cells: (string | number)[][] } {
   const ids = [
     ...new Set(rows.flatMap((r) => [...Object.keys(r.accounts), ...Object.keys(r.balancesEndNom)])),
   ].sort();
@@ -51,8 +76,10 @@ export function flatten(rows: YearRow[]): { header: string[]; cells: (string | n
   const spouseFields = Object.keys(rows[0]!.spouse[0]);
   const accountFields = Object.keys(Object.values(rows[0]!.accounts)[0]!);
   // Stage D's property loans are not in the reference files written before it;
-  // a plan with no loan owes nothing, which `noLoans` checks below.
+  // a plan with no loan owes nothing, which `differences` checks below.
   const estateFields = Object.keys(rows[0]!.estate).filter((f) => f !== 'propertyLoansNom');
+  if (options.loans) estateFields.push('propertyLoansNom');
+  const assetFields = options.loans ? [...ASSET_FIELDS, ...LOAN_FIELDS] : ASSET_FIELDS;
   for (const i of [0, 1]) {
     for (const f of spouseFields) {
       if (f === 'withdrawals') ids.forEach((id) => header.push(`spouse.${i}.withdrawals.${id}`));
@@ -64,8 +91,9 @@ export function flatten(rows: YearRow[]): { header: string[]; cells: (string | n
   header.push('cashYieldNom', 'spendNeedNom', 'afterTaxCashNom', 'surplusNom', 'shortfallNom');
   estateFields.forEach((f) => header.push(`estate.${f}`));
   const assetIds = [...new Set(rows.flatMap((r) => Object.keys(r.ownedAssets)))].sort();
-  assetIds.forEach((id) => ASSET_FIELDS.forEach((f) => header.push(`ownedAssets.${id}.${f}`)));
+  assetIds.forEach((id) => assetFields.forEach((f) => header.push(`ownedAssets.${id}.${f}`)));
   header.push('assetCashInNom', 'assetCashOutNom', 'purchaseShortfallNom');
+  if (options.loans) header.push('borrowedNom', 'loanRepaidNom', 'loanExtraInterestNom');
 
   const cells = rows.map((r) =>
     header.map((h) => {
@@ -96,8 +124,14 @@ function engineRows(dir: string): YearRow[] {
   return runPath(inputs, cfg, ontario, variant, 'full').rows;
 }
 
-/** Every cell that differs: column, year, expected, engine. */
-export function differences(dir: string = DIR): {
+/**
+ * Every cell that differs: column, year, expected, engine. Without `loans`, the plan has no
+ * property loan and every loan amount must be 0.
+ */
+export function differences(
+  dir: string = DIR,
+  options: ReferenceOptions = {},
+): {
   column: string;
   year: string;
   expected: string;
@@ -105,10 +139,10 @@ export function differences(dir: string = DIR): {
 }[] {
   const expected = readCsv(join(dir, 'expected-rows.csv'));
   const rows = engineRows(dir);
-  const { header, cells } = flatten(rows);
+  const { header, cells } = flatten(rows, options);
   const out: { column: string; year: string; expected: string; engine: string }[] = [];
   // These plans have no property loan (Stage D), so every loan amount is 0.
-  for (const r of rows) {
+  for (const r of options.loans ? [] : rows) {
     const loanCells = [
       r.borrowedNom,
       r.loanRepaidNom,
