@@ -36,7 +36,7 @@ export function startingMix(
   >;
 }
 
-const emptySpouse = (name: string): PlanDraft['spouses'][number] => ({
+export const emptySpouse = (name: string): PlanDraft['spouses'][number] => ({
   name,
   birthYear: null,
   birthMonth: null,

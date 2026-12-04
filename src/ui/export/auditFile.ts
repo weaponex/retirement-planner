@@ -15,7 +15,7 @@ export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsh
 export function auditSource(
   inputs: PlanInputs,
   result: Result,
-  names: [string, string],
+  names: [string] | [string, string],
   meta: { appVersion: string; now: Date },
 ): AuditSource {
   const overrides = inputs.ruleOverrides ?? {};
@@ -42,7 +42,7 @@ export function auditSource(
 export function auditFile(
   inputs: PlanInputs,
   result: Result,
-  names: [string, string],
+  names: [string] | [string, string],
   meta: { appVersion: string; now: Date },
 ): { name: string; bytes: Uint8Array<ArrayBuffer> } {
   const date = meta.now.toISOString().slice(0, 10);

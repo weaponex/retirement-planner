@@ -2,7 +2,7 @@
 // one open card, laid out like Savings' Accounts: a table of owned assets, an
 // editor row for one asset at a time with its kind's fields in labelled
 // groups, and a button per kind to add one.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { MAX_OWNED_ASSETS } from '../../engine/constants';
 import type { AssetKind } from '../../engine/types';
 import type { PlanDraft } from '../../state/draft';
@@ -74,6 +74,9 @@ function Group({
 function OwnerChoice({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const names = [useSpouseName(0), useSpouseName(1)];
+  // One person owns everything (S2).
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
+  if (single) return null;
   return (
     <SegmentedChoice
       legend="Owner"
@@ -380,6 +383,7 @@ type Selling = 'keep' | 'year' | 'downsize' | 'first_death';
 function Selling({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const clearInput = usePlan((s) => s.clearInput);
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   if (a.kind === 'vehicle') return null;
   const p = `ownedAssets.${a.id}`;
   const current: Selling = a.downsize
@@ -410,7 +414,8 @@ function Selling({ a }: { a: Asset }) {
           { value: 'keep', label: 'Keep' },
           { value: 'year', label: 'Sell in year…' },
           ...(a.kind === 'home' ? [{ value: 'downsize' as const, label: 'Downsize' }] : []),
-          { value: 'first_death', label: 'Sell at the first death' },
+          // One person has no first death (S2).
+          ...(single ? [] : [{ value: 'first_death' as const, label: 'Sell at the first death' }]),
         ]}
         value={current}
         onChange={choose}
@@ -479,6 +484,7 @@ function Editor({ a }: { a: Asset }) {
 function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: () => void }) {
   const remove = usePlan((s) => s.removeOwnedAsset);
   const names = [useSpouseName(0), useSpouseName(1)];
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const owner = a.owner === 'joint' ? 'Joint' : names[a.owner]!;
   const value = a.owned === 'now' ? a.valueToday : a.owned.priceToday;
   const name = a.name || KIND_LABELS[a.kind];
@@ -486,12 +492,12 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
   const mortgage = a.owned === 'now' ? a.mortgage?.balanceNom : a.owned.mortgage?.balanceToday;
   return (
     <>
-      <tr>
+      <tr data-path={`ownedAssets.${a.id}`}>
         <td>
           {name}
           <div className="note">{KIND_LABELS[a.kind]}</div>
         </td>
-        <td className="wide-only">{owner}</td>
+        {!single && <td className="wide-only">{owner}</td>}
         <td className="num">{value === null || value === undefined ? '—' : money(value)}</td>
         <td className="num wide-only">{mortgage ? money(mortgage) : '—'}</td>
         <td>{whatHappens(a)}</td>
@@ -517,7 +523,7 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
       </tr>
       {open && (
         <tr className="edit-row">
-          <td colSpan={6}>
+          <td colSpan={single ? 5 : 6}>
             <Editor a={a} />
           </td>
         </tr>
@@ -557,6 +563,13 @@ function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => 
 export function AssetsTab() {
   const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
   const [openId, setOpenId] = useState<string | null>(null);
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
+  // A link to an asset (the Household tab's list, S2) opens its editor.
+  const focus = usePlan((s) => s.focus);
+  useEffect(() => {
+    const m = focus ? /^ownedAssets.([^.]+)$/.exec(focus) : null;
+    if (m) setOpenId(m[1]!);
+  }, [focus]);
   const total = assets.reduce((s, a) => s + ((a.owned === 'now' ? a.valueToday : 0) ?? 0), 0);
   const mortgages = assets.reduce((s, a) => s + (a.mortgage?.balanceNom ?? 0), 0);
   const rent = assets.reduce((s, a) => s + (a.rent?.monthlyToday ?? 0), 0);
@@ -589,9 +602,11 @@ export function AssetsTab() {
             <thead>
               <tr>
                 <th scope="col">Asset</th>
-                <th scope="col" className="wide-only">
-                  Owner
-                </th>
+                {!single && (
+                  <th scope="col" className="wide-only">
+                    Owner
+                  </th>
+                )}
                 <th scope="col" className="num">
                   Value today
                 </th>

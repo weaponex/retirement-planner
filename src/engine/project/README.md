@@ -38,6 +38,8 @@ by the deflator as plain numbers (M5).
   is balances + property − mortgages − purchase debt − final-return tax − probate; probate
   follows the Estate Administration Tax Act (A12): non-registered balances + property −
   real-property mortgages.
+- `[initialState.ts]` A slot that is not present (one person, Stage S) gets no account; its
+  death never triggers `firstDeathTransfer`, and the one person's death is the second death.
 - `[death.ts]` Accounts keep their id and change owner; a LIRA passes as an RRSP and a LIF as a
   RRIF (design A20: Reg. 909 lets the spouse move them, unlocked); the deceased's carried capital
   loss and non-capital losses are dropped; the TFSA transfer uses no room.

@@ -23,13 +23,15 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   `setGroupAmount`,
   `setSpendingMode`, `addAccount`, `removeAccount`, `addDbPension`, `removeDbPension`, `setView`,
   and for Stage A `addOwnedAsset(kind)` (returns the new id, or nothing at the limit of 6),
-  `removeOwnedAsset`, `setAssetCostsExcluded`.
+  `removeOwnedAsset`, `setAssetCostsExcluded`, and for Stage S `setHousehold('single' |
+  'couple')` (returns what blocks one person, `HouseholdBlock[]`, each with its path), with
+  `householdBlocks(draft)`.
 - `defaults.ts`: `emptyPlan(cfg, today)` (eight $0 accounts, CPP and OAS at 70, no owned assets),
   `newAccount`, `newOwnedAsset(kind, id)`, `ASSET_KIND_NAMES`, `STARTING_ACCOUNT_TYPES`,
   `defaultLifeExpectancy(sex, age, cfg)`, `startingMix`.
 - `changeSummary.ts`: `changeSummary(previous, current, edits, draft)` (the headline numbers, and
   warnings added or cleared by id), `describeEdits`.
-- `labels.ts`: `fieldLabel(path, draft)`. `categories.ts`: the 29 persisted category ids, the group ids and `groupOf`.
+- `labels.ts`: `fieldLabel(path, draft)`, `possessive(name)` ("Your" for one person). `categories.ts`: the 29 persisted category ids, the group ids and `groupOf`.
 - `mix.ts`: `setMixShare` (the sliders), `mixTotal`. `format.ts`: money and percent formats.
 - `persistence/planSchema.ts`: the zod schema with the input ranges and the caps; the owned-asset
   rules (each kind's fields and events, one home held at a time, at most 6 assets, unique ids)
@@ -48,6 +50,12 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 - `[store.ts:setSpendingMode]` Both sets of spending values are kept; "One total" starts from the
   category sum only while it is empty.
 - `[store.ts:onResult]` A plan load produces no change summary.
+- `[store.ts:setHousehold]` One person (S2) is refused while spouse 2 owns an account with
+  anything entered, a pension, or an asset alone or jointly, or an asset is sold at the first
+  death; spouse 2's empty starting accounts are removed with it. Two people again: a new spouse 2
+  with its starting accounts, and survivor income is dropped.
+- `[readiness.ts]` Empty survivor income amounts mean none; the indexing applies only with a
+  DB share.
 - `[react.ts]` A selector passed to `usePlan` must return stored values, not new arrays or objects,
   or React re-renders forever.
 

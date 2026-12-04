@@ -8,7 +8,7 @@ import { incomeRows, moneyIn, moneyOut } from '../../src/ui/charts/data';
 import { auditFile, auditSource } from '../../src/ui/export/auditFile';
 import { auditSheets, SHEETS } from '../../src/ui/export/auditWorkbook';
 import { colName, crc32, workbookParts, type Cell, type Sheet } from '../../src/ui/export/xlsx';
-import { completePlan } from './helpers/draftPlan';
+import { completePlan, singlePlan } from './helpers/draftPlan';
 
 const TODAY = new Date('2026-06-01T00:00:00Z');
 
@@ -132,5 +132,51 @@ describe('the audit workbook (A17)', () => {
     const end = col(acc, 'December 31 balance (engine)');
     const again = col(acc, 'Balance worked out here');
     for (const r of acc.rows.slice(1)) expect(value(r[again])).toBeCloseTo(value(r[end]), 4);
+  });
+});
+
+describe('the audit workbook for one person (Stage S, SS12)', () => {
+  const r = readyToRun(singlePlan(), loadConfig());
+  if (!r.ready) throw new Error('the one-person plan should be complete');
+  const result = runPlan(r.inputs, { revision: 1, appVersion: 'test', today: TODAY });
+  const src = auditSource(r.inputs, result, ['Alex'], { appVersion: 'test', now: TODAY });
+  const sheets = auditSheets(src);
+  const sheet = (name: string) => sheets.find((s) => s.name === name)!;
+  const years = sheet(SHEETS.years);
+  const rows = years.rows.slice(1, 1 + result.plan.rows.length);
+
+  it('has one person’s columns only', () => {
+    expect(header(years).slice(0, 3)).toEqual([
+      'Year',
+      'Alex age',
+      'Inflation factor (future $ per today $)',
+    ]);
+    const tax = header(sheet(SHEETS.tax));
+    expect(
+      tax.filter((h) => String(h).startsWith('Spouse 2') || String(h).includes('undefined')),
+    ).toEqual([]);
+    expect(tax.at(-2)).toBe("Alex: tax, today's dollars");
+    expect(tax.at(-1)).toBe("Total tax, today's dollars");
+  });
+
+  it('keeps its checks: the formulas point at the right columns, and the need has no survivor share', () => {
+    const totalIn = col(years, 'Total in');
+    const firstIn = col(years, 'Inflation factor (future $ per today $)') + 1;
+    const f = rows[0]![totalIn] as { f: string };
+    expect(f.f.startsWith(`SUM(${colName(firstIn)}2:`)).toBe(true);
+    const [i, s, o] = ['Total in', 'Not covered (shortfall)', 'Total out'].map((n) =>
+      col(years, n),
+    );
+    for (const row of rows) {
+      expect(value(row[i!]) + value(row[s!]) - value(row[o!])).toBeCloseTo(0, 4);
+    }
+    const need = col(years, 'Spending need');
+    const again = col(years, 'Spending need, worked out here');
+    rows.forEach((row, k) => {
+      expect(value(row[need])).toBeCloseTo(result.plan.rows[k]!.spendNeedNom, 4);
+      expect(value(row[again])).toBeCloseTo(value(row[need]), 4);
+    });
+    const assumptions = sheet(SHEETS.assumptions).rows.find((x) => x[0] === 'First death year')!;
+    expect(assumptions[1]).toBe('none: a plan for one person');
   });
 });

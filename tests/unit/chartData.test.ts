@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { YearRow } from '../../src/engine/types';
-import { balanceRows, drawdownRows, usedGroups } from '../../src/ui/charts/data';
+import { balanceRows, drawdownRows, firstDeathYear, usedGroups } from '../../src/ui/charts/data';
 
 describe('balanceRows (AR2-R1)', () => {
   it('converts a year-end balance with the next year’s deflator', () => {
@@ -59,5 +59,15 @@ describe('drawdownRows (A16)', () => {
     expect(r!.groups.tfsa).toMatchObject({ drawn: 0 });
     expect(r!.groups.pension.start).toBeCloseTo(30_000 / 1.02, 9);
     expect(r!.groups.locked.start).toBe(0);
+  });
+});
+
+describe('firstDeathYear (Stage S)', () => {
+  const row = (year: number, alive: [boolean, boolean]) =>
+    ({ year, spouse: [{ alive: alive[0] }, { alive: alive[1] }] }) as unknown as YearRow;
+  it('marks the first death of a couple, and none for one person', () => {
+    expect(firstDeathYear([row(2026, [true, true]), row(2027, [true, false])])).toBe(2027);
+    expect(firstDeathYear([row(2026, [true, false]), row(2027, [true, false])])).toBeUndefined();
+    expect(firstDeathYear([])).toBeUndefined();
   });
 });

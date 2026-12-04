@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAt } from '../../src/state/draft';
 import { RUN_DELAY_MS } from '../../src/state/store';
 import { bundledConfig } from '../../src/ui/config';
-import { completePlan } from './helpers/draftPlan';
+import { completePlan, singlePlan } from './helpers/draftPlan';
 import { renderApp } from './helpers/renderApp';
 
 beforeEach(() => {
@@ -925,5 +925,68 @@ describe('Assets (Stage A)', () => {
     nav('Estate');
     fireEvent.click(screen.getByRole('button', { name: 'Assets tab' }));
     expect(store.getState().view).toBe('assets');
+  });
+});
+
+describe('one person (Stage S, SS10–SS12)', () => {
+  it('switches to "Just me", refusing first with a link to what spouse 2 owns', () => {
+    const { store } = renderApp(setAt(completePlan(), 'spouses.1.name', 'Sam'));
+    act(() => store.getState().addAccount('tfsa', 1));
+    act(() => store.getState().setInput('accounts.tfsa-1-1.balanceToday', 5_000));
+    fireEvent.click(screen.getByLabelText('Just me'));
+    expect(screen.getByRole('alert').textContent).toContain('owned by spouse 2');
+    fireEvent.click(screen.getByRole('button', { name: "Sam's TFSA" }));
+    expect(store.getState()).toMatchObject({ view: 'savings', focus: 'accounts.tfsa-1-1' });
+    act(() => store.getState().removeAccount('tfsa-1-1'));
+    nav('Household');
+    fireEvent.click(screen.getByLabelText('Just me'));
+    expect(store.getState().inputs.spouses).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'Spouse 2' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'You' })).toBeTruthy();
+    const survivor = screen.getByRole('region', { name: 'Paid to you as a survivor' });
+    fireEvent.change(within(survivor).getByLabelText(/^CPP survivor benefit/), {
+      target: { value: '450' },
+    });
+    expect(store.getState().inputs.spouses[0].survivorIncome?.cppMonthlyToday).toBe(450);
+    fireEvent.change(within(survivor).getByLabelText('Pension indexing'), {
+      target: { value: 'fixed' },
+    });
+    expect(within(survivor).getByLabelText(/^Yearly increase/)).toBeTruthy();
+    expect(screen.getByText('Alex')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('The two of us'));
+    expect(screen.getByRole('region', { name: 'Spouse 2' })).toBeTruthy();
+  });
+
+  it('shows one person on Savings, Assets, Estate, Withdrawals and Results', () => {
+    const { store } = renderApp(singlePlan());
+    nav('Savings');
+    open('Accounts');
+    expect(screen.queryByRole('columnheader', { name: 'Owner' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
+    expect(screen.queryByLabelText('Owner')).toBeNull();
+    open('Workplace pensions');
+    expect(screen.queryByLabelText('Owner')).toBeNull();
+    nav('Assets');
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(store.getState().inputs.ownedAssets[0]!.owner).toBe(0);
+    expect(screen.queryByRole('group', { name: 'Owner' })).toBeNull();
+    expect(screen.queryByLabelText('Sell at the first death')).toBeNull();
+    act(() => store.getState().removeOwnedAsset('home-1'));
+    nav('Estate');
+    expect(screen.queryByText('When one of you dies')).toBeNull();
+    expect(screen.getByText(/Measured after your death/)).toBeTruthy();
+    nav('Withdrawals');
+    open('When to start CPP and OAS');
+    expect(screen.getByLabelText('Alex: CPP at')).toBeTruthy();
+    expect(screen.queryByLabelText(/Spouse 2: CPP at/)).toBeNull();
+    nav('Results');
+    settle();
+    expect(screen.getByRole('status').textContent).toContain('Up to date');
+    fireEvent.click(screen.getByRole('tab', { name: 'Tax' }));
+    fireEvent.click(screen.getByLabelText('View as table'));
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(['Year', 'Alex']);
+    // One person: no "before the second death".
+    expect(screen.getByText(/^Money runs out at Alex’s age \d+, in \d+\.$/)).toBeTruthy();
   });
 });

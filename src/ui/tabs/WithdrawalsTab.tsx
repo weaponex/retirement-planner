@@ -9,6 +9,7 @@ import type { BracketLevel, Comparison, StrategyId } from '../../engine/types';
 import { normalizeInputs } from '../../engine/units';
 import { drawDownYears } from '../../engine/withdraw/earlyRrsp';
 import { money, moneyShort, percent } from '../../state/format';
+import { possessive } from '../../state/labels';
 import { usePlan } from '../../state/react';
 import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
@@ -105,11 +106,13 @@ function SetupSections() {
       )
       .join(' · ');
   const owners = ([0, 1] as const).filter((o) => conv(o));
+  // One CPP and OAS row for one person (Stage S).
+  const people = spouses.length === 1 ? ([0] as const) : ([0, 1] as const);
   return (
     <>
       <Section
         title="When to start CPP and OAS"
-        focusPaths={[0, 1].flatMap((i) => [`spouses.${i}.cppStartAge`, `spouses.${i}.oasStartAge`])}
+        focusPaths={people.flatMap((i) => [`spouses.${i}.cppStartAge`, `spouses.${i}.oasStartAge`])}
         summary={spouses.map((s, i) => (
           <>
             {names[i]}: CPP at <b>{s.cppStartAge ?? '?'}</b> · OAS at <b>{s.oasStartAge ?? '?'}</b>
@@ -118,7 +121,7 @@ function SetupSections() {
       >
         <p className="intro">Starting later means bigger payments for life.</p>
         <div className="grid-auto">
-          {([0, 1] as const).flatMap((i) => [
+          {people.flatMap((i) => [
             <AgeSelect
               key={`c${i}`}
               i={i}
@@ -190,7 +193,7 @@ function SetupSections() {
                 checked={a.lifUnlock50 ?? false}
                 onChange={(e) => setInput(`accounts.${a.id}.lifUnlock50`, e.target.checked)}
               />
-              Unlock 50% of {names[a.owner]}’s LIRA into the RRSP when it becomes a LIF
+              Unlock 50% of {possessive(names[a.owner]!)} LIRA into the RRSP when it becomes a LIF
             </label>
           ))}
         <Strip editKey="federal.rrif.min_factor" editLabel="See table">
@@ -350,6 +353,7 @@ export function WithdrawalsTab() {
   const setInput = usePlan((s) => s.setInput);
   const toToday = useToday();
   const drawDown = useDrawDownYears();
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const [learn, setLearn] = useState<StrategyId | undefined>();
   const [info, setInfo] = useState(false);
   const [year, setYear] = useState<number | undefined>();
@@ -487,8 +491,8 @@ export function WithdrawalsTab() {
                   <b>
                     {drawDown[0]} to {drawDown.at(-1)}
                   </b>
-                  , until both of you receive CPP and OAS. The ages are set in{' '}
-                  <b>When to start CPP and OAS</b>.
+                  , until {single ? 'you receive' : 'both of you receive'} CPP and OAS. The ages are
+                  set in <b>When to start CPP and OAS</b>.
                 </span>
               ) : (
                 <span>No draw-down years with these start ages; same as Registered last.</span>

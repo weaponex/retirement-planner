@@ -42,8 +42,8 @@ Run `npm run typecheck && npm run lint && npm test`.
 ## Stages
 
 Follow the stage order and gates in the design's Detailed Implementation Plan, and tag each
-green stage (`stage-0` … `stage-8`, and `stage-assets` for the Assets stage, between stages 5
-and 6).
+green stage (`stage-0` … `stage-8`, `stage-assets` for the Assets stage, between stages 5
+and 6, and `stage-s` for one-person plans, after stage 6).
 
 ## Git
 

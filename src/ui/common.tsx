@@ -90,9 +90,13 @@ export function RuleValue({ ruleKey }: { ruleKey: string }) {
   );
 }
 
-/** A spouse's display name. */
+/** A spouse's display name; "You" for one person with no name (Stage S). */
 export function useSpouseName(i: 0 | 1): string {
-  return usePlan((s) => s.inputs.spouses[i]?.name?.trim() || `Spouse ${i + 1}`);
+  return usePlan(
+    (s) =>
+      s.inputs.spouses[i]?.name?.trim() ||
+      (s.inputs.spouses.length === 1 ? 'You' : `Spouse ${i + 1}`),
+  );
 }
 
 export const CLASS_COLOURS: Record<string, string> = {

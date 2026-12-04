@@ -26,6 +26,7 @@ const PER = 1000;
 /** The home and other property are on the Assets tab; their value at the second death (Stage A). */
 function PropertyLines() {
   const estate = usePlan((s) => s.result?.estate);
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const setView = usePlan((s) => s.setView);
   return (
     <div className="quiet-box">
@@ -39,7 +40,8 @@ function PropertyLines() {
       {estate && (
         <ul>
           <li>
-            Property at the second death ({estate.year}): <b>{money(estate.propertyToday)}</b>
+            Property at {single ? 'your death' : 'the second death'} ({estate.year}):{' '}
+            <b>{money(estate.propertyToday)}</b>
           </li>
           <li>
             Mortgages: <b>{money(estate.mortgagesToday)}</b>
@@ -60,45 +62,50 @@ export function EstateTab() {
   const first = useFirstDeath();
   const overrides = usePlan((s) => s.inputs.ruleOverrides);
   const probateRate = Number(ruleValue('ontario.probate.rate', overrides));
+  // One person has no first death and no survivor (Stage S).
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   return (
     <div className="content">
-      <section className="card">
-        <div>
-          <h2 className="card-title">When one of you dies</h2>
-          <p className="card-sub">
-            The plan assumes the first death at the earlier life expectancy target on the Household
-            tab{first ? `: ${first}` : ''}.
-          </p>
-        </div>
-        <div style={{ maxWidth: 360 }}>
-          <PercentInput
-            path="estate.survivorPct"
-            label="Survivor’s spending, as a share of the couple’s"
-            stored="percent"
-            hint="Default 70%: a single person needs about 71% of a couple’s spending for the same standard of living."
-          />
-        </div>
-        <div className="quiet-box">
-          <p style={{ fontWeight: 600 }}>What the plan does at the first death</p>
-          <ul>
-            <li>
-              RRSP, RRIF, LIF, TFSA and non-registered accounts pass to the survivor without tax.
-            </li>
-            <li>
-              The deceased’s OAS stops. Their CPP becomes a survivor benefit, capped at the combined
-              maximum.
-            </li>
-            <li>Workplace pensions continue at their survivor share (set on the Savings tab).</li>
-            <li>The survivor files as a single person, so tax often rises.</li>
-          </ul>
-        </div>
-      </section>
+      {!single && (
+        <section className="card">
+          <div>
+            <h2 className="card-title">When one of you dies</h2>
+            <p className="card-sub">
+              The plan assumes the first death at the earlier life expectancy target on the
+              Household tab{first ? `: ${first}` : ''}.
+            </p>
+          </div>
+          <div style={{ maxWidth: 360 }}>
+            <PercentInput
+              path="estate.survivorPct"
+              label="Survivor’s spending, as a share of the couple’s"
+              stored="percent"
+              hint="Default 70%: a single person needs about 71% of a couple’s spending for the same standard of living."
+            />
+          </div>
+          <div className="quiet-box">
+            <p style={{ fontWeight: 600 }}>What the plan does at the first death</p>
+            <ul>
+              <li>
+                RRSP, RRIF, LIF, TFSA and non-registered accounts pass to the survivor without tax.
+              </li>
+              <li>
+                The deceased’s OAS stops. Their CPP becomes a survivor benefit, capped at the
+                combined maximum.
+              </li>
+              <li>Workplace pensions continue at their survivor share (set on the Savings tab).</li>
+              <li>The survivor files as a single person, so tax often rises.</li>
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <div>
           <h2 className="card-title">What you leave behind</h2>
           <p className="card-sub">
-            Measured after the second death, after all taxes and probate, in today’s dollars.
+            Measured after {single ? 'your death' : 'the second death'}, after all taxes and
+            probate, in today’s dollars.
           </p>
         </div>
         <div className="grid-auto">

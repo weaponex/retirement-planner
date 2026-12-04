@@ -157,9 +157,16 @@ export function taxRows(rows: YearRow[], toToday: ToToday): TaxRow[] {
   }));
 }
 
-/** The first year a spouse is no longer alive, for the charts' marker. */
+/**
+ * The first year a spouse alive at the start is no longer alive, for the
+ * charts' marker; none for one person (Stage S), whose empty slot is never alive.
+ */
 export function firstDeathYear(rows: YearRow[]): number | undefined {
-  return rows.find((r) => !r.spouse[0].alive || !r.spouse[1].alive)?.year;
+  const start = rows[0]?.spouse;
+  if (!start) return undefined;
+  return rows.find(
+    (r) => (start[0].alive && !r.spouse[0].alive) || (start[1].alive && !r.spouse[1].alive),
+  )?.year;
 }
 
 export interface WaterfallStep {

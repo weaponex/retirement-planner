@@ -79,6 +79,12 @@ Worker calls.
 - `[units.ts]` Today's dollars are valued at January 1 of the plan's start year, so
   `normalizeInputs` changes names, not amounts; indexing happens later through the deflator. DB
   amounts with `fixed` or `none` indexing are nominal already.
+- `[units.ts:padSpouses]` A one-person plan (Stage S) is padded to two slots: slot 1 is
+  `present: false`, dead the year before the plan starts, age 0, owning nothing. There is no
+  first death, so no transfer, computed survivor benefit or survivor percentage; survivor income
+  already being paid is `survivorIncome` on slot 0.
+- `[budget.ts]` The working-years budget (A26) applies while everyone present works: both
+  spouses, or the one person.
 - `[units.ts:toDisplay]` Row *i* is year index *i*; every `…Nom` field (and the per-account
   `withdrawals`) is divided by `deflator(i)` and renamed `…Today`; year-end balances
   (`balancesEndNom`, each account's `endNom`, each asset's `endNom` and `mortgageEndNom`) use

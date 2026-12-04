@@ -25,7 +25,8 @@ export interface AuditSource {
   inputs: PlanInputs;
   /** The same inputs in plan-start dollars, as the engine read them. */
   normalized: NormalizedInputs;
-  names: [string, string];
+  /** One name per person: one for a one-person plan (Stage S). */
+  names: [string] | [string, string];
   strategyTitle: string;
   inflation: number;
   /** Every rule the run used: its value, unit and source, and whether the plan overrides it. */
@@ -172,36 +173,41 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
 
 // ------------------------------------------------------------- the sheets
 
-/** Year by year: columns D (factor), E.. (money in), then the totals and checks. */
-const Y = {
-  year: 0,
-  age0: 1,
-  age1: 2,
-  factor: 3,
-  firstIn: 4,
-  totalIn: 4 + IN_KEYS.length,
-  firstOut: 5 + IN_KEYS.length,
-  totalOut: 5 + IN_KEYS.length + OUT_KEYS.length,
-  shortfall: 6 + IN_KEYS.length + OUT_KEYS.length,
-  check: 7 + IN_KEYS.length + OUT_KEYS.length,
-  needCheck: 8 + IN_KEYS.length + OUT_KEYS.length,
-  needDiff: 9 + IN_KEYS.length + OUT_KEYS.length,
-};
-const yCol = (key: keyof YearMoney) => {
-  const i = (IN_KEYS as readonly string[]).indexOf(key);
-  if (i >= 0) return Y.firstIn + i;
-  const o = (OUT_KEYS as readonly string[]).indexOf(key);
-  if (o >= 0) return Y.firstOut + o;
-  return Y.shortfall;
-};
+/**
+ * Year by year: the year, one age column per person (one for a one-person
+ * plan, Stage S), the factor, the money in, then the totals and checks.
+ */
+function yLayout(people: number) {
+  const f = 1 + people;
+  const Y = {
+    year: 0,
+    factor: f,
+    firstIn: f + 1,
+    totalIn: f + 1 + IN_KEYS.length,
+    firstOut: f + 2 + IN_KEYS.length,
+    totalOut: f + 2 + IN_KEYS.length + OUT_KEYS.length,
+    shortfall: f + 3 + IN_KEYS.length + OUT_KEYS.length,
+    check: f + 4 + IN_KEYS.length + OUT_KEYS.length,
+    needCheck: f + 5 + IN_KEYS.length + OUT_KEYS.length,
+    needDiff: f + 6 + IN_KEYS.length + OUT_KEYS.length,
+  };
+  const yCol = (key: keyof YearMoney) => {
+    const i = (IN_KEYS as readonly string[]).indexOf(key);
+    if (i >= 0) return Y.firstIn + i;
+    const o = (OUT_KEYS as readonly string[]).indexOf(key);
+    if (o >= 0) return Y.firstOut + o;
+    return Y.shortfall;
+  };
+  return { Y, yCol };
+}
 
 function yearsSheet(src: AuditSource, factors: number[]): Sheet {
   const { result, names } = src;
+  const { Y, yCol } = yLayout(names.length);
   const rows: Cell[][] = [
     [
       H('Year'),
-      H(`${names[0]} age`),
-      H(`${names[1]} age`),
+      ...names.map((n) => H(`${n} age`)),
       H('Inflation factor (future $ per today $)'),
       ...IN_KEYS.map((k) => H(COLUMN_NAMES[k])),
       H('Total in'),
@@ -222,8 +228,7 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
     const need = needFor(src, r.year, factors[k]!);
     rows.push([
       r.year,
-      r.spouse[0].alive ? r.spouse[0].age : 'died',
-      r.spouse[1].alive ? r.spouse[1].age : 'died',
+      ...r.spouse.slice(0, names.length).map((s) => (s.alive ? s.age : 'died')),
       F(`(1+${as(A.inflation)})^(${c(Y.year)}-${as(A.start)})`, factors[k], STYLE.factor),
       ...IN_KEYS.map((key) => M(m[key])),
       F(`SUM(${c(Y.firstIn)}:${c(Y.totalIn - 1)})`, totalIn, STYLE.moneyBold),
@@ -240,8 +245,7 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
     F(`SUM(${colName(col)}2:${colName(col)}${n + 1})`, undefined, STYLE.moneyBold);
   rows.push([
     B('Plan total'),
-    null,
-    null,
+    ...names.map(() => null),
     null,
     ...IN_KEYS.map((_, i) => total(Y.firstIn + i)),
     total(Y.totalIn),
@@ -252,7 +256,7 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
   return {
     name: SHEETS.years,
     rows,
-    widths: [7, 8, 8, 12, ...Array(Y.needDiff - 3).fill(14)],
+    widths: [7, ...names.map(() => 8), 12, ...Array(Y.needDiff - Y.factor).fill(14)],
     freeze: { rows: 1, cols: 1 },
   };
 }
@@ -265,8 +269,9 @@ function needFormula(year: string, factor: string): string {
   return `12*${monthly}*${factor}*${survivor}`;
 }
 
-/** The year of the first death (at its end), as the engine counts it. */
-const firstDeath = (n: NormalizedInputs) => deaths(n)[0].year;
+/** The year of the first death (at its end), as the engine counts it; none for one person (Stage S). */
+const firstDeath = (n: NormalizedInputs): number | undefined =>
+  n.spouses[1].present ? deaths(n)[0].year : undefined;
 
 function needFor(src: AuditSource, year: number, factor: number): number {
   const n = src.normalized;
@@ -277,12 +282,14 @@ function needFor(src: AuditSource, year: number, factor: number): number {
     year < first
       ? n.spending.workingMonthlyNom
       : monthlyNeed(n, t >= later.fromYear ? 2 : t >= slower.fromYear ? 1 : 0);
-  const survivor = year > firstDeath(n) ? n.estate.survivorPct / 100 : 1;
+  const death = firstDeath(n);
+  const survivor = death !== undefined && year > death ? n.estate.survivorPct / 100 : 1;
   return 12 * monthly * factor * survivor;
 }
 
 /** What the screens show: the Year by year money ÷ the inflation factor. */
 function todaySheet(src: AuditSource, factors: number[]): Sheet {
+  const { Y, yCol } = yLayout(src.names.length);
   const lines: { name: string; cols: (keyof YearMoney)[] }[] = [
     { name: 'Pay, after tax on the pay', cols: ['pay'] },
     { name: 'Workplace pension', cols: ['db'] },
@@ -408,6 +415,7 @@ function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
 
 /** The account bars: each group's January 1 balance, draws and end, in today's dollars. */
 function barsSheet(src: AuditSource, factors: number[], pensionIds: Set<string>): Sheet {
+  const { Y } = yLayout(src.names.length);
   const toToday = (n: number, year: number) =>
     n / (1 + src.inflation) ** (year - src.inputs.planStartYear);
   const dd = drawdownRows(src.result.plan.rows, toToday, pensionIds);
@@ -459,6 +467,7 @@ function barsSheet(src: AuditSource, factors: number[], pensionIds: Set<string>)
 }
 
 function taxSheet(src: AuditSource, factors: number[]): Sheet {
+  const { Y } = yLayout(src.names.length);
   const per = [
     'age',
     'alive',
@@ -470,6 +479,8 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
     'realized gains',
   ];
   const width = per.length;
+  // One person's columns for a one-person plan (Stage S).
+  const people = src.names.length;
   const rows: Cell[][] = [
     [
       H('Year'),
@@ -484,24 +495,28 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
     const taxCol = (o: number) => colName(1 + o * width + 3);
     rows.push([
       r.year,
-      ...r.spouse.flatMap((s) => [
-        s.age,
-        s.alive ? 'yes' : 'no',
-        M(s.taxableIncomeNom),
-        M(s.taxNom),
-        M(s.clawbackNom),
-        { v: s.splitShare, s: STYLE.percent },
-        M(s.forcedDrawsNom),
-        M(s.realizedGainsNom),
-      ]),
-      ...[0, 1].map((o) =>
-        F(
-          `${taxCol(o)}${x}/${sheetRef(SHEETS.years)}${colName(Y.factor)}${x}`,
-          r.spouse[o as 0 | 1].taxNom / f,
+      ...r.spouse
+        .slice(0, people)
+        .flatMap((s) => [
+          s.age,
+          s.alive ? 'yes' : 'no',
+          M(s.taxableIncomeNom),
+          M(s.taxNom),
+          M(s.clawbackNom),
+          { v: s.splitShare, s: STYLE.percent },
+          M(s.forcedDrawsNom),
+          M(s.realizedGainsNom),
+        ]),
+      ...r.spouse
+        .slice(0, people)
+        .map((s, o) =>
+          F(`${taxCol(o)}${x}/${sheetRef(SHEETS.years)}${colName(Y.factor)}${x}`, s.taxNom / f),
         ),
-      ),
       F(
-        `${colName(1 + 2 * width)}${x}+${colName(2 + 2 * width)}${x}`,
+        r.spouse
+          .slice(0, people)
+          .map((_, o) => `${colName(1 + people * width + o)}${x}`)
+          .join('+'),
         (r.spouse[0].taxNom + r.spouse[1].taxNom) / f,
       ),
     ]);
@@ -509,7 +524,7 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
   return {
     name: SHEETS.tax,
     rows,
-    widths: [7, ...Array(2 * width + 3).fill(13)],
+    widths: [7, ...Array(people * width + people + 1).fill(13)],
     freeze: { rows: 1, cols: 1 },
   };
 }
@@ -700,7 +715,7 @@ function assumptionsSheet(src: AuditSource): Sheet {
     ],
     [
       'First death year',
-      death,
+      death ?? 'none: a plan for one person',
       'The year the first spouse reaches the life expectancy target; the survivor’s spending starts the next year',
     ],
     ['Withdrawal strategy', src.strategyTitle, 'Withdrawals tab'],

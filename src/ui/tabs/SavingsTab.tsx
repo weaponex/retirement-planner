@@ -9,6 +9,7 @@ import type { AccountType, FeeLevel, MixId, Owner, ShapeId } from '../../engine/
 import type { PlanDraft } from '../../state/draft';
 import { money, moneyShort, percent } from '../../state/format';
 import { mixTotal, setMixShare } from '../../state/mix';
+import { possessive } from '../../state/labels';
 import { usePlan } from '../../state/react';
 import { CLASS_COLOURS, RuleValue, Section, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
@@ -255,6 +256,7 @@ function AddAccount({ onDone }: { onDone(id: string): void }) {
   const addAccount = usePlan((s) => s.addAccount);
   const accounts = usePlan((s) => s.inputs.accounts);
   const names = [useSpouseName(0), useSpouseName(1)];
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const [type, setType] = useState<AccountType>('rrsp');
   const [owner, setOwner] = useState<Owner>(0);
   return (
@@ -269,17 +271,19 @@ function AddAccount({ onDone }: { onDone(id: string): void }) {
           ))}
         </select>
       </div>
-      <div className="field" style={{ width: 180 }}>
-        <label htmlFor="new-owner">Owner</label>
-        <select
-          id="new-owner"
-          value={owner}
-          onChange={(e) => setOwner(Number(e.target.value) as Owner)}
-        >
-          <option value={0}>{names[0]}</option>
-          <option value={1}>{names[1]}</option>
-        </select>
-      </div>
+      {!single && (
+        <div className="field" style={{ width: 180 }}>
+          <label htmlFor="new-owner">Owner</label>
+          <select
+            id="new-owner"
+            value={owner}
+            onChange={(e) => setOwner(Number(e.target.value) as Owner)}
+          >
+            <option value={0}>{names[0]}</option>
+            <option value={1}>{names[1]}</option>
+          </select>
+        </div>
+      )}
       <button
         type="button"
         className="btn"
@@ -302,6 +306,7 @@ function AccountsSection() {
   const all = usePlan((s) => s.inputs.accounts);
   const accounts = useMemo(() => all.filter((a) => !a.dcPension), [all]);
   const names = [useSpouseName(0), useSpouseName(1)];
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const removeAccount = usePlan((s) => s.removeAccount);
   const sharedFrom = usePlan((s) => s.inputs.investing.mixFromAccount);
   const [editing, setEditing] = useState<string | undefined>();
@@ -322,6 +327,7 @@ function AccountsSection() {
   return (
     <Section
       title="Accounts"
+      focusPaths={accounts.map((a) => `accounts.${a.id}`)}
       summary={[
         <>
           <b>{money(total)}</b> in {accounts.length} account{accounts.length === 1 ? '' : 's'}
@@ -339,7 +345,7 @@ function AccountsSection() {
           <thead>
             <tr>
               <th scope="col">Type</th>
-              <th scope="col">Owner</th>
+              {!single && <th scope="col">Owner</th>}
               <th scope="col" className="num">
                 Balance
               </th>
@@ -356,13 +362,13 @@ function AccountsSection() {
             {accounts.flatMap((a) => {
               const open = editing === a.id;
               const rows = [
-                <tr key={a.id} data-account={a.id}>
+                <tr key={a.id} data-account={a.id} data-path={`accounts.${a.id}`}>
                   <td>{TYPE_NAMES[a.type]}</td>
-                  <td>{names[a.owner]}</td>
+                  {!single && <td>{names[a.owner]}</td>}
                   <td className="num">
                     <BalanceCell
                       a={a}
-                      label={`${names[a.owner]}'s ${TYPE_NAMES[a.type]} balance`}
+                      label={`${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]} balance`}
                     />
                   </td>
                   <td>
@@ -382,7 +388,7 @@ function AccountsSection() {
                       type="button"
                       className="link"
                       aria-expanded={open}
-                      aria-label={`${open ? 'Close' : 'Edit'} ${names[a.owner]}'s ${TYPE_NAMES[a.type]}`}
+                      aria-label={`${open ? 'Close' : 'Edit'} ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
                       onClick={() => setEditing(open ? undefined : a.id)}
                     >
                       {open ? 'Close' : 'Edit'}
@@ -391,7 +397,7 @@ function AccountsSection() {
                       type="button"
                       className="link"
                       style={{ marginLeft: 12 }}
-                      aria-label={`Remove ${names[a.owner]}'s ${TYPE_NAMES[a.type]}`}
+                      aria-label={`Remove ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
                       onClick={() => {
                         if (open) setEditing(undefined);
                         removeAccount(a.id);
@@ -405,7 +411,7 @@ function AccountsSection() {
               if (open) {
                 rows.push(
                   <tr key={`${a.id}-edit`} className="edit-row">
-                    <td colSpan={6}>
+                    <td colSpan={single ? 5 : 6}>
                       <AccountEditor a={a} />
                     </td>
                   </tr>,
@@ -439,7 +445,12 @@ function DcPension({ a }: { a: Account }) {
   const names = [useSpouseName(0), useSpouseName(1)];
   const p = `accounts.${a.id}`;
   return (
-    <div className="card" style={{ padding: 16, gap: 12 }} data-account={a.id}>
+    <div
+      className="card"
+      style={{ padding: 16, gap: 12 }}
+      data-account={a.id}
+      data-path={`accounts.${a.id}`}
+    >
       <p style={{ fontWeight: 600 }}>{names[a.owner]}: defined contribution pension</p>
       <div className="grid-auto">
         <CurrencyInput path={`${p}.balanceToday`} label="Value today" />
@@ -479,6 +490,7 @@ function AddPension() {
   const addDbPension = usePlan((s) => s.addDbPension);
   const addDcPension = usePlan((s) => s.addDcPension);
   const names = [useSpouseName(0), useSpouseName(1)];
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const [kind, setKind] = useState<'db' | 'dc'>('db');
   const [owner, setOwner] = useState<Owner>(0);
   return (
@@ -494,17 +506,19 @@ function AddPension() {
           <option value="dc">Defined contribution</option>
         </select>
       </div>
-      <div className="field" style={{ width: 180 }}>
-        <label htmlFor="new-pension-owner">Owner</label>
-        <select
-          id="new-pension-owner"
-          value={owner}
-          onChange={(e) => setOwner(Number(e.target.value) as Owner)}
-        >
-          <option value={0}>{names[0]}</option>
-          <option value={1}>{names[1]}</option>
-        </select>
-      </div>
+      {!single && (
+        <div className="field" style={{ width: 180 }}>
+          <label htmlFor="new-pension-owner">Owner</label>
+          <select
+            id="new-pension-owner"
+            value={owner}
+            onChange={(e) => setOwner(Number(e.target.value) as Owner)}
+          >
+            <option value={0}>{names[0]}</option>
+            <option value={1}>{names[1]}</option>
+          </select>
+        </div>
+      )}
       <button
         type="button"
         className="btn"
@@ -523,6 +537,7 @@ function PensionsSection() {
   const setInput = usePlan((s) => s.setInput);
   const removeDbPension = usePlan((s) => s.removeDbPension);
   const names = [useSpouseName(0), useSpouseName(1)];
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
   const summary =
     dbs.length === 0 && dcs.length === 0
       ? ['None']
@@ -540,11 +555,15 @@ function PensionsSection() {
             ...(d.bridgeAnnualToday
               ? [`Bridge ${money(d.bridgeAnnualToday)} to ${d.bridgeEndAge ?? '?'}`]
               : []),
-            `${d.survivorPct ?? 0}% to survivor`,
+            ...(single ? [] : [`${d.survivorPct ?? 0}% to survivor`]),
           ]),
         ];
   return (
-    <Section title="Workplace pensions" summary={summary}>
+    <Section
+      title="Workplace pensions"
+      summary={summary}
+      focusPaths={[...dcs.map((a) => `accounts.${a.id}`), ...dbs.map((_, i) => `dbPensions.${i}`)]}
+    >
       <p className="intro">
         A defined benefit pension pays a set amount for life; a defined contribution pension is an
         invested balance.
@@ -556,20 +575,22 @@ function PensionsSection() {
       {dbs.map((d, i) => {
         const p = `dbPensions.${i}`;
         return (
-          <div key={i} className="card" style={{ padding: 16, gap: 12 }}>
+          <div key={i} className="card" style={{ padding: 16, gap: 12 }} data-path={p}>
             <p style={{ fontWeight: 600 }}>{names[d.owner]}: defined benefit pension</p>
             <div className="grid-auto">
-              <div className="field">
-                <label htmlFor={`db-owner-${i}`}>Owner</label>
-                <select
-                  id={`db-owner-${i}`}
-                  value={d.owner}
-                  onChange={(e) => setInput(`${p}.owner`, Number(e.target.value))}
-                >
-                  <option value={0}>{names[0]}</option>
-                  <option value={1}>{names[1]}</option>
-                </select>
-              </div>
+              {!single && (
+                <div className="field">
+                  <label htmlFor={`db-owner-${i}`}>Owner</label>
+                  <select
+                    id={`db-owner-${i}`}
+                    value={d.owner}
+                    onChange={(e) => setInput(`${p}.owner`, Number(e.target.value))}
+                  >
+                    <option value={0}>{names[0]}</option>
+                    <option value={1}>{names[1]}</option>
+                  </select>
+                </div>
+              )}
               <CurrencyInput
                 path={`${p}.lifetimeAnnualToday`}
                 label="Yearly pension"
@@ -593,7 +614,9 @@ function PensionsSection() {
               {d.indexing === 'fixed' && (
                 <PercentInput path={`${p}.indexRate`} label="Yearly increase" stored="fraction" />
               )}
-              <PercentInput path={`${p}.survivorPct`} label="Survivor gets" stored="percent" />
+              {!single && (
+                <PercentInput path={`${p}.survivorPct`} label="Survivor gets" stored="percent" />
+              )}
             </div>
             <p className="note">
               {d.indexing === 'full'

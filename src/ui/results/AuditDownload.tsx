@@ -10,7 +10,9 @@ import { auditFile, XLSX_TYPE } from '../export/auditFile';
 
 export function AuditDownload({ result }: { result: Result }) {
   const inputs = usePlan((s) => s.inputs);
-  const names: [string, string] = [useSpouseName(0), useSpouseName(1)];
+  const both: [string, string] = [useSpouseName(0), useSpouseName(1)];
+  // One person's columns for a one-person plan (Stage S).
+  const names: [string] | [string, string] = inputs.spouses.length === 1 ? [both[0]] : both;
   const [failed, setFailed] = useState(false);
   const download = () => {
     const r = readyToRun(inputs, bundledConfig());

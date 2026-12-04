@@ -44,6 +44,32 @@ function fillUnused(draft: PlanDraft, cfg?: Config): PlanDraft {
       spouse.cppAt65Today = planValue(cfg, 'federal.cpp.average_at_65') / MONTHS_PER_YEAR;
       changed = true;
     }
+    // Empty survivor income amounts mean none (S1); a rate is used only when fixed.
+    if (spouse.survivorIncome && typeof spouse.survivorIncome === 'object') {
+      const si = Object.fromEntries(
+        Object.entries(spouse.survivorIncome as Record<string, unknown>).filter(
+          ([k, v]) =>
+            v !== null &&
+            v !== undefined &&
+            !(
+              k === 'dbIndexRate' &&
+              (spouse.survivorIncome as { dbIndexing?: string }).dbIndexing !== 'fixed'
+            ),
+        ),
+      );
+      // Keep an entered-but-empty fixed rate so it shows as missing.
+      const raw = spouse.survivorIncome as { dbIndexing?: string; dbIndexRate?: number | null };
+      if (raw.dbIndexing === 'fixed' && raw.dbIndexRate === null && 'dbAnnualToday' in si) {
+        si.dbIndexRate = null;
+      }
+      if (!('dbAnnualToday' in si)) {
+        delete si.dbIndexing;
+        delete si.dbIndexRate;
+      }
+      if (Object.keys(si).length === 0) delete spouse.survivorIncome;
+      else spouse.survivorIncome = si;
+      changed = true;
+    }
     if (changed) {
       const spouses = [...d.spouses] as PlanDraft['spouses'];
       spouses[i] = spouse as PlanDraft['spouses'][number];
@@ -166,7 +192,8 @@ function overBudget(inputs: PlanInputs): Missing | undefined {
   return {
     path: 'spending.workingMonthlyToday',
     message:
-      `${fieldLabel('spending.workingMonthlyToday', inputs as unknown as PlanDraft)}: while both spouses work, ` +
+      `${fieldLabel('spending.workingMonthlyToday', inputs as unknown as PlanDraft)}: ` +
+      `${inputs.spouses.length === 1 ? 'while you work' : 'while both spouses work'}, ` +
       `${listed(parts)} come to ${money(income - b.leftToday)} a year, more than the ` +
       `${money(income)} of take-home pay and other income. Lower them by ${money(-b.leftToday)} a year.`,
   };

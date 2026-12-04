@@ -23,7 +23,8 @@ function useLastSurvivor(result: Result): { name: string; age: number; year: num
   const names = [useSpouseName(0), useSpouseName(1)];
   const year = result.plan.rows.at(-1)?.year ?? 0;
   const deathYears = spouses.map((s) => (s.birthYear ?? 0) + (s.lifeExpectancyTarget ?? 0));
-  const i = deathYears[1]! >= deathYears[0]! ? 1 : 0;
+  // One person (Stage S) is the only one.
+  const i = spouses.length === 2 && deathYears[1]! >= deathYears[0]! ? 1 : 0;
   return { name: names[i]!, age: year - (spouses[i]!.birthYear ?? 0), year };
 }
 
@@ -44,7 +45,7 @@ export function SpendingGoal({ result }: { result: Result }) {
         {g.met ? (
           <>
             Your spending is covered in all <b>{g.yearsTotal} years</b>, from {years[0]} until{' '}
-            {last.name} reaches {last.age} in {last.year}.
+            {last.name === 'You' ? 'you reach' : `${last.name} reaches`} {last.age} in {last.year}.
           </>
         ) : (
           <>

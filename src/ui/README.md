@@ -50,6 +50,10 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 ## Invariants
 
 - Wording is conditional and never "you should" (design: Advice wording).
+- One person (Stage S): `plan.spouses.length === 1`. Household has "Just me" / "The two of us"
+  with the refusal list and links, one card ("You") and "Paid to you as a survivor"; Savings and
+  Assets have no owner choice; Estate has no survivor section; Withdrawals one CPP and OAS row;
+  Results and the audit workbook show one person's columns. A person with no name is "You".
 - `[inputs/Field.tsx]` An empty field shows its message only after it is edited or linked to.
 - `[tabs/WithdrawalsTab.tsx]` The options row has a fixed height and the Updating label overlays
   the content, so switching strategy never moves the chart or the breakdown.

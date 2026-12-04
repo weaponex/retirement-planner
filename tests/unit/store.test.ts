@@ -5,7 +5,7 @@ import { defaultLifeExpectancy, emptyPlan, startingMix } from '../../src/state/d
 import { setAt } from '../../src/state/draft';
 import { createPlanStore, RUN_DELAY_MS, statusOf, inputAt } from '../../src/state/store';
 import type { EngineCallbacks } from '../../src/worker/client';
-import { completePlan } from './helpers/draftPlan';
+import { completePlan, singlePlan } from './helpers/draftPlan';
 
 const cfg = loadConfig();
 const TODAY = new Date(2026, 10, 24);
@@ -359,5 +359,85 @@ describe('the second stage 5 review: one mix for every account (AR2-S1)', () => 
     expect(store.getState().inputs.investing.mixFromAccount).toBeUndefined();
     store.getState().removeAccount('tfsa-0-1');
     expect(store.getState().inputs.accounts).toHaveLength(6);
+  });
+});
+
+describe('one person or two (S2, SS9)', () => {
+  it('switches a new plan to one person: spouse 2 and its empty starting accounts go', () => {
+    const { store } = setup();
+    expect(store.getState().setHousehold('single')).toEqual([]);
+    const s = store.getState().inputs;
+    expect(s.spouses).toHaveLength(1);
+    // The new-plan name becomes empty, shown as "You".
+    expect(s.spouses[0].name).toBe('');
+    expect(s.accounts.every((a) => a.owner === 0)).toBe(true);
+    expect(s.accounts).toHaveLength(4);
+  });
+
+  it('refuses while spouse 2 owns anything, listing each with its path', () => {
+    let initial = setAt(emptyPlan(cfg, TODAY), 'accounts.tfsa-1-1.balanceToday', 20_000);
+    initial = setAt(initial, 'spouses.1.name', 'Sam');
+    initial = {
+      ...initial,
+      dbPensions: [
+        { owner: 1, lifetimeAnnualToday: 10_000, startAge: 65, indexing: 'full', survivorPct: 60 },
+      ],
+    };
+    const { store } = setup(initial);
+    store.getState().addOwnedAsset('home');
+    store.getState().addOwnedAsset('cottage');
+    store.getState().setInput('ownedAssets.cottage-1.sale', { atFirstDeath: true });
+    const before = store.getState().inputs;
+    const blocks = store.getState().setHousehold('single');
+    expect(blocks).toEqual([
+      { path: 'accounts.tfsa-1-1', label: "Sam's TFSA" },
+      { path: 'dbPensions.0', label: "Sam's DB pension" },
+      { path: 'ownedAssets.home-1', label: 'Home, owned jointly' },
+      { path: 'ownedAssets.cottage-1', label: 'Cottage, sold at the first death' },
+    ]);
+    expect(store.getState().inputs).toBe(before);
+  });
+
+  it('switches back to two: a new spouse 2 with its starting accounts, no survivor income', () => {
+    const { store } = setup(singlePlan());
+    expect(store.getState().inputs.spouses).toHaveLength(1);
+    store.getState().addOwnedAsset('home');
+    expect(store.getState().inputs.ownedAssets[0]!.owner).toBe(0);
+    store.getState().setHousehold('couple');
+    const s = store.getState().inputs;
+    expect(s.spouses).toHaveLength(2);
+    expect(s.spouses[1]!.name).toBe('Spouse 2');
+    expect(s.spouses[0].survivorIncome).toBeUndefined();
+    expect(s.accounts.filter((a) => a.owner === 1).map((a) => a.id)).toEqual([
+      'rrsp-1-1',
+      'tfsa-1-1',
+      'lira-1-1',
+      'nonreg-1-1',
+    ]);
+    expect(store.getState().setHousehold('couple')).toEqual([]);
+  });
+
+  it('runs a one-person plan, with empty survivor amounts meaning none', () => {
+    const { store, runs } = setup(singlePlan());
+    expect(runs).toHaveLength(1);
+    expect(runs[0]!.inputs.spouses).toHaveLength(1);
+    expect(runs[0]!.inputs.spouses[0].survivorIncome).toEqual({ cppMonthlyToday: 500 });
+    store.getState().setInput('spouses.0.survivorIncome.cppMonthlyToday', null);
+    store.getState().setInput('spouses.0.survivorIncome.dbIndexing', 'fixed');
+    vi.advanceTimersByTime(RUN_DELAY_MS);
+    expect(runs.at(-1)!.inputs.spouses[0].survivorIncome).toBeUndefined();
+    store.getState().setInput('spouses.0.survivorIncome.dbAnnualToday', 6_000);
+    // A fixed rate typed and then cleared is missing, as on a DB pension.
+    store.getState().setInput('spouses.0.survivorIncome.dbIndexRate', null);
+    expect(store.getState().missing.map((m) => m.path)).toContain(
+      'spouses.0.survivorIncome.dbIndexRate',
+    );
+    store.getState().setInput('spouses.0.survivorIncome.dbIndexRate', 0.02);
+    vi.advanceTimersByTime(RUN_DELAY_MS);
+    expect(runs.at(-1)!.inputs.spouses[0].survivorIncome).toEqual({
+      dbAnnualToday: 6_000,
+      dbIndexing: 'fixed',
+      dbIndexRate: 0.02,
+    });
   });
 });

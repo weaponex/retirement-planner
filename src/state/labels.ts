@@ -109,9 +109,16 @@ const OTHER: Record<string, string> = {
   dbPensions: 'Workplace pensions',
 };
 
+/** "Alex's", or "Your" for one person shown as "You". */
+export function possessive(name: string): string {
+  return name === 'You' ? 'Your' : `${name}'s`;
+}
+
 function spouseName(draft: PlanDraft, i: number): string {
   const name = getAt(draft, `spouses.${i}.name`);
-  return typeof name === 'string' && name.trim() ? name.trim() : `Spouse ${i + 1}`;
+  if (typeof name === 'string' && name.trim()) return name.trim();
+  // One person with no name is "you" (Stage S).
+  return draft.spouses.length === 1 ? 'You' : `Spouse ${i + 1}`;
 }
 
 /** A plain name for an input path. */
@@ -123,7 +130,7 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
   if (parts[0] === 'accounts' && parts.length >= 3) {
     const [type, owner, n] = parts[1]!.split('-');
     const what = `${ACCOUNT_TYPES[type!] ?? type}${n && n !== '1' ? ` ${n}` : ''}`;
-    return `${spouseName(draft, Number(owner))}'s ${what} ${ACCOUNT_FIELDS[parts[2]!] ?? parts[2]}`;
+    return `${possessive(spouseName(draft, Number(owner)))} ${what} ${ACCOUNT_FIELDS[parts[2]!] ?? parts[2]}`;
   }
   if (parts[0] === 'ownedAssets' && parts.length >= 3) {
     const name = getAt(draft, `ownedAssets.${parts[1]}.name`);

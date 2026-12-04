@@ -79,6 +79,23 @@ describe('working-years budget (A26)', () => {
     expect(row.assetCostsNom).toBeGreaterThan(0);
   });
 
+  it('applies to one person while they work (Stage S)', () => {
+    const plan = workingCouple(5_000);
+    const one: PlanInputs = {
+      ...plan,
+      spouses: [plan.spouses[1]!],
+      accounts: plan.accounts
+        .filter((a) => a.owner === 1)
+        .map((a) => ({ ...a, owner: 0 as const, id: a.id.replace('-1-', '-0-') })),
+    };
+    const b = firstYearBudget(one)!;
+    expect(b).toBeDefined();
+    expect(b.leftToday).toBeLessThan(0);
+    const r = ready(one);
+    const item = !r.ready ? r.missing[0] : undefined;
+    expect(item?.message).toContain('while you work');
+  });
+
   it('does not apply once either spouse has retired', () => {
     const plan = workingCouple(20_000);
     const oneRetired: PlanInputs = {

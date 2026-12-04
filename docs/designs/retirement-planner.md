@@ -1248,6 +1248,16 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
 
     Both targets are met with a wide margin: the real number of reruns is far below the 100 the earlier checks timed. The check is still repeated in the browser before stage 8.
 
+*   **Stage S (2026-12-04, SS15),** timed the same way: middle of five runs after a warm-up, in Node on the same machine:
+
+    | Plan | Warnings | First message | Tips |
+    |---|---|---|---|
+    | Reference plan, 34 years | 1 | 76–103 ms | 143–166 ms |
+    | Assets reference plan, 26 years | 4 | 60–86 ms | 194–259 ms |
+    | One-person reference plan, 28 years | 1 | 24–37 ms | 19–22 ms |
+
+    The one-person plan is about three times faster than a couple's, as the split search is skipped. The couple plans are as at stage 6.
+
 ### Verification (G10)
 
 *   **Runtime invariants, checked every year of every run:**
@@ -1314,7 +1324,7 @@ Later decisions win over the mockups (`Assets.html` was updated for A4 and A10 o
 
 #### Household tab
 
-**One person or a couple (Stage S, S2):** a choice at the top, "Just me" or "The two of us"; a new plan starts as a couple. Choosing "Just me" is refused while spouse 2 owns an account, a pension or a share of an asset: the tab lists each one with a link to it, so the user deletes it or changes its owner. For one person, a "Paid to you as a survivor" section holds the CPP survivor benefit (monthly) and a workplace pension survivor share (yearly, with its indexing).
+**One person or a couple (Stage S, S2):** a choice at the top, "Just me" or "The two of us"; a new plan starts as a couple. Choosing "Just me" is refused while spouse 2 owns an account, a pension or a share of an asset, or an asset is sold at the first death: the tab lists each one with a link to it, so the user deletes it or changes it. Spouse 2's starting accounts with nothing entered ($0, no contribution) own nothing; they are removed with spouse 2. The new-plan name "Spouse 1" becomes empty, and a person with no name is shown as "You" ("Your RRSP"). Going back to "The two of us" adds a new spouse 2 with its starting accounts and drops the survivor income. For one person, a "Paid to you as a survivor" section holds the CPP survivor benefit (monthly) and a workplace pension survivor share (yearly, with its indexing).
 
 The profile of each spouse only: name, birth year and month, sex at birth, the age they retire at (AR-H1; the plan keeps the year), life expectancy target (with the note that a lower target raises the risk of outliving the plan), the CPP estimate at the start age set on Withdrawals (AR-H2; it starts at Service Canada's average CPP at 65 moved to that age, and the user replaces it with their own), the year they arrived in Canada (AR-H4; empty for someone born here), and gross yearly pay while working (AR-H5), with the marginal rate and take-home pay worked out from it.
 
@@ -2688,7 +2698,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   **Where an SS entry and an earlier file entry in this plan differ, the SS entry wins.**
 *   **Two pushes,** each passing `npm run typecheck && npm run lint && npm test` and `PW_CHANNEL=msedge npx playwright test`:
     1.  **Push 1: the engine and the plan file** (SS1–SS8). No screen changes; a one-person plan can be built in tests and by import.
-    2.  **Push 2: the screens and the checks** (SS9–SS15).
+    2.  **Push 2: the screens and the checks** (SS9–SS15). Done 2026-12-04.
 *   **Every file this stage changes is listed below**; an agent changes no other file without asking. Each entry names its tests.
 *   **Existing fixtures do not change.** A couple's plan gives the same rows as before; both reference plans and both tax-case files pass untouched.
 
@@ -2742,14 +2752,14 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 ##### Push 2: the screens and the checks
 
-###### SS9. `./src/state/store.ts`, `./src/state/labels.ts` (Modify)
+###### SS9. `./src/state/store.ts`, `./src/state/labels.ts`, `./src/state/defaults.ts`, `./src/state/readiness.ts`, `./src/engine/budget.ts` (Modify)
 
-*   **Proposed Changes**: `setHousehold('single' | 'couple')`. To one person: refused while slot 1 owns anything, returning the list of items (account, pension or asset, each with its `data-path`); otherwise slot 1 is removed. To a couple: a new slot 1 from the defaults. Labels say "you" for one person where they say a spouse's name.
-*   Tests: `tests/unit/store.test.ts` (the refusal and its list; the switch both ways).
+*   **Proposed Changes**: `setHousehold('single' | 'couple')`. To one person: refused while slot 1 owns anything, returning the list of items (account, pension or asset, each with its `data-path`); otherwise slot 1 is removed. To a couple: a new slot 1 from the defaults. Labels say "you" for one person where they say a spouse's name. Readiness drops empty survivor income amounts; the working-years budget (A26) applies to one person while they work ("while you work"), not only to two working spouses.
+*   Tests: `tests/unit/store.test.ts` (the refusal and its list; the switch both ways; empty survivor amounts), `tests/unit/budget.test.ts` (one person while working).
 
-###### SS10. `./src/ui/tabs/HouseholdTab.tsx` (Modify)
+###### SS10. `./src/ui/tabs/HouseholdTab.tsx`, `./src/ui/common.tsx`, `./src/ui/App.tsx` (Modify)
 
-*   **Proposed Changes**: the "Just me" / "The two of us" choice; the refusal list with links (`setView` and focus, as warnings do); one profile column; the "Paid to you as a survivor" section.
+*   **Proposed Changes**: the "Just me" / "The two of us" choice; the refusal list with links (`setView` and focus, as warnings do); one profile column; the "Paid to you as a survivor" section. `useSpouseName` gives "You" for one person with no name; the header shows the one name.
 *   Tests: `tests/unit/ui.test.tsx`.
 
 ###### SS11. `./src/ui/tabs/SavingsTab.tsx`, `./AssetsTab.tsx`, `./EstateTab.tsx`, `./WithdrawalsTab.tsx` (Modify)
@@ -2757,9 +2767,9 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   **Proposed Changes**: no owner choice (Savings, Assets); no "When one of you dies" (Estate); one CPP and OAS row and no pension-splitting line (Withdrawals).
 *   Tests: `tests/unit/ui.test.tsx`.
 
-###### SS12. `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/results/Goals.tsx`, `./src/ui/charts/data.ts`, `./src/ui/export/auditWorkbook.ts` (Modify)
+###### SS12. `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/results/Goals.tsx`, `./src/ui/results/AuditDownload.tsx`, `./src/ui/charts/data.ts`, `./src/ui/charts/charts.tsx`, `./src/ui/export/auditWorkbook.ts`, `./src/ui/export/auditFile.ts` (Modify)
 
-*   **Proposed Changes**: one person's series on the tax and income charts; the workbook's spouse columns for slot 0 only, its checks unchanged.
+*   **Proposed Changes**: one person's series on the tax and income charts (the chart button reads "Tax"; no first-death marker); the shortfall banner and the estate note without "the second death"; the workbook's spouse columns for slot 0 only, no first death on its Assumptions sheet, its checks unchanged.
 *   Tests: `tests/unit/chartData.test.ts`, `tests/unit/auditWorkbook.test.ts`.
 
 ###### SS13. `./tests/e2e/single.spec.ts` (Create)

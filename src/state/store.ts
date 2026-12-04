@@ -13,8 +13,10 @@ import { groupOf } from './categories';
 import {
   defaultLifeExpectancy,
   emptyPlan,
+  emptySpouse,
   newAccount,
   newOwnedAsset,
+  STARTING_ACCOUNT_TYPES,
   startingMix,
 } from './defaults';
 import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
@@ -27,6 +29,15 @@ export type TabId =
   'household' | 'savings' | 'assets' | 'spending' | 'withdrawals' | 'estate' | 'results';
 export type View = TabId | 'settings';
 export type Status = 'incomplete' | 'updating' | 'up_to_date' | 'error';
+export type Household = 'single' | 'couple';
+
+/** Something spouse 2 owns, which stops a switch to one person (S2). */
+export interface HouseholdBlock {
+  /** The item's input path, for a link: `accounts.<id>`, `dbPensions.<i>` or `ownedAssets.<id>`. */
+  path: string;
+  /** What it is, as the list shows it. */
+  label: string;
+}
 
 export interface PlanState {
   inputs: PlanDraft;
@@ -76,6 +87,13 @@ export interface PlanState {
   /** The A4 tick: "Asset costs are not included" in Spending. */
   setAssetCostsExcluded(on: boolean): void;
   setView(view: View, focus?: string): void;
+  /**
+   * One person or two (S2). To one person: refused while spouse 2 owns
+   * anything, returning what (an empty starting account owns nothing and is
+   * removed); otherwise spouse 2 is removed. To two: a new spouse 2 with the
+   * new-plan defaults. Returns [] when done.
+   */
+  setHousehold(to: Household): HouseholdBlock[];
 }
 
 export function statusOf(
@@ -361,7 +379,10 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           .map((id) => Number(id.slice(kind.length + 1)))
           .filter((n) => Number.isFinite(n));
         const id = `${kind}-${Math.max(0, ...used) + 1}`;
-        change({ ...inputs, ownedAssets: [...assets, newOwnedAsset(kind, id)] }, 'ownedAssets');
+        const asset = newOwnedAsset(kind, id);
+        // One person owns everything (S2).
+        if (inputs.spouses.length === 1) asset.owner = 0;
+        change({ ...inputs, ownedAssets: [...assets, asset] }, 'ownedAssets');
         return id;
       },
       removeOwnedAsset(id) {
@@ -377,6 +398,35 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       setView(view, focus) {
         set({ view, focus });
+      },
+      setHousehold(to) {
+        const inputs = get().inputs;
+        if (to === 'couple') {
+          if (inputs.spouses.length === 2) return [];
+          const [one] = inputs.spouses;
+          const me = { ...one } as PlanDraft['spouses'][0];
+          // Survivor income is only for one person (SS7).
+          delete me.survivorIncome;
+          const accounts = [
+            ...inputs.accounts,
+            ...STARTING_ACCOUNT_TYPES.map((t) => newAccount(t, 1, `${t}-1-1`, cfg)),
+          ];
+          change({ ...inputs, spouses: [me, emptySpouse('Spouse 2')], accounts }, 'spouses');
+          return [];
+        }
+        if (inputs.spouses.length === 1) return [];
+        const blocks = householdBlocks(inputs);
+        if (blocks.length > 0) return blocks;
+        const [first] = inputs.spouses;
+        // The new-plan name "Spouse 1" becomes empty, shown as "You".
+        const one = first.name === 'Spouse 1' ? { ...first, name: '' } : first;
+        const accounts = inputs.accounts.filter((a) => a.owner === 0);
+        let next: PlanDraft = { ...inputs, spouses: [one], accounts };
+        if (accounts.every((a) => a.id !== inputs.investing.mixFromAccount)) {
+          next = deleteAt(next, 'investing.mixFromAccount');
+        }
+        change(next, 'spouses');
+        return [];
       },
     };
   });
@@ -408,6 +458,49 @@ export function createPlanStore(options: StoreOptions): PlanStore {
   const first = readyToRun(store.getState().inputs, cfg);
   if (first.ready) client.run(first.inputs, 0);
   return store;
+}
+
+/** An account with nothing entered: what a new plan starts with. */
+function emptyAccount(a: DraftAccount): boolean {
+  const zero = (v: number | null | undefined) => v === null || v === undefined || v === 0;
+  return (
+    zero(a.balanceToday) &&
+    zero(a.annualContributionToday) &&
+    zero(a.employerContributionToday) &&
+    zero(a.tfsaRoomToday) &&
+    a.positions === undefined
+  );
+}
+
+/** What spouse 2 owns, or owns jointly, that stops a switch to one person (S2). */
+export function householdBlocks(inputs: PlanDraft): HouseholdBlock[] {
+  const name = inputs.spouses[1]?.name?.trim() || 'Spouse 2';
+  const blocks: HouseholdBlock[] = [];
+  const TYPES: Record<string, string> = {
+    rrsp: 'RRSP',
+    lira: 'LIRA',
+    tfsa: 'TFSA',
+    nonreg: 'non-registered account',
+  };
+  for (const a of inputs.accounts) {
+    if (a.owner !== 1 || emptyAccount(a)) continue;
+    const what = a.dcPension ? 'DC pension' : TYPES[a.type];
+    blocks.push({ path: `accounts.${a.id}`, label: `${name}'s ${what}` });
+  }
+  inputs.dbPensions.forEach((d, i) => {
+    if (d.owner === 1) blocks.push({ path: `dbPensions.${i}`, label: `${name}'s DB pension` });
+  });
+  for (const a of inputs.ownedAssets ?? []) {
+    const label = a.name?.trim() || a.kind;
+    if (a.owner === 1)
+      blocks.push({ path: `ownedAssets.${a.id}`, label: `${label}, owned by ${name}` });
+    else if (a.owner === 'joint')
+      blocks.push({ path: `ownedAssets.${a.id}`, label: `${label}, owned jointly` });
+    else if (a.sale && 'atFirstDeath' in a.sale) {
+      blocks.push({ path: `ownedAssets.${a.id}`, label: `${label}, sold at the first death` });
+    }
+  }
+  return blocks;
 }
 
 /** The value at an input path, for the screens. */

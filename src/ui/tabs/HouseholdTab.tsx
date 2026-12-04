@@ -1,5 +1,6 @@
-// Household (design: Screens, Household tab; mockup Main): one card per
-// spouse, fields in pairs.
+// Household (design: Screens, Household tab; mockup Main): "Just me" or "The
+// two of us" (S2), one card per person, fields in pairs, and for one person
+// the survivor income already being paid (S1).
 import { useMemo, useState } from 'react';
 import { cppAtStartFrom65 } from '../../engine/benefits/residence';
 import { rebaseConfig } from '../../engine/config/load';
@@ -8,10 +9,14 @@ import { MONTHS_PER_YEAR } from '../../engine/constants';
 import { payFromGross } from '../../engine/tax/payroll';
 import { money, percent } from '../../state/format';
 import { usePlan } from '../../state/react';
+import type { Household, HouseholdBlock } from '../../state/store';
+import { tabFor } from './ResultsTab';
 import { bundledConfig, planConfig } from '../config';
 import { AgeInput, parseWhole } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { Field, TextInput } from '../inputs/Field';
+import { PercentInput } from '../inputs/PercentInput';
+import { SegmentedChoice } from '../inputs/SegmentedChoice';
 
 const MONTHS = [
   'January',
@@ -132,6 +137,7 @@ function CppEstimate({ i }: { i: 0 | 1 }) {
 
 /** Gross pay, with the marginal rate and take-home pay worked out from it (AR-H5). */
 function GrossPay({ i }: { i: 0 | 1 }) {
+  const single = usePlan((st) => st.inputs.spouses.length === 1);
   const gross = usePlan((st) => st.inputs.spouses[i]!.grossPayToday ?? null);
   const cfg = usePlanConfig();
   const pay = gross === null ? undefined : payFromGross(gross, cfg);
@@ -142,7 +148,7 @@ function GrossPay({ i }: { i: 0 | 1 }) {
         {pay
           ? `Marginal tax rate ${percent(pay.marginalRate, 1)} · take-home pay ${money(pay.afterTax)} a year, after income tax, CPP and EI. `
           : ''}
-        Used only for the years before this spouse retires.
+        Used only for the years before {single ? 'you retire' : 'this spouse retires'}.
       </p>
     </>
   );
@@ -150,6 +156,7 @@ function GrossPay({ i }: { i: 0 | 1 }) {
 
 function SpouseCard({ i }: { i: 0 | 1 }) {
   const p = `spouses.${i}`;
+  const single = usePlan((st) => st.inputs.spouses.length === 1);
   const s = usePlan((st) => st.inputs.spouses[i]!);
   const start = usePlan((st) => st.inputs.planStartYear);
   const setInput = usePlan((st) => st.setInput);
@@ -159,8 +166,8 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
   const age = s.birthYear !== null && start !== null ? start - s.birthYear : undefined;
   const who = s.sexAtBirth === 'F' ? 'a woman' : s.sexAtBirth === 'M' ? 'a man' : 'a person';
   return (
-    <section className="card spouse-card" aria-label={`Spouse ${i + 1}`}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Spouse {i + 1}</h2>
+    <section className="card spouse-card" aria-label={single ? 'You' : `Spouse ${i + 1}`}>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>{single ? 'You' : `Spouse ${i + 1}`}</h2>
       <TextInput path={`${p}.name`} label="Name" />
       <div className="grid-2">
         <Field label="Born" path={`${p}.birthYear`}>
@@ -246,12 +253,102 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
   );
 }
 
+/** "Just me" or "The two of us", with what stops the switch to one person (S2). */
+function HouseholdChoice() {
+  const single = usePlan((st) => st.inputs.spouses.length === 1);
+  const setHousehold = usePlan((st) => st.setHousehold);
+  const setView = usePlan((st) => st.setView);
+  const [blocks, setBlocks] = useState<HouseholdBlock[]>([]);
+  return (
+    <section className="card" aria-label="Who the plan is for">
+      <SegmentedChoice<Household>
+        legend="Who the plan is for"
+        options={[
+          { value: 'single', label: 'Just me' },
+          { value: 'couple', label: 'The two of us' },
+        ]}
+        value={single ? 'single' : 'couple'}
+        onChange={(v) => setBlocks(setHousehold(v))}
+      />
+      {blocks.length > 0 && !single && (
+        <div className="household-blocks" role="alert">
+          <p>
+            A plan for one person can’t have anything owned by spouse 2 or owned jointly. Change or
+            remove these first:
+          </p>
+          <ul className="missing">
+            {blocks.map((b) => (
+              <li key={b.path}>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => setView(tabFor(b.path), b.path)}
+                >
+                  {b.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="note">
+        {single
+          ? 'Never married, divorced or widowed. Taxed as one person, with no survivor.'
+          : 'A couple, taxed as two people, with the survivor’s years after the first death.'}
+      </p>
+    </section>
+  );
+}
+
+/** Survivor pensions already being paid to one person (S1, S3). */
+function SurvivorIncome() {
+  const p = 'spouses.0.survivorIncome';
+  const indexing = usePlan((st) => st.inputs.spouses[0]?.survivorIncome?.dbIndexing ?? 'full');
+  const setInput = usePlan((st) => st.setInput);
+  return (
+    <section className="card spouse-card" aria-label="Paid to you as a survivor">
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Paid to you as a survivor</h2>
+      <p className="note">
+        Leave empty if none. Enter what is paid today, as on the latest statement.
+      </p>
+      <div className="grid-2">
+        <CurrencyInput
+          path={`${p}.cppMonthlyToday`}
+          label="CPP survivor benefit, monthly"
+          hint="Rises with inflation. Once your own CPP starts, the two together are capped at the CPP maximum."
+        />
+        <CurrencyInput
+          path={`${p}.dbAnnualToday`}
+          label="Workplace pension survivor share, yearly"
+        />
+        <div className="field">
+          <label htmlFor="survivor-db-index">Pension indexing</label>
+          <select
+            id="survivor-db-index"
+            value={indexing}
+            onChange={(e) => setInput(`${p}.dbIndexing`, e.target.value)}
+          >
+            <option value="full">Full, with inflation</option>
+            <option value="fixed">A fixed % a year</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        {indexing === 'fixed' && (
+          <PercentInput path={`${p}.dbIndexRate`} label="Yearly increase" stored="fraction" />
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function HouseholdTab() {
+  const single = usePlan((st) => st.inputs.spouses.length === 1);
   return (
     <div className="content">
+      <HouseholdChoice />
       <div className="spouse-cards">
         <SpouseCard i={0} />
-        <SpouseCard i={1} />
+        {single ? <SurvivorIncome /> : <SpouseCard i={1} />}
       </div>
     </div>
   );

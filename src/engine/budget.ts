@@ -1,4 +1,5 @@
-// The working-years budget (design A26): while both spouses work, what the
+// The working-years budget (design A26): while both spouses (or the one
+// person) work, what the
 // plan spends and saves from income must fit in that income. Worked out for
 // the plan's first year, in today's dollars, with the engine's own steps: the
 // first year's state, its asset amounts and its fixed income, so it cannot
@@ -40,7 +41,9 @@ export function workingBudget(inputs: NormalizedInputs, cfg: Config): WorkingBud
     jurisdiction: ontario,
   };
   const state0 = initialState(inputs, ctx, variants(inputs).user);
-  if (!state0.spouses.every((s) => s.alive && s.working)) return undefined;
+  // Everyone in the plan: one person's own working years count too (Stage S).
+  const people = state0.spouses.filter((_, i) => inputs.spouses[i]!.present);
+  if (!people.every((s) => s.alive && s.working)) return undefined;
   const { state, amounts } = assetsStartOfYear(state0, inputs, ctx);
   const fixed = fixedIncome(state, inputs, ctx);
   let rent = 0;

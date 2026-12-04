@@ -53,3 +53,12 @@ export function completePlan(): PlanDraft {
   };
   return d;
 }
+
+/** The complete plan for Alex alone (Stage S), with a CPP survivor benefit. */
+export function singlePlan(): PlanDraft {
+  const d = completePlan();
+  return {
+    ...d,
+    spouses: [{ ...d.spouses[0], survivorIncome: { cppMonthlyToday: 500 } }],
+  } as PlanDraft;
+}

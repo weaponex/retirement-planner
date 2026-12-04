@@ -23,7 +23,10 @@ coefficient comes from config.
   birthMonth, ctx)`, including the increase from `federal.oas.increase_age`, pro-rated in its
   first year.
 - `db.ts`: `dbPayment(db, age, birthMonth, ctx, alive): { lifetime, bridge, total }`.
-- `survivor.ts`: `survivorBenefits(deceased, survivor, ctx): { cpp, db }`.
+- `survivor.ts`: `survivorBenefits(deceased, survivor, ctx): { cpp, db }`; for one person
+  (Stage S, S3) `paidSurvivorIncome(income, age, ownCpp, ctx): { cpp, db }`, the survivor
+  income already being paid: CPP with inflation, the DB share by its indexing; and
+  `capWithOwnCpp`, the one cap both use.
 
 ## Invariants
 

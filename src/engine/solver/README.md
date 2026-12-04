@@ -48,6 +48,9 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 - A spouse still working is taxed on their other income as `incomeTax(pay + other) −
   incomeTax(pay)` (A8) and left out of splitting (C2). Contributions come from working, living
   spouses after the price return: a TFSA within its room, the rest to non-registered.
+- One person (Stage S): `fixedIncome` adds `paidSurvivorIncome` as CPP and eligible pension
+  income; the split is never searched, as slot 1 is never alive. `startOfYear` gives the
+  absent slot age 0.
 - A surplus from sale money goes to the sellers by their proceeds; the rest goes by the blended
   shares, with rent counted as fixed income.
 

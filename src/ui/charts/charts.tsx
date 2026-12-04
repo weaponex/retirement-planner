@@ -106,7 +106,8 @@ export function TaxChart({
   deathYear,
 }: {
   rows: TaxRow[];
-  names: [string, string];
+  /** One name for one person (Stage S): one bar. */
+  names: [string] | [string, string];
   deathYear?: number | undefined;
 }) {
   return (
@@ -129,13 +130,15 @@ export function TaxChart({
           stackId="tax"
           fill={SPOUSE_COLOURS[0]}
         />
-        <Bar
-          isAnimationActive={false}
-          dataKey="spouse1"
-          name={names[1]}
-          stackId="tax"
-          fill={SPOUSE_COLOURS[1]}
-        />
+        {names[1] !== undefined && (
+          <Bar
+            isAnimationActive={false}
+            dataKey="spouse1"
+            name={names[1]}
+            stackId="tax"
+            fill={SPOUSE_COLOURS[1]}
+          />
+        )}
         <DeathMarker year={deathYear} />
       </BarChart>
     </ResponsiveContainer>

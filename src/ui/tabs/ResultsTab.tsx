@@ -20,6 +20,7 @@ import {
   taxRows,
   type BalanceRow,
   type IncomeRow,
+  type TaxRow,
 } from '../charts/data';
 import {
   BALANCE_COLOURS,
@@ -105,6 +106,11 @@ function useShortfallBanner(result: Result): string | undefined {
   const year = result.goals.spending.firstShortfallYear;
   if (year === undefined) return undefined;
   const row = result.plan.rows.find((r) => r.year === year);
+  if (spouses.length === 1) {
+    // One person (Stage S).
+    const age = year - (spouses[0].birthYear ?? year);
+    return `Money runs out at ${names[0] === 'You' ? 'your' : `${names[0]}’s`} age ${age}, in ${year}.`;
+  }
   const alive = ([0, 1] as const).filter((i) => row?.spouse[i].alive);
   const i = alive.length === 1 ? alive[0]! : 1;
   const age = year - (spouses[i]?.birthYear ?? year);
@@ -114,7 +120,9 @@ function useShortfallBanner(result: Result): string | undefined {
 function Charts({ result }: { result: Result }) {
   const strategyId = usePlan((s) => s.inputs.withdrawal.strategyId);
   const spouses = usePlan((s) => s.inputs.spouses);
-  const names: [string, string] = [useSpouseName(0), useSpouseName(1)];
+  const both: [string, string] = [useSpouseName(0), useSpouseName(1)];
+  const single = spouses.length === 1;
+  const names: [string] | [string, string] = single ? [both[0]] : both;
   const toToday = useToday();
   const [chart, setChart] = useState<ChartId>('balances');
   const [table, setTable] = useState(false);
@@ -144,7 +152,7 @@ function Charts({ result }: { result: Result }) {
   const shown = year !== undefined && year >= first && year <= last ? year : first;
   const balanceAt = data.balances.find((r) => r.year === shown);
   const incomeAt = data.income.find((r) => r.year === shown);
-  const lastSurvivor = result.plan.rows.at(-1)?.spouse[0].alive ? names[0] : names[1];
+  const lastSurvivor = single || result.plan.rows.at(-1)?.spouse[0].alive ? both[0] : both[1];
   const ages = spouses.map((s) => (s.birthYear !== null ? shown - s.birthYear : '?')).join(' / ');
   // The table view: the breakdown's lines, one column each (A18).
   const incomeColumns = [
@@ -170,7 +178,7 @@ function Charts({ result }: { result: Result }) {
               aria-selected={chart === c.id}
               onClick={() => setChart(c.id)}
             >
-              {c.label}
+              {single && c.id === 'tax' ? 'Tax' : c.label}
             </button>
           ))}
         </div>
@@ -210,10 +218,11 @@ function Charts({ result }: { result: Result }) {
               <Legend items={groups.map((g) => [g.name, BALANCE_COLOURS[g.id]])} />
               <p className="note">
                 Balances at the end of each year. Total {money(total(data.balances[0]))} at the end
-                of {data.balances[0]?.year} and {money(total(data.balances.at(-1)))} at the second
-                death. A LIRA, and a workplace DC pension held as one, cannot be drawn until it
-                becomes a LIF, so those bands show money that is locked until then. A defined
-                benefit pension has no balance; it shows as income under Income by source.
+                of {data.balances[0]?.year} and {money(total(data.balances.at(-1)))} at{' '}
+                {single ? 'your death' : 'the second death'}. A LIRA, and a workplace DC pension
+                held as one, cannot be drawn until it becomes a LIF, so those bands show money that
+                is locked until then. A defined benefit pension has no balance; it shows as income
+                under Income by source.
               </p>
             </>
           ))}
@@ -245,27 +254,28 @@ function Charts({ result }: { result: Result }) {
         {chart === 'tax' &&
           (table ? (
             <ChartTable
-              caption="Tax by spouse, including any clawback, after splitting"
+              caption={
+                single
+                  ? 'Tax, including any clawback'
+                  : 'Tax by spouse, including any clawback, after splitting'
+              }
               rows={data.tax}
               columns={[
                 { label: 'Year', value: (r) => r.year },
-                { label: names[0], value: (r) => money(r.spouse0) },
-                { label: names[1], value: (r) => money(r.spouse1) },
+                { label: both[0], value: (r) => money(r.spouse0) },
+                ...(single ? [] : [{ label: both[1], value: (r: TaxRow) => money(r.spouse1) }]),
               ]}
             />
           ) : (
             <>
               <TaxChart rows={data.tax} names={names} deathYear={death} />
               <Legend
-                items={[
-                  [names[0], SPOUSE_COLOURS[0]],
-                  [names[1], SPOUSE_COLOURS[1]],
-                ]}
+                items={names.map((n, i) => [n, SPOUSE_COLOURS[i as 0 | 1]] as [string, string])}
               />
               <p className="note">
-                Federal and Ontario income tax, including any OAS clawback, after pension splitting.
-                Tax on the final return and probate are on the Estate chart. Income tax over the
-                plan: {money(incomeTax)}.
+                Federal and Ontario income tax, including any OAS clawback
+                {single ? '' : ', after pension splitting'}. Tax on the final return and probate are
+                on the Estate chart. Income tax over the plan: {money(incomeTax)}.
               </p>
             </>
           ))}
@@ -286,12 +296,12 @@ function Charts({ result }: { result: Result }) {
             <>
               <EstateWaterfall steps={data.estate} goal={result.goals.legacy.goalToday} />
               <p className="note">
-                At {lastSurvivor}’s death in {result.estate.year}, in today’s dollars. The final
-                return’s tax covers {money(result.estate.deemedRegisteredToday)} of registered
-                balances and {money(result.estate.deemedGainsToday)} of deemed gains. Registered
-                accounts and the TFSA name a beneficiary, so they skip probate; non-registered
-                savings and the home pass through the estate. The home is exempt from capital gains
-                tax.
+                At {lastSurvivor === 'You' ? 'your' : `${lastSurvivor}’s`} death in{' '}
+                {result.estate.year}, in today’s dollars. The final return’s tax covers{' '}
+                {money(result.estate.deemedRegisteredToday)} of registered balances and{' '}
+                {money(result.estate.deemedGainsToday)} of deemed gains. Registered accounts and the
+                TFSA name a beneficiary, so they skip probate; non-registered savings and the home
+                pass through the estate. The home is exempt from capital gains tax.
               </p>
             </>
           ))}
