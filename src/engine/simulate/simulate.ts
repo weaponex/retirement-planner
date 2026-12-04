@@ -32,8 +32,9 @@ function sourceOf(accountId: string): 'registered' | 'nonreg' | 'tfsa' {
 /**
  * The Withdrawals chart's rows: money in by source, and where it went (tax, the
  * spending need, asset costs, purchases, contributions, savings) or the
- * shortfall. Money in + borrowed = the uses − the shortfall: the household
- * identity (invariants.ts).
+ * shortfall. Money in + borrowed (for a purchase, and against property) = the
+ * uses − the shortfall: the household identity (invariants.ts). Asset costs
+ * include a HELOC's interest and repayments (Stage D).
  */
 export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
   return rows.map((r) => {
@@ -89,6 +90,7 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       assetCostsNom,
       purchasesNom,
       borrowedNom: r.purchaseShortfallNom,
+      propertyLoanNom: r.borrowedNom,
       contributionsNom,
       savedToNonregNom,
       shortfallNom: r.shortfallNom,

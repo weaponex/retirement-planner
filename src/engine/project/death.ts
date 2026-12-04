@@ -124,7 +124,12 @@ export function estate(
   ctx: YearContext,
 ): Pick<
   EstateYear,
-  'propertyNom' | 'mortgagesNom' | 'purchaseDebtNom' | 'probateNom' | 'afterTaxLegacyNom'
+  | 'propertyNom'
+  | 'mortgagesNom'
+  | 'purchaseDebtNom'
+  | 'propertyLoansNom'
+  | 'probateNom'
+  | 'afterTaxLegacyNom'
 > {
   let all = 0;
   let nonreg = 0;
@@ -146,11 +151,15 @@ export function estate(
     propertyNom: property.propertyNom,
     mortgagesNom: property.mortgagesNom,
     purchaseDebtNom,
+    // HELOCs and reverse mortgages are debts on real property (D16): already
+    // off the probate base through `realPropertyMortgagesNom`.
+    propertyLoansNom: property.propertyLoansNom,
     probateNom,
     afterTaxLegacyNom:
       all +
       property.propertyNom -
       property.mortgagesNom -
+      property.propertyLoansNom -
       purchaseDebtNom -
       finalReturnTaxNom -
       probateNom,

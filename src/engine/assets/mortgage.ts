@@ -16,6 +16,40 @@ export function loanMonthlyRate(rate: number, kind: string): number {
   return kind === 'vehicle' ? rate / MONTHS_PER_YEAR : monthlyRate(rate);
 }
 
+/** A HELOC's monthly rate: rate ÷ 12, as lines of credit are quoted (Stage D, D19). */
+export function helocMonthlyRate(rate: number): number {
+  return rate / MONTHS_PER_YEAR;
+}
+
+/**
+ * The months left on a mortgage: n = −ln(1 − i·B/P) / ln(1 + i), or B/P at a
+ * zero rate (D6). Unbounded (Infinity) when the payment doesn't cover the interest.
+ */
+export function monthsLeft(balance: number, rateMonthly: number, payment: number): number {
+  if (balance <= 0) return 0;
+  if (rateMonthly === 0) return balance / payment;
+  const x = 1 - (rateMonthly * balance) / payment;
+  if (x <= 0) return Infinity;
+  return -Math.log(x) / Math.log(1 + rateMonthly);
+}
+
+/**
+ * The payment after a renewal, so the balance is paid off over the time it had
+ * left at the old rate (D6). At the same rate, the payment is unchanged.
+ */
+export function renewedPayment(
+  balance: number,
+  oldRateMonthly: number,
+  payment: number,
+  newRateMonthly: number,
+): number {
+  const n = monthsLeft(balance, oldRateMonthly, payment);
+  if (n === 0) return payment;
+  if (!Number.isFinite(n)) return payment;
+  if (newRateMonthly === 0) return balance / n;
+  return (balance * newRateMonthly) / (1 - (1 + newRateMonthly) ** -n);
+}
+
 export interface YearSchedule {
   interest: number;
   payments: number;

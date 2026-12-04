@@ -78,6 +78,9 @@ describe('toDisplay', () => {
     assetCashInNom: 0,
     assetCashOutNom: 0,
     purchaseShortfallNom: 0,
+    borrowedNom: 0,
+    loanRepaidNom: 0,
+    loanExtraInterestNom: 0,
   });
 
   it('divides money by the deflator for each row and keeps other numbers', () => {
@@ -206,5 +209,66 @@ describe('normalizeInputs, one person (Stage S)', () => {
     const n = normalizeInputs(couplePlan(), cfg);
     expect(n.spouses.map((s) => s.present)).toEqual([true, true]);
     expect(n.spouses.some((s) => s.survivorIncome)).toBe(false);
+  });
+});
+
+describe('property loans and renewals (Stage D, DD2)', () => {
+  const cfg = rebaseConfig(applyRuleOverrides(loadConfig(), {}), 2026);
+  const home = {
+    id: 'home-1',
+    kind: 'home' as const,
+    name: 'Home',
+    owner: 'joint' as const,
+    owned: 'now' as const,
+    valueToday: 500_000,
+    growth: { mode: 'inflation' as const },
+  };
+
+  it('a HELOC charges rate ÷ 12 and keeps what is owed today; a reverse mortgage keeps its age', () => {
+    const n = normalizeInputs(
+      couplePlan({
+        ownedAssets: [
+          { ...home, borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06, balanceNom: 40_000 } },
+          {
+            ...home,
+            id: 'home-2',
+            borrowing: { kind: 'reverse_mortgage', limitPct: 0.55, rate: 0.06, fromAge: 62 },
+          },
+        ],
+      }),
+      cfg,
+    );
+    expect(n.ownedAssets[0]!.borrowing).toEqual({
+      kind: 'heloc',
+      limitPct: 0.5,
+      rateMonthly: 0.005,
+      fromAge: 0,
+      balanceNom: 40_000,
+    });
+    expect(n.ownedAssets[1]!.borrowing?.fromAge).toBe(62);
+    expect(n.ownedAssets[1]!.borrowing?.rateMonthly).toBeCloseTo(1.03 ** (1 / 6) - 1, 12);
+  });
+
+  it('renewals are sorted by year with their monthly rates', () => {
+    const n = normalizeInputs(
+      couplePlan({
+        ownedAssets: [
+          {
+            ...home,
+            mortgage: {
+              balanceNom: 100_000,
+              rate: 0.04,
+              paymentMonthlyNom: 1_000,
+              renewals: [
+                { year: 2031, rate: 0.05 },
+                { year: 2028, rate: 0.06 },
+              ],
+            },
+          },
+        ],
+      }),
+      cfg,
+    );
+    expect(n.ownedAssets[0]!.mortgage?.renewals?.map((r) => r.year)).toEqual([2028, 2031]);
   });
 });

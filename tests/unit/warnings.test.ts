@@ -71,6 +71,7 @@ function row(year: number): YearRow {
       propertyNom: 0,
       mortgagesNom: 0,
       purchaseDebtNom: 0,
+      propertyLoansNom: 0,
       probateNom: 0,
       afterTaxLegacyNom: year === END ? 10_000_000 : 0,
     },
@@ -78,6 +79,9 @@ function row(year: number): YearRow {
     assetCashInNom: 0,
     assetCashOutNom: 0,
     purchaseShortfallNom: 0,
+    borrowedNom: 0,
+    loanRepaidNom: 0,
+    loanExtraInterestNom: 0,
   };
 }
 

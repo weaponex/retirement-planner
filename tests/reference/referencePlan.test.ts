@@ -50,7 +50,9 @@ export function flatten(rows: YearRow[]): { header: string[]; cells: (string | n
   const header: string[] = ['year'];
   const spouseFields = Object.keys(rows[0]!.spouse[0]);
   const accountFields = Object.keys(Object.values(rows[0]!.accounts)[0]!);
-  const estateFields = Object.keys(rows[0]!.estate);
+  // Stage D's property loans are not in the reference files written before it;
+  // a plan with no loan owes nothing, which `noLoans` checks below.
+  const estateFields = Object.keys(rows[0]!.estate).filter((f) => f !== 'propertyLoansNom');
   for (const i of [0, 1]) {
     for (const f of spouseFields) {
       if (f === 'withdrawals') ids.forEach((id) => header.push(`spouse.${i}.withdrawals.${id}`));
@@ -102,8 +104,31 @@ export function differences(dir: string = DIR): {
   engine: string;
 }[] {
   const expected = readCsv(join(dir, 'expected-rows.csv'));
-  const { header, cells } = flatten(engineRows(dir));
+  const rows = engineRows(dir);
+  const { header, cells } = flatten(rows);
   const out: { column: string; year: string; expected: string; engine: string }[] = [];
+  // These plans have no property loan (Stage D), so every loan amount is 0.
+  for (const r of rows) {
+    const loanCells = [
+      r.borrowedNom,
+      r.loanRepaidNom,
+      r.loanExtraInterestNom,
+      r.estate.propertyLoansNom,
+      ...Object.values(r.ownedAssets).flatMap((a) => [
+        a.loanStartNom,
+        a.loanDrawnNom,
+        a.loanEndNom,
+      ]),
+    ];
+    if (loanCells.some((v) => v !== 0)) {
+      out.push({
+        column: '(property loans)',
+        year: String(r.year),
+        expected: '0',
+        engine: 'not 0',
+      });
+    }
+  }
   if (header.join(',') !== expected.header.join(',')) {
     out.push({
       column: '(header)',

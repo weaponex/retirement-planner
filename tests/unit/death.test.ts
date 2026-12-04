@@ -169,6 +169,7 @@ describe('the final return (stage 3, T10)', () => {
       propertyNom: 530_000,
       realPropertyMortgagesNom: 100_000,
       mortgagesNom: 100_000,
+      propertyLoansNom: 0,
     };
     const withDebt = { ...end, purchaseDebtNom: 20_000 };
     const e = estate(withDebt, finalTax, property, ctx3);
@@ -198,6 +199,8 @@ describe('the final return (stage 3, T10)', () => {
       mortgageBalanceNom: 150_000,
       rateMonthly: 0,
       paymentMonthlyNom: 0,
+      renewals: [],
+      loanBalanceNom: 0,
     };
     const car: OwnedAssetState = {
       ...home,
@@ -212,7 +215,29 @@ describe('the final return (stage 3, T10)', () => {
       propertyNom: 420_000,
       realPropertyMortgagesNom: 150_000,
       mortgagesNom: 150_000,
+      propertyLoansNom: 0,
     });
+  });
+
+  it('a property loan is a debt on real property: off the probate base and the legacy (D16)', () => {
+    const home: OwnedAssetState = {
+      id: 'home-1',
+      kind: 'home',
+      ownerShares: [0, 1],
+      growthRate: 0,
+      held: true,
+      valueNom: 400_000,
+      costNom: 100_000,
+      mortgageBalanceNom: 50_000,
+      rateMonthly: 0,
+      paymentMonthlyNom: 0,
+      renewals: [],
+      loanBalanceNom: 120_000,
+    };
+    const p = atSecondDeath([home]);
+    expect(p.propertyLoansNom).toBe(120_000);
+    expect(p.mortgagesNom).toBe(50_000);
+    expect(p.realPropertyMortgagesNom).toBe(170_000);
   });
 
   it('probate is 0 at or below the threshold, the rate on the excess above it', () => {

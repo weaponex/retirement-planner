@@ -1211,17 +1211,24 @@ OwnedAssetInput { ...fields above,
 mortgage?: { ...fields above, renewals?: { year, rate }[] }    // held at the plan start (D6)
 NewMortgage { ...fields above, renewals?: { year, rate }[] }   // at a purchase or downsize (D6)
 NormalizedOwnedAsset { ...fields above,
-  borrowing?: { kind, limitPct, rateMonthly, fromYear },      // fromYear: the year the youngest owner
-                                                              // reaches fromAge; plan start for a HELOC
-  renewals: { year, rateMonthly }[] }                         // ascending
-OwnedAssetState { ...fields above, loanBalanceNom }           // what the property loan owes; borrowing.balanceNom at the start
+  borrowing?: { kind, limitPct, rateMonthly, fromAge,         // fromAge: 0 for a HELOC; startOfYear checks
+    balanceNom } }                                            // the youngest living owner's age each year
+NormalizedMortgage { ...fields above, renewals?: { year, rateMonthly }[] }   // ascending
+OwnedAssetState { ...fields above,
+  renewals: { year, rateMonthly }[],                          // the current mortgage's renewals to come
+  loanBalanceNom }                                            // borrowing.balanceNom at the start
 AssetYearAmounts.perAsset[id] { ...fields above,
-  loanStartNom, loanInterestNom,                              // HELOC interest on the January 1 balance,
-                                                              // in cashOutNom; the months add the rest (D19)
-  loanLimitNom }                                              // the most that can be owed this year
+  loanStartNom, loanBaseInterestNom,                          // HELOC interest on the January 1 balance, in cashOutNom
+  loanLimitNom, loanPayoffNom,                                // the most that can be owed this year; repaid at a sale
+  loanDrawnNom, loanRepaidNom, loanInterestNom,               // filled by loanMonths (D19)
+  loanInterestPaidNom }                                       // all of a HELOC's interest, none of a reverse mortgage's
 OwnedAssetYear { ...fields above,
-  loanStartNom, loanDrawnNom, loanInterestNom, loanRepaidNom, loanEndNom }
-YearRow { ...fields above, borrowedNom }                      // drawn on property loans this year
+  loanStartNom, loanLimitNom, loanInterestNom, loanInterestPaidNom,
+  loanDrawnNom, loanRepaidNom, loanPayoffNom, loanEndNom }    // start + interest − paid + drawn − repaid − payoff = end
+YearRow { ...fields above,
+  borrowedNom,                                                // drawn on property loans this year (money in)
+  loanRepaidNom,                                              // HELOCs repaid from money left over
+  loanExtraInterestNom }                                      // HELOC interest beyond the January 1 balance's
 EstateYear { ...fields above, propertyLoansNom }              // owed at the death that ends the plan
 StrategyResult.rows[] { ...fields above, propertyLoanNom }    // drawn this year (money in)
 Result.estate { ...fields above, propertyLoansToday }
@@ -2874,7 +2881,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   **Stage D (borrowing against property)**, after the `stage-s` tag and before stage C (A31), tagged `stage-d`. Decisions [D1 to D17](#decisions-for-the-borrowing-stage-d-from-2026-12-04); behaviour in [Borrowing against property](#borrowing-against-property-stage-d).
 *   **Where a DD entry and an earlier file entry in this plan differ, the DD entry wins.**
 *   **Three pushes,** each passing `npm run typecheck && npm run lint && npm test` and `PW_CHANNEL=msedge npx playwright test`:
-    1.  **Push 1: the engine and the plan file** (DD1–DD9). No screen changes; a plan with borrowing can be built in tests and by import.
+    1.  **Push 1: the engine and the plan file** (DD1–DD9). No screen changes; a plan with borrowing can be built in tests and by import. Done 2026-12-04.
     2.  **Push 2: the reference plan** (DD10), built by a separate session from this design without seeing the engine code, then matched.
     3.  **Push 3: the screens and the checks** (DD11–DD17).
 *   **Every file this stage changes is listed below**; an agent changes no other file without asking. Each entry names its tests.
@@ -2903,9 +2910,9 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   **Proposed Changes**: step 6: the year's gap (the shortfall left after the purchase shortfall, offered only when not every living spouse works) or its surplus goes to `loanMonths`; what it draws is `borrowedNom`, what it can't cover stays `shortfallNom`, and what is left after repaying HELOCs goes to `placeSurplus`. Tests: `tests/unit/yearSolve.test.ts`.
 
-###### DD6. `./src/engine/project/death.ts`, `./src/engine/results/compare.ts`, `./src/engine/simulate/simulate.ts`, `./src/engine/invariants.ts` (Modify)
+###### DD6. `./src/engine/project/death.ts`, `./src/engine/results/compare.ts`, `./src/engine/simulate/simulate.ts`, `./src/engine/invariants.ts`, `./tests/reference/referencePlan.test.ts` (Modify)
 
-*   **Proposed Changes**: the estate takes `propertyLoansNom` off the legacy and, with the mortgages, off the probate base (D16); `Result.estate.propertyLoansToday`; `StrategyResult.rows[].propertyLoanNom`. Invariants: per loan, start + interest + drawn − repaid − paid at a sale = end, never below 0; a draw never takes what is owed above the limit; the year's cash check counts `borrowedNom` as money in. Tests: `tests/unit/death.test.ts`, `tests/unit/invariants.test.ts`.
+*   **Proposed Changes**: the estate takes `propertyLoansNom` off the legacy and, with the mortgages, off the probate base (D16); `Result.estate.propertyLoansToday`; `StrategyResult.rows[].propertyLoanNom`. Invariants: per loan, start + interest + drawn − repaid − paid at a sale = end, never below 0; a draw never takes what is owed above the limit; the year's cash check counts `borrowedNom` as money in. The shared reference-plan check leaves `estate.propertyLoansNom` out of the older reference files' columns and checks instead that every loan amount in those plans is 0 (their fixtures stay untouched). Tests: `tests/unit/death.test.ts`, `tests/unit/yearSolve.test.ts` (a reverse mortgage covering a short couple end to end).
 
 ###### DD7. `./src/engine/warnings/definitions.ts`, `./evaluate.ts`, `./tips.ts` (Modify)
 

@@ -5,18 +5,22 @@
 import type { Config } from './config/load';
 import { planValue } from './config/read';
 import { cppAt65FromStart, residenceYears } from './benefits/residence';
-import { loanMonthlyRate, monthlyRate } from './assets/mortgage';
+import { helocMonthlyRate, loanMonthlyRate, monthlyRate } from './assets/mortgage';
 import { MONTHS_PER_YEAR } from './constants';
 import type {
   AssetEvent,
   AssetOwner,
+  MortgageRenewal,
   NewMortgage,
   NormalizedInputs,
   NormalizedMortgage,
   NormalizedOwnedAsset,
+  NormalizedPropertyLoan,
+  NormalizedRenewal,
   NormalizedSpouse,
   OwnedAssetInput,
   PlanInputs,
+  PropertyLoanInput,
   SurvivorIncomeInput,
   YearRow,
 } from './types';
@@ -210,6 +214,32 @@ function growthRate(growth: OwnedAssetInput['growth'], inflation: number): numbe
   return x;
 }
 
+/** A mortgage's renewals with their monthly rates, ascending by year (D6). */
+function renewalsOf(list: MortgageRenewal[] | undefined): { renewals?: NormalizedRenewal[] } {
+  if (!list || list.length === 0) return {};
+  const renewals = [...list]
+    .sort((a, b) => a.year - b.year)
+    .map((r) => ({ year: r.year, rateMonthly: monthlyRate(r.rate) }));
+  return { renewals };
+}
+
+/**
+ * A HELOC or reverse mortgage in the engine's terms (Stage D): a HELOC charges
+ * rate ÷ 12 and can be drawn from the plan start; a reverse mortgage compounds
+ * twice a year and opens when the youngest living owner reaches `fromAge`
+ * (D5, D19), which `assets.startOfYear` checks each year.
+ */
+function propertyLoan(b: PropertyLoanInput): NormalizedPropertyLoan {
+  const heloc = b.kind === 'heloc';
+  return {
+    kind: b.kind,
+    limitPct: b.limitPct,
+    rateMonthly: heloc ? helocMonthlyRate(b.rate) : monthlyRate(b.rate),
+    fromAge: heloc ? 0 : (b.fromAge ?? 0),
+    balanceNom: b.balanceNom ?? 0,
+  };
+}
+
 /** A new mortgage in the purchase year's dollars, at most the price. */
 function newMortgage(
   m: NewMortgage | undefined,
@@ -221,6 +251,7 @@ function newMortgage(
     balanceNom: Math.min(priceNom, m.balanceToday * factor),
     rateMonthly: monthlyRate(m.rate),
     paymentMonthlyNom: m.paymentMonthlyToday * factor,
+    ...renewalsOf(m.renewals),
   };
 }
 
@@ -296,6 +327,7 @@ function normalizeAssets(
             balanceNom: a.mortgage.balanceNom,
             rateMonthly: loanMonthlyRate(a.mortgage.rate, a.kind),
             paymentMonthlyNom: a.mortgage.paymentMonthlyNom,
+            ...renewalsOf(a.mortgage.renewals),
           },
         }),
       rentYearNom: MONTHS_PER_YEAR * atPlanStart(a.rent?.monthlyToday ?? 0),
@@ -305,6 +337,7 @@ function normalizeAssets(
         ? atPlanStart(a.replacement.priceToday) / a.replacement.everyYears
         : 0,
       ...(a.otherUse !== undefined && { otherUse: a.otherUse }),
+      ...(a.borrowing && { borrowing: propertyLoan(a.borrowing) }),
     };
   });
   const order = (e: AssetEvent) => (e.kind === 'sale' ? 0 : 1);

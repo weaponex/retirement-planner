@@ -1,4 +1,4 @@
-// The nine warnings (design: Warnings, Warning contract M1). Each definition
+// The ten warnings (design: Warnings, Warning contract M1). Each definition
 // holds what its warning is about, its unit, its title and text (conditional
 // wording) and the inputs it links to. The checks themselves run over the
 // year rows in `evaluate.ts`; the numeric triggers come from
@@ -141,6 +141,24 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
       `Under these assumptions, spending is short while ${f.facts.name}'s LIRA still holds ${money(Number(f.facts.lockedToday))}, which can't be drawn before it becomes a LIF at ${f.facts.conversionAge}, ${when}.`,
     inputPaths: (f) => [`accounts.${String(f.about)}.conversionAge`],
   },
+  borrows_against_property: {
+    code: 'borrows_against_property',
+    basis: 'plan',
+    unit: 'dollars_today',
+    title: () => 'Borrows against property',
+    text: (f, when) =>
+      f.measure > 0
+        ? `Under these assumptions, the plan borrows against property to cover spending, ${when}. ${money(f.measure)} is still owed at the end, which the after-tax legacy already takes off.`
+        : `Under these assumptions, the plan borrows against property to cover spending, ${when}, and repays it before the end.`,
+    inputPaths: (f) => [
+      'spending.active',
+      ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
+      ...String(f.facts.assets ?? '')
+        .split(',')
+        .filter((id) => id !== '')
+        .map((id) => `ownedAssets.${id}.borrowing`),
+    ],
+  },
   optimistic_returns: {
     code: 'optimistic_returns',
     basis: 'inputs',
@@ -152,7 +170,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
   },
 };
 
-/** The order warnings are listed in (design: the nine warnings). */
+/** The order warnings are listed in (design: the ten warnings). */
 export const ORDER: WarningCode[] = [
   'money_runs_out',
   'oas_clawback',
@@ -162,6 +180,7 @@ export const ORDER: WarningCode[] = [
   'bridge_years',
   'survivor_tax_jump',
   'money_locked_in_lira',
+  'borrows_against_property',
   'optimistic_returns',
 ];
 

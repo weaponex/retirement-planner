@@ -444,6 +444,7 @@ export const noEstate = (): EstateYear => ({
   propertyNom: 0,
   mortgagesNom: 0,
   purchaseDebtNom: 0,
+  propertyLoansNom: 0,
   probateNom: 0,
   afterTaxLegacyNom: 0,
 });
@@ -644,14 +645,21 @@ export function solveYear(
     ? Math.min(short, Math.max(0, nonPurchase - evalAt(0, split).cash))
     : 0;
   const purchaseShortfall = Math.min(short - livingShort, am.purchaseCashNom);
-  const shortfall = short - purchaseShortfall;
+  const unfunded = short - purchaseShortfall;
+  // Stage D: the property loans, month by month (D19). They lend only when not
+  // every living spouse works (A28, D1), and money left over repays HELOCs
+  // before anything is saved (D3).
+  const gap = working ? 0 : unfunded;
+  const loans = assets.loanMonths(s, am, inputs, gap, surplus);
+  const shortfall = unfunded - gap + loans.shortfallNom;
+  const saved = loans.surplusNom;
   const afterDraws = withDraws({ ...base, drawsSoFar: [] }, result.draws);
   const deposits = placeSurplus(
-    surplus,
+    saved,
     afterDraws,
-    combinedShares(surplus, setup, afterDraws, forcedBy),
+    combinedShares(saved, setup, afterDraws, forcedBy),
   );
-  const settled = settle(s, result.draws, deposits, p.mixOf);
+  const settled = settle(loans.state, result.draws, deposits, p.mixOf);
 
   // Step 7: price returns, LIF earnings, the assets' growth, contributions, carried losses.
   const priced = applyPriceReturns(settled.state.accounts, returns);
@@ -687,7 +695,7 @@ export function solveYear(
       spouses: spousesEnd,
       purchaseDebtNom: settled.state.purchaseDebtNom + purchaseShortfall,
     },
-    am,
+    loans.amounts,
   );
 
   // The row.
@@ -743,13 +751,16 @@ export function solveYear(
     employerContributionsNom: contributed.employerTotal,
     spendNeedNom: need,
     afterTaxCashNom: result.cash,
-    surplusNom: surplus,
+    surplusNom: saved,
     shortfallNom: shortfall,
     estate: noEstate(),
-    ownedAssets: assets.yearRecord(endState, am),
+    ownedAssets: assets.yearRecord(endState, loans.amounts),
     assetCashInNom: am.cashInNom,
     assetCashOutNom: am.cashOutNom,
     purchaseShortfallNom: purchaseShortfall,
+    borrowedNom: loans.borrowedNom,
+    loanRepaidNom: loans.repaidNom,
+    loanExtraInterestNom: loans.extraInterestNom,
   };
 
   const nextState = advance(endState, inputs, split);

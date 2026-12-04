@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runPlan } from '../../src/engine/index';
 import { workingTax } from '../../src/engine/tax/payroll';
 import { initialState } from '../../src/engine/project/initialState';
 import { noFixedIncome } from '../../src/engine/solver/incomeAssembly';
@@ -207,5 +208,57 @@ describe('solveYear, one person (Stage S)', () => {
     expect(nextState.splitShare.share).toBe(0);
     expect(nextState.firstDeathYear).toBeUndefined();
     expect(Object.keys(row.accounts).every((id) => /-0-/.test(id))).toBe(true);
+  });
+});
+
+describe('borrowing against property in the year (Stage D, D1, D11)', () => {
+  const TODAY = new Date('2026-06-01T00:00:00Z');
+  const short = (borrowing?: OwnedAssetInput['borrowing']): PlanInputs => {
+    const base = couplePlan();
+    return {
+      ...base,
+      spending: { ...base.spending, monthlyTotalToday: 9_000 },
+      ownedAssets: [
+        {
+          id: 'home-1',
+          kind: 'home',
+          name: 'Home',
+          owner: 'joint',
+          owned: 'now',
+          valueToday: 2_000_000,
+          growth: { mode: 'inflation' },
+          ...(borrowing && { borrowing }),
+        },
+      ],
+    };
+  };
+  const run = (p: PlanInputs) => runPlan(p, { revision: 1, appVersion: 'test', today: TODAY });
+
+  it('a reverse mortgage covers the years savings cannot, and the legacy pays it back', () => {
+    const without = run(short());
+    expect(without.plan.summary.spendingCovered).toBe(false);
+    const withLoan = run(
+      short({ kind: 'reverse_mortgage', limitPct: 0.55, rate: 0.06, fromAge: 60 }),
+    );
+    expect(withLoan.plan.summary.spendingCovered).toBe(true);
+    const borrowed = withLoan.plan.rows.filter((r) => r.borrowedNom > 0);
+    expect(borrowed.length).toBeGreaterThan(0);
+    const last = withLoan.plan.rows.at(-1)!;
+    expect(last.estate.propertyLoansNom).toBeGreaterThan(0);
+    const w = withLoan.warnings.find((x) => x.code === 'borrows_against_property');
+    expect(w?.years).toEqual(borrowed.map((r) => r.year));
+    expect(w?.inputPaths).toContain('ownedAssets.home-1.borrowing');
+    expect(w?.text).toContain('still owed at the end');
+  });
+
+  it('a plan that never falls short is unchanged by a HELOC with nothing owed', () => {
+    const base = couplePlan();
+    const home = short().ownedAssets[0]!;
+    const plain = run({ ...base, ownedAssets: [home] });
+    const loan = run({
+      ...base,
+      ownedAssets: [{ ...home, borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06 } }],
+    });
+    expect(loan.plan.summary).toEqual(plain.plan.summary);
   });
 });

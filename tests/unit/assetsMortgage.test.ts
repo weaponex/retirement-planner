@@ -1,7 +1,14 @@
 // The mortgage schedule (design: SA10; Assets in the year, step 1): monthly rate
 // from half-yearly compounding, 12 payments a year, the last one capped.
 import { describe, expect, it } from 'vitest';
-import { loanMonthlyRate, monthlyRate, yearSchedule } from '../../src/engine/assets/mortgage';
+import {
+  helocMonthlyRate,
+  loanMonthlyRate,
+  monthlyRate,
+  monthsLeft,
+  renewedPayment,
+  yearSchedule,
+} from '../../src/engine/assets/mortgage';
 
 describe('mortgage', () => {
   it('compounds half-yearly: $100,000 at 6% owes $493.86 interest in the first month', () => {
@@ -46,5 +53,32 @@ describe('mortgage', () => {
       payments: 0,
       endBalance: 0,
     });
+  });
+});
+
+describe('renewals (Stage D, D6)', () => {
+  const B = 300_000;
+  const i = monthlyRate(0.05);
+  const P = 2_000;
+
+  it('at the same rate, the payment does not change', () => {
+    expect(renewedPayment(B, i, P, i)).toBeCloseTo(P, 6);
+  });
+
+  it('a higher rate raises the payment and still pays off in the same month', () => {
+    const n = monthsLeft(B, i, P);
+    const j = monthlyRate(0.07);
+    const P2 = renewedPayment(B, i, P, j);
+    expect(P2).toBeGreaterThan(P);
+    expect(monthsLeft(B, j, P2)).toBeCloseTo(n, 6);
+  });
+
+  it('a payment that only covers the interest never ends, so it is kept', () => {
+    expect(monthsLeft(B, i, B * i)).toBe(Infinity);
+    expect(renewedPayment(B, i, B * i, monthlyRate(0.03))).toBe(B * i);
+  });
+
+  it('a HELOC charges rate ÷ 12 (D19)', () => {
+    expect(helocMonthlyRate(0.06)).toBeCloseTo(0.005, 12);
   });
 });

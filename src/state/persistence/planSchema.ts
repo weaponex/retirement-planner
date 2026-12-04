@@ -114,8 +114,27 @@ const assetRate = z.number().min(-0.5).max(0.5);
 /** The largest selling or buying cost, as a share of the price (A30). */
 export const MAX_TRANSACTION_COST = 0.2;
 const mortgageRate = z.number().min(0).max(0.25);
+/** A mortgage's renewals: a year and a new rate each (Stage D, D6). */
+const MAX_RENEWALS = 10;
+const renewals = z
+  .array(z.object({ year: int(2000, 2150), rate: mortgageRate }).strict())
+  .max(MAX_RENEWALS)
+  .optional();
 const newMortgage = z
-  .object({ balanceToday: money, rate: mortgageRate, paymentMonthlyToday: money })
+  .object({ balanceToday: money, rate: mortgageRate, paymentMonthlyToday: money, renewals })
+  .strict();
+/**
+ * A HELOC or reverse mortgage (Stage D, D2 to D5, D18). The age range only
+ * checks typing: the lender's minimum is what the user enters.
+ */
+const borrowing = z
+  .object({
+    kind: z.enum(['heloc', 'reverse_mortgage']),
+    limitPct: z.number().min(0).max(1),
+    rate: mortgageRate,
+    fromAge: int(18, 110).optional(),
+    balanceNom: money.optional(),
+  })
   .strict();
 
 const ownedAsset = z
@@ -152,9 +171,10 @@ const ownedAsset = z
       .strict()
       .optional(),
     mortgage: z
-      .object({ balanceNom: money, rate: mortgageRate, paymentMonthlyNom: money })
+      .object({ balanceNom: money, rate: mortgageRate, paymentMonthlyNom: money, renewals })
       .strict()
       .optional(),
+    borrowing: borrowing.optional(),
     rent: z
       .object({ monthlyToday: money, otherExpensesYearToday: money.optional() })
       .strict()
@@ -264,6 +284,41 @@ export function assetIssues(
     }
     if (a.downsize.mortgage && a.downsize.mortgage.balanceToday > a.downsize.toPriceToday) {
       at(['downsize', 'mortgage', 'balanceToday'], "The mortgage can't be more than the price");
+    }
+  }
+  // Stage D: renewals after the mortgage starts, one per year (D6).
+  const renewalChecks: [(string | number)[], { year: number }[] | undefined, number][] = [
+    [['mortgage'], a.mortgage?.renewals, planStartYear],
+    [
+      ['owned', 'mortgage'],
+      a.owned !== 'now' ? a.owned.mortgage?.renewals : undefined,
+      a.owned !== 'now' ? a.owned.purchaseYear : planStartYear,
+    ],
+    [['downsize', 'mortgage'], a.downsize?.mortgage?.renewals, a.downsize?.year ?? planStartYear],
+  ];
+  for (const [base, list, starts] of renewalChecks) {
+    const seen = new Set<number>();
+    (list ?? []).forEach((r, k) => {
+      if (r.year <= starts || r.year > lastYear) {
+        at(
+          [...base, 'renewals', k, 'year'],
+          "A renewal must be after the mortgage starts and in the plan's years",
+        );
+      }
+      if (seen.has(r.year)) at([...base, 'renewals', k, 'year'], "Two renewals can't share a year");
+      seen.add(r.year);
+    });
+  }
+  // Stage D: a HELOC or reverse mortgage on real estate (D4, D5, D10, D18).
+  if (a.borrowing) {
+    if (a.kind !== 'home' && a.kind !== 'cottage' && a.kind !== 'rental') {
+      at(['borrowing'], 'Only a home, cottage or rental can carry a HELOC or reverse mortgage');
+    }
+    if (a.borrowing.kind === 'reverse_mortgage' && a.borrowing.fromAge === undefined) {
+      at(['borrowing', 'fromAge'], 'Enter the age the reverse mortgage opens from');
+    }
+    if ((a.borrowing.balanceNom ?? 0) > 0 && !now) {
+      at(['borrowing', 'balanceNom'], 'A balance owed today needs the property owned now');
     }
   }
   return out;

@@ -72,7 +72,20 @@ const ASSET_FIELDS: Record<string, string> = {
   'replacement.priceToday': 'replacement price',
   'replacement.everyYears': 'years between replacements',
   otherUse: 'personal use or investment',
+  // Stage D (D17).
+  borrowing: 'borrowing against it',
+  'borrowing.kind': 'HELOC or reverse mortgage',
+  'borrowing.limitPct': 'borrowing limit',
+  'borrowing.rate': 'borrowing rate',
+  'borrowing.fromAge': 'age the reverse mortgage opens from',
+  'borrowing.balanceNom': 'owed on it today',
 };
+
+/** "renewal 2 rate" for `…renewals.1.rate` (Stage D, D6). */
+function renewalLabel(field: string): string | undefined {
+  const m = /renewals\.(\d+)\.(year|rate)$/.exec(field);
+  return m ? `renewal ${Number(m[1]) + 1} ${m[2]}` : undefined;
+}
 
 const ACCOUNT_TYPES: Record<string, string> = {
   rrsp: 'RRSP',
@@ -136,7 +149,7 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
     const name = getAt(draft, `ownedAssets.${parts[1]}.name`);
     const asset = typeof name === 'string' && name.trim() ? name.trim() : parts[1]!;
     const field = parts.slice(2).join('.');
-    return `${asset}: ${ASSET_FIELDS[field] ?? field}`;
+    return `${asset}: ${ASSET_FIELDS[field] ?? renewalLabel(field) ?? field}`;
   }
   if (parts[0] === 'dbPensions' && parts.length >= 3) {
     return `Workplace pension ${Number(parts[1]) + 1}: ${parts[2]}`;

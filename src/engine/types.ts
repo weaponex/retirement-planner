@@ -192,11 +192,36 @@ export interface WithdrawalInputs {
 export type AssetKind = 'home' | 'cottage' | 'rental' | 'vehicle' | 'other';
 export type AssetOwner = Owner | 'joint';
 
+/** A mortgage renewal: from January 1 of `year`, a new yearly rate (Stage D, D6). */
+export interface MortgageRenewal {
+  year: number;
+  rate: number;
+}
+
 /** A mortgage taken out with a purchase or downsize, in today's dollars. */
 export interface NewMortgage {
   balanceToday: number;
   rate: number;
   paymentMonthlyToday: number;
+  renewals?: MortgageRenewal[];
+}
+
+export type PropertyLoanKind = 'heloc' | 'reverse_mortgage';
+
+/**
+ * A HELOC or reverse mortgage on a home, cottage or rental (Stage D, D1 to D5,
+ * D17, D18): drawn only when savings can't cover a year.
+ */
+export interface PropertyLoanInput {
+  kind: PropertyLoanKind;
+  /** The share of the property's value that can be owed, 0 to 1 (D2). */
+  limitPct: number;
+  /** Yearly, as the lender quotes it. */
+  rate: number;
+  /** Reverse mortgage only: the youngest owner's age from which it can be drawn (D5). */
+  fromAge?: number;
+  /** Owed at the plan start, from the statement (nominal; D18). */
+  balanceNom?: number;
 }
 
 /** An owned asset on the Assets tab (Stage A; design: Assets data contracts). */
@@ -219,7 +244,14 @@ export interface OwnedAssetInput {
     utilitiesYearToday?: number;
   };
   /** Held at the plan start, as on the statement (nominal, never indexed). */
-  mortgage?: { balanceNom: number; rate: number; paymentMonthlyNom: number };
+  mortgage?: {
+    balanceNom: number;
+    rate: number;
+    paymentMonthlyNom: number;
+    renewals?: MortgageRenewal[];
+  };
+  /** A HELOC or reverse mortgage (Stage D); home, cottage or rental only. */
+  borrowing?: PropertyLoanInput;
   rent?: { monthlyToday: number; otherExpensesYearToday?: number };
   sale?: { year: number } | { atFirstDeath: true };
   /** Home only. */
@@ -333,11 +365,31 @@ export interface NormalizedDbPension {
   survivorPct: number;
 }
 
+/** A renewal's year and its new monthly rate (D6). */
+export interface NormalizedRenewal {
+  year: number;
+  rateMonthly: number;
+}
+
 /** A new mortgage in nominal dollars, with its monthly rate. */
 export interface NormalizedMortgage {
   balanceNom: number;
   rateMonthly: number;
   paymentMonthlyNom: number;
+  /** Ascending by year; absent when none. */
+  renewals?: NormalizedRenewal[];
+}
+
+/** A property loan in the engine's terms (Stage D). */
+export interface NormalizedPropertyLoan {
+  kind: PropertyLoanKind;
+  limitPct: number;
+  /** A HELOC: rate ÷ 12; a reverse mortgage: compounded twice a year (D19). */
+  rateMonthly: number;
+  /** The youngest living owner's age from which it can be drawn; 0 for a HELOC (D5). */
+  fromAge: number;
+  /** Owed at the plan start (D18). */
+  balanceNom: number;
 }
 
 export interface NormalizedOwnedAsset {
@@ -356,6 +408,7 @@ export interface NormalizedOwnedAsset {
   costsYearNom: number;
   replacementYearNom: number;
   otherUse?: 'personal' | 'investment';
+  borrowing?: NormalizedPropertyLoan;
 }
 
 /** Sorted by year, then sales before purchases. */
@@ -446,6 +499,10 @@ export interface OwnedAssetState {
   mortgageBalanceNom: number;
   rateMonthly: number;
   paymentMonthlyNom: number;
+  /** The current mortgage's renewals still to come (D6). */
+  renewals: NormalizedRenewal[];
+  /** What the HELOC or reverse mortgage owes (Stage D); 0 without one. */
+  loanBalanceNom: number;
 }
 
 export interface SplitChoice {
@@ -490,6 +547,21 @@ export interface AssetAmounts {
   gainNom: number;
   /** Rent − costs − other expenses − mortgage interest (rentals only). */
   operatingIncomeNom: number;
+  /** The property loan owed on January 1, after any sale's repayment (Stage D). */
+  loanStartNom: number;
+  /** A HELOC's interest on the January 1 balance for the year, in `cashOutNom` (D19). */
+  loanBaseInterestNom: number;
+  /** The most that can be owed this year: `limitPct` × the value; 0 when it can't lend (D2, D5). */
+  loanLimitNom: number;
+  /** Repaid from a sale's proceeds (D14). */
+  loanPayoffNom: number;
+  /** Filled by `loanMonths` after the withdrawal solve (D19). */
+  loanDrawnNom: number;
+  loanRepaidNom: number;
+  /** Interest charged in the year's months. */
+  loanInterestNom: number;
+  /** The part of it paid in cash: all of a HELOC's, none of a reverse mortgage's. */
+  loanInterestPaidNom: number;
 }
 
 export interface AssetYearAmounts {
@@ -501,7 +573,7 @@ export interface AssetYearAmounts {
   ];
   /** Gross rent + sale proceeds after payoff. */
   cashInNom: number;
-  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement. */
+  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement + HELOC interest on the January 1 balance. */
   cashOutNom: number;
   /** Purchase cash out alone. */
   purchaseCashNom: number;
@@ -530,6 +602,16 @@ export interface OwnedAssetYear {
   gainNom: number;
   ownerShare0: number;
   ownerShare1: number;
+  /** The property loan (Stage D): start + interest − interest paid + drawn − repaid − payoff = end. */
+  loanStartNom: number;
+  /** The most that can be owed this year (D2); 0 when it can't lend. */
+  loanLimitNom: number;
+  loanInterestNom: number;
+  loanInterestPaidNom: number;
+  loanDrawnNom: number;
+  loanRepaidNom: number;
+  loanPayoffNom: number;
+  loanEndNom: number;
 }
 
 export type DrawIncomeType = 'pensionEligible' | 'otherOrdinary' | 'tfsa' | 'nonregPrincipal';
@@ -617,6 +699,8 @@ export interface EstateYear {
   propertyNom: number;
   mortgagesNom: number;
   purchaseDebtNom: number;
+  /** HELOCs and reverse mortgages owed (Stage D, D16). */
+  propertyLoansNom: number;
   probateNom: number;
   afterTaxLegacyNom: number;
 }
@@ -642,9 +726,18 @@ export interface YearRow {
   ownedAssets: Record<string, OwnedAssetYear>;
   /** Gross rent + sale proceeds after mortgage payoff. */
   assetCashInNom: number;
-  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement. */
+  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement + HELOC interest on the January 1 balance. */
   assetCashOutNom: number;
   purchaseShortfallNom: number;
+  /** Drawn on HELOCs and reverse mortgages this year (money in; D1). */
+  borrowedNom: number;
+  /** HELOCs repaid from money left over (D3). */
+  loanRepaidNom: number;
+  /**
+   * HELOC interest beyond the January 1 balance's: on what was drawn during the
+   * year (positive) or saved by repaying (negative) (D19).
+   */
+  loanExtraInterestNom: number;
 }
 
 export interface PlanSummary {
@@ -693,6 +786,8 @@ export interface StrategyResult {
     purchasesNom: number;
     /** The part of a purchase that could not be paid and became debt (money in). */
     borrowedNom: number;
+    /** Drawn on HELOCs and reverse mortgages (money in; Stage D). */
+    propertyLoanNom: number;
     /** Contributions paid from pay (`accounts[id].contributionsNom`). */
     contributionsNom: number;
     /** Money not needed that year, deposited to a non-registered account. */
@@ -721,6 +816,7 @@ export type WarningCode =
   | 'bridge_years'
   | 'survivor_tax_jump'
   | 'money_locked_in_lira'
+  | 'borrows_against_property'
   | 'optimistic_returns';
 
 export type WarningUnit = 'years' | 'dollars_today' | 'points';
@@ -784,6 +880,8 @@ export interface Result {
     propertyToday: number;
     mortgagesToday: number;
     purchaseDebtToday: number;
+    /** HELOCs and reverse mortgages owed (Stage D). */
+    propertyLoansToday: number;
     deemedRegisteredToday: number;
     deemedGainsToday: number;
     finalReturnTaxToday: number;

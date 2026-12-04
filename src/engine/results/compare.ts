@@ -129,6 +129,7 @@ export function estateSummary(
     propertyToday: last.estate.propertyNom / f,
     mortgagesToday: last.estate.mortgagesNom / f,
     purchaseDebtToday: last.estate.purchaseDebtNom / f,
+    propertyLoansToday: last.estate.propertyLoansNom / f,
     deemedRegisteredToday: last.estate.deemedRegisteredNom / f,
     deemedGainsToday: last.estate.deemedGainsNom / f,
     finalReturnTaxToday: last.estate.finalReturnTaxNom / f,

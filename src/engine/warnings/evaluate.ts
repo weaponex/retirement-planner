@@ -75,6 +75,9 @@ export class WarningScan {
   private forced: number[] = [];
   private bridge: number[] = [];
   private locked = new Map<string, { years: number[]; lockedNom: number; f: number }>();
+  /** Years with a draw on a HELOC or reverse mortgage, and the assets drawn on (Stage D). */
+  private borrowed: number[] = [];
+  private borrowedOn = new Set<string>();
   private lastCouple: YearRow | undefined;
   private firstAlone: YearRow | undefined;
   private lastRow: YearRow | undefined;
@@ -157,6 +160,14 @@ export class WarningScan {
         }
         seen.years.push(row.year);
         this.locked.set(a.id, seen);
+      }
+    }
+
+    // Borrowing against property (D11): each year with a draw.
+    if (row.borrowedNom > COVERED_TOLERANCE) {
+      this.borrowed.push(row.year);
+      for (const [id, a] of Object.entries(row.ownedAssets)) {
+        if (a.loanDrawnNom > COVERED_TOLERANCE) this.borrowedOn.add(id);
       }
     }
 
@@ -250,6 +261,18 @@ export class WarningScan {
         owner: a.owner,
         lockedToday: seen.lockedNom / seen.f,
         conversionAge: a.age,
+      });
+    }
+
+    // Borrowing against property: what is owed at the end, in today's dollars (D11).
+    if (this.borrowed.length > 0 && last) {
+      const f = this.deflator(this.index - 1);
+      out.push({
+        code: 'borrows_against_property',
+        about: 'household',
+        years: this.borrowed,
+        measure: last.estate.propertyLoansNom / f,
+        facts: { assets: [...this.borrowedOn].join(',') },
       });
     }
     return out;

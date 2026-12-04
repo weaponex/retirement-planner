@@ -155,6 +155,13 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
   // An empty selling or buying cost means none (A30).
   if (a.sellingCostPct === null) delete a.sellingCostPct;
   if (a.buyingCostPct === null) delete a.buyingCostPct;
+  // Stage D: nothing owed today means $0 (D18); a HELOC has no opening age (D5).
+  if (a.borrowing) {
+    let b = a.borrowing;
+    if (b.balanceNom === null) b = without(b, 'balanceNom');
+    if (b.kind === 'heloc' && b.fromAge === null) b = without(b, 'fromAge');
+    a.borrowing = b;
+  }
   return a;
 }
 

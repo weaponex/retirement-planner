@@ -47,9 +47,16 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
     row.employerContributionsNom;
 
   // Spending: after-tax cash meets the need, asset costs and contributions, or a shortfall is recorded.
+  // Stage D: borrowing against property is money in; HELOC repayments and the
+  // interest beyond the January 1 balance's are uses.
   if (
-    row.afterTaxCashNom + row.shortfallNom + row.purchaseShortfallNom <
-    row.spendNeedNom + row.assetCashOutNom + contributions - tol
+    row.afterTaxCashNom + row.shortfallNom + row.purchaseShortfallNom + row.borrowedNom <
+    row.spendNeedNom +
+      row.assetCashOutNom +
+      contributions +
+      row.loanRepaidNom +
+      row.loanExtraInterestNom -
+      tol
   ) {
     failed.push('spending need');
   }
@@ -68,7 +75,8 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   const deposits = Object.values(row.accounts).reduce((s, a) => s + a.depositsNom, 0);
   const draws = Object.values(row.accounts).reduce((s, a) => s + a.drawsNom, 0);
   // draws + fixed + pay after tax + asset cash in − tax − deposits
-  // − contributions − (asset cash out − purchase shortfall) = need − shortfall (Stage A).
+  // − contributions − (asset cash out − purchase shortfall) = need − shortfall (Stage A);
+  // + borrowed − HELOC repaid − extra HELOC interest (Stage D).
   const lhs =
     draws +
     fixed +
@@ -77,7 +85,10 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
     tax -
     deposits -
     contributions -
-    (row.assetCashOutNom - row.purchaseShortfallNom);
+    (row.assetCashOutNom - row.purchaseShortfallNom) +
+    row.borrowedNom -
+    row.loanRepaidNom -
+    row.loanExtraInterestNom;
   if (!close(lhs, row.spendNeedNom - row.shortfallNom)) failed.push('household identity');
 
   // Each owned asset and its mortgage.
@@ -93,6 +104,13 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
     if (!close(m, a.mortgageEndNom) || a.mortgageEndNom < -tol)
       failed.push(`mortgage identity ${id}`);
     if (a.endNom < -tol) failed.push(`negative asset ${id}`);
+    // The property loan (Stage D): start + interest − interest paid + drawn − repaid − payoff = end.
+    const added = a.loanInterestNom - a.loanInterestPaidNom;
+    const loan = a.loanStartNom + added + a.loanDrawnNom - a.loanRepaidNom - a.loanPayoffNom;
+    if (!close(loan, a.loanEndNom) || a.loanEndNom < -tol) failed.push(`loan identity ${id}`);
+    // A draw never takes what is owed above the limit; interest alone may (D2).
+    if (a.loanDrawnNom > tol && a.loanEndNom > a.loanLimitNom + added + tol)
+      failed.push(`loan limit ${id}`);
   }
   for (const a of next.ownedAssets) {
     if (!a.held && (Math.abs(a.valueNom) > tol || Math.abs(a.mortgageBalanceNom) > tol))

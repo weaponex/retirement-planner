@@ -13,6 +13,8 @@ export interface KindInfo {
   noTax: boolean;
   /** Real property: its mortgage is deducted from the probate base. */
   realProperty: boolean;
+  /** Can carry a HELOC or reverse mortgage: real estate only (Stage D, D4, D10). */
+  canBorrow: boolean;
 }
 
 export const KINDS: Record<AssetKind, KindInfo> = {
@@ -22,6 +24,7 @@ export const KINDS: Record<AssetKind, KindInfo> = {
     incomeProducing: false,
     noTax: false,
     realProperty: true,
+    canBorrow: true,
   },
   cottage: {
     principalResidence: false,
@@ -29,6 +32,7 @@ export const KINDS: Record<AssetKind, KindInfo> = {
     incomeProducing: false,
     noTax: false,
     realProperty: true,
+    canBorrow: true,
   },
   rental: {
     principalResidence: false,
@@ -36,6 +40,7 @@ export const KINDS: Record<AssetKind, KindInfo> = {
     incomeProducing: true,
     noTax: false,
     realProperty: true,
+    canBorrow: true,
   },
   vehicle: {
     principalResidence: false,
@@ -43,6 +48,7 @@ export const KINDS: Record<AssetKind, KindInfo> = {
     incomeProducing: false,
     noTax: true,
     realProperty: false,
+    canBorrow: false,
   },
   other: {
     principalResidence: false,
@@ -50,6 +56,7 @@ export const KINDS: Record<AssetKind, KindInfo> = {
     incomeProducing: false,
     noTax: false,
     realProperty: true,
+    canBorrow: false,
   },
 };
 

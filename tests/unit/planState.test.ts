@@ -296,3 +296,76 @@ describe('changeSummary', () => {
     ]);
   });
 });
+
+describe('borrowing and renewals in the plan file (Stage D, DD8)', () => {
+  const withAsset = (asset: Record<string, unknown>) => {
+    const d = completePlan();
+    return { ...d, ownedAssets: [asset] } as unknown as typeof d;
+  };
+  const home = {
+    id: 'home-1',
+    kind: 'home',
+    name: 'Home',
+    owner: 0,
+    owned: 'now',
+    valueToday: 500_000,
+    growth: { mode: 'inflation' },
+  };
+  const messages = (d: ReturnType<typeof completePlan>) => {
+    const r = readyToRun(d, cfg);
+    return r.ready ? [] : r.missing.map((m) => m.message);
+  };
+
+  it('accepts a HELOC with a balance and a reverse mortgage with its age', () => {
+    expect(
+      messages(
+        withAsset({
+          ...home,
+          borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06, balanceNom: 10_000 },
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      messages(
+        withAsset({
+          ...home,
+          borrowing: { kind: 'reverse_mortgage', limitPct: 0.55, rate: 0.06, fromAge: 62 },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('asks for the age a reverse mortgage opens from', () => {
+    const m = messages(
+      withAsset({ ...home, borrowing: { kind: 'reverse_mortgage', limitPct: 0.55, rate: 0.06 } }),
+    );
+    expect(m.join(' ')).toContain('Enter the age the reverse mortgage opens from');
+  });
+
+  it('refuses a renewal before the mortgage starts, or two in one year', () => {
+    const mortgage = (renewals: { year: number; rate: number }[]) =>
+      withAsset({
+        ...home,
+        mortgage: { balanceNom: 100_000, rate: 0.04, paymentMonthlyNom: 1_000, renewals },
+      });
+    expect(messages(mortgage([{ year: 2026, rate: 0.05 }])).join(' ')).toContain(
+      'A renewal must be after the mortgage starts',
+    );
+    expect(
+      messages(
+        mortgage([
+          { year: 2030, rate: 0.05 },
+          { year: 2030, rate: 0.06 },
+        ]),
+      ).join(' '),
+    ).toContain("Two renewals can't share a year");
+  });
+
+  it('labels the new fields', () => {
+    const d = withAsset(home);
+    expect(fieldLabel('ownedAssets.home-1.borrowing.limitPct', d)).toBe('Home: borrowing limit');
+    expect(fieldLabel('ownedAssets.home-1.mortgage.renewals.1.rate', d)).toBe(
+      'Home: renewal 2 rate',
+    );
+  });
+});
