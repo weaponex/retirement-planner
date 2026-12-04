@@ -89,6 +89,36 @@ export const ASSET_KIND_NAMES: Record<AssetKind, string> = {
 };
 
 /**
+ * The kinds "Add asset" offers: real estate only (Stage D, D9, D10). A vehicle
+ * or "other" asset in a plan file still loads and edits (BD-1).
+ */
+export const ADDABLE_ASSET_KINDS: readonly AssetKind[] = ['home', 'cottage', 'rental'];
+
+/** The kinds that can carry a HELOC or reverse mortgage (Stage D, D4). */
+export const BORROWING_KINDS: readonly AssetKind[] = ['home', 'cottage', 'rental'];
+
+type LoanDraft = NonNullable<PlanDraft['ownedAssets'][number]['borrowing']>;
+
+/**
+ * A HELOC or reverse mortgage as first chosen, or switched from the other kind
+ * (Stage D, D17): the limit, rate and balance carry over; only a reverse
+ * mortgage has an opening age; only a property owned now can owe money today (D18).
+ */
+export function newPropertyLoan(
+  kind: LoanDraft['kind'],
+  ownedNow: boolean,
+  prev?: LoanDraft,
+): LoanDraft {
+  return {
+    kind,
+    limitPct: prev?.limitPct ?? null,
+    rate: prev?.rate ?? null,
+    ...(kind === 'reverse_mortgage' && { fromAge: prev?.fromAge ?? null }),
+    ...(ownedNow && { balanceNom: prev?.balanceNom ?? null }),
+  };
+}
+
+/**
  * A new owned asset with the field table's defaults (design: Assets data
  * contracts): owned now, joint for the home and spouse 1 otherwise, growing
  * with inflation except a vehicle (a fixed rate, entered).

@@ -8,6 +8,7 @@ import { incomeRows, moneyIn, moneyOut } from '../../src/ui/charts/data';
 import { auditFile, auditSource } from '../../src/ui/export/auditFile';
 import { auditSheets, SHEETS } from '../../src/ui/export/auditWorkbook';
 import { colName, crc32, workbookParts, type Cell, type Sheet } from '../../src/ui/export/xlsx';
+import type { PlanInputs } from '../../src/engine/types';
 import { completePlan, singlePlan } from './helpers/draftPlan';
 
 const TODAY = new Date('2026-06-01T00:00:00Z');
@@ -178,5 +179,88 @@ describe('the audit workbook for one person (Stage S, SS12)', () => {
     });
     const assumptions = sheet(SHEETS.assumptions).rows.find((x) => x[0] === 'First death year')!;
     expect(assumptions[1]).toBe('none: a plan for one person');
+  });
+});
+
+describe('the audit workbook with borrowing against property (Stage D, DD13)', () => {
+  const base = run().inputs;
+  // Spending savings can't cover, a HELOC owing at the start and a reverse mortgage.
+  const inputs: PlanInputs = {
+    ...base,
+    spending: { ...base.spending, mode: 'one_total', monthlyTotalToday: 12_000 },
+    ownedAssets: [
+      {
+        id: 'cottage-1',
+        kind: 'cottage',
+        name: 'Cottage',
+        owner: 0,
+        owned: 'now',
+        valueToday: 600_000,
+        originalCostPaidNom: 300_000,
+        growth: { mode: 'inflation' },
+        borrowing: { kind: 'heloc', limitPct: 0.65, rate: 0.07, balanceNom: 40_000 },
+      },
+      {
+        id: 'home-1',
+        kind: 'home',
+        name: 'Home',
+        owner: 'joint',
+        owned: 'now',
+        valueToday: 1_500_000,
+        growth: { mode: 'inflation' },
+        borrowing: { kind: 'reverse_mortgage', limitPct: 0.55, rate: 0.065, fromAge: 70 },
+      },
+    ],
+  };
+  const result = runPlan(inputs, { revision: 1, appVersion: 'test', today: TODAY });
+  const src = auditSource(inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
+  const sheets = auditSheets(src);
+  const sheet = (name: string) => sheets.find((s) => s.name === name)!;
+
+  it('borrows in some years, and still balances every year', () => {
+    expect(result.plan.rows.some((r) => r.borrowedNom > 0)).toBe(true);
+    const years = sheet(SHEETS.years);
+    const rows = years.rows.slice(1, 1 + result.plan.rows.length);
+    const [i, s, o, b] = [
+      'Total in',
+      'Not covered (shortfall)',
+      'Total out',
+      'Borrowed against property',
+    ].map((n) => col(years, n));
+    rows.forEach((r, k) => {
+      expect(value(r[b!])).toBeCloseTo(result.plan.rows[k]!.borrowedNom, 4);
+      expect(value(r[i!]) + value(r[s!]) - value(r[o!])).toBeCloseTo(0, 4);
+    });
+    expect(col(sheet(SHEETS.today), 'Borrowed against property')).toBeGreaterThan(0);
+  });
+
+  it('rolls each loan forward in columns Y to AH: start + interest − paid + drawn − repaid = end', () => {
+    const assets = sheet(SHEETS.assets);
+    expect(colName(col(assets, 'HELOC or reverse mortgage, January 1'))).toBe('Y');
+    expect(colName(col(assets, 'Interest charged'))).toBe('AA');
+    const end = col(assets, 'HELOC or reverse mortgage, December 31 (engine)');
+    const again = col(assets, 'Worked out here');
+    expect([end, again].map(colName)).toEqual(['AF', 'AG']);
+    for (const r of assets.rows.slice(1)) {
+      expect(value(r[again])).toBeCloseTo(value(r[end]), 4);
+      expect((r[again] as { f: string }).f).toMatch(/^Y\d+\+AA\d+-AB\d+\+AC\d+-AD\d+-AE\d+$/);
+    }
+  });
+
+  it('takes what is owed off the estate', () => {
+    const estate = sheet(SHEETS.estate);
+    const owed = estate.rows.find((r) => r[0] === 'less HELOCs and reverse mortgages')!;
+    expect(value(owed[1]!)).toBeCloseTo(result.estate.propertyLoansToday, 4);
+    const worked = estate.rows.find((r) => r[0] === 'Legacy worked out here')!;
+    expect(value(worked[1]!)).toBeCloseTo(result.estate.afterTaxLegacyToday, 4);
+  });
+});
+
+describe('the audit workbook without borrowing', () => {
+  it('has no loan columns', () => {
+    const { inputs, result } = run();
+    const src = auditSource(inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
+    const assets = auditSheets(src).find((s) => s.name === SHEETS.assets)!;
+    expect(header(assets)).not.toContain('Drawn');
   });
 });

@@ -34,6 +34,11 @@ Worker calls.
   - the owned assets (Stage A): `OwnedAssetInput`, `NormalizedOwnedAsset`, `AssetEvent`,
     `OwnedAssetState` (in `PlanState.ownedAssets`, with `PlanState.purchaseDebtNom`),
     `AssetYearAmounts` and the row's `OwnedAssetYear`; each spouse's `nonCapitalLosses`;
+  - borrowing against property (Stage D): `PropertyLoanInput` (`borrowing` on a home, cottage
+    or rental), `MortgageRenewal` (`renewals` on a mortgage), their normalized forms, the
+    state's `loanBalanceNom` and `renewals`, and the loan fields of `OwnedAssetYear`,
+    `EstateYear.propertyLoansNom` and `YearRow` (`borrowedNom`, `loanRepaidNom`,
+    `loanExtraInterestNom`);
   - the results: `YearRow` (with `AccountYear`, `SpouseYear` and `EstateYear`), `PlanSummary`,
     `StrategyResult`; for the screens, `Result`, `Comparison`, `Tips`, `Tip`, `EngineError` and
     `Warning` (with `WarningCode` and `WarningUnit`);
@@ -42,7 +47,8 @@ Worker calls.
   `normalizeInputs(inputs, cfg)` (also resolves gross pay, the CPP estimate at its start
   age, the year of arrival, group spending amounts, living costs while working, and each owned
   asset: its growth rate, new mortgages at the purchase year's dollars and its events, sorted by
-  year with sales before purchases, A2), `toDisplay(rows, deflator)`.
+  year with sales before purchases, A2; a loan's monthly rate and opening year, and each mortgage's
+  renewals, Stage D), `toDisplay(rows, deflator)`.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
   `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `engineError(error, revision,
@@ -60,13 +66,15 @@ Worker calls.
   - [accounts](./accounts/README.md): RRSP/RRIF, LIRA/LIF, TFSA and non-registered rules.
   - [invest](./invest/README.md): returns, the growth-to-safety shape, placement and rebalancing.
   - [assets](./assets/README.md): owned assets (Stage A): homes, cottages, rentals, vehicles and
-    other assets, with their mortgages, events and sale gains.
+    other assets, with their mortgages, events and sale gains; HELOCs, reverse mortgages and
+    mortgage renewals (Stage D).
   - [withdraw](./withdraw/README.md): the withdrawal strategies and the surplus.
   - [solver](./solver/README.md): one household year, working or retired.
   - [project](./project/README.md): a whole plan (`runPath`).
   - [simulate](./simulate/README.md): the user's plan, the strategies and the baseline.
   - [results](./results/README.md): the goals, comparisons, year-one sale tax and estate figures.
-  - [warnings](./warnings/README.md): the nine warnings and their computed tips (stage 6).
+  - [warnings](./warnings/README.md): the ten warnings and their computed tips (stage 6;
+    Stage D adds `borrows_against_property`).
 
 ## Invariants
 
@@ -95,7 +103,9 @@ Worker calls.
   or a shortfall recorded, each account's identity, the household identity (with pay, asset cash
   in and out, contributions and any purchase shortfall), each asset's and each mortgage's
   identity (a mortgage never below 0; an asset not held holds $0), no negative holding, RRIF/LIF
-  limits, and TFSA room.
+  limits, and TFSA room. Stage D adds what is borrowed and repaid to the spending check and the
+  household identity, and checks each loan: start + interest − paid + drawn − repaid − paid at a
+  sale = end, and no draw above the limit.
 - `[types.ts:AccountInput.id]` Has the form `<type>-<owner>-<n>`; ids are kept when an RRSP
   converts or an account changes owner.
 - `types.ts` declares shapes only. The validation ranges in the design's Data contracts are

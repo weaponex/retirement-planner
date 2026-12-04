@@ -2,7 +2,7 @@
 
 ## Overview
 
-The nine warnings and their computed tips (design file 39;
+The ten warnings and their computed tips (design file 39;
 [Warnings](../../../docs/designs/retirement-planner.md#warnings-o14) and its Warning contract,
 M1). A warning says when the plan is at or near a known threshold and which inputs affect it;
 a tip says how much a one-step change to one of those inputs moves it. The engine writes every
@@ -34,6 +34,8 @@ title, text and tip, so the screens only lay them out. The numeric triggers come
   still works (`year < retirementYear`, A28), since savings are not drawn then.
 - `[evaluate.ts]` `money_runs_out` fires only when every year is covered; a shortfall is
   Goal 1's, not a warning's.
+- `[evaluate.ts]` `borrows_against_property` (Stage D, D11) names the years that borrow against
+  a property and what is still owed at the end; its measure is that amount in today's dollars.
 - `[tips.ts]` Each distinct nudge is one summary run; warnings are compared by `warningFacts`
   only. A nudge that leaves spending not covered, when it was covered, is dropped. At most three
   tips per warning, the largest effects first, each above its unit's `MIN_EFFECT`.

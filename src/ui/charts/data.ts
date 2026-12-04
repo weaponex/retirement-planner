@@ -48,6 +48,8 @@ export interface IncomeRow extends Record<Source, number> {
   purchases: number;
   /** A purchase not paid for, carried as debt: money in. */
   borrowed: number;
+  /** Drawn on HELOCs and reverse mortgages: money in (Stage D, D11). */
+  propertyLoan: number;
   /** Contributions paid from pay. */
   contributions: number;
   /** Money not needed, deposited to a non-registered account. */
@@ -56,8 +58,9 @@ export interface IncomeRow extends Record<Source, number> {
   shortfall: number;
 }
 
-/** All the money in: every source, sales included, and any purchase debt. */
-export const moneyIn = (r: IncomeRow) => SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed;
+/** All the money in: every source, sales included, any purchase debt and borrowing against property. */
+export const moneyIn = (r: IncomeRow) =>
+  SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed + r.propertyLoan;
 /** Where it went: tax, spending, asset costs, purchases, contributions and savings. */
 export const moneyOut = (r: IncomeRow) =>
   r.tax +
@@ -89,6 +92,7 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       assetCosts: t(r.assetCostsNom),
       purchases: t(r.purchasesNom),
       borrowed: t(r.borrowedNom),
+      propertyLoan: t(r.propertyLoanNom),
       contributions: t(r.contributionsNom),
       savedToNonreg: t(r.savedToNonregNom),
       shortfall: t(r.shortfallNom),
@@ -190,13 +194,23 @@ export function estateSteps(estate: Result['estate']): WaterfallStep[] {
   const start = estate.balancesToday;
   const withProperty = start + estate.propertyToday;
   const afterMortgages = withProperty - estate.mortgagesToday;
-  const afterDebt = afterMortgages - estate.purchaseDebtToday;
+  // What is owed on HELOCs and reverse mortgages, next to the mortgages (D16).
+  const afterLoans = afterMortgages - estate.propertyLoansToday;
+  const afterDebt = afterLoans - estate.purchaseDebtToday;
   const afterTax = afterDebt - estate.finalReturnTaxToday;
   const steps: WaterfallStep[] = [
     { name: 'Balances', base: 0, value: start, kind: 'total' },
     { name: 'Property', base: start, value: estate.propertyToday, kind: 'add' },
     { name: 'Mortgages', base: afterMortgages, value: estate.mortgagesToday, kind: 'less' },
   ];
+  if (estate.propertyLoansToday > 0) {
+    steps.push({
+      name: 'HELOC and reverse mortgage',
+      base: afterLoans,
+      value: estate.propertyLoansToday,
+      kind: 'less',
+    });
+  }
   if (estate.purchaseDebtToday > 0) {
     steps.push({
       name: 'Purchase debt',

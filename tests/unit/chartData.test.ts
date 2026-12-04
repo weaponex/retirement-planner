@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { YearRow } from '../../src/engine/types';
-import { balanceRows, drawdownRows, firstDeathYear, usedGroups } from '../../src/ui/charts/data';
+import {
+  balanceRows,
+  drawdownRows,
+  estateSteps,
+  firstDeathYear,
+  usedGroups,
+} from '../../src/ui/charts/data';
+import type { Result } from '../../src/engine/types';
 
 describe('balanceRows (AR2-R1)', () => {
   it('converts a year-end balance with the next year’s deflator', () => {
@@ -69,5 +76,42 @@ describe('firstDeathYear (Stage S)', () => {
     expect(firstDeathYear([row(2026, [true, true]), row(2027, [true, false])])).toBe(2027);
     expect(firstDeathYear([row(2026, [true, false]), row(2027, [true, false])])).toBeUndefined();
     expect(firstDeathYear([])).toBeUndefined();
+  });
+});
+
+describe('estateSteps (Stage D, D16)', () => {
+  const estate = {
+    year: 2060,
+    balancesToday: 300_000,
+    propertyToday: 900_000,
+    mortgagesToday: 50_000,
+    purchaseDebtToday: 0,
+    propertyLoansToday: 120_000,
+    finalReturnTaxToday: 40_000,
+    probateToday: 14_000,
+    afterTaxLegacyToday: 976_000,
+  } as Result['estate'];
+
+  it('takes what is owed on HELOCs and reverse mortgages off after the mortgages', () => {
+    const steps = estateSteps(estate);
+    expect(steps.map((s) => s.name)).toEqual([
+      'Balances',
+      'Property',
+      'Mortgages',
+      'HELOC and reverse mortgage',
+      'Final-return tax',
+      'Probate',
+      'After-tax legacy',
+    ]);
+    // Each step down starts where the running total ends, down to the legacy.
+    const loan = steps[3]!;
+    expect(loan.base).toBe(300_000 + 900_000 - 50_000 - 120_000);
+    const probate = steps[5]!;
+    expect(probate.base).toBe(estate.afterTaxLegacyToday);
+  });
+
+  it('has no loan step when nothing is owed', () => {
+    const names = estateSteps({ ...estate, propertyLoansToday: 0 }).map((s) => s.name);
+    expect(names).not.toContain('HELOC and reverse mortgage');
   });
 });

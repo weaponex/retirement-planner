@@ -40,6 +40,10 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 - W is found by bisection between 0 and everything available, to `SOLVER_PRECISION` in at most
   `SOLVER_MAX_STEPS` steps. If everything is not enough, everything is drawn and the shortfall
   recorded.
+- Stage D: once the withdrawal solve is done, the year's gap (what is still short after the
+  purchase shortfall, offered only when not every living spouse works, A28) or its money left over
+  goes to the assets' `loanMonths`. What it borrows is `borrowedNom`; what it can't cover stays
+  `shortfallNom`; what is left after repaying HELOCs is saved as before.
 - The split is solved at last year's choice (no split in the first year), then searched and
   re-solved while the best split changes, up to `MAX_SPLIT_PASSES` (3) solves.
 - The solve's target is the spending need + the assets' cash out + contributions; cash in

@@ -393,7 +393,7 @@ const COST_CATEGORIES: Record<string, string[]> = {
   propertyTaxYearToday: ['Property tax'],
   insuranceYearToday: ['Home and auto insurance'],
   mortgage: ['Mortgage and rent'],
-  vehicleLoan: ['Auto payment'],
+  vehicleLoan: ['Auto payment or lease'],
   utilitiesYearToday: ['Hydro', 'Gas and fuel'],
 };
 

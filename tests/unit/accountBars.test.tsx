@@ -29,6 +29,7 @@ function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
     assetCosts: 0,
     purchases: 0,
     borrowed: 0,
+    propertyLoan: 0,
     contributions: 0,
     savedToNonreg: 0,
     shortfall: 0,
@@ -79,6 +80,25 @@ describe('where the money went (A18)', () => {
     expect(cell('Not covered (shortfall)')).toBe('$7,000');
     expect(cell('Asset costs and mortgage payments')).toBe('$12,000');
     expect(screen.getByText('$70,000 in + $7,000 not covered = $77,000 out.')).toBeTruthy();
+  });
+
+  it('counts borrowing against property as money in, stacked on the sources (D11)', () => {
+    // The same year, with the $7k borrowed on a reverse mortgage instead of short.
+    const borrowed = income(2030, { assetCosts: 12_000, propertyLoan: 7_000 });
+    expect(gross(borrowed)).toBe(77_000);
+    const { container } = render(<IncomeChart rows={[borrowed, borrowed]} label="Income" />);
+    expect(container.querySelector('[data-property-loan]')).not.toBeNull();
+    expect(container.querySelector('[data-shortfall]')).toBeNull();
+    render(<IncomeLegend rows={[borrowed]} />);
+    expect(screen.getByText('Borrowed against property')).toBeTruthy();
+    cleanup();
+    render(<Breakdown row={borrowed} ages="80 / 78" />);
+    const table = screen.getByRole('table', { name: '2030 breakdown' });
+    const row = Array.from(table.querySelectorAll('tr')).find(
+      (tr) => tr.querySelector('th')?.textContent === 'Borrowed against property',
+    );
+    expect(row?.querySelector('td.num')?.textContent).toBe('$7,000');
+    expect(screen.getByText('$77,000 in + $0 not covered = $77,000 out.')).toBeTruthy();
   });
 });
 

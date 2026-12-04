@@ -827,9 +827,8 @@ describe('closed sections (AR2-S6)', () => {
 describe('Assets (Stage A)', () => {
   const KIND_BUTTONS: Record<string, string> = {
     home: 'Home',
+    cottage: 'Cottage or second home',
     rental: 'Rental property',
-    vehicle: 'Vehicle',
-    other: 'Other asset',
   };
   /** Adds an asset with its kind's button under the table (the tab is an open card, no section). */
   const addKind = (kind: string) =>
@@ -865,18 +864,70 @@ describe('Assets (Stage A)', () => {
     expect(screen.getByLabelText('What was paid for it')).toBeTruthy();
     expect(screen.queryByLabelText('Downsize')).toBeNull();
 
-    addKind('vehicle');
+    // A vehicle is no longer offered (Stage D, D9) but one in a plan file still edits (BD-1).
+    const add = within(screen.getByRole('group', { name: 'Add asset' }));
+    expect(add.queryByRole('button', { name: 'Vehicle' })).toBeNull();
+    expect(add.queryByRole('button', { name: 'Other asset' })).toBeNull();
+    act(() => void store.getState().addOwnedAsset('vehicle'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Vehicle' }));
     expect(screen.getByLabelText('Replacement price (today’s $)')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Borrowing against it' })).toBeNull();
     expect(screen.queryByLabelText('Property tax')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Rental' }));
     expect(store.getState().inputs.ownedAssets.map((a) => a.id)).toEqual(['home-1', 'vehicle-1']);
   });
 
+  it('adds a HELOC or reverse mortgage and mortgage renewals (Stage D, D17)', () => {
+    const { store } = renderApp(completePlan());
+    nav('Assets');
+    addKind('home');
+    const asset = () => store.getState().inputs.ownedAssets[0]!;
+    const loan = within(screen.getByRole('group', { name: 'Borrowing against it' }));
+    fireEvent.click(loan.getByLabelText('HELOC'));
+    expect(asset().borrowing).toEqual({
+      kind: 'heloc',
+      limitPct: null,
+      rate: null,
+      balanceNom: null,
+    });
+    expect(loan.queryByLabelText('Opens from age')).toBeNull();
+    fireEvent.change(loan.getByLabelText('Limit'), { target: { value: '40' } });
+    fireEvent.change(loan.getByLabelText('Interest rate'), { target: { value: '7' } });
+    fireEvent.change(loan.getByLabelText('Owed on it today'), { target: { value: '20000' } });
+    // Switching kind keeps what was typed and asks for the opening age.
+    fireEvent.click(loan.getByLabelText('Reverse mortgage'));
+    fireEvent.change(loan.getByLabelText('Opens from age'), { target: { value: '70' } });
+    expect(asset().borrowing).toEqual({
+      kind: 'reverse_mortgage',
+      limitPct: 0.4,
+      rate: 0.07,
+      fromAge: 70,
+      balanceNom: 20_000,
+    });
+    expect(screen.getByText(/Reverse mortgage from age 70/)).toBeTruthy();
+    fireEvent.click(loan.getByLabelText('None'));
+    expect(asset().borrowing).toBeUndefined();
+
+    fireEvent.click(screen.getByLabelText('Mortgage today'));
+    const renewals = within(screen.getByRole('group', { name: 'Renewals' }));
+    fireEvent.click(renewals.getByRole('button', { name: 'Add renewal' }));
+    fireEvent.click(renewals.getByRole('button', { name: 'Add renewal' }));
+    fireEvent.change(renewals.getByLabelText('Renewal 1 year'), { target: { value: '2029' } });
+    fireEvent.change(renewals.getByLabelText('Renewal 1 rate'), { target: { value: '4.5' } });
+    expect(asset().mortgage!.renewals).toEqual([
+      { year: 2029, rate: 0.045 },
+      { year: null, rate: null },
+    ]);
+    fireEvent.click(renewals.getByRole('button', { name: 'Remove renewal 2' }));
+    fireEvent.click(renewals.getByRole('button', { name: 'Remove renewal 1' }));
+    expect(asset().mortgage!.renewals).toBeUndefined();
+  });
+
   it('stops at 6 assets', () => {
     renderApp(completePlan());
     nav('Assets');
-    for (let i = 0; i < 6; i++) addKind('other');
+    for (let i = 0; i < 6; i++) addKind('cottage');
     expect(screen.queryByRole('group', { name: 'Add asset' })).toBeNull();
     expect(screen.getByText('At most 6 assets.')).toBeTruthy();
   });

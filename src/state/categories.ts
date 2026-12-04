@@ -24,7 +24,7 @@ export const CATEGORY_GROUPS: readonly CategoryGroup[] = [
     id: 'getting_around',
     name: 'Getting around',
     categories: [
-      { id: 'auto_payment', name: 'Auto payment' },
+      { id: 'auto_payment', name: 'Auto payment or lease' },
       { id: 'auto_gas', name: 'Auto gas' },
       { id: 'public_transit', name: 'Public transportation' },
     ],

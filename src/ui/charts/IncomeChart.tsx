@@ -37,8 +37,12 @@ const DARK_TEXT: Partial<Record<Source, string>> = { work: '#1C1C1A', oas: '#0B3
 
 /** The stacked sources: a sale is a one-off, so it shows as a marker, not a band (A15). */
 export const STACKED = SOURCES.filter((s) => s !== 'sales');
-/** The money in the stack: every source but sales. */
-export const gross = (r: IncomeRow) => STACKED.reduce((t, s) => t + r[s], 0);
+/** The money in the stack: every source but sales, then borrowing against property on top (D11). */
+export const gross = (r: IncomeRow) => STACKED.reduce((t, s) => t + r[s], 0) + r.propertyLoan;
+/** Drawn on a HELOC or reverse mortgage (Stage D, D11). */
+export const LOAN_COLOUR = '#9F1239';
+/** The borrowing band's name on the chart. */
+const LOAN_SHORT = 'Borrowed';
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
 
 /** The hatched "where it went" bands, as CSS backgrounds for swatches (A18). */
@@ -194,6 +198,13 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
           fill={SOURCE_COLOURS[s]}
         />
       ))}
+      {rows.some((r) => r.propertyLoan > NONE) && (
+        <path
+          d={band((r) => cum(r, STACKED.length), gross)}
+          fill={LOAN_COLOUR}
+          data-property-loan
+        />
+      )}
       {uses.map((u) => (
         <path key={u.fill} d={band(u.lo, u.hi)} fill={u.fill} />
       ))}
@@ -230,6 +241,26 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
           </text>
         );
       })}
+      {(() => {
+        const best = rows.reduce((b, r) => (r.propertyLoan > b.propertyLoan ? r : b), rows[0]!);
+        if ((best.propertyLoan / top) * (H0 - HT) < MIN_LABEL_HEIGHT) return null;
+        const w = LOAN_SHORT.length * CHAR_WIDTH + 8;
+        const x = Math.max(W0 + w / 2 + 4, Math.min(W1 - w / 2 - 4, xOf(best.year)));
+        return (
+          <text
+            x={x}
+            y={yOf(cum(best, STACKED.length) + best.propertyLoan / 2)}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="11"
+            fontWeight="600"
+            fill="#FFFFFF"
+            pointerEvents="none"
+          >
+            {LOAN_SHORT}
+          </text>
+        );
+      })()}
       <line x1={W0} x2={W1} y1={yOf(0)} y2={yOf(0)} stroke="#CFCCC5" />
       {sales.map((r, i) => {
         const x = xOf(r.year);
@@ -316,6 +347,12 @@ export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
           {names[s]}
         </span>
       ))}
+      {rows.some((r) => r.propertyLoan > NONE) && (
+        <span>
+          <span className="swatch" style={{ background: LOAN_COLOUR }} />
+          Borrowed against property
+        </span>
+      )}
       {has('sales') && (
         <span>
           <svg width="10" height="10" aria-hidden="true">

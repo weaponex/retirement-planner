@@ -1339,6 +1339,16 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
 
     The one-person plan is about three times faster than a couple's, as the split search is skipped. The couple plans are as at stage 6.
 
+*   **Stage D (2026-12-04, DD17),** timed the same way: middle values after a warm-up, in Node on the same machine; one run is the user's path with full detail:
+
+    | Plan | Warnings | One run | First message | Tips | 100 runs |
+    |---|---|---|---|---|---|
+    | Reference plan, 34 years | 1 | 17 ms | 85 ms | 162 ms | 1.69 s |
+    | Assets reference plan, 26 years | 4 | 20 ms | 75 ms | 230 ms | 1.58 s |
+    | Borrowing reference plan, 27 years | 2 | 10 ms | 41 ms | 80 ms | 0.74 s |
+
+    The monthly loan step runs once a year, outside the withdrawal solve, so it costs little: the borrowing plan is the fastest couple plan, as its savings run out early and leave less to solve. The other two plans are as at Stage S.
+
 ### Verification (G10)
 
 *   **Runtime invariants, checked every year of every run:**
@@ -1992,7 +2002,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | A | Assets ([Stage A files](#stage-a-assets-files)) | `stage-5` tagged (done 2026-11-26); the Assets mockup approved (OA6, done 2026-11-26); the review of 2026-11-26 resolved in this design ([goldfish_review_report.md](../reviews/2026-11-26/goldfish_review_report.md)) |
 | 6 | Warnings and computed tips | `stage-assets` tagged (done 2026-12-03); the Warning contract approved (M1, done 2026-12-03) |
 | S | One-person households (A13, A31) | `stage-6` tagged (done 2026-12-03); the brief and this design amended for a one-person plan |
-| D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D17, A31) | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
+| D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D19, A31). Built 2026-12-04; the `stage-d` tag waits for the author's review of the borrowing reference rows | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | C | Long-term care costs (A31) | `stage-d` tagged; the brief and this design amended |
 | R | Random lifespans and returns (A31) | `stage-c` tagged; the brief and this design amended |
 | 7 | Saving, export/import, sample plan | `stage-r` tagged (A31) |
@@ -2882,8 +2892,8 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   **Where a DD entry and an earlier file entry in this plan differ, the DD entry wins.**
 *   **Three pushes,** each passing `npm run typecheck && npm run lint && npm test` and `PW_CHANNEL=msedge npx playwright test`:
     1.  **Push 1: the engine and the plan file** (DD1–DD9). No screen changes; a plan with borrowing can be built in tests and by import. Done 2026-12-04.
-    2.  **Push 2: the reference plan** (DD10), built by a separate session from this design without seeing the engine code, then matched.
-    3.  **Push 3: the screens and the checks** (DD11–DD17).
+    2.  **Push 2: the reference plan** (DD10), built by a separate session from this design without seeing the engine code, then matched. Done 2026-12-04.
+    3.  **Push 3: the screens and the checks** (DD11–DD17). Done 2026-12-04; `store.ts` and `ResultsTab.tsx` needed no change (the store's `addOwnedAsset` still takes any kind, so a vehicle or "other" asset can be added in tests; the Results table and breakdown read the income lines from `IncomeView.tsx`).
 *   **Every file this stage changes is listed below**; an agent changes no other file without asking. Each entry names its tests.
 *   **Existing fixtures do not change.** A plan with no `borrowing` and no `renewals` gives the same rows as before; all three reference plans and both tax-case files pass untouched. The vehicle and "other" kinds stay in the engine (D9, D10, BD-1).
 *   **First step (D13):** read the rule on deducting interest on borrowed money from the Income Tax Act's page and cite it in `config/SOURCES.md`, "Rules without numbers". No config key is added.
@@ -2938,9 +2948,9 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   **Proposed Changes**: "Add asset" offers a home, a cottage and a rental (D9, D10); an existing vehicle or "other" asset still shows and edits as before. Each real-estate editor gains "Borrowing against it" (none, HELOC, reverse mortgage; limit %, rate, what is owed today, and the age it opens from) and, in the mortgage section, renewals (year and rate; Add and Remove) (D17). Tests: `tests/unit/ui.test.tsx`, `tests/unit/store.test.ts`.
 
-###### DD12. `./src/ui/charts/IncomeView.tsx`, `./src/ui/charts/IncomeChart.tsx`, `./src/ui/charts/data.ts`, `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/tabs/EstateTab.tsx` (Modify)
+###### DD12. `./src/ui/charts/IncomeView.tsx`, `./src/ui/charts/IncomeChart.tsx`, `./src/ui/charts/data.ts`, `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/tabs/EstateTab.tsx`, `./tests/e2e/cross-tab.spec.ts` (Modify)
 
-*   **Proposed Changes**: "Borrowed against property" as money in, in the breakdown, chart and table; what is owed on the Estate chart with the mortgages. Tests: `tests/unit/chartData.test.ts`, `tests/unit/accountBars.test.tsx`.
+*   **Proposed Changes**: "Borrowed against property" as money in, in the breakdown, chart and table; what is owed on the Estate chart with the mortgages. Tests: `tests/unit/chartData.test.ts`, `tests/unit/accountBars.test.tsx`. The breakdown gains a line, so `cross-tab.spec.ts` counts 24 rows, not 23 (added during push 3).
 
 ###### DD13. `./src/ui/export/auditWorkbook.ts` (Modify)
 

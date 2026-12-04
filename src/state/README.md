@@ -14,8 +14,8 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   `accounts.rrsp-0-1.balanceToday`, `ownedAssets.<id>.valueToday`).
 - `readiness.ts`: `readyToRun(draft, cfg?)`: the plan schema plus the mix sum; fills a one total
   of 0 in category mode, drops an empty living-costs-while-working field unless both spouses
-  still work after the start year, and drops each asset's fields its kind and events don't use; otherwise the
-  `missing` list.
+  still work after the start year, and drops each asset's fields its kind and events don't use
+  (an empty loan balance owed today is $0, D18); otherwise the `missing` list.
 - `store.ts`: `createPlanStore({ cfg, connect, now?, initial? })`; `statusOf(state)`
   (`incomplete`, `updating`, `up_to_date`, `error`); `RUN_DELAY_MS`; `inputAt`.
   Actions: `setInput`, `clearInput`, `setRule`, `resetRule`, `resetAllRules`, `loadPlan`, `chooseMix`,
@@ -27,14 +27,20 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   'couple')` (returns what blocks one person, `HouseholdBlock[]`, each with its path), with
   `householdBlocks(draft)`.
 - `defaults.ts`: `emptyPlan(cfg, today)` (eight $0 accounts, CPP and OAS at 70, no owned assets),
-  `newAccount`, `newOwnedAsset(kind, id)`, `ASSET_KIND_NAMES`, `STARTING_ACCOUNT_TYPES`,
+  `newAccount`, `newOwnedAsset(kind, id)`, `ASSET_KIND_NAMES`, and for Stage D
+  `ADDABLE_ASSET_KINDS` (home, cottage, rental: what "Add asset" offers, D9, D10),
+  `BORROWING_KINDS` and `newPropertyLoan(kind, ownedNow, prev?)`, `STARTING_ACCOUNT_TYPES`,
   `defaultLifeExpectancy(sex, age, cfg)`, `startingMix`.
 - `changeSummary.ts`: `changeSummary(previous, current, edits, draft)` (the headline numbers, and
   warnings added or cleared by id), `describeEdits`.
-- `labels.ts`: `fieldLabel(path, draft)`, `possessive(name)` ("Your" for one person). `categories.ts`: the 29 persisted category ids, the group ids and `groupOf`.
+- `labels.ts`: `fieldLabel(path, draft)`, `possessive(name)` ("Your" for one person), with the
+  loan's fields and "renewal N year" or "rate" (Stage D). `categories.ts`: the 29 persisted category ids, the group ids and `groupOf`.
 - `mix.ts`: `setMixShare` (the sliders), `mixTotal`. `format.ts`: money and percent formats.
 - `persistence/planSchema.ts`: the zod schema with the input ranges and the caps; the owned-asset
-  rules (each kind's fields and events, one home held at a time, at most 6 assets, unique ids)
+  rules (each kind's fields and events, one home held at a time, at most 6 assets, unique ids;
+  Stage D: a loan only on a home, cottage or rental, a reverse mortgage's opening age, a balance
+  owed today only on a property owned now, and up to 10 renewals in the mortgage's years, one a
+  year)
   and living costs while working, required when the first retirement is after the start year.
 - `persistence/exportImport.ts`: `exportPlan(inputs, meta)` and `importPlan(text, fileName)`, the
   export file and its check (AR2-X1, AR2-X2, ahead of stage 7). A file saved before Stage A (no

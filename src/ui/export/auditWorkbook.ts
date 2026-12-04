@@ -87,6 +87,8 @@ interface YearMoney {
   rent: number;
   sales: number;
   borrowed: number;
+  /** Drawn on HELOCs and reverse mortgages (Stage D). */
+  propertyLoan: number;
   tax: number;
   need: number;
   assetCosts: number;
@@ -116,6 +118,7 @@ export function yearMoney(r: YearRow): YearMoney {
     rent: sum(assets.map((a) => a.rentNom)),
     sales: sum(assets.map((a) => assetCash(a).salesNom)),
     borrowed: r.purchaseShortfallNom,
+    propertyLoan: r.borrowedNom,
     tax: sum(r.spouse.map((s) => s.taxNom)),
     need: r.spendNeedNom,
     assetCosts: sum(assets.map((a) => assetCash(a).costsNom)),
@@ -140,6 +143,7 @@ const IN_KEYS = [
   'rent',
   'sales',
   'borrowed',
+  'propertyLoan',
 ] as const;
 const OUT_KEYS = [
   'tax',
@@ -161,6 +165,7 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   rent: 'Rent',
   sales: 'Sales, after paying off the mortgage',
   borrowed: 'Borrowed for a purchase',
+  propertyLoan: 'Borrowed against property',
   tax: 'Tax (beyond the tax on pay)',
   need: 'Spending need',
   assetCosts: 'Asset costs and mortgage payments',
@@ -301,6 +306,7 @@ function todaySheet(src: AuditSource, factors: number[]): Sheet {
     { name: 'Rent', cols: ['rent'] },
     { name: 'Sales', cols: ['sales'] },
     { name: 'Borrowed for a purchase', cols: ['borrowed'] },
+    { name: 'Borrowed against property', cols: ['propertyLoan'] },
   ];
   const outs: { name: string; cols: (keyof YearMoney)[] }[] = [
     { name: 'Spending need', cols: ['need'] },
@@ -529,7 +535,25 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
   };
 }
 
+/**
+ * A HELOC's or reverse mortgage's columns (Stage D, D19): the 12 months of the
+ * year summed, then rolled forward as a check. They start at column Y.
+ */
+const LOAN_HEADERS = [
+  'HELOC or reverse mortgage, January 1',
+  'Most that can be owed this year',
+  'Interest charged',
+  'Interest paid',
+  'Drawn',
+  'Repaid from money left over',
+  'Repaid at a sale',
+  'HELOC or reverse mortgage, December 31 (engine)',
+  'Worked out here',
+  'Difference (0)',
+];
+
 function assetsSheet(src: AuditSource): Sheet {
+  const loans = src.inputs.ownedAssets.some((a) => a.borrowing);
   const names = new Map(src.inputs.ownedAssets.map((a) => [a.id, `${a.name || a.id} (${a.kind})`]));
   const rows: Cell[][] = [
     [
@@ -557,6 +581,7 @@ function assetsSheet(src: AuditSource): Sheet {
       H('Difference (0)'),
       H('Sale proceeds after the payoff'),
       H('Taxable gain'),
+      ...(loans ? LOAN_HEADERS.map(H) : []),
     ],
   ];
   let x = 1;
@@ -599,13 +624,35 @@ function assetsSheet(src: AuditSource): Sheet {
         F(`ROUND(T${x}-U${x},2)`, 0),
         M(a.saleProceedsNom),
         M(a.gainNom),
+        ...(loans
+          ? [
+              M(a.loanStartNom),
+              M(a.loanLimitNom),
+              M(a.loanInterestNom),
+              M(a.loanInterestPaidNom),
+              M(a.loanDrawnNom),
+              M(a.loanRepaidNom),
+              M(a.loanPayoffNom),
+              M(a.loanEndNom),
+              F(
+                `Y${x}+AA${x}-AB${x}+AC${x}-AD${x}-AE${x}`,
+                a.loanStartNom +
+                  a.loanInterestNom -
+                  a.loanInterestPaidNom +
+                  a.loanDrawnNom -
+                  a.loanRepaidNom -
+                  a.loanPayoffNom,
+              ),
+              F(`ROUND(AF${x}-AG${x},2)`, 0),
+            ]
+          : []),
       ]);
     }
   }
   return {
     name: SHEETS.assets,
     rows,
-    widths: [7, 22, ...Array(22).fill(13)],
+    widths: [7, 22, ...Array(22 + (loans ? LOAN_HEADERS.length : 0)).fill(13)],
     freeze: { rows: 1, cols: 2 },
   };
 }
@@ -619,6 +666,7 @@ function estateSheet(src: AuditSource): Sheet {
       ['Savings balances', M(e.balancesToday)],
       ['Property (homes, cottages, rentals, vehicles, other)', M(e.propertyToday)],
       ['less mortgages and loans', M(e.mortgagesToday)],
+      ['less HELOCs and reverse mortgages', M(e.propertyLoansToday)],
       ['less purchase debt', M(e.purchaseDebtToday)],
       ['less tax on the final return', M(e.finalReturnTaxToday)],
       ['less probate', M(e.probateToday)],
@@ -626,16 +674,17 @@ function estateSheet(src: AuditSource): Sheet {
       [
         'Legacy worked out here',
         F(
-          'B2+B3-B4-B5-B6-B7',
+          'B2+B3-B4-B5-B6-B7-B8',
           e.balancesToday +
             e.propertyToday -
             e.mortgagesToday -
+            e.propertyLoansToday -
             e.purchaseDebtToday -
             e.finalReturnTaxToday -
             e.probateToday,
         ),
       ],
-      ['Difference (0)', F('ROUND(B8-B9,0)', 0)],
+      ['Difference (0)', F('ROUND(B9-B10,0)', 0)],
       [],
       ['Registered balances counted as income on the final return', M(e.deemedRegisteredToday)],
       ['Deemed capital gains on the final return', M(e.deemedGainsToday)],

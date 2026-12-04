@@ -14,7 +14,9 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   bar with the Results badge, the welcome screen for an empty plan, the footer disclaimer and the
   first-run dialog. `TABS`.
 - `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, an editor per
-  kind with its mortgage and events, Add asset up to 6), `SpendingTab` (with living costs while
+  kind with its mortgage and events, Add asset up to 6; Stage D: Add asset offers a home, cottage
+  or rental only, each with "Borrowing against it" and mortgage renewals; a vehicle or "other"
+  asset from a file still edits), `SpendingTab` (with living costs while
   working and the asset-costs notice, A4), `WithdrawalsTab` (the 15-row breakdown, with rent,
   sales, asset costs and purchases), `EstateTab` (the property lines point to Assets),
   `ResultsTab`.
@@ -36,10 +38,13 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `IncomeView.tsx` (the chart, slider, legend, account bars and the balancing `Breakdown`, shared
   by Withdrawals and Results, A18), `AccountBars.tsx` (the chosen year's drawdown, one bar per
   account type, with a y axis and Play and Pause, A16), `data.ts` (chart rows in today's dollars, `drawdownRows` for the account bars: rent
-  and sales as income sources, and Property, Mortgages and
-  Purchase debt in the estate steps), `ChartTable`.
+  and sales as income sources, and Property, Mortgages, HELOC and reverse mortgage, and
+  Purchase debt in the estate steps; Stage D's "Borrowed against property" as money in, a band
+  on top of the income chart's sources in `LOAN_COLOUR`), `ChartTable`.
 - `export/`: `xlsx.ts` (a small .xlsx writer: sheets, formulas, styles, a stored zip),
-  `auditWorkbook.ts` (the audit workbook's sheets and formulas, A17), `auditFile.ts` (gathers
+  `auditWorkbook.ts` (the audit workbook's sheets and formulas, A17; Stage D: the year's
+  borrowing, each loan's columns rolled forward on Assets when the plan borrows, and what is owed
+  on the Estate sheet), `auditFile.ts` (gathers
   the run's inputs and rules and names the file).
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
 - `content/`: `glossary.ts`, `explanations.ts`, `disclaimer.ts`. `common.tsx`: `Section`,

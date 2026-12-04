@@ -9,7 +9,14 @@ import { SOURCE_COLOURS } from '../common';
 import { AccountBars } from './AccountBars';
 import type { DrawdownRow, IncomeRow } from './data';
 import { moneyIn, moneyOut } from './data';
-import { INCOME_INSET, IncomeChart, IncomeLegend, SHORTFALL_EDGE, USE_SWATCH } from './IncomeChart';
+import {
+  INCOME_INSET,
+  IncomeChart,
+  IncomeLegend,
+  LOAN_COLOUR,
+  SHORTFALL_EDGE,
+  USE_SWATCH,
+} from './IncomeChart';
 import { YearSlider } from './YearSlider';
 
 /** A difference under half a dollar shows as a dash. */
@@ -34,6 +41,11 @@ export const IN_LINES: Line[] = [
   { key: 'rent', label: 'Rent', swatch: SOURCE_COLOURS.rent },
   { key: 'sales', label: 'Sales', swatch: SOURCE_COLOURS.sales },
   { key: 'borrowed', label: 'Borrowed for a purchase' },
+  {
+    key: 'propertyLoan',
+    label: 'Borrowed against property',
+    swatch: LOAN_COLOUR,
+  },
 ];
 
 /** Where it went, in the chart's order from the bottom. */

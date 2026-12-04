@@ -4,17 +4,21 @@
 
 Owned assets (Stage A; design: Assets): a home, cottage, rental, vehicle or other asset, each
 with an owner, a value, an optional mortgage and events (buy, sell, downsize, sell at the first
-death). Asset state changes only in this folder (A1). The year solver calls `startOfYear` before
+death). A home, cottage or rental can carry one HELOC or reverse mortgage, drawn when savings
+fall short (Stage D; design: Borrowing against property). Asset state changes only in this
+folder (A1). The year solver calls `startOfYear` before
 the withdrawal solve and `endOfYear` after it; the second death reads `atSecondDeath`. Future
 dollars only.
 
 ## Interface
 
 - `kinds.ts`: `KINDS` (per kind: `principalResidence`, `personalUse`, `incomeProducing`, `noTax`,
-  `realProperty`), `ASSET_KINDS`, `isPersonalUse(kind, otherUse?)`.
+  `realProperty`, `canBorrow`), `ASSET_KINDS`, `isPersonalUse(kind, otherUse?)`.
 - `mortgage.ts`: `monthlyRate(rate)` (`(1 + rate/2)^(1/6) − 1`, compounded twice a year);
   `loanMonthlyRate(rate, kind)` (a vehicle loan: `rate ÷ 12`, compounded monthly, A14);
-  `yearSchedule(balance, rateMonthly, payment)`: 12 payments, the last capped at what is owed.
+  `yearSchedule(balance, rateMonthly, payment)`: 12 payments, the last capped at what is owed;
+  Stage D: `helocMonthlyRate(rate)` (`rate ÷ 12`), `monthsLeft(balance, rateMonthly, payment)`
+  and `renewedPayment(balance, oldRateMonthly, payment, newRateMonthly)` (D6).
 - `tax.ts`: `gainOnSale(asset, proceedsNom)`: 0 for a principal residence, a vehicle or a
   personal-use asset sold at a loss; otherwise proceeds less cost.
 - `step.ts`:
@@ -23,10 +27,15 @@ dollars only.
     events (sales before purchases), then the mortgage schedule, rent and costs at the year's
     dollars; `amounts` (`AssetYearAmounts`) carries the cash in and out, each spouse's rent and
     sale gains, and each owner's sale proceeds;
+  - `loanMonths(state, amounts, inputs, gapNom, surplusNom)` (Stage D, D19): the year's gap or
+    money left over spread over 12 months; each month charges interest on the opening balance,
+    draws HELOCs then reverse mortgages up to their limits, or repays HELOCs; returns what was
+    borrowed, repaid and charged beyond the January 1 interest, and what is still short or left;
   - `endOfYear(state, amounts)`: growth on each held asset;
   - `yearRecord(state, amounts)`: the row's `OwnedAssetYear` list;
-  - `atSecondDeath(assets)`: deemed gains, property value, real-property mortgages and all
-    mortgages, for the final return and the estate.
+  - `atSecondDeath(assets)`: deemed gains, property value, real-property mortgages (with what
+    is owed on loans) and all mortgages, and `propertyLoansNom`, for the final return and the
+    estate.
 
 ## Invariants
 
@@ -38,6 +47,11 @@ dollars only.
   first death, if that year is in the plan (A2).
 - `[step.ts]` A sale repays the asset's mortgage from the proceeds; a vehicle's yearly
   replacement cost is a cost, not a purchase (A10).
+- `[step.ts]` Stage D: a loan's limit is `limitPct` × the value on January 1; a reverse mortgage
+  opens when the youngest living owner reaches `fromAge`. A HELOC's interest on the January 1
+  balance is a cost in `cashOutNom`; a reverse mortgage's is added to what is owed. A draw
+  never takes what is owed above the limit. A sale repays the loan after the mortgage; a first
+  death changes nothing (D14, D15). A renewal keeps the mortgage's end date (D6).
 - The probate base (Ontario, A12) is non-registered balances + property − real-property
   mortgages; `atSecondDeath` reports the parts.
 
@@ -49,4 +63,5 @@ dollars only.
 
 - Run: `npm run typecheck && npm run lint && npm test`
 - Tests: `tests/unit/{assetsMortgage,assetsTax,assetsStep}.test.ts`,
-  `tests/property/assets.test.ts`, `tests/reference/referencePlanAssets.test.ts`.
+  `tests/property/assets.test.ts`, `tests/property/borrowing.test.ts`,
+  `tests/reference/referencePlanAssets.test.ts`, `tests/reference/referencePlanBorrowing.test.ts`.

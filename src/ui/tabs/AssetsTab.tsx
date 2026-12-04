@@ -5,8 +5,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { MAX_OWNED_ASSETS } from '../../engine/constants';
 import type { AssetKind } from '../../engine/types';
+import { ADDABLE_ASSET_KINDS, BORROWING_KINDS, newPropertyLoan } from '../../state/defaults';
 import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
+import { getAt } from '../../state/draft';
 import { usePlan } from '../../state/react';
 import { RuleValue, useSpouseName } from '../common';
 import { AgeInput } from '../inputs/AgeInput';
@@ -16,6 +18,7 @@ import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 
 type Asset = PlanDraft['ownedAssets'][number];
+type Renewal = { year: number | null; rate: number | null };
 
 const KIND_LABELS: Record<AssetKind, string> = {
   home: 'Home',
@@ -25,7 +28,12 @@ const KIND_LABELS: Record<AssetKind, string> = {
   other: 'Other asset',
 };
 
-const KINDS = Object.keys(KIND_LABELS) as AssetKind[];
+type Loan = NonNullable<Asset['borrowing']>;
+
+const LOAN_LABELS: Record<Loan['kind'], string> = {
+  heloc: 'HELOC',
+  reverse_mortgage: 'Reverse mortgage',
+};
 
 /** "Sold 2041", "Downsize in 2041 to $600,000", "Replacement $45,000 every 10 years". */
 function whatHappens(a: Asset): string {
@@ -46,6 +54,11 @@ function whatHappens(a: Asset): string {
     parts.push(`Replacement ${price} every ${a.replacement.everyYears ?? '…'} years`);
   } else {
     parts.push('Kept');
+  }
+  const b = a.borrowing;
+  if (b) {
+    const from = b.kind === 'reverse_mortgage' && b.fromAge ? ` from age ${b.fromAge}` : '';
+    parts.push(`${LOAN_LABELS[b.kind]}${from}`);
   }
   return parts.join(' · ');
 }
@@ -289,12 +302,15 @@ function MortgageFields({
   tick,
   empty,
   fields,
+  renews,
 }: {
   path: string;
   present: boolean;
   tick: string;
   empty: Record<string, null>;
   fields: [balance: string, payment: string, balanceLabel: string, paymentLabel: string];
+  /** The mortgage's renewals (Stage D, D6): real estate only. */
+  renews?: boolean;
 }) {
   const setInput = usePlan((s) => s.setInput);
   const clearInput = usePlan((s) => s.clearInput);
@@ -316,7 +332,63 @@ function MortgageFields({
           <CurrencyInput path={`${path}.${payment}`} label={paymentLabel} />
         </div>
       )}
+      {present && renews && <Renewals path={`${path}.renewals`} />}
     </>
+  );
+}
+
+/** The most renewals one mortgage can list (the plan schema's limit). */
+const MAX_RENEWALS = 10;
+
+/**
+ * A mortgage's renewals (Stage D, D6): a year and a new rate each. The payment
+ * is worked out again so the mortgage still ends when it would have.
+ */
+function Renewals({ path }: { path: string }) {
+  const list = usePlan((s) => getAt(s.inputs, path) as Renewal[] | undefined) ?? [];
+  const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
+  const remove = (k: number) => {
+    const rest = list.filter((_, i) => i !== k);
+    if (rest.length === 0) clearInput(path);
+    else setInput(path, rest);
+  };
+  return (
+    <div className="renewals" role="group" aria-label="Renewals" style={{ marginTop: 12 }}>
+      {list.length > 0 && (
+        <p className="note" style={{ marginBottom: 8 }}>
+          At each renewal the payment changes so the mortgage is still paid off when it would have
+          been.
+        </p>
+      )}
+      {list.map((_, k) => (
+        <div className="fields-3" key={k}>
+          <AgeInput path={`${path}.${k}.year`} label={`Renewal ${k + 1} year`} />
+          <PercentInput
+            path={`${path}.${k}.rate`}
+            label={`Renewal ${k + 1} rate`}
+            stored="fraction"
+          />
+          <button
+            type="button"
+            className="link"
+            aria-label={`Remove renewal ${k + 1}`}
+            onClick={() => remove(k)}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      {list.length < MAX_RENEWALS && (
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setInput(path, [...list, { year: null, rate: null }])}
+        >
+          Add renewal
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -327,6 +399,7 @@ function NewMortgage({ path, present }: { path: string; present: boolean }) {
       path={path}
       present={present}
       tick="New mortgage"
+      renews
       empty={{ balanceToday: null, rate: null, paymentMonthlyToday: null }}
       fields={[
         'balanceToday',
@@ -371,9 +444,80 @@ function Mortgage({ a }: { a: Asset }) {
         path={`${p}.mortgage`}
         present={!!a.mortgage}
         tick="Mortgage today"
+        renews
         empty={{ balanceNom: null, rate: null, paymentMonthlyNom: null }}
         fields={['balanceNom', 'paymentMonthlyNom', 'Balance today', 'Monthly payment']}
       />
+    </Group>
+  );
+}
+
+type LoanChoice = 'none' | Loan['kind'];
+
+/**
+ * A HELOC or reverse mortgage on a home, cottage or rental (Stage D, D1 to D5,
+ * D17, D18): drawn only in years the accounts can't cover.
+ */
+function Borrowing({ a }: { a: Asset }) {
+  const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
+  if (!BORROWING_KINDS.includes(a.kind)) return null;
+  const p = `ownedAssets.${a.id}.borrowing`;
+  const b = a.borrowing;
+  const choose = (v: LoanChoice) =>
+    v === 'none' ? clearInput(p) : setInput(p, newPropertyLoan(v, a.owned === 'now', b));
+  const note =
+    b?.kind === 'reverse_mortgage'
+      ? 'Nothing is paid back while you live there: each month’s interest is added to what is owed, which comes off the estate. Drawn only after any HELOC is used up.'
+      : 'Interest is paid each month. Money left over in a year pays it down. HELOCs are drawn before any reverse mortgage.';
+  return (
+    <Group
+      title="Borrowing against it"
+      note={
+        <>
+          Drawn only once someone has retired, in years savings can’t cover what is needed, up to
+          the limit. Borrowed money isn’t taxed, and its interest isn’t deducted. {b && note}
+        </>
+      }
+    >
+      <SegmentedChoice<LoanChoice>
+        legend="Kind of loan"
+        hideLegend
+        options={[
+          { value: 'none', label: 'None' },
+          { value: 'heloc', label: LOAN_LABELS.heloc },
+          { value: 'reverse_mortgage', label: LOAN_LABELS.reverse_mortgage },
+        ]}
+        value={b?.kind ?? 'none'}
+        onChange={choose}
+      />
+      {b && (
+        <div className="fields-4">
+          <PercentInput
+            path={`${p}.limitPct`}
+            label="Limit"
+            stored="fraction"
+            hint="The most that can be owed, as a share of the property’s value each year."
+          />
+          <PercentInput path={`${p}.rate`} label="Interest rate" stored="fraction" />
+          {a.owned === 'now' && (
+            <CurrencyInput
+              path={`${p}.balanceNom`}
+              label="Owed on it today"
+              hint="From the statement; empty means nothing."
+            />
+          )}
+          {b.kind === 'reverse_mortgage' && (
+            <AgeInput
+              path={`${p}.fromAge`}
+              label="Opens from age"
+              hint="The youngest owner’s age when the lender allows it."
+              min={18}
+              max={110}
+            />
+          )}
+        </div>
+      )}
     </Group>
   );
 }
@@ -475,6 +619,7 @@ function Editor({ a }: { a: Asset }) {
       <Rent a={a} />
       <Costs a={a} />
       <Mortgage a={a} />
+      <Borrowing a={a} />
       <Replacement a={a} />
       <Selling a={a} />
     </div>
@@ -489,7 +634,10 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
   const value = a.owned === 'now' ? a.valueToday : a.owned.priceToday;
   const name = a.name || KIND_LABELS[a.kind];
   // Today's mortgage, or the one taken out with a later purchase.
-  const mortgage = a.owned === 'now' ? a.mortgage?.balanceNom : a.owned.mortgage?.balanceToday;
+  // A HELOC or reverse mortgage owing today counts too (D18).
+  const mortgage =
+    (a.owned === 'now' ? (a.mortgage?.balanceNom ?? 0) : (a.owned.mortgage?.balanceToday ?? 0)) +
+    (a.borrowing?.balanceNom ?? 0);
   return (
     <>
       <tr data-path={`ownedAssets.${a.id}`}>
@@ -540,7 +688,7 @@ function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => 
       <span className="note" style={{ marginRight: 4 }}>
         Add
       </span>
-      {KINDS.map((k) => (
+      {ADDABLE_ASSET_KINDS.map((k) => (
         <button
           key={k}
           type="button"
@@ -571,7 +719,10 @@ export function AssetsTab() {
     if (m) setOpenId(m[1]!);
   }, [focus]);
   const total = assets.reduce((s, a) => s + ((a.owned === 'now' ? a.valueToday : 0) ?? 0), 0);
-  const mortgages = assets.reduce((s, a) => s + (a.mortgage?.balanceNom ?? 0), 0);
+  const mortgages = assets.reduce(
+    (s, a) => s + (a.mortgage?.balanceNom ?? 0) + (a.borrowing?.balanceNom ?? 0),
+    0,
+  );
   const rent = assets.reduce((s, a) => s + (a.rent?.monthlyToday ?? 0), 0);
   const summary = [
     <>
@@ -594,8 +745,9 @@ export function AssetsTab() {
           </p>
         </div>
         <p className="note">
-          A home, cottage, rental, vehicle or other asset you own or plan to buy, in today’s
-          dollars. Rent and costs count in each year’s cash; values count in the estate.
+          A home, cottage or rental property you own or plan to buy, in today’s dollars. Rent and
+          costs count in each year’s cash; values count in the estate. A car is a spending category:
+          “Auto payment or lease”.
         </p>
         {assets.length > 0 && (
           <table className="table asset-table">
