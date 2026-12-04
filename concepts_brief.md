@@ -2,7 +2,7 @@
 
 * **Author:** weaponex
 * **Date:** 2026-11-17
-* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans)
+* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property)
 
 ## Overview
 
@@ -48,6 +48,17 @@ The value for the user: the plan finally sees money tied up in property, income 
 - **Checks:** a third protected reference plan, a made-up widowed person with a survivor pension, a home, a rental and a death age; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan in which spouse 2 has died and left everything to them.
 
 The value for the user: single, divorced and widowed people, who were shut out entirely, can make a plan.
+
+**Amended 2026-12-04: borrowing against property.** When savings run out, a plan can borrow against real estate instead of showing a shortfall (design decisions D1 to D17).
+
+- **What can be set up:** on a home, cottage or rental, one loan: a home equity line of credit (HELOC) or a reverse mortgage, with its limit as a share of the property's value, its rate, what is already owed on it today and, for a reverse mortgage, the age it opens from. A mortgage can renew at a new rate; its payment is worked out again so it still ends on time.
+- **How it works:** the plan borrows only in a year the accounts can't cover, HELOCs first. Interest is charged monthly, and borrowing and repaying are worked out month by month within each year. A HELOC's interest is paid each month, and money left over repays it. A reverse mortgage takes no payments; its interest builds until the property is sold or the plan ends. Interest is not deducted. A sale repays the loan; the estate and probate take off what is owed.
+- **Results:** a year paid for by borrowing counts as covered, with a warning that says when the plan borrows and what it owes at the end.
+- **Real estate only:** vehicles and "other asset" are no longer offered; a vehicle is a lease payment under Spending. Older plan files that have them still load and run.
+- **Left out:** refinancing, a purchase mortgage larger than the price, and loans for later vehicles.
+- **Checks:** a fourth protected reference plan, a made-up retired couple whose savings run out, with a HELOC, a reverse mortgage and a renewal; and property tests that a loan changes nothing in a plan that never falls short, and that no draw goes over the limit.
+
+The value for the user: the plan answers the question many retirees with a paid-off home ask: if the money runs out, can the house carry us?
 
 **Starting point:** a clean rewrite built with AI coding agents. Only `retirement-planner-context.md` carries over, and only as a record of decisions and past defects. Its "intended spec" section (§4) conflicts with this brief in several places and must not be treated as the specification (see Analysis, item 10).
 
@@ -215,6 +226,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Educational wording and a visible disclaimer.
   * **Assets tab (amendment, 2026-11-26):** the home (moved from the Estate tab, tax-free as a principal residence), cottages or second homes, rentals, vehicles and a generic "other asset"; an owner per asset (one spouse or joint); a value, a yearly change and an optional mortgage; asset costs on Assets, not Spending; optional purchase and sale years, with vehicles replaced every N years; net rent taxed as income and in the cash flow; capital gains tax on sales and at the second death (none on the home); and a full cash flow in the working years, with living costs while working.
   * **One-person plans (amendment, 2026-12-03):** a plan for one person who never married, is divorced or is widowed, with survivor pensions already being paid entered as yearly amounts.
+  * **Borrowing against property (amendment, 2026-12-04):** a HELOC or reverse mortgage on a home, cottage or rental, drawn only when savings run short, and mortgage renewals; the Assets tab offers real estate only.
 * **Out-of-Scope Non-Goals (version 1):**
   * Quebec/QPP and other provinces (the design leaves room for them).
   * RESP, Canada Child Benefit, or any child-related planning other than legacy.
@@ -228,7 +240,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * DB pension commuted value (taking a lump sum instead of the pension).
   * Dividends and interest: every return is growth that stays in the account (author, 2026-12-03), so there is no dividend income or foreign withholding tax to model.
   * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.
-  * Proposed for the Assets tab, not yet decided: land transfer tax and HST worked out from the rules (since 2026-12-03 the user enters selling and buying costs as a share of the price), property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50, a HELOC or reverse mortgage.
+  * Proposed for the Assets tab, not yet decided: land transfer tax and HST worked out from the rules (since 2026-12-03 the user enters selling and buying costs as a share of the price), property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50. (A HELOC and a reverse mortgage were added on 2026-12-04.)
 
 ## Alternatives Weighed
 

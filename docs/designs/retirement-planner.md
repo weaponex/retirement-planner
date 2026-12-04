@@ -129,7 +129,7 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Probate at the first death,** and probate or tax on property outside Ontario (BA-3).
 *   **Transaction costs worked out from rules:** land transfer tax from its brackets, and HST on new homes (BA-4). The user enters selling and buying costs as a share of the price (A30).
 *   **Shared ownership other than 50/50,** and owners outside the couple (BA-5).
-*   **Borrowing against property:** a HELOC, a reverse mortgage, refinancing, or a mortgage larger than a purchase's price; a mortgage keeps its payment until paid off, with no renewal changes (BA-6). A vehicle loan held today is modelled (A14); a loan for a later vehicle is not.
+*   **Borrowing against property beyond stage D:** refinancing or a mortgage larger than a purchase's price (D7); a draw the user plans on a HELOC or reverse mortgage, which only covers a shortfall (D1); loans for later vehicles (D8). From stage D a property can carry a HELOC or a reverse mortgage and a mortgage can renew (D1 to D6).
 *   **Plan file compatibility before the production release:** a plan exported before a schema change may not load after it (decision A7, BA-8).
 
 ## Success Criteria for Version 1
@@ -323,6 +323,32 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | S2 | **Switching between one person and a couple** is a choice on the Household tab. Switching to one person is refused while spouse 2 owns anything (an account, a pension, or a share of an asset); the tab lists each with a link to it, so the user deletes it or changes its owner. Nothing is hidden or moved automatically, so the results always match the screen. | Author, 2026-12-03 |
 | S3 | **Survivor pensions already being paid** change over time: the CPP survivor benefit rises with inflation each year, as CPP does; a workplace pension survivor share takes an indexing percent, as a workplace pension does. Once the person's own CPP starts, the two CPP amounts together are capped at `federal.cpp.survivor.max_combined`, the cap applied at a first death today. | Author, 2026-12-03 |
 | S4 | **Checking one-person results:** a third protected reference plan, `tests/fixtures/reference-plan-single/`, a made-up widowed person with a survivor pension, a home, a rental and a death age, whose rows the author reviews before the `stage-s` tag; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan whose spouse 2 has died and left everything to them. | Author, 2026-12-03 |
+
+#### Decisions for the borrowing stage (D, from 2026-12-04)
+
+Recorded as they are made; the rest of this design and the brief are amended once the list is complete.
+
+| # | Decision | Source |
+|---|---|---|
+| D1 | **Borrowing against property is an automatic fallback.** The user sets up a HELOC or a reverse mortgage on a property, with its limit and rate; the engine borrows from it only in a year when savings can't cover the spending need, after every account, as it already turns a purchase shortfall into a debt (A9). The user never enters a draw. Mortgage renewals and loans for later vehicles are planned by the user. | Author, 2026-12-04 |
+| D2 | **A HELOC's or reverse mortgage's limit is a share of the property's value** that year, entered by the user (lenders set it; no rule value applies). The limit follows the property's growth, never exceeds its value, and is $0 once the property is sold. | Author, 2026-12-04 |
+| D3 | **Interest and repayment follow the lender's terms.** A HELOC's interest is a cost, paid each month (D19) from savings or, with none, borrowed again on the HELOC; money left over pays the HELOC down before anything is saved. A reverse mortgage takes no payments: its interest is added to the balance, repaid only when the property is sold or at the death that ends the plan. | Author, 2026-12-04 |
+| D4 | **One loan per property, HELOCs drawn first.** A property carries either a HELOC or a reverse mortgage, not both (a reverse mortgage must be the first charge on the home). When a year needs borrowing, HELOCs are drawn first, since money left over repays them, then reverse mortgages, whose balance only grows; loans of the same kind are drawn in the order they are listed. | Author, 2026-12-04 |
+| D5 | **A reverse mortgage is available from an age the user enters** for the youngest owner (lenders set the minimum; no rule value applies). Before that year it can't be drawn, so a year that falls short shows a shortfall. A HELOC is available from the plan start. | Author, 2026-12-04 |
+| D6 | **A mortgage renewal is a year and a new rate,** and a mortgage can have several. At each renewal the payment is worked out again so the mortgage ends when it would have: the engine finds the time left from the balance, rate and payment just before the renewal. | Author, 2026-12-04 |
+| D7 | **No refinancing.** A HELOC already lends against a property whenever money runs short (D1), and the plan has no one-off expense that planned cash would pay for. A cash-out refinance and a purchase mortgage larger than the price stay out of scope. | Author, 2026-12-04 |
+| D8 | **Vehicles are no longer an asset kind.** For retirement planning a vehicle adds work without changing the results much; its costs belong in the Spending categories, as a lease payment in "Auto payment" plus auto gas, which rise with inflation like other spending. This replaces A10 and A14 and drops loans for later vehicles from stage D: the stage deals with real estate. | Author, 2026-12-04 |
+| D9 | **Vehicles are hidden, not removed.** The Assets tab no longer offers a vehicle, and the screens, warnings and docs stop mentioning one. The engine keeps its vehicle code untouched, so the protected assets reference plan, which has a vehicle, still runs and passes, and an older plan file with a vehicle still loads and runs. | Author, 2026-12-04 |
+| D10 | **"Other asset" is hidden the same way.** The Assets tab offers only real estate: a home, a cottage or second home, and a rental. The engine keeps the "other" kind, so the protected assets reference plan and older plan files still run. | Author, 2026-12-04 |
+| D11 | **Spending paid for by borrowing counts as covered, with a warning.** The spending goal is met; a new plan warning says the plan borrows against property, from which year, and what is owed at the end, which the after-tax legacy already takes off. The year breakdown shows the borrowing as money in. | Author, 2026-12-04 |
+| D12 | **Checking borrowing results:** a fourth protected reference plan, `tests/fixtures/reference-plan-borrowing/`, a made-up retired couple whose savings run out, with a HELOC on the cottage, a reverse mortgage on the home that opens at an age, and a mortgage renewal. A separate session builds it from the written design without seeing the engine; the author reviews its rows before the `stage-d` tag. Two property tests: in a plan that never falls short, adding a HELOC or reverse mortgage changes nothing; no draw takes what is owed above the limit. | Author, 2026-12-04 |
+| D13 | **No tax deduction for the interest.** HELOC and reverse mortgage interest pays living costs, so it is not deducted. This is a rule without a number: stage D's first step reads it from the Income Tax Act's page and cites it in `config/SOURCES.md`, "Rules without numbers" (as BA-7 did). | Author, 2026-12-04 |
+| D14 | **A sale or downsize repays the property's loan** from the proceeds, like its mortgage (A21 applies to what the proceeds can't cover). A downsize's new home starts with no loan; the user sets one up again. | Author, 2026-12-04 |
+| D15 | **A first death doesn't trigger repayment.** A joint property's loan carries on with the survivor until a sale or the death that ends the plan. | Author, 2026-12-04 |
+| D16 | **Probate:** these loans are debts on real property, so they come off the probate base like a mortgage. | Author, 2026-12-04 |
+| D17 | **Where it is entered:** each property's editor on the Assets tab has "Borrowing against it": none, a HELOC or a reverse mortgage, with its limit as a share of the value, its rate, and, for a reverse mortgage, the age it opens from. The mortgage section lists renewals, each a year and a new rate. | Author, 2026-12-04 |
+| D18 | **A loan can already be owing at the plan start:** a HELOC or reverse mortgage takes its balance from the statement, in nominal dollars like a mortgage held today. A balance above the limit is allowed; the loan then lends nothing more until what is owed falls below the limit. | Author, 2026-12-04 |
+| D19 | **Interest is charged monthly and moves the year's cash.** Within each year, loans are worked out month by month: the year's gap, or the money left over, is spread evenly over its 12 months, and each month's interest is charged on that month's opening balance (a HELOC at `rate ÷ 12`; a reverse mortgage at its rate compounded twice a year, as `monthlyRate`). A HELOC's interest is paid that month; a reverse mortgage's is added to the balance. So a year's interest includes interest on what was borrowed or repaid earlier that year. | Author, 2026-12-04 |
 
 ### Components and data flow
 
@@ -735,6 +761,24 @@ Decisions [S1 to S4](#decisions-for-the-one-person-stage-s-from-2026-12-03). A o
 *   **Screens:** one column of profile fields on Household, one bar per person on the tax chart, no owner choice on Savings and Assets, no survivor section on Estate, and no pension splitting line on Withdrawals.
 *   **Checks (S4):** a third protected reference plan, `tests/fixtures/reference-plan-single/` (a made-up widowed person with a CPP survivor benefit, a DB survivor share, a home, a rental and a death age), whose rows the author reviews before the `stage-s` tag; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan in which spouse 2 owns nothing and dies in the first year, given the survivor benefits that plan computed (SS8).
 
+### Borrowing against property (Stage D)
+
+Decisions [D1 to D17](#decisions-for-the-borrowing-stage-d-from-2026-12-04). Stage D deals with real estate only: the Assets tab offers a home, a cottage or second home, and a rental (D8 to D10).
+
+*   **Inputs (D17):** each real-estate asset can carry one loan (D4): `borrowing: { kind: 'heloc' | 'reverse_mortgage', limitPct, rate, fromAge? }`. `limitPct` is the share of the property's value that can be owed (D2); `fromAge`, for a reverse mortgage only, is the youngest owner's age from which it can be drawn (D5); `balanceNom`, what is owed at the plan start, from the statement (D18; $0 if none). A mortgage held today or taken at a purchase or downsize can list `renewals: { year, rate }[]` (D6).
+*   **The limit (D2):** at the start of each year, the most that can be owed is `limitPct` × the property's value that day; $0 once the property is sold, before it is bought, and, for a reverse mortgage, before the youngest living owner reaches `fromAge`.
+*   **Drawing (D1, D4):** in a year when not every living spouse works (A28), what the accounts can't cover of the spending need, asset costs and contributions (`shortfallNom` before this stage, after the purchase shortfall of A9) is borrowed: from HELOCs first, then reverse mortgages, each kind in the order the assets are listed, each up to its limit less what it already owes. Borrowed money is not income and is not taxed. What the loans can't cover stays a shortfall. A draw never takes what is owed above the limit; interest alone may. A balance owed at the start above the limit is allowed (D18).
+*   **Interest and repayment (D3, D13, D19):** interest is charged monthly and never deducted.
+    *   **The months of a year:** after the withdrawal solve, the year's gap (what the accounts can't cover) or its money left over is spread evenly over 12 months. Each month, interest is charged on the opening balance; a month short of cash draws its share (HELOCs first, D4), and a month with cash to spare repays HELOCs first, in the order listed. What is left after December is the year's surplus, saved as before (`placeSurplus`), or its shortfall.
+    *   **HELOC:** interest at `rate ÷ 12`, paid each month, so it is an asset cost of the year: the withdrawal solve's target includes the interest on the January 1 balance; interest on what is drawn during the year is borrowed with it, and interest saved by repaying during the year adds to the money left over.
+    *   **Reverse mortgage:** no payments. Each month's interest, at `monthlyRate(rate)` (compounded twice a year like a mortgage), is added to the balance, as is each month's draw.
+*   **Renewals (D6):** on January 1 of a renewal year, the time left is worked out from the balance, the old monthly rate and the payment (`n = −ln(1 − i·B/P) / ln(1 + i)`), and the payment is set so the balance is paid off over that time at the new rate. A renewal before the mortgage starts or after it is paid off does nothing.
+*   **Sales and deaths (D14, D15):** a sale or downsize repays the loan from the proceeds, after the mortgage; what the proceeds can't cover is a cost of that year (A21). A downsize's new home starts with no loan. A first death changes nothing: the survivor keeps the property and what it owes.
+*   **Estate (D16):** what is owed at the death that ends the plan is a debt on real property: it comes off the probate base and the after-tax legacy, like a mortgage.
+*   **Results (D11):** a year covered by borrowing counts as covered. The new warning `borrows_against_property` names the years and what is owed at the end. The year breakdown gains "Borrowed against property" as money in, after "Borrowed for a purchase"; the Estate chart shows what is owed with the mortgages.
+*   **Hidden kinds (D9, D10, BD-1):** "Add asset" offers only a home, a cottage and a rental. A vehicle or "other" asset in a plan file still loads, runs and shows on the Assets tab, so the results match the screen; it can't carry a loan.
+*   **Checks (D12):** a fourth protected reference plan, `tests/fixtures/reference-plan-borrowing/`, and two property tests: in a plan that never falls short, adding a HELOC or reverse mortgage changes no row; no draw takes what is owed above the limit.
+
 ### Results and comparisons (O13)
 
 #### Result definitions
@@ -772,7 +816,8 @@ This closes Known gap M1: the `Warning` type, `warningFacts` and, for each warni
 ```text
 WarningCode = 'money_runs_out' | 'oas_clawback' | 'rrif_forced_income'
   | 'large_registered_at_second_death' | 'legacy_missed' | 'bridge_years'
-  | 'survivor_tax_jump' | 'money_locked_in_lira' | 'optimistic_returns'
+  | 'survivor_tax_jump' | 'money_locked_in_lira' | 'borrows_against_property'
+  | 'optimistic_returns'
 
 Warning {
   code: WarningCode,
@@ -790,7 +835,7 @@ PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warn
 
 *   **Where they are worked out:** `evaluate(result, inputs, cfg)` in `src/engine/warnings/evaluate.ts` runs every definition on the user's plan and fills `Result.warnings`, ordered as in the table below. `warningFacts(rows, inputs, cfg)` fills each `PlanSummary.warningFacts` (the plan, every strategy and the placement baseline) with the measure of each plan warning that fires, so the change summary and the tips compare warnings without re-reading rows. Dollar amounts are compared in today's dollars (÷ the year's deflator); thresholds that are rule values (the OAS recovery threshold) are read for each year from the config, never typed in.
 *   **Collapsed years (`when`):** one year: "in 2041"; several: "first in 2041, for 6 years" (years counted, not a span). A spouse warning adds that spouse's age in the first year: "first in 2041 (age 72), for 6 years".
-*   **The nine warnings** (triggers from `warnings.triggers`, in today's dollars):
+*   **The ten warnings** (triggers from `warnings.triggers`, in today's dollars):
 
 | Code | Fires when | Scope | Years | Measure (unit) | Related inputs |
 |---|---|---|---|---|---|
@@ -802,6 +847,7 @@ PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warn
 | `bridge_years` | A shortfall in a year after the first retirement (while every living spouse works, savings are not drawn for living costs, A28) and before both spouses' CPP and OAS have started | Household | Each such year | Years (years) | Retirement years, CPP and OAS start ages, active-years spending |
 | `survivor_tax_jump` | The survivor's average tax rate (tax ÷ taxable income) in the first full year alone is more than `rate_points` above their rate in the last year as a couple | The survivor | That first year alone | The rise (points) | Survivor percentage, the bracket level, CPP and OAS start ages |
 | `money_locked_in_lira` | A shortfall in a year after the first retirement while a LIRA (or a DC pension held as one) still holds money because its owner is below its conversion age; one warning per such account | That account's owner | Each such year | Years (years) | That account's conversion age |
+| `borrows_against_property` | Some year draws on a HELOC or reverse mortgage (`goals.spending.met` still holds, D11); no trigger value, so `warnings.triggers` is unchanged | Household | Each year with a draw | What is owed on property loans at the end of the plan (dollars_today) | Active-years spending, retirement years, CPP and OAS start ages, each borrowing asset's `borrowing` |
 | `optimistic_returns` | Any return override is above its limit (FP Canada + `planning.override_margin`); one warning lists every such class | Household | — (inputs) | — | `investing.returnOverride` |
 
 *   **Texts** (examples; every text is conditional): "Under these assumptions, savings fall below 3 years of spending, first in 2058, for 4 years." "Alex's income is within $5,000 of the OAS clawback threshold or above it, first in 2042 (age 70), for 6 years." "The LIRA lira-0-1 holds $210,000 until Alex turns 71 while spending is short, first in 2033 (age 60), for 3 years."
@@ -1151,6 +1197,34 @@ StrategyResult.rows[] { ...fields above,
                                                 // + vehicle replacement
   purchasesNom }                                // purchase cash out
 Result.estate { ...fields above, propertyToday, mortgagesToday, purchaseDebtToday }   // replace homeToday
+```
+
+**Stage D additions** ([Borrowing against property](#borrowing-against-property-stage-d)):
+
+```text
+OwnedAssetInput { ...fields above,
+  borrowing?: { kind: 'heloc' | 'reverse_mortgage',          // home, cottage or rental only (D4, D17)
+    limitPct,                                                 // share of the value, 0 to 1 (D2)
+    rate,                                                     // yearly, as the lender quotes it
+    fromAge?,                                                 // reverse mortgage only: youngest owner (D5)
+    balanceNom? } }                                           // owed at the plan start, from the statement (D18)
+mortgage?: { ...fields above, renewals?: { year, rate }[] }    // held at the plan start (D6)
+NewMortgage { ...fields above, renewals?: { year, rate }[] }   // at a purchase or downsize (D6)
+NormalizedOwnedAsset { ...fields above,
+  borrowing?: { kind, limitPct, rateMonthly, fromYear },      // fromYear: the year the youngest owner
+                                                              // reaches fromAge; plan start for a HELOC
+  renewals: { year, rateMonthly }[] }                         // ascending
+OwnedAssetState { ...fields above, loanBalanceNom }           // what the property loan owes; borrowing.balanceNom at the start
+AssetYearAmounts.perAsset[id] { ...fields above,
+  loanStartNom, loanInterestNom,                              // HELOC interest on the January 1 balance,
+                                                              // in cashOutNom; the months add the rest (D19)
+  loanLimitNom }                                              // the most that can be owed this year
+OwnedAssetYear { ...fields above,
+  loanStartNom, loanDrawnNom, loanInterestNom, loanRepaidNom, loanEndNom }
+YearRow { ...fields above, borrowedNom }                      // drawn on property loans this year
+EstateYear { ...fields above, propertyLoansNom }              // owed at the death that ends the plan
+StrategyResult.rows[] { ...fields above, propertyLoanNom }    // drawn this year (money in)
+Result.estate { ...fields above, propertyLoansToday }
 ```
 
 **Fields by kind** (✓ required, ○ optional, — not shown):
@@ -1889,10 +1963,11 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | BA-3 | No probate at the first death; no property outside Ontario | Future improvement |
 | BA-4 | No land transfer tax or HST worked out from the rules; since A30 the user enters selling and buying costs as a share of the price | Future improvement |
 | BA-5 | Joint ownership is 50/50 only; no owners outside the couple | Future improvement |
-| BA-6 | Mortgages keep their payment to the end: no renewals, HELOCs, reverse mortgages or refinancing; a vehicle loan only if held today (A14) | Stage D (A31) |
+| BA-6 | Mortgages keep their payment to the end: no renewals, HELOCs, reverse mortgages or refinancing; a vehicle loan only if held today (A14) | Stage D (during; D1 to D17) |
 | BA-7 | Closed 2026-11-30: the rules without numbers were read from their source pages and recorded in `config/SOURCES.md`, "Rules without numbers". The design was corrected where they differ: non-capital losses expire after 20 years | Done |
 | BA-8 | A plan exported before Stage A can't be loaded after it (A7) | After the production release |
 | BA-9 | A vehicle's gain is taken as 0 (personal-use property almost always sells for less than its cost) | Future improvement |
+| BD-1 | Vehicles and "other" assets are hidden, not removed (D9, D10): the engine, plan schema, audit workbook and the protected assets reference plan still carry the `vehicle` and `other` kinds (A10, A14, BA-9, `otherUse`). A later clean-up may remove them fully; it needs a new assets reference plan without them, built by a separate session and reviewed by the author, who alone retires the old fixture folder | Later clean-up (author, 2026-12-04) |
 | SR-4 | Open question O20 (O24, O27 and O28 resolved 2026-11-24; O31 withdrawn) | Before the URL is shared beyond testers |
 
 The work is built in stages. Each stage ends with its tests passing in CI and a git tag (`stage-0` … `stage-8`, and `stage-assets` for Stage A); stages 0 to 5 and Stage A are done (`stage-assets`, 2026-12-03). The working rules for agents (whole-function rewrites, protected files, units) are in [file 13](#13-agentsmd-and-claudemd-exists-stage-0), `AGENTS.md`.
@@ -1910,7 +1985,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | A | Assets ([Stage A files](#stage-a-assets-files)) | `stage-5` tagged (done 2026-11-26); the Assets mockup approved (OA6, done 2026-11-26); the review of 2026-11-26 resolved in this design ([goldfish_review_report.md](../reviews/2026-11-26/goldfish_review_report.md)) |
 | 6 | Warnings and computed tips | `stage-assets` tagged (done 2026-12-03); the Warning contract approved (M1, done 2026-12-03) |
 | S | One-person households (A13, A31) | `stage-6` tagged (done 2026-12-03); the brief and this design amended for a one-person plan |
-| D | Borrowing: HELOCs, renewals and refinancing, reverse mortgages, loans for later vehicles (BA-6, A31) | `stage-s` tagged; the brief and this design amended |
+| D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D17, A31) | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | C | Long-term care costs (A31) | `stage-d` tagged; the brief and this design amended |
 | R | Random lifespans and returns (A31) | `stage-c` tagged; the brief and this design amended |
 | 7 | Saving, export/import, sample plan | `stage-r` tagged (A31) |
@@ -2791,6 +2866,101 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   Coverage: engine 90%, state and worker 80%, UI 70%.
 *   The author reviews `git diff tests/fixtures config` before the `stage-s` tag: only the new `reference-plan-single/` appears.
 *   Manual: enter a made-up widowed person with a CPP survivor benefit that starts below the cap, delay their own CPP to 70, and check that year's cap by hand.
+
+#### Stage D (borrowing) files
+
+##### Stage placement
+
+*   **Stage D (borrowing against property)**, after the `stage-s` tag and before stage C (A31), tagged `stage-d`. Decisions [D1 to D17](#decisions-for-the-borrowing-stage-d-from-2026-12-04); behaviour in [Borrowing against property](#borrowing-against-property-stage-d).
+*   **Where a DD entry and an earlier file entry in this plan differ, the DD entry wins.**
+*   **Three pushes,** each passing `npm run typecheck && npm run lint && npm test` and `PW_CHANNEL=msedge npx playwright test`:
+    1.  **Push 1: the engine and the plan file** (DD1–DD9). No screen changes; a plan with borrowing can be built in tests and by import.
+    2.  **Push 2: the reference plan** (DD10), built by a separate session from this design without seeing the engine code, then matched.
+    3.  **Push 3: the screens and the checks** (DD11–DD17).
+*   **Every file this stage changes is listed below**; an agent changes no other file without asking. Each entry names its tests.
+*   **Existing fixtures do not change.** A plan with no `borrowing` and no `renewals` gives the same rows as before; all three reference plans and both tax-case files pass untouched. The vehicle and "other" kinds stay in the engine (D9, D10, BD-1).
+*   **First step (D13):** read the rule on deducting interest on borrowed money from the Income Tax Act's page and cite it in `config/SOURCES.md`, "Rules without numbers". No config key is added.
+
+##### Push 1: the engine and the plan file
+
+###### DD1. `./src/engine/types.ts` (Modify)
+
+*   **Proposed Changes**: the Stage D additions in [Data contracts](#data-contracts); `'borrows_against_property'` in `WarningCode`.
+
+###### DD2. `./src/engine/units.ts` (Modify)
+
+*   **Proposed Changes**: `normalizeInputs` converts `borrowing` (`limitPct` as given; a HELOC's `rateMonthly` = `rate ÷ 12`, a reverse mortgage's = `monthlyRate(rate)`; `fromYear` = the latest owner birth year + `fromAge`, or `planStartYear` for a HELOC; `balanceNom` as given) and each mortgage's `renewals` (`monthlyRate`, ascending). A purchase's or downsize's renewals ride on its `AssetEvent.newMortgage`. Tests: `tests/unit/units.test.ts`.
+
+###### DD3. `./src/engine/assets/mortgage.ts` (Modify)
+
+*   **Proposed Changes**: `monthsLeft(balance, rateMonthly, payment)` and `renewedPayment(balance, oldRateMonthly, payment, newRateMonthly)` (D6). Tests: `tests/unit/assetsMortgage.test.ts`: a renewal at the same rate keeps the payment; the renewed mortgage ends in the same month.
+
+###### DD4. `./src/engine/assets/step.ts`, `./src/engine/assets/kinds.ts` (Modify)
+
+*   **Proposed Changes**: `startOfYear` applies the year's renewals, sets each loan's limit and the HELOC interest on the January 1 balance (in `cashOutNom`), and a sale repays the loan after the mortgage (D14). `initialAssets` takes `borrowing.balanceNom` (D18). New `loanMonths(state, amounts, yearGapNom) → { state, drawnNom, repaidNom, interestNom, leftNom, byAsset }`: the 12 months of D19, drawing HELOCs, then reverse mortgages, in list order, each to its limit, and repaying HELOCs first. Tests: a year with a steady balance charges 12 months of interest; a month's draw pays interest in the months after it. `yearRecord` fills the loan fields; `atSecondDeath` counts what is owed in `realPropertyMortgagesNom` and a new `propertyLoansNom`. `kinds.ts`: `KINDS[kind].canBorrow` (home, cottage, rental). Tests: `tests/unit/assetsStep.test.ts`.
+
+###### DD5. `./src/engine/solver/yearSolve.ts` (Modify)
+
+*   **Proposed Changes**: step 6: the year's gap (the shortfall left after the purchase shortfall, offered only when not every living spouse works) or its surplus goes to `loanMonths`; what it draws is `borrowedNom`, what it can't cover stays `shortfallNom`, and what is left after repaying HELOCs goes to `placeSurplus`. Tests: `tests/unit/yearSolve.test.ts`.
+
+###### DD6. `./src/engine/project/death.ts`, `./src/engine/results/compare.ts`, `./src/engine/simulate/simulate.ts`, `./src/engine/invariants.ts` (Modify)
+
+*   **Proposed Changes**: the estate takes `propertyLoansNom` off the legacy and, with the mortgages, off the probate base (D16); `Result.estate.propertyLoansToday`; `StrategyResult.rows[].propertyLoanNom`. Invariants: per loan, start + interest + drawn − repaid − paid at a sale = end, never below 0; a draw never takes what is owed above the limit; the year's cash check counts `borrowedNom` as money in. Tests: `tests/unit/death.test.ts`, `tests/unit/invariants.test.ts`.
+
+###### DD7. `./src/engine/warnings/definitions.ts`, `./evaluate.ts`, `./tips.ts` (Modify)
+
+*   **Proposed Changes**: `borrows_against_property` as in the [Warning contract](#warning-contract-m1-approved-by-the-author-2026-12-03); its tips move the inputs it links to. Tests: `tests/unit/warnings.test.ts`, `tests/unit/tips.test.ts`.
+
+###### DD8. `./src/state/persistence/planSchema.ts`, `./src/state/readiness.ts`, `./src/state/labels.ts` (Modify)
+
+*   **Proposed Changes**: the schema takes `borrowing` (home, cottage or rental only; `limitPct` 0 to 1; `fromAge` required for a reverse mortgage, a whole number from 18 to 110, only a check on typing: the lender's minimum is what the user enters, D5) and `renewals` (years after the plan start, or after the purchase, ascending; rate 0 to 0.25). Labels for each field. Tests: `tests/unit/planState.test.ts`, `tests/unit/exportImport.test.ts`.
+
+###### DD9. `./tests/property/borrowing.test.ts` (Create)
+
+*   **Proposed Changes**: the two property tests of D12 over `randomPlan` with a loan added.
+
+##### Push 2: the reference plan
+
+###### DD10. `./tests/fixtures/reference-plan-borrowing/` (Create), `./tests/reference/referencePlanBorrowing.test.ts` (Create)
+
+*   **Proposed Changes**: a made-up retired couple whose savings run out, with a HELOC on the cottage already owing at the start, a reverse mortgage on the home that opens at an age, and a mortgage renewal; its calculator works month by month (D19) and is built by a separate session from this design. Matched within $1 per cell. The author reviews its rows before the `stage-d` tag.
+
+##### Push 3: the screens and the checks
+
+###### DD11. `./src/ui/tabs/AssetsTab.tsx`, `./src/state/store.ts`, `./src/state/defaults.ts` (Modify)
+
+*   **Proposed Changes**: "Add asset" offers a home, a cottage and a rental (D9, D10); an existing vehicle or "other" asset still shows and edits as before. Each real-estate editor gains "Borrowing against it" (none, HELOC, reverse mortgage; limit %, rate, what is owed today, and the age it opens from) and, in the mortgage section, renewals (year and rate; Add and Remove) (D17). Tests: `tests/unit/ui.test.tsx`, `tests/unit/store.test.ts`.
+
+###### DD12. `./src/ui/charts/IncomeView.tsx`, `./src/ui/charts/IncomeChart.tsx`, `./src/ui/charts/data.ts`, `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/tabs/EstateTab.tsx` (Modify)
+
+*   **Proposed Changes**: "Borrowed against property" as money in, in the breakdown, chart and table; what is owed on the Estate chart with the mortgages. Tests: `tests/unit/chartData.test.ts`, `tests/unit/accountBars.test.tsx`.
+
+###### DD13. `./src/ui/export/auditWorkbook.ts` (Modify)
+
+*   **Proposed Changes**: each asset's loan columns (start, interest, drawn, repaid, end; the months are summed for the year) and the year's borrowing; the checks still balance. Tests: `tests/unit/auditWorkbook.test.ts`.
+
+###### DD14. `./src/ui/tabs/SpendingTab.tsx`, `./src/state/categories.ts` (Modify)
+
+*   **Proposed Changes**: "Auto payment" reads "Auto payment or lease" (D8); the mapping of an older file's vehicle loan to that category stays. Tests: `tests/unit/ui.test.tsx`.
+
+###### DD15. `./tests/e2e/borrowing.spec.ts` (Create)
+
+*   **Proposed Changes**: a retired couple short of money adds a reverse mortgage on the home; the shortfall clears, the warning names the years, and the legacy falls by what is owed.
+
+###### DD16. Documents (Modify)
+
+*   **Proposed Changes**: `AGENTS.md` (`stage-d` in the Stages section); the READMEs of `src/engine`, `src/engine/assets`, `src/engine/solver`, `src/engine/warnings`, `src/state` and `src/ui`; `config/SOURCES.md` (D13); this design's stage table and file entries marked done.
+
+###### DD17. Timing (by hand; recorded under [Performance](#performance))
+
+*   **Proposed Changes**: time the borrowing reference plan as in SA27; the loan draw is outside the withdrawal solve, so it should cost little.
+
+##### Stage D verification
+
+*   `npm run typecheck`, `npm run lint`, `npx prettier --check .`, `npm test` and `npm run config:check` pass at each push, with `PW_CHANNEL=msedge npx playwright test`. No config key is added.
+*   Coverage: engine 90%, state and worker 80%, UI 70%.
+*   The author reviews `git diff tests/fixtures config` before the `stage-d` tag: only the new `reference-plan-borrowing/` appears.
+*   Manual: a renewal's new payment against a bank's mortgage calculator, and one year's HELOC interest by hand.
 
 ### Verification Plan
 
