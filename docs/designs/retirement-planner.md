@@ -1473,6 +1473,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 *   **Pros**: The most independent check of the whole calculation.
 *   **Cons**: Requires the author to build and understand every rule by hand, which the author judged likely to stall the project.
 *   **Decision**: Rejected by author. Rule values come from published sources in a config the admin validates. The loop is checked by runtime invariants, a reference plan built by a separate AI session, and a rough comparison with a paid tool. A rule both AI sessions misunderstand can slip through.
+*   **External comparison, 2026-12-04: partial success (author).** A one-person plan was compared with the Government of Canada's Canadian Retirement Income Calculator, a free tool. CPP and OAS matched: OAS to the dollar at 70–74 and 75 and up, CPP within 1.2%. The rest could not be matched, because the two tools model it differently. That calculator pays out all savings whether or not they are needed, turns a DC pension into an indexed pension for life, and leaves out tax. Our DC pension paid about 14% less over 71–95; the calculator does not show how it handles inflation, so the gap is not explained. Tax was not checked by this comparison. Still open: one year's tax against a published tax calculator, and the DC pension with both tools on the same returns and inflation.
 
 #### Alternative K: DB pension commuted value (lump sum instead of pension)
 
