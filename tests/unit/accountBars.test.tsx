@@ -201,3 +201,13 @@ describe('the income legend', () => {
     expect(withDb.container.textContent).toContain('Sale of an asset');
   });
 });
+
+describe('tax in a year with pay (A8)', () => {
+  it('is named tax on other income, since pay is after its tax', () => {
+    render(<Breakdown row={income(2026, { work: 60_000 })} ages="40" />);
+    expect(screen.getByRole('rowheader', { name: 'Tax on other income' })).toBeTruthy();
+    cleanup();
+    render(<Breakdown row={income(2026)} ages="70" />);
+    expect(screen.getByRole('rowheader', { name: 'Tax' })).toBeTruthy();
+  });
+});

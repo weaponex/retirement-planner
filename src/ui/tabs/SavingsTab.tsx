@@ -202,6 +202,39 @@ function BalanceCell({ a, label }: { a: Account; label: string }) {
   );
 }
 
+/**
+ * The first year's TFSA saving beyond the unused room goes to non-registered
+ * savings (design: TFSA room). Room is per person, shared by all their TFSAs,
+ * and saving lands only while they still work.
+ */
+export function tfsaOverflow(
+  inputs: Pick<PlanDraft, 'spouses' | 'accounts' | 'planStartYear'>,
+  owner: Owner,
+): { room: number; saving: number; count: number } | undefined {
+  const s = inputs.spouses[owner];
+  const start = inputs.planStartYear;
+  if (!s || start === null) return undefined;
+  if (s.retirementYear !== null && s.retirementYear <= start) return undefined;
+  const tfsas = inputs.accounts.filter((x) => x.type === 'tfsa' && x.owner === owner);
+  const room = tfsas.reduce((t, x) => t + (x.tfsaRoomToday ?? 0), 0);
+  const saving = tfsas.reduce((t, x) => t + (x.annualContributionToday ?? 0), 0);
+  return saving > room ? { room, saving, count: tfsas.length } : undefined;
+}
+
+function TfsaRoomAlert({ a }: { a: Account }) {
+  const inputs = usePlan((s) => s.inputs);
+  const over = tfsaOverflow(inputs, a.owner);
+  if (!over) return null;
+  const which = over.count > 1 ? 'these TFSAs' : 'this TFSA';
+  return (
+    <p className="message" role="alert">
+      Unused room today is {money(over.room)}, less than the {money(over.saving)} saved to {which}{' '}
+      this year, so {money(over.saving - over.room)} goes to non-registered savings instead. From
+      next year, each year’s new room is added.
+    </p>
+  );
+}
+
 function AccountEditor({ a }: { a: Account }) {
   const setInput = usePlan((s) => s.setInput);
   const p = `accounts.${a.id}`;
@@ -228,6 +261,7 @@ function AccountEditor({ a }: { a: Account }) {
           />
         )}
       </div>
+      {a.type === 'tfsa' && <TfsaRoomAlert a={a} />}
       {a.type === 'lira' && (
         <label className="check">
           <input

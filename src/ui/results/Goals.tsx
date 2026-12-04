@@ -3,6 +3,7 @@
 import type { Result } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
+import { hasPay, TAX_NOT_ON_PAY } from '../charts/data';
 import { useSpouseName } from '../common';
 import { ChangeSummaryLine } from './ChangeSummary';
 
@@ -166,7 +167,8 @@ export function Goals({ result }: { result: Result }) {
       )}
       <div className="summary-row">
         <span>
-          Lifetime tax <b>{money(s.lifetimeTaxToday)}</b>
+          Lifetime tax{hasPay(result.plan.rows) && `, ${TAX_NOT_ON_PAY},`}{' '}
+          <b>{money(s.lifetimeTaxToday)}</b>
         </span>
         <span>
           OAS clawback years <b>{s.clawbackYears}</b>

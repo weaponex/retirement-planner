@@ -19,7 +19,7 @@ export const GLOSSARY: Record<string, string> = {
   'life expectancy target':
     'The age the plan assumes a spouse lives to; by default, the age a person of that sex has a 25% chance of reaching.',
   'lifetime tax':
-    'Income tax, the OAS clawback, the final return’s tax and probate over the whole plan, in today’s dollars.',
+    'Income tax, the OAS clawback, the final return’s tax and probate over the whole plan, in today’s dollars. Tax on pay is not counted: pay is counted after its tax.',
   'LIRA / LIF':
     'Locked-in retirement account / life income fund: locked-in pension money, with yearly minimum and maximum withdrawals once it is a LIF.',
   mix: 'The share of the household’s investments in each asset class, across all accounts.',

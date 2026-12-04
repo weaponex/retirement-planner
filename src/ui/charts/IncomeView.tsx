@@ -59,6 +59,10 @@ function Amount({ v, strong }: { v: number; strong?: boolean }) {
   );
 }
 
+/** A line's name for the year: in a year with pay, tax is only the tax on other income (A8). */
+export const lineLabel = (line: Line, row: IncomeRow | undefined) =>
+  line.key === 'tax' && row && row.work > ZERO ? 'Tax on other income' : line.label;
+
 function LineRow({ line, row }: { line: Line; row: IncomeRow | undefined }) {
   const v = row ? (row[line.key] as number) : 0;
   return (
@@ -74,7 +78,7 @@ function LineRow({ line, row }: { line: Line; row: IncomeRow | undefined }) {
           />
         )}
       </td>
-      <th scope="row">{line.label}</th>
+      <th scope="row">{lineLabel(line, row)}</th>
       <Amount v={v} />
     </tr>
   );

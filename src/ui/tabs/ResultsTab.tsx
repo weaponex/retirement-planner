@@ -14,10 +14,12 @@ import {
   drawdownRows,
   estateSteps,
   firstDeathYear,
+  hasPay,
   incomeRows,
   moneyIn,
   moneyOut,
   taxRows,
+  TAX_NOT_ON_PAY,
   type BalanceRow,
   type IncomeRow,
   type TaxRow,
@@ -154,12 +156,16 @@ function Charts({ result }: { result: Result }) {
   const incomeAt = data.income.find((r) => r.year === shown);
   const lastSurvivor = single || result.plan.rows.at(-1)?.spouse[0].alive ? both[0] : both[1];
   const ages = spouses.map((s) => (s.birthYear !== null ? shown - s.birthYear : '?')).join(' / ');
+  const paid = hasPay(result.plan.rows);
   // The table view: the breakdown's lines, one column each (A18).
   const incomeColumns = [
     { label: 'Year', value: (r: IncomeRow) => r.year },
     ...IN_LINES.map((l) => ({ label: l.label, value: (r: IncomeRow) => money(r[l.key]) })),
     { label: 'Total in', value: (r: IncomeRow) => money(moneyIn(r)) },
-    ...OUT_LINES.map((l) => ({ label: l.label, value: (r: IncomeRow) => money(r[l.key]) })),
+    ...OUT_LINES.map((l) => ({
+      label: l.key === 'tax' && paid ? `Tax, ${TAX_NOT_ON_PAY}` : l.label,
+      value: (r: IncomeRow) => money(r[l.key]),
+    })),
     { label: 'Total out', value: (r: IncomeRow) => money(moneyOut(r)) },
     { label: 'Not covered', value: (r: IncomeRow) => money(r.shortfall) },
   ];
@@ -255,9 +261,10 @@ function Charts({ result }: { result: Result }) {
           (table ? (
             <ChartTable
               caption={
-                single
+                (single
                   ? 'Tax, including any clawback'
-                  : 'Tax by spouse, including any clawback, after splitting'
+                  : 'Tax by spouse, including any clawback, after splitting') +
+                (paid ? `, ${TAX_NOT_ON_PAY}` : '')
               }
               rows={data.tax}
               columns={[
@@ -276,6 +283,8 @@ function Charts({ result }: { result: Result }) {
                 Federal and Ontario income tax, including any OAS clawback
                 {single ? '' : ', after pension splitting'}. Tax on the final return and probate are
                 on the Estate chart. Income tax over the plan: {money(incomeTax)}.
+                {paid &&
+                  ' Tax on pay is not included: pay is counted after its income tax and payroll deductions.'}
               </p>
             </>
           ))}

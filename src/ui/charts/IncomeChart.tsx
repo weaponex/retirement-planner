@@ -7,7 +7,7 @@
 // SVG, in today's dollars.
 import { SOURCE_COLOURS } from '../common';
 import type { IncomeRow, Source } from './data';
-import { SOURCES } from './data';
+import { SOURCES, TAX_NOT_ON_PAY } from './data';
 
 const W0 = 44;
 /** Drawn at about the width it shows in, so its text stays 11 px. */
@@ -342,7 +342,7 @@ export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
         [
           ['costs', 'Asset costs, mortgage and purchases'],
           ['contributions', 'Contributions from pay'],
-          ['tax', 'Tax'],
+          ['tax', has('work') ? `Tax, ${TAX_NOT_ON_PAY}` : 'Tax'],
           ['saved', 'Saved (not needed that year)'],
           ['shortfall', 'Not covered (shortfall)'],
         ] as const

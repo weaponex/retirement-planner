@@ -3,6 +3,15 @@ import type { Result, StrategyResult, YearRow } from '../../engine/types';
 
 export type ToToday = (nominal: number, year: number) => number;
 
+/**
+ * Pay is counted after its income tax and payroll deductions (A8), so the
+ * plan's tax leaves out tax on pay. Labels say so while anyone is paid.
+ */
+export const TAX_NOT_ON_PAY = 'not counting tax on pay';
+/** Whether anyone in the plan is paid in some year. */
+export const hasPay = (rows: Pick<YearRow, 'spouse'>[]) =>
+  rows.some((r) => r.spouse.some((s) => s.payNom > 0));
+
 export const SOURCES = [
   'work',
   'db',

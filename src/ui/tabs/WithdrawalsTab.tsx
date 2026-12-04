@@ -14,7 +14,7 @@ import { usePlan } from '../../state/react';
 import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
-import { drawdownRows, firstDeathYear, incomeRows } from '../charts/data';
+import { drawdownRows, firstDeathYear, hasPay, incomeRows } from '../charts/data';
 import { gross } from '../charts/IncomeChart';
 import { IncomeView } from '../charts/IncomeView';
 import { MissingSections } from '../results/MissingSections';
@@ -413,6 +413,9 @@ export function WithdrawalsTab() {
           <h2 className="card-title">Which accounts pay for your spending</h2>
           <p className="card-sub">
             Pick a strategy to see where each year’s money comes from and what it costs in tax.
+            {result &&
+              hasPay(result.plan.rows) &&
+              ' Lifetime tax does not count tax on pay, which is the same under every strategy.'}
           </p>
         </div>
         <UpdatingState>
