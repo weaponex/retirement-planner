@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "planStartYear": 2026,
+  "spouses": [
+    {
+      "name": "Robin",
+      "birthYear": 1960,
+      "birthMonth": 6,
+      "sexAtBirth": "F",
+      "retirementYear": 2026,
+      "lifeExpectancyTarget": 93,
+      "cppAt65Today": 800,
+      "cppStartAge": 70,
+      "oasStartAge": 65,
+      "yearsInCanadaAt65": 40,
+      "survivorIncome": {
+        "cppMonthlyToday": 480,
+        "dbAnnualToday": 9000,
+        "dbIndexing": "fixed",
+        "dbIndexRate": 0.015
+      }
+    }
+  ],
+  "accounts": [
+    {
+      "id": "nonreg-0-1",
+      "owner": 0,
+      "type": "nonreg",
+      "balanceToday": 140000,
+      "annualContributionToday": 0,
+      "positions": {
+        "cad_equity": {
+          "valueToday": 60000,
+          "originalCostToday": 38000
+        },
+        "us_equity": {
+          "valueToday": 40000,
+          "originalCostToday": 30000
+        },
+        "bonds": {
+          "valueToday": 40000,
+          "originalCostToday": 41000
+        }
+      }
+    },
+    {
+      "id": "rrsp-0-1",
+      "owner": 0,
+      "type": "rrsp",
+      "balanceToday": 380000,
+      "annualContributionToday": 0,
+      "conversionAge": 71
+    },
+    {
+      "id": "tfsa-0-1",
+      "owner": 0,
+      "type": "tfsa",
+      "balanceToday": 95000,
+      "annualContributionToday": 0,
+      "tfsaRoomToday": 12000
+    }
+  ],
+  "dbPensions": [],
+  "ownedAssets": [
+    {
+      "id": "home-1",
+      "kind": "home",
+      "name": "Home",
+      "owner": 0,
+      "owned": "now",
+      "valueToday": 780000,
+      "growth": {
+        "mode": "inflation"
+      },
+      "costs": {
+        "propertyTaxYearToday": 4800,
+        "insuranceYearToday": 1500,
+        "maintenanceYearToday": 3000
+      }
+    },
+    {
+      "id": "rental-1",
+      "kind": "rental",
+      "name": "Rental townhouse",
+      "owner": 0,
+      "owned": "now",
+      "valueToday": 520000,
+      "originalCostPaidNom": 310000,
+      "growth": {
+        "mode": "inflation"
+      },
+      "costs": {
+        "propertyTaxYearToday": 3600,
+        "insuranceYearToday": 1300,
+        "maintenanceYearToday": 2000
+      },
+      "mortgage": {
+        "balanceNom": 180000,
+        "rate": 0.0479,
+        "paymentMonthlyNom": 1400
+      },
+      "rent": {
+        "monthlyToday": 2300,
+        "otherExpensesYearToday": 1200
+      }
+    }
+  ],
+  "spending": {
+    "mode": "one_total",
+    "monthlyTotalToday": 3900,
+    "categories": {},
+    "phases": [
+      {
+        "fromYear": 10,
+        "keepPct": 85
+      },
+      {
+        "fromYear": 20,
+        "keepPct": 75
+      }
+    ],
+    "assetCostsExcluded": true
+  },
+  "estate": {
+    "survivorPct": 70,
+    "legacyGoalToday": 200000
+  },
+  "investing": {
+    "mixId": "balanced",
+    "mix": {
+      "cad_equity": 20,
+      "us_equity": 25,
+      "intl_equity": 10,
+      "em_equity": 5,
+      "bonds": 35,
+      "cash": 5
+    },
+    "shapeId": "steady",
+    "presetId": "bonds_sheltered_first",
+    "rebalance": true,
+    "feeLevel": "index_etf"
+  },
+  "withdrawal": {
+    "strategyId": "registered_last",
+    "bracketLevel": "first_bracket"
+  }
+}

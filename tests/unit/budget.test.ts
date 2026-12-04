@@ -63,6 +63,22 @@ describe('working-years budget (A26)', () => {
     );
   });
 
+  it('leaves out a first-year sale for less than its mortgage, which the row counts as a cost (F2)', () => {
+    const home = {
+      ...homeAsset(5_000),
+      costs: { propertyTaxYearToday: 1 },
+      mortgage: { balanceNom: 6_000, rate: 0, paymentMonthlyNom: 71 },
+      sale: { year: START_YEAR },
+    };
+    const plan = { ...workingCouple(3_000), ownedAssets: [home] };
+    const b = firstYearBudget(plan)!;
+    expect(b.assetCostsToday).toBe(0);
+    const row = runPlan(plan, { revision: 1, appVersion: 'test', today: TODAY }).strategies[0]!
+      .rows[0]!;
+    expect(row.incomeBySourceNom.sales).toBe(0);
+    expect(row.assetCostsNom).toBeGreaterThan(0);
+  });
+
   it('does not apply once either spouse has retired', () => {
     const plan = workingCouple(20_000);
     const oneRetired: PlanInputs = {
@@ -82,7 +98,15 @@ describe('working-years budget (A26)', () => {
         const tol = 0.01;
         expect(Math.abs(row.incomeBySourceNom.work - b.payToday)).toBeLessThan(tol);
         expect(Math.abs(row.contributionsNom - b.contributionsToday)).toBeLessThan(tol);
-        if (row.purchasesNom === 0 && row.incomeBySourceNom.sales === 0) {
+        // The budget leaves sales and purchases out (A26). The guard reads the
+        // plan, not the row: an underwater sale shows no sales on the row and
+        // its unpaid mortgage as an asset cost (F2).
+        const event = p.ownedAssets.some(
+          (a) =>
+            (a.sale && 'year' in a.sale && a.sale.year === p.planStartYear) ||
+            (a.owned !== 'now' && a.owned.purchaseYear === p.planStartYear),
+        );
+        if (!event) {
           expect(Math.abs(row.assetCostsNom - b.assetCostsToday)).toBeLessThan(tol);
         }
         expect(Math.abs(row.spendNeedNom - b.livingToday)).toBeLessThan(tol);

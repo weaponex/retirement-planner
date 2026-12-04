@@ -2696,7 +2696,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   `normalize` (`units.ts`) pads a one-person plan to two spouse slots. Slot 1 is `present: false`: never alive (its death year is the year before `planStartYear`), owning nothing, with no pay, CPP, OAS or pension. Everything after `normalize` already handles a spouse who is not alive, as it does after a first death, so the year solver, the withdrawal strategies, the split (skipped when a spouse is not alive) and the estate need no new branch.
 *   `firstDeathYear` is never set for an absent spouse, so there is no first-death transfer, no computed survivor benefit and no survivor percentage (`spendingNeed.ts` already applies it only after a first death).
-*   Rows keep both slots; slot 1 is `alive: false` in every year. The screens and the workbook show slot 1 only when `plan.spouses.length === 2`.
+*   Rows keep both slots; slot 1 is `alive: false` with age 0 and every amount 0 in every year. The screens and the workbook show slot 1 only when `plan.spouses.length === 2`.
 
 ##### Push 1: the engine and the plan file
 

@@ -41,7 +41,10 @@ export function lastYear(inputs: NormalizedInputs): number {
   return Math.max(deathYear(inputs, 0), deathYear(inputs, 1));
 }
 
-/** A spouse's state for `year`: age reached that year, alive through their death year, working before retirement. */
+/**
+ * A spouse's state for `year`: age reached that year, alive through their death year, working
+ * before retirement. The empty second slot of a one-person plan has age 0 (Stage S).
+ */
 export function spouseForYear(
   prev: SpouseYearState,
   inputs: NormalizedInputs,
@@ -51,7 +54,7 @@ export function spouseForYear(
   const s = inputs.spouses[owner];
   return {
     ...prev,
-    age: year - s.birthYear,
+    age: s.present ? year - s.birthYear : 0,
     alive: year <= deathYear(inputs, owner),
     working: year < s.retirementYear,
   };
