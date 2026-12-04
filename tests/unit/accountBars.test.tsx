@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountBars, axisTicks, PLAY_STEP_MS } from '../../src/ui/charts/AccountBars';
 import type { BalanceGroup, Drawdown, DrawdownRow, IncomeRow } from '../../src/ui/charts/data';
-import { gross, IncomeChart } from '../../src/ui/charts/IncomeChart';
+import { gross, IncomeChart, IncomeLegend } from '../../src/ui/charts/IncomeChart';
 import { Breakdown } from '../../src/ui/charts/IncomeView';
 
 function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
@@ -183,5 +183,21 @@ describe('AccountBars (A16)', () => {
     render(<Harness />);
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     spy.mockRestore();
+  });
+});
+
+describe('the income legend', () => {
+  it('names only the sources with money, and a DB pension as such', () => {
+    const { container } = render(<IncomeLegend rows={[income(2026), income(2027)]} />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('RRSP / RRIF / LIF');
+    expect(text).toContain('Rent');
+    expect(text).not.toContain('Workplace pension');
+    expect(text).not.toContain('TFSA');
+    expect(text).not.toContain('Sale of an asset');
+    cleanup();
+    const withDb = render(<IncomeLegend rows={[income(2026, { db: 9_000, sales: 1_000 })]} />);
+    expect(withDb.container.textContent).toContain('Workplace pension (DB)');
+    expect(withDb.container.textContent).toContain('Sale of an asset');
   });
 });

@@ -24,7 +24,7 @@ const SALE_LABEL_GAP = 90;
 
 const SHORT: Record<Source, string> = {
   work: 'Work',
-  db: 'Pension',
+  db: 'DB pension',
   cpp: 'CPP',
   oas: 'OAS',
   registered: 'RRSP / RRIF',
@@ -291,11 +291,15 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
   );
 }
 
-/** The chart's legend. */
-export function IncomeLegend() {
+/** Under half a dollar in every year counts as none. */
+const NONE = 0.5;
+
+/** The chart's legend: only the sources with money in some year. */
+export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
+  const has = (s: Source) => rows.some((r) => r[s] > NONE);
   const names: Record<Source, string> = {
     work: 'Work',
-    db: 'Workplace pension',
+    db: 'Workplace pension (DB)',
     cpp: 'CPP',
     oas: 'OAS',
     registered: 'RRSP / RRIF / LIF',
@@ -306,18 +310,20 @@ export function IncomeLegend() {
   };
   return (
     <div className="legend">
-      {STACKED.map((s) => (
+      {STACKED.filter(has).map((s) => (
         <span key={s}>
           <span className="swatch" style={{ background: SOURCE_COLOURS[s] }} />
           {names[s]}
         </span>
       ))}
-      <span>
-        <svg width="10" height="10" aria-hidden="true">
-          <circle cx="5" cy="5" r="3.5" fill={SOURCE_COLOURS.sales} />
-        </svg>
-        Sale of an asset (marked, not stacked)
-      </span>
+      {has('sales') && (
+        <span>
+          <svg width="10" height="10" aria-hidden="true">
+            <circle cx="5" cy="5" r="3.5" fill={SOURCE_COLOURS.sales} />
+          </svg>
+          Sale of an asset (marked, not stacked)
+        </span>
+      )}
       <span>
         <svg width="18" height="6" aria-hidden="true">
           <line

@@ -292,7 +292,7 @@ function todaySheet(src: AuditSource, factors: number[]): Sheet {
   const { Y, yCol } = yLayout(src.names.length);
   const lines: { name: string; cols: (keyof YearMoney)[] }[] = [
     { name: 'Pay, after tax on the pay', cols: ['pay'] },
-    { name: 'Workplace pension', cols: ['db'] },
+    { name: 'Workplace pension (DB)', cols: ['db'] },
     { name: 'CPP', cols: ['cpp'] },
     { name: 'OAS', cols: ['oas'] },
     { name: 'RRSP / RRIF / LIF', cols: ['registered'] },

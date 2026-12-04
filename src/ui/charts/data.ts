@@ -18,7 +18,7 @@ export type Source = (typeof SOURCES)[number];
 
 export const SOURCE_NAMES: Record<Source, string> = {
   work: 'Pay',
-  db: 'Workplace pension',
+  db: 'Workplace pension (DB)',
   cpp: 'CPP',
   oas: 'OAS',
   registered: 'RRSP / RRIF / LIF',

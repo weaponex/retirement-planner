@@ -25,7 +25,7 @@ type Line = {
 /** Money in, in the chart's stacking order. */
 export const IN_LINES: Line[] = [
   { key: 'work', label: 'Pay, after tax on the pay', swatch: SOURCE_COLOURS.work },
-  { key: 'db', label: 'Workplace pension', swatch: SOURCE_COLOURS.db },
+  { key: 'db', label: 'Workplace pension (DB)', swatch: SOURCE_COLOURS.db },
   { key: 'cpp', label: 'CPP', swatch: SOURCE_COLOURS.cpp },
   { key: 'oas', label: 'OAS', swatch: SOURCE_COLOURS.oas },
   { key: 'registered', label: 'RRSP / RRIF / LIF', swatch: SOURCE_COLOURS.registered },
@@ -235,7 +235,7 @@ export function IncomeView({
             {...INCOME_INSET}
           />
         )}
-        <IncomeLegend />
+        <IncomeLegend rows={rows} />
         {year !== undefined && <AccountBars rows={drawdown} year={year} onChange={onYear} />}
       </div>
       <Breakdown row={row} ages={ages} />
