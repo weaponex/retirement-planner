@@ -29,6 +29,9 @@ described. Author decisions, including the market yields (O30), are not fetched.
   `warnings.nudge_steps`) were re-read against these sources on 2026-11-26 and validated by
   weaponex. All 86 entries are now validated. The author then set `federal.oas.base_at_65` to the
   October–December 2026 amount ($762.50, was the January–March $742.31) and validated it.
+- **Validated 2026-12-05 (Stage R):** the five new entries (`planning.random.volatility`,
+  `planning.random.correlation`, `planning.mortality.cpm2014.male`, `.female` and
+  `planning.mortality.cpm_b`) were validated by weaponex. All 96 entries are now validated.
 - **Validated 2026-12-05 (Stage C):** the five new entries (`federal.medical.threshold`,
   `federal.medical.income_rate`, `ontario.medical.threshold`, `ontario.medical.income_rate`,
   `ontario.ltc.basic_copayment`) were validated by weaponex. All 91 entries are now validated.
@@ -159,6 +162,11 @@ described. Author decisions, including the market yields (O30), are not fetched.
 |---|---|---|---|
 | `planning.life_expectancy.female` | age | https://www.fpcanada.ca/docs/professionalsitelibraries/standards/projection-assumption-guidelines.pdf | Probability-of-survival table, 25% column, female, one entry per current age row (20, 25, … 100) |
 | `planning.life_expectancy.male` | age | https://www.fpcanada.ca/docs/professionalsitelibraries/standards/projection-assumption-guidelines.pdf | Probability-of-survival table, 25% column, male, one entry per current age row (20, 25, … 100) |
+| `planning.mortality.cpm2014.male` | rate | https://www.cia-ica.ca/app/themes/wicket/custom/dl_file.php?p=36359&fid=13822 | CIA "CPM2014 Mortality Tables" workbook (Tables 1, linked from https://www.cia-ica.ca/publications/214013t1e/), sheet "CPM2014", Composite, Male: qx at ages 18 to 115, base time the start of 2014. FP Canada's 2026 guidelines name this table and scale as the basis of their survival table. Fetched once 2026-12-05 |
+| `planning.mortality.cpm2014.female` | rate | https://www.cia-ica.ca/app/themes/wicket/custom/dl_file.php?p=36359&fid=13822 | Same sheet, Female |
+| `planning.mortality.cpm_b` | rate | https://www.cia-ica.ca/app/themes/wicket/custom/dl_file.php?p=36359&fid=13822 | Same workbook, sheet "CPM-B": the improvement scale by sex, age (18 to 115) and year, 2015 to 2030; the CIA final report (https://www.cia-ica.ca/publications/214013e/) applies the 2030 rates to every later year |
+| `planning.random.volatility` | rate | author decision (R2, R9, 2026-12-05) | reference: FP Canada 2026 Addendum, https://institutpf.org/assets/Documents/Normes-projection/InstituteFP-PAG2026-addendum.xlsx, tab "Correlation & Standard Dev.", "Standard deviation 20 years (2006-2025)" (annual data), rounded to 4 decimals |
+| `planning.random.correlation` | none | author decision (R2, R9, 2026-12-05) | reference: same tab, "Historical correlation 20 years (2006-2025)", made symmetric, rounded to 4 decimals |
 | `planning.shapes` | none | author decision | Design values (version 1) |
 | `planning.presets` | none | author decision | Design values (version 1) |
 | `planning.mixes` | none | author decision, 2026-11-24 (O24) | Design values (version 1) |

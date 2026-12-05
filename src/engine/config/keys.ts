@@ -140,6 +140,14 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'planning.spending_phases',
   ]),
   ...author('planning', 'number', ['planning.survivor_spending', 'planning.override_margin']),
+  // Stage R: the random runs' volatility and correlations (author decisions, R2, R9), and
+  // the CIA's CPM2014 pensioner mortality with its improvement scale B (R3), sourced.
+  ...author('planning', 'object', ['planning.random.volatility', 'planning.random.correlation']),
+  ...rule('planning', 'ageTable', [
+    'planning.mortality.cpm2014.male',
+    'planning.mortality.cpm2014.female',
+  ]),
+  ...rule('planning', 'object', ['planning.mortality.cpm_b']),
 
   // Warnings
   ...author('warnings', 'object', ['warnings.triggers', 'warnings.nudge_steps']),

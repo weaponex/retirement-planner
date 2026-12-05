@@ -3,6 +3,7 @@
 // This file declares shapes only.
 import type { AssetClass } from './config/keys';
 import type { Config, ConfigStatus } from './config/load';
+import type { ClassReturns } from './invest/returns';
 import type { Jurisdiction } from './jurisdiction/types';
 
 export type { AssetClass };
@@ -16,6 +17,8 @@ export interface YearContext {
   /** Rule values after overrides and `rebaseConfig`. */
   cfg: Config;
   jurisdiction: Jurisdiction;
+  /** Stage R: this year's random class returns, in place of the fixed ones (R1). */
+  returns?: ClassReturns;
 }
 
 /**
@@ -810,6 +813,30 @@ export interface IncomeBySourceNom {
   rent: number;
   /** Sale proceeds after mortgage payoff. */
   sales: number;
+}
+
+/** One year of the range of outcomes (Stage R, R7): savings in today's dollars across the runs alive that year. */
+export interface RangeYear {
+  year: number;
+  runs: number;
+  p10: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p90: number;
+}
+
+/** The range of outcomes (Stage R; design: Range of outcomes). */
+export interface RangeResult {
+  runs: number;
+  /** Runs with spending covered every year to the end (R6). */
+  covered: number;
+  successPct: number;
+  savingsByYear: RangeYear[];
+  /** The after-tax legacy in today's dollars. */
+  legacy: { p10: number; p50: number; p90: number };
+  /** The median first shortfall year of the runs that fall short. */
+  typicalShortfallYear?: number;
 }
 
 export interface StrategyResult {

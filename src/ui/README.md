@@ -25,7 +25,9 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   Credits and returns are tables; single values can be changed (Enter or leaving the field
   applies). `settings/names.ts`:
   `RULE_NAMES`, `ruleName` (plain names, never config keys).
-- `results/`: `MissingSections` (what is missing, by tab, AR-W4), `Goals` (with the purchase
+- `results/`: `RangeOfOutcomes` (Stage R: the chance of success, the savings bands from
+  `charts/RangeChart.tsx` with a table view, the legacy levels and the typical first short year),
+  `MissingSections` (what is missing, by tab, AR-W4), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and

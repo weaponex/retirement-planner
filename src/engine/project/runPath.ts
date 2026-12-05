@@ -11,6 +11,7 @@ import { solveYear } from '../solver/yearSolve';
 import { secondDeath } from './death';
 import { initialState } from './initialState';
 import { COVERED_TOLERANCE } from '../constants';
+import type { ClassReturns } from '../invest/returns';
 import { factsOf, WarningScan } from '../warnings/evaluate';
 
 export interface PathResult {
@@ -21,15 +22,28 @@ export interface PathResult {
 
 export { COVERED_TOLERANCE };
 
+/** Stage R: random returns by year index, and a callback for each row as it is made. */
+export interface PathOptions {
+  returnsFor?: (yearIndex: number) => ClassReturns;
+  onRow?: (row: YearRow, yearIndex: number) => void;
+}
+
 export function runPath(
   inputs: NormalizedInputs,
   cfg: Config,
   jurisdiction: Jurisdiction,
   variant: Variant,
   detail: 'full' | 'summary',
+  options: PathOptions = {},
 ): PathResult {
   const deflator = makeDeflator(cfg);
-  const ctxFor = (yearIndex: number): YearContext => ({ yearIndex, deflator, cfg, jurisdiction });
+  const ctxFor = (yearIndex: number): YearContext => ({
+    yearIndex,
+    deflator,
+    cfg,
+    jurisdiction,
+    ...(options.returnsFor && { returns: options.returnsFor(yearIndex) }),
+  });
   const end = lastYear(inputs);
 
   let state = initialState(inputs, ctxFor(0), variant);
@@ -75,6 +89,7 @@ export function runPath(
       if (state.accounts.find((x) => x.id === id)?.type === 'tfsa') savedToTfsaNom += a.depositsNom;
     }
     scan.add(row);
+    options.onRow?.(row, state.yearIndex);
     if (detail === 'full') rows.push(row);
     lastRow = row;
     state = nextState;

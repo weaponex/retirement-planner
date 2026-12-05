@@ -2024,3 +2024,23 @@ fieldset:disabled .choice-card {
     padding-left: 26px;
   }
 }
+
+/* Range of outcomes (Stage R, R7) */
+.range-headline {
+  font-size: 18px;
+  margin: 4px 0 8px;
+}
+.range-headline strong {
+  font-size: 28px;
+}
+.range-legacy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+.range-sub {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 4px;
+}

@@ -9,7 +9,7 @@ One run posts the main `Result`, then the `Tips`, or an `EngineError`.
 ## Interface
 
 - `protocol.ts`: `RunRequest { type: 'run', inputs, revision, appVersion }`; `WorkerReply`
-  (`result`, `tips` or `error`, each with its `revision`); `handleRun(request, post, today?)`.
+  (`result`, `tips`, `range` (Stage R) or `error`, each with its `revision`); `handleRun(request, post, today?)`.
 - `engine.worker.ts`: the Worker entry; passes each message to `handleRun`.
 - `createWorker.ts`: `createWorker()`, the inlined Worker started from a `blob:` URL.
 - `client.ts`: `createEngineClient(makeWorker, appVersion, { onResult, onTips, onError })`:
@@ -22,7 +22,9 @@ One run posts the main `Result`, then the `Tips`, or an `EngineError`.
 - `[client.ts]` A newer revision sent while a run is in progress terminates the Worker and starts
   a new one; replies for any revision but the latest are dropped.
 - `[protocol.ts:handleRun]` A failed main run posts only an error. Failed tips are logged and
-  posted empty, so the results stay.
+  posted empty, so the results stay. The range of outcomes (Stage R) comes third; a failed range
+  is logged and posted as `null`. The client keeps the Worker busy until the range arrives, so an
+  edit during the range cancels it.
 - `[tsconfig.node.json, tsconfig.app.json]` Every file here except `engine.worker.ts` is in the
   app and node projects, so the app and the tests can import them; `engine.worker.ts` needs the
   WebWorker types and is only in the worker project.

@@ -553,7 +553,7 @@ export function solveYear(
   variant: Variant,
   options: SolveOptions = {},
 ): SolvedYear {
-  const returns = classReturns(ctx.cfg, inputs.investing);
+  const returns = ctx.returns ?? classReturns(ctx.cfg, inputs.investing);
   const p = gainsFor(prepareYear(state, inputs, ctx, variant), options);
   const s = p.state;
   const am = p.assets;

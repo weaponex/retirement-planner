@@ -369,6 +369,23 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | C6 | **Where it is entered:** a "Care at the end of life" section on the Spending tab, a row per spouse (care on or off, years, monthly cost). Total spending gains a "Care" column after "Later". "Sell when care starts" is with the other sale choices on the Assets tab. | Author, 2026-12-04 |
 | C7 | **Checked by worked unit tests and one new tax-case file,** `tests/fixtures/tax-cases-care.json`: medical expense credit cases checked in a tax calculator, which the author re-checks before the `stage-c` tag. Property tests: a plan with no care gives the same rows as before; the medical expense credit never raises a return's tax. No fifth reference plan. | Author, 2026-12-04 |
 
+#### Decisions for the random-outcomes stage (R, from 2026-12-05)
+
+Recorded as they are made; the rest of this design and the brief are amended once the list is complete. Stage R reverses [Alternative C](#alternative-c-random-returns-and-stress-paths) in part: the fixed-return plan stays the main result.
+
+| # | Decision | Source |
+|---|---|---|
+| R1 | **A range of outcomes beside the plan.** The fixed-return plan stays the main result. After it, the plan runs a few hundred times with random yearly returns and random death ages, and a new section shows the chance that spending is covered to the end and the low, middle and high outcomes (10th, 50th and 90th percentiles) of savings and the legacy. No named stress paths. | Author, 2026-12-05 |
+| R2 | **Volatility and correlations are author decisions** in `planning.json`, citing their reference, and validated by the author, like the market yields (O30). | Author, 2026-12-05 |
+| R3 | **Survival odds: CPM2014 with the CPM Improvement Scale B,** the Canadian Institute of Actuaries' pensioner table, generational: FP Canada's own basis for its probability-of-survival table, which sets the default death ages (confirmed from the 2026 guidelines, which say so). Sourced from the CIA's tables and fetched once and spot-checked like the life-expectancy tables. | Author, 2026-12-05 |
+| R4 | **Random runs ignore the entered death ages.** Each run draws each spouse's death age from the table given their age and sex at the plan start; the main plan keeps the entered ages. Everything tied to a death follows the drawn one (the care period, a sale at the first death or when care starts, the final return). | Author, 2026-12-05 |
+| R5 | **500 runs with a fixed seed,** after the main results and the tips, as the Worker's third message; any edit cancels them, like the tips. The same inputs always give the same range. The section shows "Working out the range…" until they finish. | Author, 2026-12-05 |
+| R6 | **A run succeeds when spending is covered every year to the end:** usual spending, asset costs and care paid every year until the last death; borrowing against property counts as covered (D11). | Author, 2026-12-05 |
+| R7 | **Shown on the Results tab,** in a "Range of outcomes" section: the chance of success, a chart of total savings in today's dollars with 10th to 90th and 25th to 75th percentile bands and the median, the legacy at the 10th, 50th and 90th percentiles, the typical year a shortfall starts in the runs that fall short, and a note on what varies. No warning for now. | Author, 2026-12-05 |
+| R8 | **Checked by worked unit tests and property tests:** with no volatility and the entered death ages a random run gives the main plan's rows exactly; the same seed gives the same range; over many draws the returns' compound mean and correlations and the drawn death ages match their tables; the success count and percentiles by hand on a few runs. The author validates the new config entries before the `stage-r` tag. | Author, 2026-12-05 |
+| R9 | **The 20-year history (2006–2025)** of FP Canada's 2026 Addendum ("Correlation & Standard Dev." tab, annual data) for both the volatilities and the correlations. | Author, 2026-12-05 |
+| R10 | **Centred on the plan's own returns.** Each class's draws compound, over many years, to the return the main plan uses (FP Canada's figure or the user's override, less the fee). FP Canada's note to add back 0.5% on equities for Monte Carlo is not followed, so the range and the main plan stay consistent. | Author, 2026-12-05 |
+
 ### Components and data flow
 
 ```text
@@ -491,7 +508,7 @@ The screens are described in [Screens](#screens).
     *   `federal.*`: federal tax brackets and credits (including the medical expense credit, Stage C), dividends and capital gains, OAS, CPP, RRIF, TFSA and pension splitting;
     *   `ontario.*`: Ontario tax brackets and credits (including the medical expense credit), surtax, Health Premium, Tax Reduction, probate, the LIF maximum table and unlock share, and the long-term care basic-room co-payment (Stage C, C5);
     *   `market.*`: `market.<class>.geometric_return` and `market.<class>.yield` for each of the six asset-class ids below, `market.inflation` and `market.foreign_withholding_rate`;
-    *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`;
+    *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`, and since Stage R `planning.random.volatility` and `planning.random.correlation`), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`, and the CIA's CPM2014 mortality tables and improvement scale (`planning.mortality.*`, Stage R);
     *   `warnings.*`: `warnings.triggers` and `warnings.nudge_steps`.
 
     `src/engine/config/keys.ts` is the authoritative list of keys. [config/SOURCES.md](../../config/SOURCES.md) gives each key's unit, source page and where on the page the value appears, and `config:check` fails unless the two list exactly the same keys. A new key is added to both together. This document names a key only where a rule uses it.
@@ -594,7 +611,7 @@ CPP and OAS: the user enters each spouse's CPP estimate at 65 and start age, and
     *   expected compound (geometric) return, from FP Canada (cash uses FP Canada's short-term rate);
     *   a fixed yearly cash yield (`market.<class>.yield`), an author decision (below), unused since A29.
 *   **The user's mix:** the Savings tab sets today's share of each class across all accounts. The user starts from a named mix (Conservative, Balanced, Growth; O24) or enters their own ("Custom"). Each class has a slider and a number box. Moving one class's share moves the others in proportion to their current shares, so the total stays at 100%; a class at 0% stays at 0% until the user sets it. The tab shows the mix as a coloured bar, the stock/bond/cash totals, and the expected return before and after fees.
-*   **Fixed returns:** every year, each class earns its fixed compound return (or the user's override), less fees. There are no random markets and no stress paths, so results show the plan with the same return every year. They do not show sequence risk, the damage a bad market early in retirement can do, and a safer growth-to-safety shape shows only its lower return ([Alternative C](#alternative-c-random-returns-and-stress-paths)).
+*   **Fixed returns:** every year, each class earns its fixed compound return (or the user's override), less fees. There are no random markets and no stress paths, so results show the plan with the same return every year. They do not show sequence risk, the damage a bad market early in retirement can do, and a safer growth-to-safety shape shows only its lower return ([Alternative C](#alternative-c-random-returns-and-stress-paths)). Since Stage R a [range of outcomes](#range-of-outcomes-stage-r) beside the plan shows them with random returns and death ages.
 *   **Wording:** this document says "fixed compound return". The screens say "the same return every year (FP Canada's long-run estimate)" and never "average", which lay readers take to mean the arithmetic mean.
 *   **Cash yields (O30), replaced by A29:** every return is now growth that stays in the account, so no class pays a yield. Before A29, each class paid one income type. A yield is an assumption like a return, not a tax rule, so the author sets each one rather than fetching it every year. It is shown with the returns under investing assumptions in Settings, where the user can change it. Starting values may be taken once from the factsheets below; after that they are not refreshed.
     *   Canadian stocks: eligible dividends; reference, the "Distribution Yield" on the factsheet of the iShares Core S&P/TSX Capped Composite Index ETF (XIC).
@@ -810,6 +827,19 @@ Decisions [C1 to C7](#decisions-for-the-long-term-care-stage-c-from-2026-12-04).
 *   **Medical expense credit (C4):** the year's care costs are `medicalExpensesNom` on one return. Each return's credit amount adds `max(0, expenses − min(income_rate × net income, threshold))` (federal and Ontario each with their own keys, net income at line 23600), credited at the lowest bracket rate with the other credits, so it also lowers the Ontario surtax. In a year with care costs and two living spouses the solver works out the household's tax with the claim on each return and keeps the lower; with one living spouse it is on their return. A working spouse's claim goes through `workingTax` like their other income.
 *   **Results:** `YearRow.careNom` and `SpouseYear.medicalExpensesNom` (what that return claimed). The year breakdown gains "Long-term care" as money out; the audit workbook a care column and each spouse's medical expenses.
 *   **Checks (C7):** worked unit tests (the care years, the survivor share, the sale year, the claimant), `tests/fixtures/tax-cases-care.json` against `personalTax`, and two property tests over `randomPlan`: removing every `care` gives the rows of the plan file before this stage; adding medical expenses to a return never raises its tax.
+
+### Range of outcomes (Stage R)
+
+Decisions [R1 to R10](#decisions-for-the-random-outcomes-stage-r-from-2026-12-05).
+
+*   **What varies:** each class's yearly return and each spouse's death age. Inflation, tax rules, spending, the withdrawal strategy, the glide path and every other input stay as in the main plan.
+*   **Returns (R2, R9, R10):** each year, a vector of six standard normal draws is correlated with the Cholesky factor of `planning.random.correlation`; class *c*'s gross return is `exp(ln(1 + g_c) + σ_c · z_c) − 1`, where `g_c` is the class's gross return in the main plan (FP Canada's `market.<c>.geometric_return` or the user's override) and `σ_c = sqrt(ln(1 + (v_c / (1 + g_c))²))` turns the yearly volatility `v_c` (`planning.random.volatility`) into a log-scale one. The log return has mean `ln(1 + g_c)`, so the compound mean over many years is `g_c` (R10). The plan's fee comes off as in the main plan (`total = gross − fee`). The draws replace `classReturns` for that year only (`YearContext.returns`).
+*   **Death ages (R3, R4):** `q(x, y)`, the chance of dying within year *y* at age *x*, is CPM2014's rate for the sex at age *x* (`planning.mortality.cpm2014.male` and `.female`, base year 2014) × ∏ over the years 2015 to *y* of (1 − the CPM-B rate for that age, sex and year), the 2030 rates applying to every later year (`planning.mortality.cpm_b`). Age 115 has q = 1. From the plan start, each year a uniform draw below `q(age, year)` ends that spouse's life in that year; the drawn death age replaces `lifeExpectancyTarget` for that run, and the inputs are normalized again, so the care period, the first-death sale and the care sale follow it. Ages below 18 are not in the table (the plan's youngest age is 20).
+*   **Seed and order (R5):** one seeded generator (`RANDOM_SEED`, a 32-bit seed in `constants.ts`) per range; run *k* draws its death ages first, then its returns year by year, so a run's draws don't depend on the plan's length. `RANDOM_RUNS` = 500.
+*   **Each run** is the user's variant with summary detail; per year it keeps the total of every account's end balance in today's dollars, and per run whether every year was covered (R6), its first shortfall year and its after-tax legacy in today's dollars. Runs whose second death comes earlier stop earlier; a year after a run's end is not counted in that year's percentiles.
+*   **Results (R7):** `RangeResult { runs, covered, successPct, savingsByYear: { year, runs, p10, p25, p50, p75, p90 }[], legacy: { p10, p50, p90 }, typicalShortfallYear? }`; percentiles are the nearest-rank values of the runs alive in that year; `typicalShortfallYear` is the median first shortfall year of the runs that fall short.
+*   **Worker (R5):** a third message, `{ type: 'range', revision, range }`, after the tips; a failed range is logged and posted empty, so the results stay on screen.
+*   **Checks (R8):** see [Stage R verification](#stage-r-verification).
 
 ### Results and comparisons (O13)
 
@@ -1524,6 +1554,8 @@ Three sections, in this order; there is no year-by-year table.
 *   **Warnings,** each with its computed tips and links to the related input.
 *   **Charts,** one at a time, chosen with buttons: **Balances** (stacked areas by account type: RRSP/RRIF, LIRA/LIF, workplace DC pension, non-registered, and TFSA (no property: author, 2026-12-02); LIRA and LIF have their own band so money locked until a LIRA becomes a LIF shows apart, AR2-R3; a DC pension, held as a LIRA, has its own band, and a band with no money in any year is left out, AR2-R4; a DB pension has no balance and shows only as income), **Income by source** (the Withdrawals chart, account bars and breakdown for the chosen strategy, one shared view (A18): the spending need, where the rest went and any shortfall, sale markers (A15), and under it the chosen year's account bars with Play and Pause (A16)), **Tax by spouse** (a stacked bar per year for each spouse, income tax including any clawback, after splitting), and **Estate** (a waterfall from balances and the home at the second death, less final-return tax as one bar, with the deemed registered income and deemed gains as notes on it, less probate, to the after-tax legacy, with the legacy goal marked). The yearly charts mark the first death. Balances and Income by source have a year slider under the x axis and a line with that year's values (AR-R1; Income by source shows the year's breakdown instead, A18); the Estate chart shows each bar's value on the bar (AR-R2) and has no tooltip (AR2-R2). Each chart has a "View as table" option with the same data, for screen readers.
 
+*   **Range of outcomes (Stage R, R7),** after the charts: "Spending covered to the end in N of 100 runs"; a chart of total savings in today's dollars by year with the 10th–90th and 25th–75th percentile bands and the median; the legacy at the 10th, 50th and 90th percentiles; for runs that fall short, "In the runs that fall short, the typical first short year is YYYY"; and a note: "Each run draws a return for each asset class every year and a death age for each of you from Canadian pensioner mortality (CPM2014). Inflation, tax rules and your spending stay as entered. The plan above uses your death ages and the same return every year." Until the runs finish it shows "Working out the range…". A "View as table" option gives the percentiles by year.
+
 A status line reads "Up to date · updates as you edit", "Updating…", or, for a plan that is not ready to run, "Enter the missing details to see results" above the list of what is missing. The badge on the tab label shows the warning count, "Incomplete", "Updating", "Short from <year>" or "Error".
 
 #### Assets tab and the changes to other tabs (Stage A)
@@ -1566,7 +1598,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros**: Shows sequence risk, a chance of success, and what the growth-to-safety shift protects against, which steady returns can't.
 *   **Cons**: Needs volatility and correlation figures to source and validate, generated paths, named stress paths and percentiles; results are harder to trace, test and explain.
-*   **Decision**: Rejected by author for version 1 in favour of one fixed return per class. The cost is stated on screen: results use the same return every year, and a safer shape shows only its lower return (see [Risks](#risks--mitigations)). Variable returns are a [future improvement](#future-improvements).
+*   **Decision**: Rejected by author for version 1 in favour of one fixed return per class; partly reversed in Stage R (R1): random returns and lifespans give a range beside the fixed plan, with no named stress paths. The cost is stated on screen: results use the same return every year, and a safer shape shows only its lower return (see [Risks](#risks--mitigations)). Variable returns are a [future improvement](#future-improvements).
 
 #### Alternative D: Explain tax-efficient investing in text only
 
@@ -1984,7 +2016,7 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 ## Future Improvements
 
-*   **Variable returns:** random markets and named stress paths, to show sequence risk, a chance of success, and the value of the growth-to-safety shift.
+*   **Named stress paths:** a set bad sequence (a crash in the first retirement year, a lost decade). Random returns and lifespans are in scope since Stage R.
 *   **Other provinces:** new jurisdiction modules and config files; Quebec needs separate pension and tax handling.
 *   **A general "other income" stream:** not needed by the test group (O16); for a public release. (One-person plans were added in Stage S.)
 *   **Per-category survivor percentages:** survivor spending by category instead of one percentage.
@@ -2049,7 +2081,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | S | One-person households (A13, A31) | `stage-6` tagged (done 2026-12-03); the brief and this design amended for a one-person plan |
 | D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D19, A31). Tagged `stage-d` 2026-12-04 | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | C | Long-term care costs: a care period before each death, usual spending at the survivor share during care, selling a home when care starts, and the medical expense credit ([Stage C files](#stage-c-long-term-care-files); C1 to C7, A31) | `stage-d` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
-| R | Random lifespans and returns (A31) | `stage-c` tagged; the brief and this design amended |
+| R | Random lifespans and returns: a range of outcomes from 500 random runs beside the fixed-return plan ([Stage R files](#stage-r-random-outcomes-files); R1 to R10, A31) | `stage-c` tagged (done 2026-12-05); the brief and this design amended (done 2026-12-05) |
 | 7 | Saving, export/import, sample plan | `stage-r` tagged (A31) |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
@@ -3100,6 +3132,61 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   All checks pass at each push; coverage as before.
 *   The author validates the five new config entries and re-checks `tax-cases-care.json` in a tax calculator, then reviews `git diff tests/fixtures config` before the `stage-c` tag: only the new tax-case file and the new config entries appear.
+
+#### Stage R (random outcomes) files
+
+##### Stage placement
+
+*   **Stage R (random lifespans and returns)**, after the `stage-c` tag and before stage 7 (A31), tagged `stage-r`. Decisions [R1 to R10](#decisions-for-the-random-outcomes-stage-r-from-2026-12-05); behaviour in [Range of outcomes](#range-of-outcomes-stage-r).
+*   **Two pushes:** push 1, the config, the engine and the Worker (DR1–DR6); push 2, the Results section (DR7–DR8). Each passes typecheck, lint, prettier, `config:check`, `npm test` and the e2e tests.
+*   **Every file this stage changes is listed below**; an agent changes no other file without asking.
+*   **Existing fixtures do not change:** the main plan's rows are untouched; the range is a separate result.
+
+##### Push 1: the config, the engine and the Worker
+
+###### DR1. `./config/2026/planning.json`, `./config/SOURCES.md`, `./src/engine/config/keys.ts`, `./src/engine/config/schema.ts` (Modify)
+
+*   **Proposed Changes**: `planning.random.volatility` and `planning.random.correlation` (author decisions citing FP Canada's 2026 Addendum, R2, R9); `planning.mortality.cpm2014.male` and `.female` (age tables, 18 to 115) and `planning.mortality.cpm_b` (the scale by sex, age and year, 2015 to 2030), from the CIA's CPM2014 tables (R3). Each object key gets its schema. Tests: `npm run config:check`; `tests/unit/config.test.ts`.
+
+###### DR2. `./src/engine/random/rng.ts`, `./returns.ts`, `./lifespans.ts`, `./range.ts` (Create), `./src/engine/constants.ts` (Modify)
+
+*   **Proposed Changes**: a seeded generator with standard normal draws; the Cholesky factor and the yearly correlated returns; `q(x, y)` and the death-age draw; `runRange(inputs, runs, seed)`. `RANDOM_RUNS`, `RANDOM_SEED`. Tests: `tests/unit/random.test.ts`, `tests/property/range.test.ts`, and a check that the mortality tables reproduce `planning.life_expectancy.*` (FP Canada's 25% ages) within a year.
+
+###### DR3. `./src/engine/types.ts`, `./src/engine/solver/yearSolve.ts`, `./src/engine/project/runPath.ts` (Modify)
+
+*   **Proposed Changes**: `YearContext.returns?`, read by `solveYear` in place of `classReturns`; `runPath` takes an optional per-year returns function and a per-row callback. `RangeResult`. Tests: `tests/unit/runPath.test.ts`.
+
+###### DR4. `./src/engine/index.ts` (Modify)
+
+*   **Proposed Changes**: `runRange(inputs): RangeResult`, with the plan's config as `runPlan` uses it.
+
+###### DR5. `./src/worker/protocol.ts`, `./src/worker/client.ts` (Modify)
+
+*   **Proposed Changes**: the third message and `onRange`; the Worker stays busy until it is posted. Tests: `tests/unit/worker.test.ts`.
+
+###### DR6. `./src/state/store.ts` and the state that holds results (Modify)
+
+*   **Proposed Changes**: the latest range, cleared on a new run. Tests: `tests/unit/store.test.ts`.
+
+##### Push 2: the Results section
+
+###### DR7. `./src/ui/tabs/ResultsTab.tsx`, `./src/ui/results/RangeOfOutcomes.tsx` (Create), `./src/ui/charts/RangeChart.tsx` (Create), `./src/ui/styles.css` (Modify)
+
+*   **Proposed Changes**: the "Range of outcomes" section (R7). Tests: `tests/unit/ui.test.tsx`, `tests/e2e/range.spec.ts` (Create).
+
+###### DR8. Documents (Modify)
+
+*   **Proposed Changes**: `AGENTS.md` (`stage-r`), the READMEs of the folders changed, the brief, this design's stage table, and [Performance](#performance) (the range's time on the reference machine).
+
+###### DR9. Files changed beyond DR1 to DR8 (recorded as built, 2026-12-05)
+
+*   **Proposed Changes**: `src/ui/settings/names.ts` (a plain name for each new key; Settings shows them read-only in Planner defaults); `src/engine/README.md`, `src/engine/random/README.md` (Create), `src/engine/project/README.md`, `src/engine/invest/README.md`, `src/worker/README.md`, `src/state/README.md`, `src/ui/README.md`; `tests/unit/helpers/renderApp.tsx` (an option to post a small range); `tests/unit/worker.test.ts` (the third message).
+*   **Timing (DR8):** in Node on the reference machine, 500 runs take about 9 s for the 34-year reference plan and about 15 s for a larger couple plan with a home, a HELOC and a downsize (about 18 to 30 ms a run). In the browser the end-to-end test sees the range within 15 s.
+
+##### Stage R verification
+
+*   All checks pass at each push.
+*   The author validates the five new config entries and reviews `git diff tests/fixtures config` before the `stage-r` tag: only the new config entries appear.
 
 ### Verification Plan
 

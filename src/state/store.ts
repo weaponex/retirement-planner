@@ -6,7 +6,15 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Config } from '../engine/config/load';
 import { MAX_OWNED_ASSETS } from '../engine/constants';
-import type { AccountType, AssetKind, EngineError, Owner, Result, Tips } from '../engine/types';
+import type {
+  AccountType,
+  AssetKind,
+  EngineError,
+  Owner,
+  RangeResult,
+  Result,
+  Tips,
+} from '../engine/types';
 import type { EngineCallbacks, EngineClient } from '../worker/client';
 import { changeSummary, type ChangeSummary } from './changeSummary';
 import { groupOf } from './categories';
@@ -44,6 +52,8 @@ export interface PlanState {
   inputsRevision: number;
   result?: Result | undefined;
   tips?: Tips | undefined;
+  /** Stage R: the range of outcomes for the current result; null when it failed. */
+  range?: RangeResult | null | undefined;
   previousResult?: Result | undefined;
   summary?: ChangeSummary | undefined;
   /** Input paths edited since the last result. */
@@ -276,7 +286,13 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         change({ ...get().inputs, ruleOverrides: {} }, 'ruleOverrides');
       },
       loadPlan(inputs) {
-        set({ result: undefined, tips: undefined, previousResult: undefined, summary: undefined });
+        set({
+          result: undefined,
+          tips: undefined,
+          range: undefined,
+          previousResult: undefined,
+          summary: undefined,
+        });
         change(inputs, undefined, true);
       },
       chooseMix(mixId) {
@@ -442,12 +458,16 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         result,
         summary,
         tips: undefined,
+        range: undefined,
         edits: [],
         error: undefined,
       });
     },
     onTips(tips) {
       if (tips.revision === store.getState().inputsRevision) store.setState({ tips });
+    },
+    onRange(range, revision) {
+      if (revision === store.getState().inputsRevision) store.setState({ range });
     },
     onError(error) {
       if (error.revision === store.getState().inputsRevision) store.setState({ error });

@@ -15,15 +15,25 @@ import {
   lastYearIndex,
   yearOneSaleTax,
 } from './results/compare';
+import { RANDOM_RUNS, RANDOM_SEED } from './constants';
+import { runRange as rangeOf } from './random/range';
 import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
-import type { EngineError, PlanInputs, Result, Tips } from './types';
+import type { EngineError, PlanInputs, RangeResult, Result, Tips } from './types';
 import { makeDeflator, normalizeInputs, toDisplay } from './units';
 import { evaluate } from './warnings/evaluate';
 import { computeTips } from './warnings/tips';
 
 export { applyRuleOverrides, configDefaults, configStatus, loadConfig, normalizeInputs, toDisplay };
-export type { EngineError, PlanInputs, PlanSummary, Result, Tips, YearRow } from './types';
+export type {
+  EngineError,
+  PlanInputs,
+  PlanSummary,
+  RangeResult,
+  Result,
+  Tips,
+  YearRow,
+} from './types';
 export type { WorkingBudget } from './budget';
 
 export interface RunOptions {
@@ -101,6 +111,11 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
       cfg,
     ),
   };
+}
+
+/** The range of outcomes (the Worker's third message, Stage R): random runs of the user's plan. */
+export function runRange(inputs: PlanInputs, runs = RANDOM_RUNS, seed = RANDOM_SEED): RangeResult {
+  return rangeOf(inputs, planConfig(inputs), ontario, runs, seed);
 }
 
 /** The warning tips (the Worker's second message): nudged reruns of the user's plan. */

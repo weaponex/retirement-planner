@@ -1,6 +1,6 @@
 // Results (design: Screens, Results tab; mockups Results, States): the goals,
 // warnings and four charts, one at a time, each with a legend, a caption and a
-// table view.
+// table view; then the range of outcomes (Stage R).
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
@@ -40,6 +40,7 @@ import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
 import { Goals } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
+import { RangeOfOutcomes } from '../results/RangeOfOutcomes';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
 import { WarningsList } from '../results/WarningsList';
 
@@ -331,6 +332,7 @@ function ResultsBody({ result }: { result: Result }) {
       <Goals result={result} />
       <WarningsList />
       <Charts result={result} />
+      <RangeOfOutcomes />
       <AuditDownload result={result} />
     </UpdatingState>
   );

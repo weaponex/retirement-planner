@@ -73,5 +73,9 @@ export const OVERRIDE_RANGES = {
   lifeExpectancy: { min: 60, max: 110 },
 } as const;
 
+/** Stage R (R5): the random runs behind the range of outcomes, and their seed. */
+export const RANDOM_RUNS = 500;
+export const RANDOM_SEED = 20261205;
+
 /** Years of the plan with a shortfall above this are counted as not covered. */
 export const COVERED_TOLERANCE = 0.01;

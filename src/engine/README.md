@@ -52,7 +52,8 @@ Worker calls.
   `nobodyHomeYear(inputs)` gives, Stage C), `toDisplay(rows, deflator)`.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
-  `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `engineError(error, revision,
+  `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `runRange(inputs,
+  runs?, seed?): RangeResult` (Stage R, from `random/`); `engineError(error, revision,
   appVersion): EngineError`; and the re-exports `loadConfig`, `applyRuleOverrides`,
   `configStatus`, `configDefaults`, `normalizeInputs`, `toDisplay`.
 - `invariants.ts`: `EngineIntegrityError`, `failedChecks(next, row, checks)`,

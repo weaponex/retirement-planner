@@ -2,7 +2,7 @@
 
 * **Author:** weaponex
 * **Date:** 2026-11-17
-* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care)
+* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care); 2026-12-05 (a range of outcomes)
 
 ## Overview
 
@@ -57,6 +57,13 @@ The value for the user: single, divorced and widowed people, who were shut out e
 - **Real estate only:** vehicles and "other asset" are no longer offered; a vehicle is a lease payment under Spending. Older plan files that have them still load and run.
 - **Left out:** refinancing, a purchase mortgage larger than the price, and loans for later vehicles.
 - **Checks:** a fourth protected reference plan, a made-up retired couple whose savings run out, with a HELOC, a reverse mortgage and a renewal; and property tests that a loan changes nothing in a plan that never falls short, and that no draw goes over the limit.
+
+**Amended 2026-12-05: a range of outcomes.** Beside the plan with the same return every year, the planner shows what could happen when markets and lifespans vary (design decisions R1 to R10).
+
+- **How it works:** after the main results, the plan runs 500 times. Each run draws a return for each asset class every year, centred on the plan's own returns, with volatility and correlations from FP Canada's 2026 Addendum (20 years, 2006–2025), and a death age for each person from Canadian pensioner mortality (CPM2014 with improvement Scale B, FP Canada's basis). The same inputs always give the same range.
+- **Results:** on the Results tab, the chance that spending is covered every year to the end (borrowing against property counts as covered), savings over time at low, middle and high outcomes, the legacy at those three levels, and the typical first short year in runs that fall short.
+- **Left out:** named stress paths, random inflation, and a warning tied to the chance of success.
+- **Checks:** worked unit and property tests, including that a run with no volatility and the entered death ages gives the main plan exactly, and that the mortality tables reproduce FP Canada's life-expectancy ages.
 
 **Amended 2026-12-04: long-term care.** A plan can include a period of care at the end of each person's life (design decisions C1 to C7).
 
@@ -235,6 +242,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * **Assets tab (amendment, 2026-11-26):** the home (moved from the Estate tab, tax-free as a principal residence), cottages or second homes, rentals, vehicles and a generic "other asset"; an owner per asset (one spouse or joint); a value, a yearly change and an optional mortgage; asset costs on Assets, not Spending; optional purchase and sale years, with vehicles replaced every N years; net rent taxed as income and in the cash flow; capital gains tax on sales and at the second death (none on the home); and a full cash flow in the working years, with living costs while working.
   * **One-person plans (amendment, 2026-12-03):** a plan for one person who never married, is divorced or is widowed, with survivor pensions already being paid entered as yearly amounts.
   * **Borrowing against property (amendment, 2026-12-04):** a HELOC or reverse mortgage on a home, cottage or rental, drawn only when savings run short, and mortgage renewals; the Assets tab offers real estate only.
+  * **A range of outcomes (amendment, 2026-12-05):** 500 runs with random yearly returns and random death ages beside the fixed-return plan, showing the chance spending is covered to the end and low, middle and high outcomes.
   * **Long-term care (amendment, 2026-12-04):** a care period before each death, with usual spending at the survivor share, a home sold when care starts, and the medical expense credit.
 * **Out-of-Scope Non-Goals (version 1):**
   * Quebec/QPP and other provinces (the design leaves room for them).
@@ -245,7 +253,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Alternative minimum tax, GIS, tax-loss harvesting.
   * Annuities, spousal RRSP attribution rules, CPP pension sharing. Businesses and collectibles with their own tax rules (the Assets tab has only a generic "other asset").
   * Capital cost allowance and recapture on rentals; default growth rates for assets from the config.
-  * Random lifespans, the odds of needing long-term care, an inheritance. (A planned care period is in scope since the amendment of 2026-12-04.) (Selling or buying a home or other asset is in scope since the amendment of 2026-11-26.)
+  * Named stress paths, the odds of needing long-term care, an inheritance. (Random lifespans and returns are in scope since the amendment of 2026-12-05.) (A planned care period is in scope since the amendment of 2026-12-04.) (Selling or buying a home or other asset is in scope since the amendment of 2026-11-26.)
   * DB pension commuted value (taking a lump sum instead of the pension).
   * Dividends and interest: every return is growth that stays in the account (author, 2026-12-03), so there is no dividend income or foreign withholding tax to model.
   * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.

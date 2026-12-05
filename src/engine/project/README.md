@@ -23,7 +23,9 @@ by the deflator as plain numbers (M5).
   assetGainsNom?)`; `estate(endState, finalReturnTaxNom, property, ctx)`;
   `secondDeath(endState, taxed, inputs, ctx)`, which applies the same-year rollover when both die
   in one year and returns the row's `estate`.
-- `runPath.ts`: `runPath(inputs, cfg, jurisdiction, variant, detail): { rows, summary }`; a
+- `runPath.ts`: `runPath(inputs, cfg, jurisdiction, variant, detail, options?): { rows, summary }`
+  (Stage R: `options.returnsFor(yearIndex)` gives each year's random returns through
+  `YearContext.returns`, and `options.onRow` sees each row); a
   `WarningScan` reads each row as it is made and fills `summary.warningFacts`.
 
 ## Invariants

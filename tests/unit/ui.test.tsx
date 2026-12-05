@@ -383,6 +383,29 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
   });
 });
 
+describe('Range of outcomes (Stage R, R7)', () => {
+  it('waits for the range, then shows the chance, the legacy levels and a table', () => {
+    renderApp(completePlan());
+    nav('Results');
+    const section = within(screen.getByRole('region', { name: 'Range of outcomes' }));
+    expect(section.getByText('Working out the range…')).toBeTruthy();
+  });
+
+  it('shows the chance of success, the legacy and the savings by year', () => {
+    renderApp(completePlan(), { range: 8 });
+    nav('Results');
+    const section = within(screen.getByRole('region', { name: 'Range of outcomes' }));
+    expect(section.getByText(/Spending covered to the end in/).textContent).toMatch(
+      /in \d+ of 100 runs/,
+    );
+    expect(section.getByText(/^middle \$/)).toBeTruthy();
+    fireEvent.click(section.getByLabelText('View as table'));
+    const table = within(section.getByRole('table'));
+    expect(table.getAllByRole('row').length).toBeGreaterThan(10);
+    expect(section.getByText(/8 runs\. Each run draws/)).toBeTruthy();
+  });
+});
+
 describe('Withdrawals', () => {
   it('shows the setup sections, the cards, each options row and the Learn more dialog', () => {
     const { store } = renderApp(completePlan());

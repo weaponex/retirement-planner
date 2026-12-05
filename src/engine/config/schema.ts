@@ -63,6 +63,28 @@ export const objectSchemas: Record<string, z.ZodTypeAny> = {
     z.enum(['bonds_sheltered_first', 'growth_tax_free_first']),
     z.record(presetColumn, z.array(accountGroup).length(accountGroup.options.length)),
   ),
+  // Stage R (R2, R9): each class's yearly volatility, and the correlation of each pair.
+  'planning.random.volatility': z
+    .object(
+      Object.fromEntries(ASSET_CLASSES.map((c) => [c, finite.min(0).max(1)])) as Record<
+        AssetClass,
+        z.ZodNumber
+      >,
+    )
+    .strict(),
+  'planning.random.correlation': z.record(
+    z.enum(ASSET_CLASSES),
+    z.record(z.enum(ASSET_CLASSES), finite.min(-1).max(1)),
+  ),
+  // Stage R (R3): CPM-B rates by sex and age, one per year from fromYear to toYear.
+  'planning.mortality.cpm_b': z
+    .object({
+      fromYear: finite.int(),
+      toYear: finite.int(),
+      male: z.record(z.string().regex(/^\d+$/), z.array(finite.min(-1).max(1))),
+      female: z.record(z.string().regex(/^\d+$/), z.array(finite.min(-1).max(1))),
+    })
+    .strict(),
   // One yearly fee per named level (O25): a rate subtracted from each class's gross return.
   'planning.fee_levels': z.object({ index_etf: feeRate, robo: feeRate, advisor: feeRate }).strict(),
   // Starting mixes (O24): whole percentages of each class, summing to 100.
