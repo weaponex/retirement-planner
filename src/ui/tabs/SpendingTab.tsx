@@ -1,15 +1,17 @@
 // Spending (design: Screens, Spending tab; mockup Spending): the total of
 // every stage's spending, living costs and asset costs together; monthly
 // after-tax spending by category or as one total; and the stages from before
-// retirement to the later years.
+// retirement to the later years; and care at the end of life (Stage C).
 import { useState } from 'react';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
-import { RuleValue, Section, Strip } from '../common';
+import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { bundledConfig } from '../config';
+import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
+import { ruleValue } from '../rules';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { activeMonthly, laterAboveSlower, phaseMonthly, stageTotals } from './spendingTotals';
 
@@ -329,6 +331,7 @@ export function SpendingTab() {
         </Strip>
         <p className="note">Survivor spending and the legacy goal are on the Estate tab.</p>
       </section>
+      <CareSection />
       <AssetCostsNotice />
     </div>
   );
@@ -359,6 +362,91 @@ function WorkingCard() {
       />
       <span className="note">{money((monthly ?? 0) * MONTHS)} a year</span>
     </div>
+  );
+}
+
+/** Care years allowed (C1); the plan schema checks the same range. */
+const CARE_YEARS_MAX = 15;
+
+/** One spouse's care row (C1, C5): on or off, years before the death age, and the monthly cost. */
+function CareRow({ i }: { i: 0 | 1 }) {
+  const name = useSpouseName(i);
+  const spouse = usePlan((s) => s.inputs.spouses[i]);
+  const overrides = usePlan((s) => s.inputs.ruleOverrides);
+  const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
+  const path = `spouses.${i}.care`;
+  const care = spouse?.care;
+  const copay = Number(ruleValue('ontario.ltc.basic_copayment', overrides));
+  const death =
+    spouse?.birthYear !== null &&
+    spouse?.birthYear !== undefined &&
+    spouse.lifeExpectancyTarget !== null
+      ? spouse.birthYear + spouse.lifeExpectancyTarget
+      : null;
+  const years = care?.years ?? null;
+  return (
+    <div className="care-row" data-path={path}>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={care !== undefined}
+          onChange={(e) =>
+            e.target.checked
+              ? setInput(path, { years: null, monthlyToday: Math.round(copay * 100) / 100 })
+              : clearInput(path)
+          }
+        />
+        Plan for care, {name}
+      </label>
+      {care !== undefined && (
+        <>
+          <div className="fields-3">
+            <AgeInput
+              path={`${path}.years`}
+              label="Years of care before the death age"
+              min={1}
+              max={CARE_YEARS_MAX}
+            />
+            <CurrencyInput path={`${path}.monthlyToday`} label="Monthly cost" suffix="/mo" />
+          </div>
+          {death !== null && years !== null && years > 0 && (
+            <p className="note">
+              {years === 1 ? `Care in ${death}` : `Care from ${death - years + 1} to ${death}`},{' '}
+              {money((care.monthlyToday ?? 0) * MONTHS)} a year in today’s dollars.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Care at the end of life (design: Spending tab; C1, C2, C5): a care period
+ * before each death, and what it does to the usual spending.
+ */
+function CareSection() {
+  const couple = usePlan((s) => s.inputs.spouses.length === 2);
+  const overrides = usePlan((s) => s.inputs.ruleOverrides);
+  const copay = Number(ruleValue('ontario.ltc.basic_copayment', overrides));
+  return (
+    <section className="card" data-path="spending.care">
+      <h2 className="card-title">Care at the end of life</h2>
+      <p className="card-sub">
+        Years of long-term care before the death age, at a monthly cost in today’s dollars.
+        {couple
+          ? ' While one of you is in care, usual spending drops to the survivor share on the Estate tab; when nobody is left at home it stops, and only asset costs carry on.'
+          : ' While in care, usual spending stops and only asset costs carry on.'}{' '}
+        The cost counts as a medical expense for the tax credit.
+      </p>
+      <CareRow i={0} />
+      {couple && <CareRow i={1} />}
+      <p className="note">
+        The cost starts at Ontario’s long-term care co-payment for a basic room ({money(copay)} a
+        month). Private rooms, retirement homes and care at home usually cost more.
+      </p>
+    </section>
   );
 }
 
@@ -465,6 +553,16 @@ function TotalSpending() {
                 )),
               ];
             })}
+            {stages.some((st) => st.care > 0) && (
+              <tr className="spend-head">
+                <th scope="row">Long-term care</th>
+                {stages.map((st) => (
+                  <td key={st.id} className="num">
+                    {cell(st.care)}
+                  </td>
+                ))}
+              </tr>
+            )}
             <tr className="spend-total-row">
               <th scope="row">Total a month</th>
               {stages.map((st) => (
@@ -490,6 +588,12 @@ function TotalSpending() {
           mortgage payment stops when the mortgage is paid off and doesn’t rise with inflation, so
           it is worth a little less each year. HELOC interest is on what is owed today. Each year’s
           exact amounts are in the Withdrawals breakdown.
+        </p>
+      )}
+      {stages.some((st) => st.id === 'care') && (
+        <p className="note">
+          Care is the first care period: living costs at the survivor share while one of you is at
+          home (none when nobody is), what is still held then, and the care cost.
         </p>
       )}
     </Section>

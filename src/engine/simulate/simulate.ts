@@ -87,6 +87,7 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       clawbackNom,
       savedToTfsaNom,
       spendNeedNom: r.spendNeedNom,
+      careNom: r.careNom,
       assetCostsNom,
       purchasesNom,
       borrowedNom: r.purchaseShortfallNom,

@@ -59,6 +59,20 @@ export function incomeTotals(income: TaxableIncome, ctx: YearContext): IncomeTot
   };
 }
 
+/**
+ * The medical expense credit amount (C4): the expenses above the lesser of
+ * `incomeRate` × net income and `threshold` (each jurisdiction passes its own).
+ */
+export function medicalAmount(
+  expenses: number,
+  netIncome: number,
+  incomeRate: number,
+  threshold: number,
+): number {
+  if (expenses <= 0) return 0;
+  return Math.max(0, expenses - Math.min(incomeRate * Math.max(0, netIncome), threshold));
+}
+
 /** The age amount after its income-based reduction; 0 below the minimum age. */
 export function ageAmount(
   age: number,
@@ -107,7 +121,13 @@ export function federalTaxParts(income: TaxableIncome, age: number, ctx: YearCon
       rate: 'federal.credits.age.reduction_rate',
     }) +
     Math.min(income.pensionEligible, amount(ctx, 'federal.credits.pension.amount')) +
-    (income.payrollCreditNom ?? 0);
+    (income.payrollCreditNom ?? 0) +
+    medicalAmount(
+      income.medicalExpensesNom ?? 0,
+      totals.netIncome,
+      plain(ctx, 'federal.medical.income_rate'),
+      amount(ctx, 'federal.medical.threshold'),
+    );
   const gross = bracketTax(rows, totals.taxableIncome);
   const credits = creditAmounts * lowestRate(rows);
   const dividendCredit =

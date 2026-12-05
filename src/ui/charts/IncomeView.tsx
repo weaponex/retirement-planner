@@ -51,6 +51,7 @@ export const IN_LINES: Line[] = [
 /** Where it went, in the chart's order from the bottom. */
 export const OUT_LINES: Line[] = [
   { key: 'spendNeed', label: 'Spending need' },
+  { key: 'care', label: 'of which long-term care', sub: true },
   { key: 'assetCosts', label: 'Asset costs and mortgage payments', swatch: USE_SWATCH.costs },
   { key: 'purchases', label: 'Purchases', swatch: USE_SWATCH.costs },
   { key: 'contributions', label: 'Contributions from pay', swatch: USE_SWATCH.contributions },

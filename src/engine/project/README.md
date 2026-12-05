@@ -13,7 +13,11 @@ by the deflator as plain numbers (M5).
   non-capital losses and no purchase debt); `yearMix(inputs, year, ctx)`; `accountYearMix` and
   `mixOfFor(inputs, year, ctx)` (each account's mix this year, AR-S3).
 - `spendingNeed.ts`: `phaseIndex`, `monthlyNeed`, `spendingNeed(inputs, state, ctx)`: before the
-  first retirement, 12 × `workingMonthlyNom` at the year's dollars (A5).
+  first retirement, 12 × `workingMonthlyNom` at the year's dollars (A5); during care, × the
+  survivor share or 0 (C2).
+- `care.ts` (Stage C): `inCare(inputs, o, year)` (the `care.years` years ending with the death
+  year), `careCostNom(inputs, state, ctx)` (12 × each living spouse's monthly cost in care, at the
+  year's dollars) and `usualShareInCare(inputs, state)` (C2).
 - `death.ts`: `deaths(inputs)` (first death first); `transferAccounts(state, from, to)`;
   `firstDeathTransfer(state)`; `finalReturn(deceased, endState, yearIncome, yearTax, ctx,
   assetGainsNom?)`; `estate(endState, finalReturnTaxNom, property, ctx)`;

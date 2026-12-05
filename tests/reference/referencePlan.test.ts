@@ -73,7 +73,8 @@ export function flatten(
     ...new Set(rows.flatMap((r) => [...Object.keys(r.accounts), ...Object.keys(r.balancesEndNom)])),
   ].sort();
   const header: string[] = ['year'];
-  const spouseFields = Object.keys(rows[0]!.spouse[0]);
+  // Stage C's medical expenses are in no reference file; `differences` checks they are 0.
+  const spouseFields = Object.keys(rows[0]!.spouse[0]).filter((f) => f !== 'medicalExpensesNom');
   const accountFields = Object.keys(Object.values(rows[0]!.accounts)[0]!);
   // Stage D's property loans are not in the reference files written before it;
   // a plan with no loan owes nothing, which `differences` checks below.
@@ -161,6 +162,12 @@ export function differences(
         expected: '0',
         engine: 'not 0',
       });
+    }
+  }
+  // No reference plan has long-term care (Stage C), so its amounts are 0.
+  for (const r of rows) {
+    if (r.careNom !== 0 || r.spouse.some((sp) => sp.medicalExpensesNom !== 0)) {
+      out.push({ column: '(care)', year: String(r.year), expected: '0', engine: 'not 0' });
     }
   }
   if (header.join(',') !== expected.header.join(',')) {

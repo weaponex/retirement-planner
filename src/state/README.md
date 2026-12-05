@@ -40,7 +40,8 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   rules (each kind's fields and events, one home held at a time, at most 6 assets, unique ids;
   Stage D: a loan only on a home, cottage or rental, a reverse mortgage's opening age, a balance
   owed today only on a property owned now, and up to 10 renewals in the mortgage's years, one a
-  year)
+  year; Stage C: a care period of 1 to 15 years per spouse, and "sell when care starts" only on
+  real estate with a care period)
   and living costs while working, required when the first retirement is after the start year.
 - `persistence/exportImport.ts`: `exportPlan(inputs, meta)` (named by `exportFileName(inputs, now)`: the names in the plan and the local time to the second) and `importPlan(text, fileName)`, the
   export file and its check (AR2-X1, AR2-X2, ahead of stage 7). A file saved before Stage A (no

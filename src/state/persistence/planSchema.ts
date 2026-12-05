@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { ASSET_CLASSES } from '../../engine/config/keys';
 import { loanMonthlyRate } from '../../engine/assets/mortgage';
 import { MAX_FEE, MAX_OWNED_ASSETS } from '../../engine/constants';
+import type { PlanInputs } from '../../engine/types';
+import { nobodyHomeYear } from '../../engine/units';
 import { CATEGORY_IDS, GROUP_IDS } from '../categories';
 
 /** At most this many accounts, and DB pensions, per spouse (design: Data contracts). */
@@ -58,6 +60,11 @@ const spouse = z
         dbIndexing: z.enum(['full', 'fixed', 'none']).optional(),
         dbIndexRate: z.number().min(0).max(0.1).optional(),
       })
+      .strict()
+      .optional(),
+    // Long-term care before death (Stage C, C1).
+    care: z
+      .object({ years: int(1, 15), monthlyToday: money })
       .strict()
       .optional(),
   })
@@ -186,6 +193,7 @@ const ownedAsset = z
       .union([
         z.object({ year: int(2000, 2150) }).strict(),
         z.object({ atFirstDeath: z.literal(true) }).strict(),
+        z.object({ whenCareStarts: z.literal(true) }).strict(),
       ])
       .optional(),
     downsize: z
@@ -386,9 +394,20 @@ function oneOrTwoIssues(
   return out;
 }
 
-function heldYears(a: OwnedAssetPlan, planStartYear: number, firstDeath: number): [number, number] {
+function heldYears(
+  a: OwnedAssetPlan,
+  planStartYear: number,
+  firstDeath: number,
+  careYear: number | undefined,
+): [number, number] {
   const from = a.owned === 'now' ? planStartYear : a.owned.purchaseYear;
-  const to = !a.sale ? Infinity : 'year' in a.sale ? a.sale.year : firstDeath + 1;
+  const to = !a.sale
+    ? Infinity
+    : 'year' in a.sale
+      ? a.sale.year
+      : 'atFirstDeath' in a.sale
+        ? firstDeath + 1
+        : (careYear ?? Infinity);
   return [from, to];
 }
 
@@ -537,9 +556,27 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
       ctx.addIssue({ code: 'custom', ...issue });
     }
   });
+  // Selling when care starts (C3): real estate only, and only with a care period.
+  const careYear = nobodyHomeYear(plan as PlanInputs);
+  const anyCare = plan.spouses.some((s) => s.care !== undefined);
+  plan.ownedAssets.forEach((a, i) => {
+    if (!a.sale || !('whenCareStarts' in a.sale)) return;
+    const path = ['ownedAssets', i, 'sale'];
+    if (!['home', 'cottage', 'rental'].includes(a.kind)) {
+      ctx.addIssue({ code: 'custom', path, message: 'Only real estate is sold when care starts' });
+    } else if (!anyCare) {
+      ctx.addIssue({
+        code: 'custom',
+        path,
+        message: 'Selling when care starts needs a care period on the Spending tab',
+      });
+    } else if (careYear !== undefined && a.owned !== 'now' && careYear <= a.owned.purchaseYear) {
+      ctx.addIssue({ code: 'custom', path, message: 'Care starts before this is bought' });
+    }
+  });
   // At most one home held in any year (a downsize's sale and purchase share the year).
   const homes = plan.ownedAssets.flatMap((a, i) =>
-    a.kind === 'home' ? [{ i, years: heldYears(a, plan.planStartYear, firstDeath) }] : [],
+    a.kind === 'home' ? [{ i, years: heldYears(a, plan.planStartYear, firstDeath, careYear) }] : [],
   );
   homes.forEach((h, k) => {
     for (const other of homes.slice(0, k)) {

@@ -256,6 +256,17 @@ const CREDITS: { label: string; fed: Cell; ont: Cell }[] = [
     ont: [['ontario.credits.pension.amount', '']],
   },
   {
+    label: 'Medical expense credit',
+    fed: [
+      ['federal.medical.threshold', 'On costs above'],
+      ['federal.medical.income_rate', 'Or this share of net income, if less'],
+    ],
+    ont: [
+      ['ontario.medical.threshold', 'On costs above'],
+      ['ontario.medical.income_rate', 'Or this share of net income, if less'],
+    ],
+  },
+  {
     label: 'Eligible dividends',
     fed: [
       ['federal.dividend.eligible.gross_up', 'Grossed up'],
@@ -399,7 +410,9 @@ const UNUSED_MARKET = [
 ];
 const MARKET_TABLE = pick('market.').filter((k) => !UNUSED_MARKET.includes(k));
 const INVESTMENT_FIELDS = ['planning.override_margin'];
-const ESTATE = ['ontario.probate.threshold', 'ontario.probate.rate'];
+const PROBATE = ['ontario.probate.threshold', 'ontario.probate.rate'];
+const CARE = ['ontario.ltc.basic_copayment'];
+const ESTATE = [...PROBATE, ...CARE];
 /** Not shown: the placement presets left the screens with AR-S3; yields and withholding with A29. */
 export const HIDDEN = ['planning.presets', ...UNUSED_MARKET];
 
@@ -483,7 +496,7 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'estate',
     title: 'Estate',
-    intro: 'Ontario probate (the estate administration tax).',
+    intro: 'Ontario probate (the estate administration tax) and the long-term care co-payment.',
     keys: ESTATE,
   },
   {
@@ -626,7 +639,12 @@ function SectionBody({ id }: { id: SectionId }) {
         </>
       );
     case 'estate':
-      return <Group title="Probate">{rows(ESTATE)}</Group>;
+      return (
+        <>
+          <Group title="Probate">{rows(PROBATE)}</Group>
+          <Group title="Long-term care">{rows(CARE)}</Group>
+        </>
+      );
     default:
       return (
         <Group title="Reference">

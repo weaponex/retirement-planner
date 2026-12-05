@@ -2,7 +2,7 @@
 
 * **Author:** weaponex
 * **Date:** 2026-11-17
-* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property)
+* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care)
 
 ## Overview
 
@@ -57,6 +57,14 @@ The value for the user: single, divorced and widowed people, who were shut out e
 - **Real estate only:** vehicles and "other asset" are no longer offered; a vehicle is a lease payment under Spending. Older plan files that have them still load and run.
 - **Left out:** refinancing, a purchase mortgage larger than the price, and loans for later vehicles.
 - **Checks:** a fourth protected reference plan, a made-up retired couple whose savings run out, with a HELOC, a reverse mortgage and a renewal; and property tests that a loan changes nothing in a plan that never falls short, and that no draw goes over the limit.
+
+**Amended 2026-12-04: long-term care.** A plan can include a period of care at the end of each person's life (design decisions C1 to C7).
+
+- **What can be set up:** on the Spending tab, for each person, a number of years of care before their death age and a monthly cost in today's dollars, which starts at Ontario's long-term care co-payment for a basic room. On the Assets tab, a home can be sold when care starts.
+- **How it works:** while one spouse is in care and the other lives at home, usual spending drops to the survivor share; when nobody is left at home it stops, and only asset costs carry on. The care cost is a medical expense: the medical expense credit, federal and Ontario, is claimed on whichever spouse's return saves more tax.
+- **Results:** Total spending gains a "Care" column, and the year breakdown shows the care cost.
+- **Left out:** the odds of needing care (one fixed path, like the rest of the plan), and the disability tax credit, which can't be claimed with full nursing-home fees.
+- **Checks:** worked unit tests, a new set of medical expense credit tax cases checked in a tax calculator, and property tests that a plan without care is unchanged and that the credit never raises tax.
 
 The value for the user: the plan answers the question many retirees with a paid-off home ask: if the money runs out, can the house carry us?
 
@@ -227,6 +235,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * **Assets tab (amendment, 2026-11-26):** the home (moved from the Estate tab, tax-free as a principal residence), cottages or second homes, rentals, vehicles and a generic "other asset"; an owner per asset (one spouse or joint); a value, a yearly change and an optional mortgage; asset costs on Assets, not Spending; optional purchase and sale years, with vehicles replaced every N years; net rent taxed as income and in the cash flow; capital gains tax on sales and at the second death (none on the home); and a full cash flow in the working years, with living costs while working.
   * **One-person plans (amendment, 2026-12-03):** a plan for one person who never married, is divorced or is widowed, with survivor pensions already being paid entered as yearly amounts.
   * **Borrowing against property (amendment, 2026-12-04):** a HELOC or reverse mortgage on a home, cottage or rental, drawn only when savings run short, and mortgage renewals; the Assets tab offers real estate only.
+  * **Long-term care (amendment, 2026-12-04):** a care period before each death, with usual spending at the survivor share, a home sold when care starts, and the medical expense credit.
 * **Out-of-Scope Non-Goals (version 1):**
   * Quebec/QPP and other provinces (the design leaves room for them).
   * RESP, Canada Child Benefit, or any child-related planning other than legacy.
@@ -236,7 +245,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Alternative minimum tax, GIS, tax-loss harvesting.
   * Annuities, spousal RRSP attribution rules, CPP pension sharing. Businesses and collectibles with their own tax rules (the Assets tab has only a generic "other asset").
   * Capital cost allowance and recapture on rentals; default growth rates for assets from the config.
-  * Random lifespans, long-term-care cost shocks, an inheritance. (Selling or buying a home or other asset is in scope since the amendment of 2026-11-26.)
+  * Random lifespans, the odds of needing long-term care, an inheritance. (A planned care period is in scope since the amendment of 2026-12-04.) (Selling or buying a home or other asset is in scope since the amendment of 2026-11-26.)
   * DB pension commuted value (taking a lump sum instead of the pension).
   * Dividends and interest: every return is growth that stays in the account (author, 2026-12-03), so there is no dividend income or foreign withholding tax to model.
   * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.

@@ -52,6 +52,12 @@ export interface TaxableIncome {
    * with the other credits (before the Ontario surtax). 0 or absent when none.
    */
   payrollCreditNom?: number;
+  /**
+   * Medical expenses claimed on this return (Stage C, C4): the credit amount is
+   * what is above the lesser of a share of net income and a threshold, federal
+   * and Ontario. 0 or absent when none.
+   */
+  medicalExpensesNom?: number;
 }
 
 export type Owner = 0 | 1;
@@ -93,6 +99,14 @@ export interface SpouseInput {
   grossPayToday?: number;
   /** One-person plans only: survivor pensions already being paid (S1, S3). */
   survivorIncome?: SurvivorIncomeInput;
+  /** A care period ending with the death year (Stage C, C1); absent means none. */
+  care?: CareInput;
+}
+
+/** Long-term care before death (C1): whole years ending with the death year, and the monthly cost. */
+export interface CareInput {
+  years: number;
+  monthlyToday: number;
 }
 
 /** A survivor pension already being paid, entered as it is today (S1, S3). */
@@ -261,7 +275,8 @@ export interface OwnedAssetInput {
   /** A HELOC or reverse mortgage (Stage D); home, cottage or rental only. */
   borrowing?: PropertyLoanInput;
   rent?: { monthlyToday: number; otherExpensesYearToday?: number };
-  sale?: { year: number } | { atFirstDeath: true };
+  /** A year, January 1 after the first death, or the first year nobody lives at home (C3). */
+  sale?: { year: number } | { atFirstDeath: true } | { whenCareStarts: true };
   /** Home only. */
   downsize?: { year: number; toPriceToday: number; mortgage?: NewMortgage };
   /** Vehicle only (A10). */
@@ -328,6 +343,8 @@ export interface NormalizedSpouse {
    * death year is the year before the plan start), owning nothing.
    */
   present: boolean;
+  /** A care period ending with the death year, its cost at the plan start (C1). */
+  care?: { years: number; monthlyNom: number };
   /** One-person plans: survivor pensions already being paid, at the plan start. */
   survivorIncome?: {
     cppAnnualNom: number;
@@ -694,6 +711,8 @@ export interface SpouseYear {
   clawbackNom: number;
   /** Share of this spouse's eligible pension income moved to the other (0 if receiving). */
   splitShare: number;
+  /** Long-term care costs claimed on this return as medical expenses (C4). */
+  medicalExpensesNom: number;
 }
 
 export interface AccountYear {
@@ -738,7 +757,10 @@ export interface YearRow {
    * `accounts[id].contributionsNom`, but not paid from pay.
    */
   employerContributionsNom: number;
+  /** Usual spending (after C2) plus the year's long-term care costs. */
   spendNeedNom: number;
+  /** The year's long-term care costs, part of spendNeedNom (C1). */
+  careNom: number;
   afterTaxCashNom: number;
   surplusNom: number;
   shortfallNom: number;
@@ -800,6 +822,8 @@ export interface StrategyResult {
     clawbackNom: number;
     savedToTfsaNom: number;
     spendNeedNom: number;
+    /** Long-term care costs, part of spendNeedNom (C1). */
+    careNom: number;
     /** Costs + other expenses + mortgage payments + vehicle replacement. */
     assetCostsNom: number;
     /** Purchase cash out. */

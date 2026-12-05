@@ -17,6 +17,9 @@ const SPOUSE_FIELDS: Record<string, string> = {
   cppStartAge: 'CPP start age',
   oasStartAge: 'OAS start age',
   yearsInCanadaAt65: 'Years in Canada at 65',
+  care: 'Care at the end of life',
+  'care.years': 'Years of care',
+  'care.monthlyToday': 'Monthly care cost',
 };
 
 const ACCOUNT_FIELDS: Record<string, string> = {
@@ -140,7 +143,8 @@ function spouseName(draft: PlanDraft, i: number): string {
 export function fieldLabel(path: string, draft: PlanDraft): string {
   const parts = path.split('.');
   if (parts[0] === 'spouses' && parts.length >= 3) {
-    return `${SPOUSE_FIELDS[parts[2]!] ?? parts[2]}, ${spouseName(draft, Number(parts[1]))}`;
+    const field = SPOUSE_FIELDS[parts.slice(2).join('.')] ?? SPOUSE_FIELDS[parts[2]!] ?? parts[2];
+    return `${field}, ${spouseName(draft, Number(parts[1]))}`;
   }
   if (parts[0] === 'accounts' && parts.length >= 3) {
     const [type, owner, n] = parts[1]!.split('-');

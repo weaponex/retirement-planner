@@ -41,8 +41,12 @@ province it has.
     `rows[4].from`, and a straight line in between.
   - `FederalParts`: `totals`, `bracketTax`, `credits`, `dividendCredit`, `tax`.
   - `federalTaxParts(income, age, ctx): FederalParts`: bracket tax minus
-    (basic + age + pension credit amounts) times the lowest bracket rate, minus
+    (basic + age + pension + payroll + medical credit amounts) times the lowest bracket rate, minus
     the eligible dividend credit.
+  - `medicalAmount(expenses, netIncome, incomeRate, threshold)` (Stage C, C4): the medical
+    expenses above the lesser of `incomeRate` × net income (line 23600) and `threshold`. Each
+    jurisdiction passes its own keys (`federal.medical.*`, `ontario.medical.*`); Ontario adds it
+    to its credit amounts before the surtax.
   - `federalTax(income, age, ctx): { tax: number; clawback: number }`: federal
     tax (line 42000, without the clawback) and the OAS recovery tax.
 - `ontario.ts`

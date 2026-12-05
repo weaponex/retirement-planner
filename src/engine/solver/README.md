@@ -46,6 +46,9 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
   `shortfallNom`; what is left after repaying HELOCs is saved as before.
 - The split is solved at last year's choice (no split in the first year), then searched and
   re-solved while the best split changes, up to `MAX_SPLIT_PASSES` (3) solves.
+- Stage C (C1, C4): the need includes the year's long-term care costs (`careCostNom`, also
+  `row.careNom`); `evaluate` puts them as `medicalExpensesNom` on the living spouse's return that
+  gives the lower household tax, and the row records each return's claim.
 - The solve's target is the spending need + the assets' cash out + contributions; cash in
   includes pay after tax and the assets' cash in (rent, sale proceeds). If the year can't be
   covered, purchases go short first and the shortfall becomes `purchaseDebtNom` (A9).

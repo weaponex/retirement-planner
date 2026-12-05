@@ -16,6 +16,7 @@ import { CurrencyInput } from '../inputs/CurrencyInput';
 import { TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { careSaleYear } from './spendingTotals';
 
 type Asset = PlanDraft['ownedAssets'][number];
 type Renewal = { year: number | null; rate: number | null };
@@ -552,13 +553,24 @@ function InvestOwner({ a, path }: { a: Asset; path: string }) {
   );
 }
 
-type Selling = 'keep' | 'year' | 'downsize' | 'first_death';
+/** What the care sale (C3) does with the plan as entered. */
+function careSaleNote(year: number | undefined): string {
+  return year === undefined
+    ? 'Not sold: the last death comes without care, so someone still lives at home. Plan care on the Spending tab.'
+    : `Sold on January 1, ${year}, when nobody is left living at home.`;
+}
+
+type Selling = 'keep' | 'year' | 'downsize' | 'first_death' | 'care';
 
 function Selling({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const clearInput = usePlan((s) => s.clearInput);
   const single = usePlan((s) => s.inputs.spouses.length === 1);
+  const draft = usePlan((s) => s.inputs);
   if (a.kind === 'vehicle') return null;
+  // C3: real estate can be sold when care starts, once a care period is planned.
+  const realEstate = a.kind === 'home' || a.kind === 'cottage' || a.kind === 'rental';
+  const anyCare = draft.spouses.some((sp) => sp.care !== undefined);
   const p = `ownedAssets.${a.id}`;
   const current: Selling = a.downsize
     ? 'downsize'
@@ -566,7 +578,9 @@ function Selling({ a }: { a: Asset }) {
       ? 'keep'
       : 'atFirstDeath' in a.sale
         ? 'first_death'
-        : 'year';
+        : 'whenCareStarts' in a.sale
+          ? 'care'
+          : 'year';
   const choose = (v: Selling) => {
     if (v !== 'downsize' && a.downsize) clearInput(`${p}.downsize`);
     if (v === 'keep' || v === 'downsize') {
@@ -574,6 +588,7 @@ function Selling({ a }: { a: Asset }) {
     }
     if (v === 'year') setInput(`${p}.sale`, { year: null });
     if (v === 'first_death') setInput(`${p}.sale`, { atFirstDeath: true });
+    if (v === 'care') setInput(`${p}.sale`, { whenCareStarts: true });
     if (v === 'downsize') setInput(`${p}.downsize`, { year: null, toPriceToday: null });
   };
   return (
@@ -590,6 +605,9 @@ function Selling({ a }: { a: Asset }) {
           ...(a.kind === 'home' ? [{ value: 'downsize' as const, label: 'Downsize' }] : []),
           // One person has no first death (S2).
           ...(single ? [] : [{ value: 'first_death' as const, label: 'Sell at the first death' }]),
+          ...(realEstate && (anyCare || current === 'care')
+            ? [{ value: 'care' as const, label: 'Sell when care starts' }]
+            : []),
         ]}
         value={current}
         onChange={choose}
@@ -604,6 +622,14 @@ function Selling({ a }: { a: Asset }) {
         <div className="fields-3">
           <SellingCost path={p} />
         </div>
+      )}
+      {current === 'care' && (
+        <>
+          <p className="note">{careSaleNote(careSaleYear(draft))}</p>
+          <div className="fields-3">
+            <SellingCost path={p} />
+          </div>
+        </>
       )}
       {current === 'downsize' && a.downsize && (
         <>

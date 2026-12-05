@@ -338,6 +338,51 @@ describe('Spending', () => {
   });
 });
 
+describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
+  it('starts at the basic-room co-payment, shows the years, and adds a Care stage', () => {
+    const { store } = renderApp(completePlan());
+    nav('Spending');
+    fireEvent.click(screen.getByLabelText('Plan for care, Alex'));
+    const care = store.getState().inputs.spouses[0]!.care!;
+    expect(care.monthlyToday).toBeCloseTo(2129.17, 2);
+    fireEvent.change(screen.getByLabelText('Years of care before the death age'), {
+      target: { value: '3' },
+    });
+    expect(store.getState().inputs.spouses[0]!.care!.years).toBe(3);
+    expect(screen.getByText(/Care from 2051 to 2053/)).toBeTruthy();
+    const head = screen.getByRole('button', { name: /^Total spending/, expanded: false });
+    expect(head.textContent).toContain('Care');
+    fireEvent.click(head);
+    const table = within(screen.getByRole('table', { name: 'Monthly spending in each stage' }));
+    expect(table.getByRole('row', { name: /^Long-term care/ }).textContent).toContain('$2,129');
+    fireEvent.click(screen.getByLabelText('Plan for care, Alex'));
+    expect(store.getState().inputs.spouses[0]!.care).toBeUndefined();
+  });
+
+  it('offers selling a home when care starts once a care period is planned', () => {
+    let plan = setAt(completePlan(), 'ownedAssets', [
+      {
+        id: 'home-1',
+        kind: 'home',
+        name: 'Family home',
+        owner: 'joint',
+        owned: 'now',
+        valueToday: 800_000,
+        growth: { mode: 'inflation' },
+      },
+    ]);
+    plan = setAt(plan, 'spouses.1.care', { years: 2, monthlyToday: 3_000 });
+    const { store } = renderApp(plan);
+    nav('Assets');
+    fireEvent.click(screen.getAllByRole('button', { name: /Family home/ })[0]!);
+    fireEvent.click(screen.getByLabelText('Sell when care starts'));
+    expect(store.getState().inputs.ownedAssets[0]!.sale).toEqual({ whenCareStarts: true });
+    expect(
+      screen.getByText('Sold on January 1, 2057, when nobody is left living at home.'),
+    ).toBeTruthy();
+  });
+});
+
 describe('Withdrawals', () => {
   it('shows the setup sections, the cards, each options row and the Learn more dialog', () => {
     const { store } = renderApp(completePlan());

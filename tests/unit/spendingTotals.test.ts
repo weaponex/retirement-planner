@@ -141,3 +141,34 @@ describe('assetCostsIn', () => {
     ]);
   });
 });
+
+describe('the Care stage (Stage C, C6)', () => {
+  // Alex dies in 2053 and Sam in 2058; the later years start in 2050 at 60%.
+  const withCare = (d: PlanDraft, i: 0 | 1, years: number, monthly: number) =>
+    setAt(d, `spouses.${i}.care`, { years, monthlyToday: monthly });
+
+  it('starts with the first care period: living at the survivor share, assets held, the care cost', () => {
+    const d = withCare(plan(), 0, 3, 3_000);
+    const care = stageTotals(d).at(-1)!;
+    const survivor = (d.estate.survivorPct ?? 0) / 100;
+    expect([care.id, care.name, care.startYear]).toEqual(['care', 'Care', 2051]);
+    expect(care.living).toBeCloseTo(5_000 * 0.6 * survivor, 6);
+    expect(care.care).toBe(3_000);
+    expect(care.assetTotal).toBeCloseTo((6_000 + 1_200) / 12, 6);
+    expect(care.total).toBeCloseTo(care.living + care.assetTotal + 3_000, 6);
+  });
+
+  it('has no living costs, and no home sold when care starts, when nobody is left at home', () => {
+    const selling = { ...home, sale: { whenCareStarts: true } } as Asset;
+    const d = withCare(plan([selling]), 1, 2, 3_000);
+    const care = stageTotals(d).at(-1)!;
+    expect(care.startYear).toBe(2057);
+    expect(care.living).toBe(0);
+    expect(care.assetTotal).toBe(0);
+    expect(care.total).toBe(3_000);
+  });
+
+  it('is left out without a care period', () => {
+    expect(stageTotals(plan()).some((s) => s.id === 'care')).toBe(false);
+  });
+});

@@ -61,6 +61,7 @@ describe('toDisplay', () => {
     taxNom: 100,
     clawbackNom: 0,
     splitShare: 0.25,
+    medicalExpensesNom: 0,
   };
   const row = (y: number): YearRow => ({
     year: y,
@@ -68,6 +69,7 @@ describe('toDisplay', () => {
     accounts: {},
     balancesEndNom: { 'rrsp-0-1': 10_000 },
     cashYieldNom: 0,
+    careNom: 0,
     employerContributionsNom: 0,
     spendNeedNom: 4000,
     afterTaxCashNom: 4000,

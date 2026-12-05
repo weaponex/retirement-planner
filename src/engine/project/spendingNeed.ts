@@ -1,10 +1,13 @@
 // The year's spending need (design: Data contracts, Spending need; Spending
 // inputs). The active-years need is 12 × the monthly total; the slower and later
 // phases keep `keepPct` of it, or use a category's own later amount. Zero before
-// the first retirement; × the survivor percentage after the first death.
+// the first retirement; × the survivor percentage after the first death; and
+// during care, × the survivor percentage or 0 (C2). The care costs themselves
+// are `careCostNom` in care.ts.
 import { MONTHS_PER_YEAR } from '../constants';
 import type { NormalizedInputs, PlanState, YearContext } from '../types';
 import { firstRetirementYear } from '../solver/startOfYear';
+import { usualShareInCare } from './care';
 
 /** 0 = active years, 1 = slower years, 2 = later years. */
 export function phaseIndex(inputs: NormalizedInputs, year: number): 0 | 1 | 2 {
@@ -38,5 +41,5 @@ export function spendingNeed(inputs: NormalizedInputs, state: PlanState, ctx: Ye
     state.firstDeathYear !== undefined && state.year > state.firstDeathYear
       ? inputs.estate.survivorPct / 100
       : 1;
-  return yearly * afterDeath;
+  return yearly * afterDeath * usualShareInCare(inputs, state);
 }

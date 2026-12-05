@@ -118,7 +118,7 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Commuted value of DB pensions** (taking a lump sum instead of the pension).
 *   **Tax features:** alternative minimum tax, GIS, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
 *   **Employment income detail.** Payroll deductions are modelled from gross pay (item AR-H5 of the stage 5 review), and working years have a cash flow (G14). RRSP deductions for contributions are not modelled.
-*   **Other life events:** annuity purchases, random lifespans, long-term care cost shocks, an inheritance. (Selling and buying a home or other asset is in scope since Stage A.)
+*   **Other life events:** annuity purchases, random lifespans, the odds of needing long-term care, an inheritance. (Selling and buying a home or other asset is in scope since Stage A; a planned care period since Stage C.)
 
 **Added by the Assets amendment (Stage A):**
 
@@ -355,6 +355,20 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | D23 | **One limit:** what is owed for investments counts against the HELOC's limit (as a readvanceable mortgage or a split HELOC does), so it leaves less room to borrow for spending. | Author, 2026-12-04 |
 | D24 | **Checked by worked unit tests,** not a fifth reference plan: the deduction is one amount off a spouse's income, and the tax calculation is already checked by the reference plans. The borrowing reference plan stays untouched (it has no investment part). | Author, 2026-12-04 |
 
+#### Decisions for the long-term care stage (C, from 2026-12-04)
+
+Recorded as they are made; the rest of this design and the brief are amended once the list is complete.
+
+| # | Decision | Source |
+|---|---|---|
+| C1 | **A care period before each death.** Each spouse can have one: a number of years of care ending with their death year, at a monthly cost in today's dollars. It follows the death age, as every other end-of-life rule does. One fixed path, like the rest of the plan; no odds of needing care. | Author, 2026-12-04 |
+| C2 | **Usual spending during care drops to the survivor share.** While one spouse is in care and the other lives at home, the usual spending (the stage's living costs) is × `estate.survivorPct`, since the care cost covers the person in care's room and board. When nobody is left living at home (both in care, a survivor in care, or a one-person plan in care), usual spending stops. Asset costs carry on while an asset is held. | Author, 2026-12-04 |
+| C3 | **A home can be sold when care starts:** a new sale choice, like "sell at the first death". The property is sold on January 1 of the first year in which nobody is left living at home (every living spouse is in care), if that year is in the plan. Offered on real estate when a care period is planned. | Author, 2026-12-04 |
+| C4 | **The medical expense credit, federal and Ontario.** The care cost paid in a year is a medical expense (full-time care in a nursing home: all regular fees). It is claimed above the lesser of `federal.medical.income_rate` × net income and `federal.medical.threshold` (Ontario: its own two keys), at each lowest bracket rate, as a non-refundable credit. Either spouse may claim the couple's expenses; the engine claims them on the living spouse's return that gives the lower household tax. No disability tax credit: it can't be claimed for a person whose full-time nursing-home fees are claimed. | Author, 2026-12-04 |
+| C5 | **The care cost starts at Ontario's basic-room co-payment** (`ontario.ltc.basic_copayment`, monthly) when the user turns care on; the user can change it. A note says private rooms, retirement homes and care at home usually cost more. | Author, 2026-12-04 |
+| C6 | **Where it is entered:** a "Care at the end of life" section on the Spending tab, a row per spouse (care on or off, years, monthly cost). Total spending gains a "Care" column after "Later". "Sell when care starts" is with the other sale choices on the Assets tab. | Author, 2026-12-04 |
+| C7 | **Checked by worked unit tests and one new tax-case file,** `tests/fixtures/tax-cases-care.json`: medical expense credit cases checked in a tax calculator, which the author re-checks before the `stage-c` tag. Property tests: a plan with no care gives the same rows as before; the medical expense credit never raises a return's tax. No fifth reference plan. | Author, 2026-12-04 |
+
 ### Components and data flow
 
 ```text
@@ -474,8 +488,8 @@ The screens are described in [Screens](#screens).
     *   `value` is one of: a number; a bracket table `[{ from, rate, indexed? }]` (a row's `indexed` overrides the entry flag for that threshold, because Ontario's top two thresholds are not indexed); an age-keyed table `{ "71": 0.0528, … }`; a phase-in schedule `[{ from, rate, cap }]`, where within a band the amount is the previous row's `cap`, or 0 for the first row, plus `rate` × (income − `from`), up to this row's `cap`; a list of numbers `[n, …]` (the Ontario surtax thresholds and rates, in matching order); or, for planning choices only, a structured object (presets, shapes, weights, warning triggers).
     *   `unit` is one of `CAD` (a one-time amount, such as the probate threshold), `CAD_per_year`, `CAD_per_month`, `rate`, `age`, `years`, `count`, `none`.
 *   **Keys:** dotted names, grouped by file:
-    *   `federal.*`: federal tax brackets and credits, dividends and capital gains, OAS, CPP, RRIF, TFSA and pension splitting;
-    *   `ontario.*`: Ontario tax brackets and credits, surtax, Health Premium, Tax Reduction, probate, and the LIF maximum table and unlock share;
+    *   `federal.*`: federal tax brackets and credits (including the medical expense credit, Stage C), dividends and capital gains, OAS, CPP, RRIF, TFSA and pension splitting;
+    *   `ontario.*`: Ontario tax brackets and credits (including the medical expense credit), surtax, Health Premium, Tax Reduction, probate, the LIF maximum table and unlock share, and the long-term care basic-room co-payment (Stage C, C5);
     *   `market.*`: `market.<class>.geometric_return` and `market.<class>.yield` for each of the six asset-class ids below, `market.inflation` and `market.foreign_withholding_rate`;
     *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`;
     *   `warnings.*`: `warnings.triggers` and `warnings.nudge_steps`.
@@ -493,7 +507,7 @@ The screens are described in [Screens](#screens).
     *   account ids: `<type>-<owner>-<n>`, for example `rrsp-0-1`, assigned once when the account is created and never reused.
 *   **User changes to rule values:** a plan may hold `ruleOverrides: RuleOverrides`, where `RuleOverrides = Record<string, { value: unknown; defaultTaxYear: number }>`, keyed by a config key. Overrides are never written to the config files.
     *   **Which keys:** only single values (`number` keys) that have a Settings row. Tables (brackets, age tables, phase-in, lists), presets, shapes, mixes, the life-expectancy tables, `warnings.*`, `market.<class>.geometric_return` and the CPP and OAS age-limit keys (`federal.cpp.start.earliest`, `federal.cpp.start.latest`, `federal.oas.deferral.max_months`), whose input ranges are fixed in the Data contracts, are shown read-only. The table-structure checks below stay in `overrides.ts` for a later release that may open tables to overrides; until then only the range and cross-key checks can reject a value. Returns are changed only through `investing.returnOverride` on the Savings tab; the Settings row for returns links there. Fee levels stay planning choices, but their values can be overridden in Settings like any other key; the plan's `feeLevel` still picks which level applies. Yields are overridable.
-    *   **Units:** an override is entered in the key's published unit (OAS per month, like the config) and in the defaults' tax-year dollars. It goes through the same loader conversion and the same indexing as the default. Because a loaded `Config` holds yearly amounts, each loaded entry keeps `publishedUnit` (set by `toAnnual` to `CAD_per_month` for the four monthly keys); `applyRuleOverrides` multiplies an override by `MONTHS_PER_YEAR` when its key's `publishedUnit` is `CAD_per_month`.
+    *   **Units:** an override is entered in the key's published unit (OAS per month, like the config) and in the defaults' tax-year dollars. It goes through the same loader conversion and the same indexing as the default. Because a loaded `Config` holds yearly amounts, each loaded entry keeps `publishedUnit` (set by `toAnnual` to `CAD_per_month` for the monthly keys); `applyRuleOverrides` multiplies an override by `MONTHS_PER_YEAR` when its key's `publishedUnit` is `CAD_per_month`.
     *   **Validation:** `validateOverride(key, value, overrides, cfg): string[]` in `src/engine/config/overrides.ts` checks, in order:
         *   the value kind's schema (`checkValue(spec: KeySpec, value): string[]`, exported from `schema.ts`; it uses the kind's schema, or the key's `objectSchemas` entry for an `object` key, like `checkEntry`);
         *   a range by unit: `rate` 0 to 1, `age` 40 to 110, `years` and `count` 0 to 100, `CAD_*` 0 or more; the life-expectancy tables 60 to 110;
@@ -508,7 +522,7 @@ The screens are described in [Screens](#screens).
 *   **Engine settings** (solver tolerance and step cap, split-search step and passes, invariant tolerance) are not config. They live in `src/engine/constants.ts`, along with `MONTHS_PER_YEAR` and `BENEFIT_REFERENCE_AGE` (65, the age the CPP estimate and the OAS base refer to). It is the one engine file exempt from the no-magic-numbers lint rule.
 *   **Loading:** config files are JSON, imported directly. `config/CURRENT_YEAR` names the tax year; a generated module, `src/engine/config/bundle.ts`, imports every file for that year. The Worker, the Vitest tests and the `tsx` tools all import that one module. Config is never fetched at run time.
 *   **Status:** `configStatus(config, overrides, today)` returns the tax year, the lists of unfetched and unvalidated keys, the lists of overridden keys and of stale overrides (`staleOverrideKeys`, set against an older tax year), and `outOfDate = today's year > taxYear`. The header chip shows the tax year and "default values" or "N values changed". A notice appears when a default is unvalidated; when the defaults are out of date, the notice says which year they come from and points to Settings, rather than asking for an admin update.
-*   **Monthly amounts:** amounts the sources publish monthly (OAS, the CPP maximum, the CPP survivor flat rate and combined maximum) are stored as `CAD_per_month` exactly as published, using the January figure, and updated once a year. The loader converts them to `CAD_per_year` (× 12; an unfetched null stays null). OAS changes each quarter, so January × 12 slightly understates a full year; this is an accepted approximation.
+*   **Monthly amounts:** amounts the sources publish monthly (OAS, the CPP maximum, the CPP survivor flat rate and combined maximum, and the long-term care co-payment) are stored as `CAD_per_month` exactly as published, using the January figure (the co-payment, which Ontario sets each July 1, uses that year's July figure), and updated once a year. The loader converts them to `CAD_per_year` (× 12; an unfetched null stays null). OAS changes each quarter, so January × 12 slightly understates a full year; this is an accepted approximation.
 *   **Fetch checks:** tax and benefit rules (`federal.json`, `ontario.json`) are fetched twice, independently, and compared, because an error there gives a wrong tax or benefit amount in every plan. Market assumptions (`market.json`) and the FP Canada life-expectancy tables are estimates, so one fetch and a spot-check by the admin are enough.
 *   **Market yields** are author decisions (O30): sourced "author decision, <date>", validated by the author, not fetched or refreshed. They keep their `market.<class>.yield` keys, which no longer affect results (A29).
 *   The engine never contains a rule value as a number in code.
@@ -784,6 +798,18 @@ Decisions [D1 to D17](#decisions-for-the-borrowing-stage-d-from-2026-12-04). Sta
 *   **Results (D11):** a year covered by borrowing counts as covered. The new warning `borrows_against_property` names the years and what is owed at the end. The year breakdown gains "Borrowed against property" as money in, after "Borrowed for a purchase"; the Estate chart shows what is owed with the mortgages.
 *   **Hidden kinds (D9, D10, BD-1):** "Add asset" offers only a home, a cottage and a rental. A vehicle or "other" asset in a plan file still loads, runs and shows on the Assets tab, so the results match the screen; it can't carry a loan.
 *   **Checks (D12):** a fourth protected reference plan, `tests/fixtures/reference-plan-borrowing/`, and two property tests: in a plan that never falls short, adding a HELOC or reverse mortgage changes no row; no draw takes what is owed above the limit.
+
+### Long-term care (Stage C)
+
+Decisions [C1 to C7](#decisions-for-the-long-term-care-stage-c-from-2026-12-04).
+
+*   **Inputs (C1, C6):** each spouse can carry `care: { years, monthlyToday }`: whole years from 1 to 15, and a monthly cost in today's dollars. Absent means no care. A real-estate asset's `sale` can be `{ whenCareStarts: true }` (C3).
+*   **Care years (C1):** spouse *o* is in care in the years `deathYear(o) − years + 1` to `deathYear(o)`, the years before the plan start left out. The year's care cost is `12 × monthlyToday` at the year's dollars (indexed like spending), for each spouse in care.
+*   **Usual spending (C2):** the stage's need (`spendingNeed`) is × `survivorPct / 100` in a year when exactly one spouse lives at home and the other is in care (both alive); it is 0 when no living spouse lives at home. After a first death the survivor's need is already × `survivorPct`; if the survivor is in care it is 0. The year's spending need (`spendNeedNom`) is the usual need plus the care costs (`careNom`), and is covered, borrowed for or short like any need.
+*   **Selling the home (C3):** "sell when care starts" is a sale on January 1 of the first plan year in which every living spouse is in care. A plan whose last death comes without care never has that year, so the asset is not sold and the Assets tab says so.
+*   **Medical expense credit (C4):** the year's care costs are `medicalExpensesNom` on one return. Each return's credit amount adds `max(0, expenses − min(income_rate × net income, threshold))` (federal and Ontario each with their own keys, net income at line 23600), credited at the lowest bracket rate with the other credits, so it also lowers the Ontario surtax. In a year with care costs and two living spouses the solver works out the household's tax with the claim on each return and keeps the lower; with one living spouse it is on their return. A working spouse's claim goes through `workingTax` like their other income.
+*   **Results:** `YearRow.careNom` and `SpouseYear.medicalExpensesNom` (what that return claimed). The year breakdown gains "Long-term care" as money out; the audit workbook a care column and each spouse's medical expenses.
+*   **Checks (C7):** worked unit tests (the care years, the survivor share, the sale year, the claimant), `tests/fixtures/tax-cases-care.json` against `personalTax`, and two property tests over `randomPlan`: removing every `care` gives the rows of the plan file before this stage; adding medical expenses to a return never raises its tax.
 
 ### Results and comparisons (O13)
 
@@ -1466,6 +1492,8 @@ The profile of each spouse only: name, birth year and month, sex at birth, the a
     *   Asset costs are as entered on the Assets tab, in today's dollars, for each asset held on January 1 of the stage's first year (bought by then, not yet sold): property tax, insurance, upkeep, utilities, other rental expenses, the mortgage or loan payment while it is still running (worked out from its balance, rate and payment with `monthsLeft`; after a downsize, the new home's mortgage), HELOC interest on what is owed today (the first stage only), and a vehicle's replacement price ÷ its years. Living costs follow each stage's share; asset costs don't. Each year's exact amounts stay in the Withdrawals breakdown.
     *   The stages read as one continuum: "Living costs while working" moved from its own card into a first stage box, "Before retirement", before the active years.
     *   The overlap notice (A4) is unchanged.
+    *   **Care (C6):** a fifth column, "Care", after "Later", for the first care period: living costs at that stage's share × the survivor share while one spouse is at home (none when nobody is), the asset costs of what is held on January 1 of its first year, and a "Long-term care" row with the care cost.
+*   **Care at the end of life (C1, C5, C6):** a section after the stage boxes with a row per spouse: "Plan for care" (off at first), years of care before the death age, and the monthly cost, which starts at `ontario.ltc.basic_copayment`. A line under each row gives the years ("Care from 2064 to 2066"); a note says the cost starts at Ontario's long-term care co-payment for a basic room, and that private rooms, retirement homes and care at home usually cost more.
 *   Survivor spending and the legacy goal are on the Estate tab.
 
 #### Withdrawals tab
@@ -2019,8 +2047,8 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | A | Assets ([Stage A files](#stage-a-assets-files)) | `stage-5` tagged (done 2026-11-26); the Assets mockup approved (OA6, done 2026-11-26); the review of 2026-11-26 resolved in this design ([goldfish_review_report.md](../reviews/2026-11-26/goldfish_review_report.md)) |
 | 6 | Warnings and computed tips | `stage-assets` tagged (done 2026-12-03); the Warning contract approved (M1, done 2026-12-03) |
 | S | One-person households (A13, A31) | `stage-6` tagged (done 2026-12-03); the brief and this design amended for a one-person plan |
-| D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D19, A31). Built 2026-12-04; the `stage-d` tag waits for the author's review of the borrowing reference rows | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
-| C | Long-term care costs (A31) | `stage-d` tagged; the brief and this design amended |
+| D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D19, A31). Tagged `stage-d` 2026-12-04 | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
+| C | Long-term care costs: a care period before each death, usual spending at the survivor share during care, selling a home when care starts, and the medical expense credit ([Stage C files](#stage-c-long-term-care-files); C1 to C7, A31) | `stage-d` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | R | Random lifespans and returns (A31) | `stage-c` tagged; the brief and this design amended |
 | 7 | Saving, export/import, sample plan | `stage-r` tagged (A31) |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
@@ -3000,6 +3028,78 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   Coverage: engine 90%, state and worker 80%, UI 70%.
 *   The author reviews `git diff tests/fixtures config` before the `stage-d` tag: only the new `reference-plan-borrowing/` appears.
 *   Manual: a renewal's new payment against a bank's mortgage calculator, and one year's HELOC interest by hand.
+
+#### Stage C (long-term care) files
+
+##### Stage placement
+
+*   **Stage C (long-term care costs)**, after the `stage-d` tag and before stage R (A31), tagged `stage-c`. Decisions [C1 to C7](#decisions-for-the-long-term-care-stage-c-from-2026-12-04); behaviour in [Long-term care](#long-term-care-stage-c).
+*   **Two pushes,** each passing typecheck, lint, prettier, `config:check`, `npm test` and the e2e tests: push 1, the engine, config and plan file (DC1–DC7); push 2, the screens (DC8–DC12).
+*   **Every file this stage changes is listed below**; an agent changes no other file without asking.
+*   **Existing fixtures do not change.** A plan with no `care` gives the same rows as before; the four reference plans and both tax-case files pass untouched.
+*   **First step (C4, C5):** read the medical expense thresholds and Ontario's basic-room co-payment from their pages into five new config entries, `unvalidated` until the author validates them; cite the rule that full-time nursing-home fees are medical expenses, claimable by either spouse, in `config/SOURCES.md`, "Rules without numbers".
+
+##### Push 1: the engine, config and plan file
+
+###### DC1. `./config/2026/federal.json`, `./config/2026/ontario.json`, `./config/SOURCES.md`, `./src/engine/config/keys.ts`, the Config contract in this design (Modify)
+
+*   **Proposed Changes**: `federal.medical.threshold` (CAD_per_year, indexed), `federal.medical.income_rate`, `ontario.medical.threshold` (CAD_per_year, indexed), `ontario.medical.income_rate`, `ontario.ltc.basic_copayment` (CAD_per_month, indexed). Tests: `npm run config:check`; `tests/unit/config.test.ts`.
+
+###### DC2. `./src/engine/types.ts`, `./src/engine/units.ts` (Modify)
+
+*   **Proposed Changes**: `SpouseInput.care`, `NormalizedSpouse.care` (`monthlyNom`), `OwnedAssetInput.sale` gains `{ whenCareStarts: true }`; `TaxableIncome.medicalExpensesNom`; `YearRow.careNom`; `SpouseYear.medicalExpensesNom`. `normalizeAssets` turns "when care starts" into a sale event in the first year nobody lives at home (C3). Tests: `tests/unit/units.test.ts`.
+
+###### DC3. `./src/engine/jurisdiction/federal.ts`, `./src/engine/jurisdiction/ontario.ts` (Modify)
+
+*   **Proposed Changes**: the medical expense credit amount with the other credits (C4). Tests: `tests/unit/federal.test.ts`, `tests/unit/ontario.test.ts`, and the new `tests/fixtures/tax-cases-care.json` with `tests/unit/taxCasesCare.test.ts` (Create).
+
+###### DC4. `./src/engine/project/spendingNeed.ts`, `./src/engine/project/care.ts` (Create) (Modify)
+
+*   **Proposed Changes**: `care.ts`: `inCare(inputs, o, year)`, `careCostNom(inputs, state, ctx)`, `atHome(inputs, state)`; `spendingNeed` applies C2. Tests: `tests/unit/spendingNeed.test.ts`, `tests/unit/care.test.ts` (Create).
+
+###### DC5. `./src/engine/solver/yearSolve.ts`, `./src/engine/solver/incomeAssembly.ts`, `./src/engine/simulate/simulate.ts` (Modify)
+
+*   **Proposed Changes**: the need includes the care costs; `evaluate` places the medical expenses on the return that gives the lower household tax; the row fields. Tests: `tests/unit/yearSolve.test.ts`.
+
+###### DC6. `./src/state/persistence/planSchema.ts`, `./src/state/readiness.ts`, `./src/state/labels.ts` (Modify)
+
+*   **Proposed Changes**: `care` (years 1 to 15, whole; monthly cost 0 or more); "sell when care starts" only on real estate and only with a care period. Tests: `tests/unit/planState.test.ts`.
+
+###### DC7. `./tests/property/care.test.ts` (Create)
+
+*   **Proposed Changes**: the two property tests of C7.
+
+##### Push 2: the screens
+
+###### DC8. `./src/ui/tabs/SpendingTab.tsx`, `./src/ui/tabs/spendingTotals.ts`, `./src/styles.css` (Modify)
+
+*   **Proposed Changes**: the "Care at the end of life" section and the "Care" column (C6). Tests: `tests/unit/ui.test.tsx`, `tests/unit/spendingTotals.test.ts`.
+
+###### DC9. `./src/ui/tabs/AssetsTab.tsx` (Modify)
+
+*   **Proposed Changes**: "Sell when care starts" with the year it gives, or "Not sold: the last death comes without care". Tests: `tests/unit/ui.test.tsx`.
+
+###### DC10. `./src/ui/charts/IncomeView.tsx`, `./src/ui/charts/data.ts`, `./tests/e2e/cross-tab.spec.ts` (Modify)
+
+*   **Proposed Changes**: "Long-term care" as money out in the breakdown (one more row in `cross-tab.spec.ts`). Tests: `tests/unit/chartData.test.ts`.
+
+###### DC11. `./src/ui/export/auditWorkbook.ts` (Modify)
+
+*   **Proposed Changes**: the care column and each spouse's medical expenses; the checks still balance. Tests: `tests/unit/auditWorkbook.test.ts`.
+
+###### DC12. Documents (Modify)
+
+*   **Proposed Changes**: `AGENTS.md` (`stage-c`), the READMEs of the folders changed, the brief, and this design's stage table.
+
+###### DC13. Files changed beyond DC1 to DC12 (recorded as built, 2026-12-04)
+
+*   **Proposed Changes**: `src/ui/settings/SettingsScreen.tsx` and `src/ui/settings/names.ts` (a Settings row for each new key: the medical expense credit with the other credits, and the co-payment in a "Long-term care" group of the Estate section; a test requires every shown key to have one); `src/engine/types.ts`'s `StrategyResult` rows carry `careNom` for the breakdown; `tests/reference/referencePlan.test.ts` (the shared check leaves the medical expenses out of the older reference files' columns and checks that every care amount there is 0; the fixtures stay untouched); test rows in `tests/unit/units.test.ts`, `warnings.test.ts` and `accountBars.test.tsx` gain the new fields; `tests/unit/auditWorkbook.test.ts` (the tax sheet's last columns); `src/engine/README.md`, `src/engine/project/README.md`, `src/engine/jurisdiction/README.md`, `src/engine/solver/README.md`, `src/state/README.md`, `src/ui/README.md`.
+*   **Not modelled:** Ontario's refundable seniors' care at home tax credit (age 70 and older, based on medical expenses, for lower family incomes), which tax software shows beside the medical expense credit.
+
+##### Stage C verification
+
+*   All checks pass at each push; coverage as before.
+*   The author validates the five new config entries and re-checks `tax-cases-care.json` in a tax calculator, then reviews `git diff tests/fixtures config` before the `stage-c` tag: only the new tax-case file and the new config entries appear.
 
 ### Verification Plan
 

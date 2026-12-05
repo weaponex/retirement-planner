@@ -38,6 +38,7 @@ function spouse(alive: boolean): YearRow['spouse'][number] {
     taxNom: 0,
     clawbackNom: 0,
     splitShare: 0,
+    medicalExpensesNom: 0,
   } as YearRow['spouse'][number];
 }
 
@@ -58,6 +59,7 @@ function row(year: number): YearRow {
     spouse: [spouse(year <= 1961 + 92), spouse(year <= END)],
     accounts: { 'lira-0-1': { ...account, startNom: 100_000, endNom: 100_000 } },
     balancesEndNom: { 'rrsp-0-1': 1_000_000 },
+    careNom: 0,
     cashYieldNom: 0,
     employerContributionsNom: 0,
     spendNeedNom: NEED,

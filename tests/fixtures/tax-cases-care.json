@@ -1,0 +1,42 @@
+[
+  {
+    "id": "care-cost-modest-income",
+    "note": "A year of Ontario long-term care (12 x $2,129.17, rounded to $25,550) claimed as medical expenses at line 33099 by an 85-year-old. Net income $51,150, so the threshold is 3% of it ($1,534.50), below the federal $2,890 and Ontario $2,940. Without the expenses the calculator gave $3,388 federal and $2,146 Ontario. The calculator also shows Ontario's refundable seniors' care at home credit ($693), which the planner does not model; it is not in ontarioTax.",
+    "age": 85,
+    "income": {
+      "pensionEligible": 30000,
+      "oas": 9150,
+      "cpp": 12000,
+      "otherOrdinary": 0,
+      "eligibleDividends": 0,
+      "foreignDividends": 0,
+      "capitalGains": 0,
+      "medicalExpensesNom": 25550
+    },
+    "federalTax": 26,
+    "ontarioTax": 666,
+    "clawback": 0,
+    "source": "TaxTips.ca Canadian tax calculator, Ontario, 2026",
+    "checkedOn": "2026-12-04"
+  },
+  {
+    "id": "care-cost-above-threshold-with-clawback",
+    "note": "$40,000 of care costs for an 80-year-old with $114,150 of income: the OAS clawback ($2,824) brings line 23600 to $111,326, and 3% of it is above both thresholds, so $2,890 (federal) and $2,940 (Ontario) come off. Without the expenses the calculator gave $16,435 federal and $8,348 Ontario.",
+    "age": 80,
+    "income": {
+      "pensionEligible": 90000,
+      "oas": 9150,
+      "cpp": 15000,
+      "otherOrdinary": 0,
+      "eligibleDividends": 0,
+      "foreignDividends": 0,
+      "capitalGains": 0,
+      "medicalExpensesNom": 40000
+    },
+    "federalTax": 11239,
+    "ontarioTax": 6180,
+    "clawback": 2824,
+    "source": "TaxTips.ca Canadian tax calculator, Ontario, 2026",
+    "checkedOn": "2026-12-04"
+  }
+]

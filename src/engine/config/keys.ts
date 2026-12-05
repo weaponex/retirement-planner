@@ -89,6 +89,8 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'federal.payroll.ei.rate',
     'federal.cpp.average_at_65',
     'federal.oas.residence.from_age',
+    'federal.medical.threshold',
+    'federal.medical.income_rate',
   ]),
   ...rule('federal', 'ageTable', ['federal.rrif.min_factor']),
 
@@ -105,6 +107,9 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'ontario.probate.threshold',
     'ontario.probate.rate',
     'ontario.lif.unlock_share',
+    'ontario.medical.threshold',
+    'ontario.medical.income_rate',
+    'ontario.ltc.basic_copayment',
   ]),
   ...rule('ontario', 'list', ['ontario.surtax.thresholds', 'ontario.surtax.rates']),
   // Health premium phases in: see the design's Tax scope for the full rule.

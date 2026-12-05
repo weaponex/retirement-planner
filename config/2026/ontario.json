@@ -344,5 +344,53 @@
       "by": "weaponex",
       "on": "2026-11-19"
     }
+  },
+  "ontario.medical.threshold": {
+    "value": 2940,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://budget.ontario.ca/2026/fallstatement/provisions.html",
+      "locator": "'Summary of 2026 Indexed Amounts for Ontario Non-Refundable Tax Credits', item 'Medical Expense Credit': 'the lesser of 3 per cent of net income and $2,940'"
+    },
+    "fetchedOn": "2026-12-04",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-05"
+    }
+  },
+  "ontario.medical.income_rate": {
+    "value": 0.03,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://budget.ontario.ca/2026/fallstatement/provisions.html",
+      "locator": "'Ontario Non-Refundable Tax Credits' > 'Medical Expense Credit': 'the lesser of $2,940 and 3 per cent of the individual's net income for the year'"
+    },
+    "fetchedOn": "2026-12-04",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-05"
+    }
+  },
+  "ontario.ltc.basic_copayment": {
+    "value": 2129.17,
+    "unit": "CAD_per_month",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.ontario.ca/page/paying-long-term-care",
+      "locator": "Table 'Long-term care home maximum co-payment fees (effective July 1, 2026)', row 'Long-stay basic', column 'Monthly rate' ($70.00 a day). Read in a browser (automated fetch returns 403)"
+    },
+    "fetchedOn": "2026-12-04",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-05"
+    }
   }
 }

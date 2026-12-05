@@ -121,6 +121,9 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
             sp.yearsInCanadaAt65 ?? residenceYears(sp.birthYear, sp.arrivedInCanadaYear, cfg),
           grossPayNom: atPlanStart(sp.grossPayToday ?? 0),
           present: true,
+          ...(sp.care && {
+            care: { years: sp.care.years, monthlyNom: atPlanStart(sp.care.monthlyToday) },
+          }),
           ...(sp.survivorIncome && {
             survivorIncome: survivorIncomeAtStart(
               sp.survivorIncome,
@@ -259,6 +262,25 @@ function newMortgage(
 }
 
 /**
+ * The first plan year in which every living person is in care (C1, C3), or
+ * undefined when the last death comes without care. A person is in care in the
+ * `care.years` years ending with their death year.
+ */
+export function nobodyHomeYear(inputs: PlanInputs): number | undefined {
+  const deaths = inputs.spouses.map((sp) => sp.birthYear + sp.lifeExpectancyTarget);
+  const last = Math.max(...deaths);
+  for (let y = inputs.planStartYear; y <= last; y++) {
+    const alive = inputs.spouses.filter((_, i) => y <= deaths[i]!);
+    const allInCare = alive.every((sp) => {
+      const d = sp.birthYear + sp.lifeExpectancyTarget;
+      return sp.care !== undefined && y > d - sp.care.years;
+    });
+    if (alive.length > 0 && allInCare) return y;
+  }
+  return undefined;
+}
+
+/**
  * The owned assets in plan-start dollars and the year-ordered event list (A2):
  * a purchase, a sale year, "sell at the first death" (January 1 of the year
  * after it, if the plan goes on) and a downsize (a sale and a purchase in the
@@ -298,8 +320,15 @@ function normalizeAssets(
       });
     }
     if (a.sale) {
-      const year = 'year' in a.sale ? a.sale.year : firstDeath + 1;
-      if (year <= last) events.push({ year, assetId: a.id, kind: 'sale', ...selling });
+      const year =
+        'year' in a.sale
+          ? a.sale.year
+          : 'atFirstDeath' in a.sale
+            ? firstDeath + 1
+            : nobodyHomeYear(inputs);
+      if (year !== undefined && year <= last) {
+        events.push({ year, assetId: a.id, kind: 'sale', ...selling });
+      }
     }
     if (a.downsize) {
       const f = factor(a.downsize.year);

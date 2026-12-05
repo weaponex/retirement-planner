@@ -157,8 +157,9 @@ describe('the audit workbook for one person (Stage S, SS12)', () => {
     expect(
       tax.filter((h) => String(h).startsWith('Spouse 2') || String(h).includes('undefined')),
     ).toEqual([]);
-    expect(tax.at(-2)).toBe("Alex: tax, today's dollars");
-    expect(tax.at(-1)).toBe("Total tax, today's dollars");
+    expect(tax.at(-3)).toBe("Alex: tax, today's dollars");
+    expect(tax.at(-2)).toBe("Total tax, today's dollars");
+    expect(tax.at(-1)).toBe('Long-term care costs');
   });
 
   it('keeps its checks: the formulas point at the right columns, and the need has no survivor share', () => {

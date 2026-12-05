@@ -48,7 +48,8 @@ Worker calls.
   age, the year of arrival, group spending amounts, living costs while working, and each owned
   asset: its growth rate, new mortgages at the purchase year's dollars and its events, sorted by
   year with sales before purchases, A2; a loan's monthly rate and opening year, and each mortgage's
-  renewals, Stage D), `toDisplay(rows, deflator)`.
+  renewals, Stage D; each spouse's care period, and a sale "when care starts" in the year
+  `nobodyHomeYear(inputs)` gives, Stage C), `toDisplay(rows, deflator)`.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
   `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `engineError(error, revision,

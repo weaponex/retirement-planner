@@ -781,5 +781,37 @@
       "by": "weaponex",
       "on": "2026-11-26"
     }
+  },
+  "federal.medical.threshold": {
+    "value": 2890,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html",
+      "locator": "Table 'Amounts relating to non-refundable tax credits', row 'Medical expense tax credit (3% of net income ceiling)', 2026 column"
+    },
+    "fetchedOn": "2026-12-04",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-05"
+    }
+  },
+  "federal.medical.income_rate": {
+    "value": 0.03,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html",
+      "locator": "Same table, row label 'Medical expense tax credit (3% of net income ceiling)': the claim is reduced by the lesser of 3% of net income and the ceiling"
+    },
+    "fetchedOn": "2026-12-04",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-05"
+    }
   }
 }

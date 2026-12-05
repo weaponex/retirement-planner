@@ -3,7 +3,7 @@
 import { ageTable, amount, brackets, list, phaseIn, plain } from '../config/read';
 import { bracketTax, lowestRate, phaseInAmount } from '../tax/tables';
 import type { TaxableIncome, YearContext } from '../types';
-import { ageAmount, incomeTotals } from './federal';
+import { ageAmount, incomeTotals, medicalAmount } from './federal';
 import type { Jurisdiction, ProbateEstate } from './types';
 
 /** Step 4 (line 68): the first rate above the first threshold plus the second above the second. */
@@ -55,7 +55,13 @@ export function ontarioTaxParts(
       rate: 'ontario.credits.age.reduction_rate',
     }) +
     Math.min(income.pensionEligible, amount(ctx, 'ontario.credits.pension.amount')) +
-    (income.payrollCreditNom ?? 0);
+    (income.payrollCreditNom ?? 0) +
+    medicalAmount(
+      income.medicalExpensesNom ?? 0,
+      totals.netIncome,
+      plain(ctx, 'ontario.medical.income_rate'),
+      amount(ctx, 'ontario.medical.threshold'),
+    );
   const credits = creditAmounts * lowestRate(rows);
   const basicTax = Math.max(0, gross - credits);
   const surtax = ontarioSurtax(basicTax, ctx);

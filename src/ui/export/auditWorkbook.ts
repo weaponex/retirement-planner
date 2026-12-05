@@ -483,6 +483,7 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
     'pension income moved to the other spouse (share)',
     'required draws',
     'realized gains',
+    'care costs claimed as medical expenses',
   ];
   const width = per.length;
   // One person's columns for a one-person plan (Stage S).
@@ -493,6 +494,7 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
       ...src.names.flatMap((n) => per.map((p) => H(`${n}: ${p}`))),
       ...src.names.map((n) => H(`${n}: tax, today's dollars`)),
       H("Total tax, today's dollars"),
+      H('Long-term care costs'),
     ],
   ];
   src.result.plan.rows.forEach((r, k) => {
@@ -512,6 +514,7 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
           { v: s.splitShare, s: STYLE.percent },
           M(s.forcedDrawsNom),
           M(s.realizedGainsNom),
+          M(s.medicalExpensesNom),
         ]),
       ...r.spouse
         .slice(0, people)
@@ -525,12 +528,13 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
           .join('+'),
         (r.spouse[0].taxNom + r.spouse[1].taxNom) / f,
       ),
+      M(r.careNom),
     ]);
   });
   return {
     name: SHEETS.tax,
     rows,
-    widths: [7, ...Array(people * width + people + 1).fill(13)],
+    widths: [7, ...Array(people * width + people + 2).fill(13)],
     freeze: { rows: 1, cols: 1 },
   };
 }

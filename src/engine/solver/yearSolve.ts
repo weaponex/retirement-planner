@@ -29,6 +29,7 @@ import {
 import { classReturns, type ClassReturns } from '../invest/returns';
 import { deaths, firstDeathTransfer } from '../project/death';
 import { mixOfFor, yearMix } from '../project/initialState';
+import { careCostNom } from '../project/care';
 import { spendingNeed } from '../project/spendingNeed';
 import {
   applySplit,
@@ -217,6 +218,8 @@ interface Evaluation {
   /** Each spouse's income before the split. */
   incomes: [TaxableIncome, TaxableIncome];
   spouses: [SplitSpouse, SplitSpouse];
+  /** The medical expenses claimed on each return (C4). */
+  medicalBy: [number, number];
 }
 
 interface YearSetup {
@@ -237,6 +240,8 @@ interface YearSetup {
   grossPay: [number | undefined, number | undefined];
   owners: ReadonlyMap<string, Owner>;
   types: ReadonlyMap<string, string>;
+  /** The year's long-term care costs, claimed as medical expenses on one return (C4). */
+  medicalNom: number;
 }
 
 function incomesFor(setup: YearSetup, draws: Draw[]): [TaxableIncome, TaxableIncome] {
@@ -278,9 +283,22 @@ function splitSpouses(
 }
 
 function evaluate(setup: YearSetup, draws: Draw[], split: SplitChoice): Evaluation {
-  const incomes = incomesFor(setup, draws);
-  const spouses = splitSpouses(setup, draws, incomes);
-  const taxes = householdTax(spouses[0], spouses[1], split, setup.ctx);
+  const before = incomesFor(setup, draws);
+  // C4: the care costs go on the living spouse's return that gives the lower household tax.
+  const claimants = setup.medicalNom > 0 ? OWNERS.filter((o) => setup.state.spouses[o].alive) : [];
+  const options = (claimants.length > 0 ? claimants : [undefined]).map((claimant) => {
+    const incomes = before.map((inc, o) =>
+      o === claimant ? { ...inc, medicalExpensesNom: setup.medicalNom } : inc,
+    ) as [TaxableIncome, TaxableIncome];
+    const spouses = splitSpouses(setup, draws, incomes);
+    const taxes = householdTax(spouses[0], spouses[1], split, setup.ctx);
+    const medicalBy: [number, number] = [0, 0];
+    if (claimant !== undefined) medicalBy[claimant] = setup.medicalNom;
+    return { incomes, spouses, taxes, medicalBy };
+  });
+  const { incomes, spouses, taxes, medicalBy } = options.reduce((best, o) =>
+    o.taxes[0].total + o.taxes[1].total < best.taxes[0].total + best.taxes[1].total ? o : best,
+  );
   const cash =
     fixedTotal(setup.fixed[0]) +
     fixedTotal(setup.fixed[1]) +
@@ -288,7 +306,7 @@ function evaluate(setup: YearSetup, draws: Draw[], split: SplitChoice): Evaluati
     draws.reduce((s, d) => s + d.amountNom, 0) -
     taxes[0].total -
     taxes[1].total;
-  return { cash, draws, taxes, incomes, spouses };
+  return { cash, draws, taxes, incomes, spouses, medicalBy };
 }
 
 /** Each owner's share of the year's gross rent. */
@@ -539,6 +557,7 @@ export function solveYear(
   const p = gainsFor(prepareYear(state, inputs, ctx, variant), options);
   const s = p.state;
   const am = p.assets;
+  const careNom = careCostNom(inputs, s, ctx);
 
   const setup: YearSetup = {
     state: s,
@@ -561,6 +580,7 @@ export function solveYear(
     grossPay: [grossPayFor(s, inputs, 0, ctx), grossPayFor(s, inputs, 1, ctx)],
     owners: new Map(s.accounts.map((a) => [a.id, a.owner])),
     types: new Map(s.accounts.map((a) => [a.id, a.type])),
+    medicalNom: careNom,
   };
 
   // Step 4: required draws: minimums, then the bracket top-up.
@@ -584,7 +604,7 @@ export function solveYear(
 
   // Step 5: solve for W. The target is the need, the asset costs and purchase
   // cash, and this year's contributions, all paid from the year's cash.
-  const need = spendingNeed(inputs, s, ctx);
+  const need = spendingNeed(inputs, s, ctx) + careNom;
   const planned = plannedContributions(s, inputs, ctx);
   const contributionTotal = planned.reduce((sum, c) => sum + (c.fromPay ? c.amount : 0), 0);
   const target = need + am.cashOutNom + contributionTotal;
@@ -744,6 +764,7 @@ export function solveYear(
         split.from === o && !result.spouses[0].excluded && !result.spouses[1].excluded
           ? split.share
           : 0,
+      medicalExpensesNom: result.medicalBy[o],
     };
   }) as [SpouseYear, SpouseYear];
   const row: YearRow = {
@@ -754,6 +775,7 @@ export function solveYear(
     cashYieldNom: 0,
     employerContributionsNom: contributed.employerTotal,
     spendNeedNom: need,
+    careNom,
     afterTaxCashNom: result.cash,
     surplusNom: saved,
     shortfallNom: shortfall,

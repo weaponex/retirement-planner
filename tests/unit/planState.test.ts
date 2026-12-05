@@ -409,3 +409,39 @@ describe('borrowing and renewals in the plan file (Stage D, DD8)', () => {
     );
   });
 });
+
+describe('long-term care in the plan file (Stage C, DC6)', () => {
+  const home = {
+    id: 'home-1',
+    kind: 'home',
+    name: 'Home',
+    owner: 0,
+    owned: 'now',
+    valueToday: 500_000,
+    growth: { mode: 'inflation' },
+  };
+  const plan = (care: unknown, asset?: Record<string, unknown>) => {
+    const d = completePlan();
+    const spouses = d.spouses.map((s, i) => (i === 0 && care ? { ...s, care } : s));
+    return { ...d, spouses, ownedAssets: asset ? [asset] : [] } as unknown as typeof d;
+  };
+  const messages = (d: ReturnType<typeof completePlan>) => {
+    const r = readyToRun(d, cfg);
+    return r.ready ? [] : r.missing.map((m) => m.message);
+  };
+
+  it('takes a care period of 1 to 15 whole years and a cost of $0 or more', () => {
+    expect(messages(plan({ years: 3, monthlyToday: 2129 }))).toEqual([]);
+    expect(messages(plan({ years: 0, monthlyToday: 2129 })).join(' ')).toContain('Years of care');
+    expect(messages(plan({ years: 16, monthlyToday: 2129 })).join(' ')).toContain('Years of care');
+    expect(messages(plan({ years: 3, monthlyToday: -1 })).join(' ')).toContain('Monthly care cost');
+  });
+
+  it('sells real estate when care starts only with a care period', () => {
+    const selling = { ...home, sale: { whenCareStarts: true } };
+    expect(messages(plan({ years: 3, monthlyToday: 2129 }, selling))).toEqual([]);
+    expect(messages(plan(undefined, selling)).join(' ')).toContain(
+      'Selling when care starts needs a care period on the Spending tab',
+    );
+  });
+});

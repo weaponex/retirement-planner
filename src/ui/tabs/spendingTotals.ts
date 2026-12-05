@@ -38,17 +38,17 @@ export function laterAboveSlower(sp: Spending): boolean {
   return phaseMonthly(sp, 1) > phaseMonthly(sp, 0) + 0.5;
 }
 
-export type StageId = 'working' | 'active' | 'slower' | 'later';
+export type StageId = 'working' | 'active' | 'slower' | 'later' | 'care';
 
 /** A retirement phase: active (none), slower (0) or later (1). */
-const PHASE: Record<Exclude<StageId, 'working'>, 0 | 1 | undefined> = {
+const PHASE: Record<'active' | 'slower' | 'later', 0 | 1 | undefined> = {
   active: undefined,
   slower: 0,
   later: 1,
 };
 
 /** One group's monthly amount in a retirement stage: its own amount or its categories. */
-function groupMonthly(sp: Spending, groupId: string, stage: Exclude<StageId, 'working'>): number {
+function groupMonthly(sp: Spending, groupId: string, stage: 'active' | 'slower' | 'later'): number {
   const phase = PHASE[stage];
   const keep = phase === undefined ? 1 : (sp.phases[phase].keepPct ?? 100) / 100;
   const own = sp.groupsMonthlyToday?.[groupId];
@@ -77,17 +77,22 @@ export interface StageTotal {
   /** Each asset's costs held at the stage's start, by asset id. */
   assets: Record<string, AssetCost[]>;
   assetTotal: number;
+  /** Long-term care costs a month (the Care stage only, C6). */
+  care: number;
   total: number;
 }
 
 const num = (v: number | null | undefined) => v ?? 0;
 
 /** Whether the asset is held on January 1 of `year`, as entered (a sale at a death counts as held). */
-function heldIn(a: Asset, year: number): boolean {
+function heldIn(a: Asset, year: number, careYear?: number): boolean {
   if (a.owned !== 'now' && (a.owned.purchaseYear === null || a.owned.purchaseYear > year)) {
     return false;
   }
   if (a.sale && 'year' in a.sale && a.sale.year !== null && a.sale.year <= year) return false;
+  if (a.sale && 'whenCareStarts' in a.sale && careYear !== undefined && careYear <= year) {
+    return false;
+  }
   return true;
 }
 
@@ -130,8 +135,13 @@ function loanPayment(a: Asset, year: number, planStart: number): AssetCost | und
 }
 
 /** An asset's monthly costs in `year`, as entered; none when it is not held then. */
-export function assetCostsIn(a: Asset, year: number, planStart: number): AssetCost[] {
-  if (!heldIn(a, year)) return [];
+export function assetCostsIn(
+  a: Asset,
+  year: number,
+  planStart: number,
+  careYear?: number,
+): AssetCost[] {
+  if (!heldIn(a, year, careYear)) return [];
   const c = a.costs ?? {};
   const out: AssetCost[] = [
     { label: 'Property tax', monthly: num(c.propertyTaxYearToday) / MONTHS },
@@ -163,6 +173,77 @@ export function assetCostsIn(a: Asset, year: number, planStart: number): AssetCo
   return out.filter((x) => x.monthly > 0);
 }
 
+interface CarePeriod {
+  from: number;
+  to: number;
+  monthly: number;
+}
+
+/** Each spouse's care period (C1), when its years and death age are entered. */
+function carePeriods(draft: PlanDraft): (CarePeriod | undefined)[] {
+  return draft.spouses.map((s) => {
+    const c = s.care;
+    if (!c || c.years === null || s.birthYear === null || s.lifeExpectancyTarget === null) {
+      return undefined;
+    }
+    const to = s.birthYear + s.lifeExpectancyTarget;
+    return { from: to - c.years + 1, to, monthly: num(c.monthlyToday) };
+  });
+}
+
+/** The first year every living person is in care (C3), as the engine's `nobodyHomeYear`. */
+export function careSaleYear(draft: PlanDraft): number | undefined {
+  const periods = carePeriods(draft);
+  const deaths = draft.spouses.map((s) =>
+    s.birthYear === null || s.lifeExpectancyTarget === null
+      ? undefined
+      : s.birthYear + s.lifeExpectancyTarget,
+  );
+  const start = draft.planStartYear;
+  if (start === null || deaths.some((d) => d === undefined)) return undefined;
+  const last = Math.max(...(deaths as number[]));
+  for (let y = start; y <= last; y++) {
+    const alive = deaths.flatMap((d, i) => (y <= d! ? [i] : []));
+    if (alive.length > 0 && alive.every((i) => (periods[i]?.from ?? Infinity) <= y)) return y;
+  }
+  return undefined;
+}
+
+/**
+ * The Care stage (C6): the first care period's start, the living-costs share
+ * then (C2: the survivor share while one spouse is at home, none when nobody
+ * is, the survivor share after a first death) and the care cost a month.
+ */
+function careStage(
+  draft: PlanDraft,
+): { startYear: number; share: number; care: number } | undefined {
+  const periods = carePeriods(draft);
+  const starts = periods.flatMap((p) => (p ? [p.from] : []));
+  if (starts.length === 0) return undefined;
+  const year = Math.min(...starts);
+  const alive = draft.spouses.flatMap((s, i) =>
+    s.birthYear !== null &&
+    s.lifeExpectancyTarget !== null &&
+    year <= s.birthYear + s.lifeExpectancyTarget
+      ? [i]
+      : [],
+  );
+  const inCare = (i: number) => {
+    const p = periods[i];
+    return p !== undefined && p.from <= year && year <= p.to;
+  };
+  const atHome = alive.filter((i) => !inCare(i));
+  const survivor = num(draft.estate.survivorPct) / 100;
+  const share =
+    atHome.length === 0
+      ? 0
+      : alive.length < draft.spouses.length || atHome.length < alive.length
+        ? survivor
+        : 1;
+  const care = alive.filter(inCare).reduce((t, i) => t + periods[i]!.monthly, 0);
+  return { startYear: year, share, care };
+}
+
 /** The year the first spouse retires, or none while a retirement year is missing. */
 function firstRetirement(draft: PlanDraft): number | null {
   const years = draft.spouses.map((s) => s.retirementYear);
@@ -191,26 +272,52 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
     { id: 'slower', name: 'Slower years', startYear: from(sp.phases[0].fromYear) },
     { id: 'later', name: 'Later years', startYear: from(sp.phases[1].fromYear) },
   ];
+  const careAt = careStage(draft);
+  if (careAt) stages.push({ id: 'care', name: 'Care', startYear: careAt.startYear });
+  const careYear = careSaleYear(draft);
+  /** The retirement stage a calendar year falls in (the care stage's living costs). */
+  const phaseAt = (year: number): 'active' | 'slower' | 'later' => {
+    const later = from(sp.phases[1].fromYear);
+    const slower = from(sp.phases[0].fromYear);
+    if (later !== null && year >= later) return 'later';
+    if (slower !== null && year >= slower) return 'slower';
+    return 'active';
+  };
   return stages.map(({ id, name, startYear }) => {
     const groups: Record<string, number> = {};
     let living: number;
     if (id === 'working') {
       living = num(sp.workingMonthlyToday);
     } else {
-      living = id === 'active' ? activeMonthly(sp) : phaseMonthly(sp, PHASE[id]!);
+      const stage = id === 'care' ? phaseAt(startYear!) : id;
+      const share = id === 'care' ? careAt!.share : 1;
+      living = (stage === 'active' ? activeMonthly(sp) : phaseMonthly(sp, PHASE[stage]!)) * share;
       if (sp.mode === 'by_category') {
-        for (const g of CATEGORY_GROUPS) groups[g.id] = groupMonthly(sp, g.id, id);
+        for (const g of CATEGORY_GROUPS) groups[g.id] = groupMonthly(sp, g.id, stage) * share;
       }
     }
     const assets: Record<string, AssetCost[]> = {};
     // Without a year (a retirement year not entered), costs are as held today.
     const year = startYear ?? start;
     if (year !== null && start !== null) {
-      for (const a of draft.ownedAssets ?? []) assets[a.id] = assetCostsIn(a, year, start);
+      for (const a of draft.ownedAssets ?? []) {
+        assets[a.id] = assetCostsIn(a, year, start, careYear);
+      }
     }
     const assetTotal = Object.values(assets)
       .flat()
       .reduce((s, x) => s + x.monthly, 0);
-    return { id, name, startYear, living, groups, assets, assetTotal, total: living + assetTotal };
+    const care = id === 'care' ? careAt!.care : 0;
+    return {
+      id,
+      name,
+      startYear,
+      living,
+      groups,
+      assets,
+      assetTotal,
+      care,
+      total: living + assetTotal + care,
+    };
   });
 }

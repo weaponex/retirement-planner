@@ -24,7 +24,7 @@ test('strategy cards stay in place and the change summary follows', async ({ pag
     page.getByRole('radio', { name: 'Early RRSP drawdown', exact: true }),
   ).toHaveAttribute('aria-checked', 'true');
   // Money in, where it went and not covered, in a fixed order (A18).
-  await expect(breakdown.locator('tr')).toHaveCount(24);
+  await expect(breakdown.locator('tr')).toHaveCount(25);
 
   await waitForResults(page);
   await expect(page.getByText(/Last change: Withdrawal strategy/)).toBeVisible();

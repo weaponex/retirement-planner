@@ -26,6 +26,7 @@ function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
     clawback: 0,
     savedToTfsa: 0,
     spendNeed: 55_000,
+    care: 0,
     assetCosts: 0,
     purchases: 0,
     borrowed: 0,

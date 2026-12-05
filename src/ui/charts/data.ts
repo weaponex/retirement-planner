@@ -43,6 +43,8 @@ export interface IncomeRow extends Record<Source, number> {
   clawback: number;
   savedToTfsa: number;
   spendNeed: number;
+  /** Long-term care, part of the spending need (C1). */
+  care: number;
   /** Asset costs and mortgage payments. */
   assetCosts: number;
   purchases: number;
@@ -89,6 +91,7 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       clawback: t(r.clawbackNom),
       savedToTfsa: t(r.savedToTfsaNom),
       spendNeed: t(r.spendNeedNom),
+      care: t(r.careNom),
       assetCosts: t(r.assetCostsNom),
       purchases: t(r.purchasesNom),
       borrowed: t(r.borrowedNom),
