@@ -56,3 +56,4 @@ Moved out of the design's [Known gaps from review](../../designs/retirement-plan
 | ~~SR1-M12~~ | Fixed 2026-11-24 (author), stage 5 preparation: "Registered last" is the default; only the legacy difference is coloured, neutral when the two move in opposite directions | — |
 | ~~SR1-M13~~ | Fixed 2026-11-24 (author), stage 5 preparation: its remaining items (SR1-M2, SR1-M8, SR1-M12) are closed | — |
 | ~~B5-2~~ | Fixed 2026-11-24: every stage 5 screen rebuilt from the mockups; all items in [mockup-gaps.md](mockup-gaps.md) closed | — |
+| ~~B5-1~~ | Fixed 2026-12-08 (author), stage 7: fee levels stay one planning value, shown read-only in Settings; the Custom fee on the Savings tab covers any other fee. The Config contract's wording is corrected | — |

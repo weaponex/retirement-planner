@@ -1,6 +1,7 @@
 // A whole session in a real browser: enter a plan that runs short, edit it
-// fast while it updates, export it, reload the page (nothing is kept), import
-// the file and get the same results, download the audit workbook, move the
+// fast while it updates, export it, reload the page (the plan was saved in the
+// browser, stage 7), clear the browser's storage and import the file (CUJ 5)
+// and get the same results, download the audit workbook, move the
 // year with the keyboard, and check every tab at phone width.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
@@ -11,7 +12,15 @@ const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Esta
 /** The Results page's text, to compare two runs of the same plan (a loaded plan has no change summary). */
 async function headline(page: Page) {
   await waitForResults(page);
-  const text = await page.locator('main').innerText();
+  // The range of outcomes arrives later in its own message (Stage R); leave it out.
+  const text = await page.locator('main').evaluate((main) => {
+    const copy = main.cloneNode(true) as HTMLElement;
+    copy.querySelector('[aria-label="Range of outcomes"]')?.remove();
+    document.body.append(copy);
+    const t = copy.innerText;
+    copy.remove();
+    return t;
+  });
   return text
     .split('\n')
     .filter((l) => !l.startsWith('Last change:'))
@@ -32,11 +41,22 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
   for (const v of ['9000', '12000', '7000', '14000']) await monthly.fill(v);
   const before = await headline(page);
 
-  // Export, reload (the plan is gone), import: the same results.
+  // Export; the plan also saves in the browser a second after the last edit.
   const exported = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const file = await (await exported).path();
   expect(JSON.parse(await readFile(file, 'utf8')).inputs.spending.monthlyTotalToday).toBe(14000);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v1') ?? ''))
+    .toContain('"monthlyTotalToday":14000');
+
+  // Reload: the saved plan comes back, with the same results.
+  await page.reload();
+  await tab(page, 'Results');
+  expect(await headline(page)).toBe(before);
+
+  // CUJ 5: the browser's storage is cleared; the plan is gone until the file is imported.
+  await page.evaluate(() => localStorage.removeItem('rp.plan.v1'));
   await page.reload();
   await expect(page.getByRole('button', { name: 'Start your plan' })).toBeVisible();
   await page.locator('input[type="file"]').first().setInputFiles(file);

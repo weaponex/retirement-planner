@@ -1,5 +1,5 @@
 // Shared steps for the journey tests: a made-up couple entered through the
-// screens, as a user would (the sample plan arrives in stage 7).
+// screens, as a user would (the sample plan has its own journey, `sample.spec.ts`).
 import { expect, type Page } from '@playwright/test';
 
 export interface Couple {

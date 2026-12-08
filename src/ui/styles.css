@@ -2044,3 +2044,9 @@ fieldset:disabled .choice-card {
   font-weight: 600;
   margin: 16px 0 4px;
 }
+
+/* Stage 7: the browser may not keep saved plans (P4). */
+.not-kept {
+  display: block;
+  margin-top: 4px;
+}

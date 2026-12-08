@@ -47,6 +47,8 @@ export interface HouseholdBlock {
   label: string;
 }
 
+export type SaveProblem = 'failed' | 'not_kept';
+
 export interface PlanState {
   inputs: PlanDraft;
   inputsRevision: number;
@@ -66,6 +68,13 @@ export interface PlanState {
   view: View;
   /** An input path or rule key to scroll to and focus. */
   focus?: string | undefined;
+  /**
+   * Stage 7: why the plan isn't safely kept in this browser: a save failed, or the
+   * browser won't keep the data. Export is the lasting copy.
+   */
+  saveProblem?: SaveProblem | undefined;
+  /** Stage 7: a newer plan another tab saved, offered to reload. */
+  otherTabPlan?: PlanDraft | undefined;
 
   setInput(path: string, value: unknown): void;
   clearInput(path: string): void;
@@ -97,6 +106,10 @@ export interface PlanState {
   /** The A4 tick: "Asset costs are not included" in Spending. */
   setAssetCostsExcluded(on: boolean): void;
   setView(view: View, focus?: string): void;
+  setSaveProblem(problem: SaveProblem | undefined): void;
+  offerOtherTab(inputs: PlanDraft): void;
+  /** Reloads the other tab's plan, or keeps this one (which then saves over it). */
+  answerOtherTab(choice: 'reload' | 'keep'): void;
   /**
    * One person or two (S2). To one person: refused while spouse 2 owns
    * anything, returning what (an empty starting account owns nothing and is
@@ -284,6 +297,20 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       resetAllRules() {
         change({ ...get().inputs, ruleOverrides: {} }, 'ruleOverrides');
+      },
+      setSaveProblem(problem) {
+        set({ saveProblem: problem });
+      },
+      offerOtherTab(inputs) {
+        set({ otherTabPlan: inputs });
+      },
+      answerOtherTab(choice) {
+        const theirs = get().otherTabPlan;
+        set({ otherTabPlan: undefined });
+        if (choice === 'reload' && theirs) get().loadPlan(theirs);
+        // Keeping this version saves it again, over the other tab's: a new copy of
+        // the same inputs, which autosave writes; nothing reruns.
+        else set({ inputs: { ...get().inputs } });
       },
       loadPlan(inputs) {
         set({

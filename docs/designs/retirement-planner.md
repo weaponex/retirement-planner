@@ -386,6 +386,15 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | R9 | **The 20-year history (2006–2025)** of FP Canada's 2026 Addendum ("Correlation & Standard Dev." tab, annual data) for both the volatilities and the correlations. | Author, 2026-12-05 |
 | R10 | **Centred on the plan's own returns.** Each class's draws compound, over many years, to the return the main plan uses (FP Canada's figure or the user's override, less the fee). FP Canada's note to add back 0.5% on equities for Monte Carlo is not followed, so the range and the main plan stay consistent. | Author, 2026-12-05 |
 
+#### Decisions for stage 7 (from 2026-12-08)
+
+| # | Decision | Source |
+|---|---|---|
+| P1 | **The sample plan** is the couple of file 44 plus a jointly owned home with a mortgage, so the Assets tab, Total spending and the estate aren't empty. | Author, 2026-12-08 |
+| P2 | **The frozen plan files** fill in every optional field: a couple file and a one-person file (survivor income can't share a file with a couple). | Author, 2026-12-08 |
+| P3 | **Fee levels stay read-only in Settings** (B5-1): the Custom fee covers other fees, and the Config contract's wording is corrected. | Author, 2026-12-08 |
+| P4 | **Autosave details** (mechanical defaults): the saved plan uses the export envelope with `savedAt`; a saved plan that no longer loads is skipped and the app starts empty; persistent storage is asked for at start-up, and a refusal (Chrome declines for most sites not bookmarked or installed) shows a quiet line in the footer, not an alert, while a failed save shows an alert; "keep this version" saves this tab's plan again without rerunning it; loading the sample or importing a file replaces the saved copy, which their dialogs say. | Design, 2026-12-08 |
+
 ### Components and data flow
 
 ```text
@@ -523,7 +532,7 @@ The screens are described in [Screens](#screens).
     *   spending categories: to be listed on the [Spending tab](#spending-tab) (Known gaps SR1-M8);
     *   account ids: `<type>-<owner>-<n>`, for example `rrsp-0-1`, assigned once when the account is created and never reused.
 *   **User changes to rule values:** a plan may hold `ruleOverrides: RuleOverrides`, where `RuleOverrides = Record<string, { value: unknown; defaultTaxYear: number }>`, keyed by a config key. Overrides are never written to the config files.
-    *   **Which keys:** only single values (`number` keys) that have a Settings row. Tables (brackets, age tables, phase-in, lists), presets, shapes, mixes, the life-expectancy tables, `warnings.*`, `market.<class>.geometric_return` and the CPP and OAS age-limit keys (`federal.cpp.start.earliest`, `federal.cpp.start.latest`, `federal.oas.deferral.max_months`), whose input ranges are fixed in the Data contracts, are shown read-only. The table-structure checks below stay in `overrides.ts` for a later release that may open tables to overrides; until then only the range and cross-key checks can reject a value. Returns are changed only through `investing.returnOverride` on the Savings tab; the Settings row for returns links there. Fee levels stay planning choices, but their values can be overridden in Settings like any other key; the plan's `feeLevel` still picks which level applies. Yields are overridable.
+    *   **Which keys:** only single values (`number` keys) that have a Settings row. Tables (brackets, age tables, phase-in, lists), presets, shapes, mixes, the life-expectancy tables, `warnings.*`, `market.<class>.geometric_return` and the CPP and OAS age-limit keys (`federal.cpp.start.earliest`, `federal.cpp.start.latest`, `federal.oas.deferral.max_months`), whose input ranges are fixed in the Data contracts, are shown read-only. The table-structure checks below stay in `overrides.ts` for a later release that may open tables to overrides; until then only the range and cross-key checks can reject a value. Returns are changed only through `investing.returnOverride` on the Savings tab; the Settings row for returns links there. Fee levels stay one planning choice, `planning.fee_levels`, shown read-only in Settings; the plan's `feeLevel` picks which level applies, and the Custom fee on the Savings tab covers any other fee (B5-1, closed 2026-12-08). Yields are overridable.
     *   **Units:** an override is entered in the key's published unit (OAS per month, like the config) and in the defaults' tax-year dollars. It goes through the same loader conversion and the same indexing as the default. Because a loaded `Config` holds yearly amounts, each loaded entry keeps `publishedUnit` (set by `toAnnual` to `CAD_per_month` for the monthly keys); `applyRuleOverrides` multiplies an override by `MONTHS_PER_YEAR` when its key's `publishedUnit` is `CAD_per_month`.
     *   **Validation:** `validateOverride(key, value, overrides, cfg): string[]` in `src/engine/config/overrides.ts` checks, in order:
         *   the value kind's schema (`checkValue(spec: KeySpec, value): string[]`, exported from `schema.ts`; it uses the kind's schema, or the key's `objectSchemas` entry for an `object` key, like `checkEntry`);
@@ -2048,7 +2057,6 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | Finding | Gap | Close before |
 |---|---|---|
 | M1 | `NormalizedInputs`, the engine state, the `YearRow` fields, the reference CSV columns and the `Result` contract are defined in [Data contracts](#data-contracts). The `Warning` type and `warningFacts` are drafted in [Warning contract](#warning-contract-m1-approved-by-the-author-2026-12-03), approved by the author on 2026-12-03 | Closed 2026-12-03 |
-| B5-1 | The Config contract says fee levels can be changed in Settings, but only single-value (`number`) keys can be overridden, and `planning.fee_levels` is one structured value, so Settings shows it read-only. The Custom fee covers other fees. Decide: split it into three number keys, or keep it read-only and change the contract's wording | Stage 7 |
 | B5-3 | Closed 2026-11-26. The author's stage 5 review is built, and the ten config keys it added are validated with the other twelve unvalidated entries (all 86 are now validated). The tax treatment of payroll contributions is sourced: CRA's list of deductions and credits puts lines 30800 (base CPP) and 31200 (EI premiums) under federal non-refundable tax credits and line 22215 (enhanced CPP, CPP2) under net income as a deduction. The author then moved `federal.oas.base_at_65` to the October–December 2026 amount ($762.50, was $742.31 for January–March); the reference test holds the fixture's build-time value (`AS_BUILT` in `referencePlan.test.ts`), since fixture files are not rebuilt without the author | Done |
 | B5-4 | The author's second stage 5 review (2026-11-25) is built (every item in [stage5-review-2.md](../reviews/2026-11-25/stage5-review-2.md)). The hand check behind AR2-R1 found two engine conventions the author may want to look at: foreign dividends in sheltered accounts lose withholding tax (about 0.2% a year with an equity-heavy mix), and each year's yield is credited before the price return, so it compounds within the year (about +0.04% a year) | Author review, before `stage-5` |
 | B5-5 | Closed 2026-12-03: the "Money locked in a LIRA" warning (`money_locked_in_lira`) is built in stage 6. Decided by the author (2026-11-26, AR2-L1): a LIRA set to become a LIF at 71 cannot pay for spending until then; the 71 default stays, and stage 6 adds the "Money locked in a LIRA" warning (Warning triggers) | Stage 6 |
@@ -2082,7 +2090,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D19, A31). Tagged `stage-d` 2026-12-04 | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | C | Long-term care costs: a care period before each death, usual spending at the survivor share during care, selling a home when care starts, and the medical expense credit ([Stage C files](#stage-c-long-term-care-files); C1 to C7, A31) | `stage-d` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | R | Random lifespans and returns: a range of outcomes from 500 random runs beside the fixed-return plan ([Stage R files](#stage-r-random-outcomes-files); R1 to R10, A31) | `stage-c` tagged (done 2026-12-05); the brief and this design amended (done 2026-12-05) |
-| 7 | Saving, export/import, sample plan | `stage-r` tagged (A31) |
+| 7 | Saving, export/import, sample plan ([decisions P1 to P3](#decisions-for-stage-7-from-2026-12-08)). Autosave, the sample plan, the frozen plan files and CUJ 1 and 5 built 2026-12-08 | `stage-r` tagged (done 2026-12-08) |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.
@@ -2534,7 +2542,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
     *   **`defaults.ts`:** the empty-plan values: the Balanced mix, the Index ETFs fee level, the spending phases from `planning.spending_phases`, the category list, the strategy "Registered last" and the bracket level "Top of the first bracket"; and `defaultLifeExpectancy(sex, age, cfg)`.
     *   **`changeSummary(previous, current, edits)`:** lists changes in whether spending is covered, after-tax legacy, lifetime tax, clawback years and first shortfall year, plus warnings added or cleared. It names the edit when there is one ("Retirement year, Alex"), or counts them ("3 changes: …"). A plan load or import shows no change summary.
 
-##### 43. `./src/state/persistence/planSchema.ts`, `./storage.ts`, `./exportImport.ts` (`planSchema.ts` exists, stage 5; `exportImport.ts` exists since 2026-11-26; `storage.ts` stage 7)
+##### 43. `./src/state/persistence/planSchema.ts`, `./storage.ts`, `./exportImport.ts` (`planSchema.ts` exists, stage 5; `exportImport.ts` exists since 2026-11-26; `storage.ts` exists, stage 7)
 
 *   `planSchema.ts` was built in stage 5, for the readiness check; `exportImport.ts` was built ahead of stage 7 at the author's request (AR2-X1, AR2-X2); `storage.ts` (autosave) comes in stage 7.
 
@@ -2545,9 +2553,9 @@ The files stage 2 may create or change. Anything not listed here is out of bound
     *   export file naming and the newer-version refusal message;
     *   the `storage` event: when another tab saves the plan, offer "Reload it, or keep this version".
 
-##### 44. `./src/state/samplePlan.ts` (Create, stage 7)
+##### 44. `./src/state/samplePlan.ts` (Exists, stage 7)
 
-*   **Proposed Changes**: A fictional Ontario couple (the mockups used "Alex and Sam"):
+*   **Proposed Changes**: A fictional Ontario couple (the mockups used "Alex and Sam"), with ages and years counted from the plan's start year, and (P1) a jointly owned home with a mortgage, its costs on the Assets tab and left out of the categories (A4):
     *   spouses born in different years, one retiring two years before the other;
     *   an RRSP, a TFSA and a non-registered account;
     *   spending by category, with one category that differs later;
@@ -2642,9 +2650,9 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   **Proposed Changes**: A made-up couple at fixed returns. The expected rows are built by a separate AI session from this design, `docs/units-and-conventions.md` and the config, without seeing engine code. Columns follow `YearRow`. The engine must match within $1 per cell.
 
-##### 54. `./tests/fixtures/saved-plans/v1.json` (Create, stage 7)
+##### 54. `./tests/fixtures/saved-plans/v1.json` and `./v1-single.json` (Exist, stage 7)
 
-*   **Proposed Changes**: A version 1 export, frozen for future schema tests.
+*   **Proposed Changes**: Version 1 exports, frozen for future schema tests (P2): `v1.json`, a made-up couple with every optional field a couple can have (care periods, a CPP estimate at a start age, a year of arrival, positions and an original cost, a DC pension, the 50% unlock, a bridge and a fixed-indexed DB pension, mortgage renewals, a HELOC part borrowed to invest, a reverse mortgage, a downsize with a new mortgage, a rental with expenses and a sale year, a cottage bought later and sold when care starts, a group's own amount, later amounts, living costs while working, own returns, a custom fee and a rule override); `v1-single.json`, one person with survivor income and care. `tests/unit/persistence.test.ts` checks each loads with every field as written, passes the readiness check and runs. They are never changed.
 
 ##### 55. `./tests/fixtures/paid-tool-comparison.md` (Create, before stage 8)
 

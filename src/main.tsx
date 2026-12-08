@@ -1,7 +1,9 @@
-// The browser entry point: one plan store connected to the engine Worker, and
+// The browser entry point: one plan store connected to the engine Worker,
+// loaded from and autosaved to the browser (stage 7; design: Persistence), and
 // the app shell.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { askToKeep, browserStorage, readSaved, startAutosave } from './state/persistence/storage';
 import { PlanStoreContext } from './state/react';
 import { createPlanStore } from './state/store';
 import { App } from './ui/App';
@@ -14,10 +16,19 @@ import './ui/styles.css';
 import { createEngineClient } from './worker/client';
 import { createWorker } from './worker/createWorker';
 
+const storage = browserStorage();
+const saved = readSaved(storage);
 const store = createPlanStore({
   cfg: bundledConfig(),
   connect: (callbacks) => createEngineClient(createWorker, __APP_VERSION__, callbacks),
+  ...(saved && { initial: saved }),
 });
+startAutosave(store, { storage, appVersion: __APP_VERSION__, events: window });
+if (!storage) store.getState().setSaveProblem('failed');
+else
+  void askToKeep(navigator.storage).then((kept) => {
+    if (!kept) store.getState().setSaveProblem('not_kept');
+  });
 
 const root = document.getElementById('root');
 if (root) {

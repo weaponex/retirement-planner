@@ -1,11 +1,13 @@
 // The app shell (design file 45; mockups Main, FirstRun): the header with the
 // household's names, the tax-year chip and the plan buttons; the tab bar with
 // the Results badge; the welcome screen for an empty plan; the footer
-// disclaimer; and the first-run dialog.
+// disclaimer; the first-run dialog; and (stage 7) the sample plan and the
+// notices about saving in the browser.
 import { useEffect, useRef, useState } from 'react';
 import type { PlanDraft } from '../state/draft';
 import { exportPlan, importPlan } from '../state/persistence/exportImport';
 import { usePlan, usePlanStore } from '../state/react';
+import { samplePlan } from '../state/samplePlan';
 import type { TabId } from '../state/store';
 import { bundledConfig } from './config';
 import { DISCLAIMER } from './content/disclaimer';
@@ -31,7 +33,6 @@ export const TABS: { id: TabId; label: string }[] = [
 ];
 
 const SEEN_KEY = 'rp.disclaimer.seen';
-const STAGE_7 = 'The sample plan arrives in a later version';
 
 function seenDisclaimer(): boolean {
   try {
@@ -75,6 +76,99 @@ type ImportState =
   | { kind: 'idle' }
   | { kind: 'refused'; message: string }
   | { kind: 'confirm'; name: string; inputs: PlanDraft };
+
+/**
+ * Loads the made-up sample couple (design file 44). A plan already open is
+ * replaced only after the user confirms, as for an import.
+ */
+function SampleButton({ className, onLoaded }: { className: string; onLoaded(): void }) {
+  const loadPlan = usePlan((s) => s.loadPlan);
+  const empty = useEmptyPlan();
+  const [confirm, setConfirm] = useState(false);
+  const load = () => {
+    loadPlan(samplePlan(bundledConfig()));
+    setConfirm(false);
+    onLoaded();
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        title="A made-up couple, Alex and Sam, to try the planner with"
+        onClick={() => (empty ? load() : setConfirm(true))}
+      >
+        Load sample plan
+      </button>
+      {confirm && (
+        <div className="dialog-backdrop">
+          <div role="dialog" aria-modal="true" aria-labelledby="sample-title" className="dialog">
+            <h2 id="sample-title">Replace this plan with the sample?</h2>
+            <p>
+              The sample plan, a made-up couple, replaces the plan open now and its copy saved in
+              this browser. Export the plan open now first to keep it.
+            </p>
+            <div className="row">
+              <button type="button" className="btn-primary" onClick={load}>
+                Replace the plan
+              </button>
+              <button type="button" className="btn" onClick={() => setConfirm(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Saving in the browser (stage 7): a notice when a save failed, and the offer
+ * when another tab saved the plan.
+ */
+/**
+ * A quiet line when the browser won't promise to keep the data (P4): Chrome
+ * declines for most sites a person hasn't bookmarked or installed, so this is
+ * a reminder, not an alarm.
+ */
+function NotKeptNote() {
+  const notKept = usePlan((s) => s.saveProblem === 'not_kept');
+  return notKept ? (
+    <span className="not-kept">
+      This browser may clear saved plans when it needs space; Export keeps a copy.
+    </span>
+  ) : null;
+}
+
+function SaveNotices() {
+  const problem = usePlan((s) => s.saveProblem);
+  const other = usePlan((s) => s.otherTabPlan);
+  const answer = usePlan((s) => s.answerOtherTab);
+  return (
+    <>
+      {problem === 'failed' && (
+        <div className="notice" role="alert">
+          This browser couldn’t save your plan (storage is full or turned off, as in some private
+          windows). Export it to keep a copy.
+        </div>
+      )}
+      {other && (
+        <div className="notice" role="alert">
+          This plan was changed in another tab.{' '}
+          <button type="button" className="link" onClick={() => answer('reload')}>
+            Reload it
+          </button>{' '}
+          or{' '}
+          <button type="button" className="link" onClick={() => answer('keep')}>
+            keep this version
+          </button>
+          .
+        </div>
+      )}
+    </>
+  );
+}
 
 /**
  * Loads an exported plan (AR2-X2). A plan already open is replaced only after
@@ -130,8 +224,8 @@ function ImportButton({
               <p>{state.message}</p>
             ) : (
               <p>
-                {state.name} replaces the plan open now. The plan open now is not saved anywhere
-                else; Export it first to keep it.
+                {state.name} replaces the plan open now, and its copy saved in this browser. Export
+                the plan open now first to keep it.
               </p>
             )}
             <div className="row">
@@ -164,14 +258,12 @@ function Welcome({ onStart }: { onStart(): void }) {
         <button type="button" className="btn-primary" onClick={onStart}>
           Start your plan
         </button>
-        <button type="button" className="btn btn-large" disabled title={STAGE_7}>
-          Load sample plan
-        </button>
+        <SampleButton className="btn btn-large" onLoaded={onStart} />
         <ImportButton label="Import a saved plan" className="btn btn-large" onLoaded={onStart} />
       </div>
       <p className="note">
-        The app cannot send what you enter over the network; your plan stays in this browser. It is
-        not saved yet: Export it to keep a copy.
+        The app cannot send what you enter over the network. Your plan is saved in this browser as
+        you go; Export it to keep a copy anywhere else.
       </p>
     </div>
   );
@@ -286,9 +378,7 @@ export function App() {
             <HouseholdNames />
             <TaxYearChip />
             <span className="spacer" />
-            <button type="button" className="btn" disabled title={STAGE_7}>
-              Load sample plan
-            </button>
+            <SampleButton className="btn" onLoaded={() => setStarted(true)} />
             <ImportButton label="Import" className="btn" onLoaded={() => setStarted(true)} />
             <ExportButton />
             <button type="button" className="btn" onClick={() => setView('settings')}>
@@ -313,10 +403,12 @@ export function App() {
           ))}
         </nav>
       )}
+      <SaveNotices />
       <ConfigNotice />
       <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
       <footer className="app-footer">
         {DISCLAIMER}
+        <NotKeptNote />
         <span className="app-version">Version {__APP_VERSION__}</span>
       </footer>
       {firstRun && <FirstRunDialog onClose={() => setFirstRun(false)} />}

@@ -8,9 +8,12 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 
 ## Interface
 
-- `App.tsx`: the header (the household's names, the tax-year chip, Load sample plan, Import,
+- `App.tsx`: the header (the household's names, the tax-year chip, Load sample plan (stage 7,
+  replacing an open plan after a confirm), Import,
   Export, which downloads the plan as a file (AR2-X1), Import with its replace and refusal
-  dialog (AR2-X2), and Settings; on Settings its own header with Back to plan), the config notice, the tab
+  dialog (AR2-X2), and Settings; on Settings its own header with Back to plan), the save notices
+  (stage 7: a failed save or storage the browser won't keep, and another tab's save to reload or
+  keep), the config notice, the tab
   bar with the Results badge, the welcome screen for an empty plan, the footer disclaimer and the
   first-run dialog. `TABS`.
 - `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, an editor per

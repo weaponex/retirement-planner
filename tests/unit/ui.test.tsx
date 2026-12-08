@@ -87,7 +87,38 @@ describe('the app shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to plan' }));
     expect(
       (screen.getByRole('button', { name: 'Load sample plan' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    ).toBe(false);
+  });
+
+  it('loads the sample plan at once into an empty plan, and after confirming over one (stage 7)', () => {
+    const { store } = renderApp();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Load sample plan' })[0]!);
+    expect(store.getState().inputs.spouses.map((x) => x.name)).toEqual(['Alex', 'Sam']);
+    expect(store.getState().missing).toEqual([]);
+    store.getState().setInput('spouses.0.name', 'Robin');
+    fireEvent.click(screen.getByRole('button', { name: 'Load sample plan' }));
+    expect(screen.getByRole('dialog', { name: 'Replace this plan with the sample?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(store.getState().inputs.spouses[0]!.name).toBe('Robin');
+    fireEvent.click(screen.getByRole('button', { name: 'Load sample plan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Replace the plan' }));
+    expect(store.getState().inputs.spouses[0]!.name).toBe('Alex');
+  });
+
+  it('says when the browser can’t keep the plan, and offers another tab’s save (stage 7)', () => {
+    const { store } = renderApp(completePlan());
+    act(() => store.getState().setSaveProblem('not_kept'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(/may clear saved plans when it needs space/)).toBeTruthy();
+    act(() => store.getState().setSaveProblem('failed'));
+    expect(screen.getByRole('alert').textContent).toMatch(/couldn’t save your plan/);
+    act(() => store.getState().setSaveProblem(undefined));
+    const theirs = setAt(completePlan(), 'spouses.0.name', 'Jo');
+    act(() => store.getState().offerOtherTab(theirs));
+    expect(screen.getByRole('alert').textContent).toMatch(/changed in another tab/);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload it' }));
+    expect(store.getState().inputs.spouses[0]!.name).toBe('Jo');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

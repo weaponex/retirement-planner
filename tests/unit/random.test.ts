@@ -12,7 +12,6 @@ import { drawDeathAge, mortality, survivalAge, type Sex } from '../../src/engine
 import { percentile, runWith, summarize } from '../../src/engine/random/range';
 import { cholesky, drawReturns, returnModel } from '../../src/engine/random/returns';
 import { makeRng, runSeed } from '../../src/engine/random/rng';
-import type { PlanInputs } from '../../src/engine/types';
 import { makeDeflator } from '../../src/engine/units';
 import { couplePlan, planConfig } from './helpers/couplePlan';
 

@@ -46,6 +46,13 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 - `persistence/exportImport.ts`: `exportPlan(inputs, meta)` (named by `exportFileName(inputs, now)`: the names in the plan and the local time to the second) and `importPlan(text, fileName)`, the
   export file and its check (AR2-X1, AR2-X2, ahead of stage 7). A file saved before Stage A (no
   `ownedAssets`, or an `estate.homeValueToday`) is refused (A7).
+- `persistence/storage.ts` (stage 7): `STORAGE_KEY` (`rp.plan.v1`), `browserStorage()`,
+  `savedText`, `readSaved(storage)`, `readSavedText(text)`, `writeSaved(storage, inputs, appVersion,
+  now)`, `startAutosave(store, { storage, appVersion, now?, delayMs?, events? })` (saves a second
+  after the last change of `inputs`; another tab's save becomes `offerOtherTab`; a failed save sets
+  `saveProblem`) and `askToKeep(navigator.storage)`.
+- `samplePlan.ts` (stage 7): `samplePlan(cfg, today)`, the made-up couple Alex and Sam (file 44,
+  P1).
 - `react.ts`: `PlanStoreContext`, `usePlan(selector)`.
 
 ## Invariants

@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "inputs": {
+    "schemaVersion": 1,
+    "planStartYear": 2026,
+    "spouses": [
+      {
+        "name": "Robin",
+        "birthYear": 1965,
+        "birthMonth": 4,
+        "sexAtBirth": "M",
+        "retirementYear": 2027,
+        "lifeExpectancyTarget": 94,
+        "cppAtStartToday": null,
+        "cppStartAge": 70,
+        "oasStartAge": 70,
+        "arrivedInCanadaYear": null,
+        "grossPayToday": 125000,
+        "survivorIncome": {
+          "cppMonthlyToday": 520,
+          "dbAnnualToday": 8000,
+          "dbIndexing": "fixed",
+          "dbIndexRate": 0.01
+        },
+        "care": {
+          "years": 4,
+          "monthlyToday": 3000
+        }
+      }
+    ],
+    "accounts": [
+      {
+        "id": "rrsp-0-1",
+        "owner": 0,
+        "type": "rrsp",
+        "balanceToday": 380000,
+        "annualContributionToday": 0,
+        "mixId": "balanced",
+        "mix": {
+          "cad_equity": 20,
+          "us_equity": 25,
+          "intl_equity": 10,
+          "em_equity": 5,
+          "bonds": 35,
+          "cash": 5
+        },
+        "conversionAge": 71
+      },
+      {
+        "id": "tfsa-0-1",
+        "owner": 0,
+        "type": "tfsa",
+        "balanceToday": 95000,
+        "annualContributionToday": 7000,
+        "mixId": "balanced",
+        "mix": {
+          "cad_equity": 20,
+          "us_equity": 25,
+          "intl_equity": 10,
+          "em_equity": 5,
+          "bonds": 35,
+          "cash": 5
+        },
+        "tfsaRoomToday": 0
+      },
+      {
+        "id": "lira-0-1",
+        "owner": 0,
+        "type": "lira",
+        "balanceToday": 0,
+        "annualContributionToday": 0,
+        "mixId": "balanced",
+        "mix": {
+          "cad_equity": 20,
+          "us_equity": 25,
+          "intl_equity": 10,
+          "em_equity": 5,
+          "bonds": 35,
+          "cash": 5
+        },
+        "conversionAge": 71,
+        "lifUnlock50": false
+      },
+      {
+        "id": "nonreg-0-1",
+        "owner": 0,
+        "type": "nonreg",
+        "balanceToday": 60000,
+        "annualContributionToday": 0,
+        "mixId": "balanced",
+        "mix": {
+          "cad_equity": 20,
+          "us_equity": 25,
+          "intl_equity": 10,
+          "em_equity": 5,
+          "bonds": 35,
+          "cash": 5
+        }
+      }
+    ],
+    "dbPensions": [
+      {
+        "owner": 0,
+        "lifetimeAnnualToday": 24000,
+        "startAge": 62,
+        "bridgeAnnualToday": 7200,
+        "bridgeEndAge": 65,
+        "indexing": "full",
+        "survivorPct": 60
+      }
+    ],
+    "ownedAssets": [
+      {
+        "id": "home-1",
+        "kind": "home",
+        "name": "Home",
+        "owner": 0,
+        "owned": "now",
+        "valueToday": 850000,
+        "growth": {
+          "mode": "inflation"
+        },
+        "costs": {
+          "propertyTaxYearToday": 5400,
+          "insuranceYearToday": 1800,
+          "maintenanceYearToday": 4200,
+          "utilitiesYearToday": 3000
+        },
+        "mortgage": {
+          "balanceNom": 165000,
+          "rate": 0.048,
+          "paymentMonthlyNom": 1850
+        },
+        "sale": {
+          "whenCareStarts": true
+        }
+      }
+    ],
+    "spending": {
+      "mode": "one_total",
+      "monthlyTotalToday": 4200,
+      "categories": {
+        "mortgage_rent": {
+          "monthlyToday": 0
+        },
+        "property_tax": {
+          "monthlyToday": 0
+        },
+        "hydro": {
+          "monthlyToday": 140
+        },
+        "gas_fuel": {
+          "monthlyToday": 0
+        },
+        "internet": {
+          "monthlyToday": 90
+        },
+        "mobile_phone": {
+          "monthlyToday": 110
+        },
+        "auto_payment": {
+          "monthlyToday": 450,
+          "laterOverrideToday": [0, 0]
+        },
+        "auto_gas": {
+          "monthlyToday": 220
+        },
+        "public_transit": {
+          "monthlyToday": 0
+        },
+        "home_auto_insurance": {
+          "monthlyToday": 0
+        },
+        "life_insurance": {
+          "monthlyToday": 60
+        },
+        "disability_insurance": {
+          "monthlyToday": 0
+        },
+        "bank_fees": {
+          "monthlyToday": 15
+        },
+        "groceries": {
+          "monthlyToday": 1300
+        },
+        "restaurants": {
+          "monthlyToday": 450
+        },
+        "fast_food": {
+          "monthlyToday": 0
+        },
+        "alcohol_bars": {
+          "monthlyToday": 0
+        },
+        "travel_transport": {
+          "monthlyToday": 700
+        },
+        "travel_accommodation": {
+          "monthlyToday": 700
+        },
+        "travel_food_drink": {
+          "monthlyToday": 0
+        },
+        "travel_activities": {
+          "monthlyToday": 300
+        },
+        "travel_insurance": {
+          "monthlyToday": 0
+        },
+        "travel_gear": {
+          "monthlyToday": 0
+        },
+        "travel_shopping": {
+          "monthlyToday": 0
+        },
+        "shopping": {
+          "monthlyToday": 450
+        },
+        "pharmacy": {
+          "monthlyToday": 80
+        },
+        "gifts_donations": {
+          "monthlyToday": 300
+        },
+        "cash": {
+          "monthlyToday": 0
+        },
+        "other": {
+          "monthlyToday": 350
+        }
+      },
+      "phases": [
+        {
+          "fromYear": 15,
+          "keepPct": 70
+        },
+        {
+          "fromYear": 25,
+          "keepPct": 60
+        }
+      ],
+      "workingMonthlyToday": 3000,
+      "assetCostsExcluded": true
+    },
+    "estate": {
+      "survivorPct": 70,
+      "legacyGoalToday": 250000
+    },
+    "investing": {
+      "mixId": "balanced",
+      "mix": {
+        "cad_equity": 20,
+        "us_equity": 25,
+        "intl_equity": 10,
+        "em_equity": 5,
+        "bonds": 35,
+        "cash": 5
+      },
+      "shapeId": "steady",
+      "presetId": "own_mix",
+      "rebalance": true,
+      "feeLevel": "index_etf"
+    },
+    "withdrawal": {
+      "strategyId": "registered_last",
+      "bracketLevel": "first_bracket"
+    },
+    "ruleOverrides": {}
+  },
+  "meta": {
+    "exportedAt": "2026-12-08T17:00:00.000Z",
+    "appVersion": "stage-7 (frozen v1 fixture)",
+    "disclaimer": "This tool shows projections under the assumptions you enter. It is not financial, tax or legal advice."
+  }
+}
