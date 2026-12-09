@@ -58,7 +58,7 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
   // CUJ 5: the browser's storage is cleared; the plan is gone until the file is imported.
   await page.evaluate(() => localStorage.removeItem('rp.plan.v1'));
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Start your plan' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
   await page.locator('input[type="file"]').first().setInputFiles(file);
   expect(await headline(page)).toBe(before);
 

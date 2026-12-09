@@ -13,7 +13,7 @@ export interface Couple {
 export async function openApp(page: Page) {
   await page.goto('./');
   await page.getByRole('button', { name: 'I understand' }).click();
-  await page.getByRole('button', { name: 'Start your plan' }).click();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
 }
 
 export async function tab(page: Page, name: string) {

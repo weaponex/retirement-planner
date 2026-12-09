@@ -12,7 +12,7 @@ const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Esta
 test('the sample plan on a phone', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'I understand' }).click();
-  await page.getByRole('button', { name: 'Load sample plan' }).last().click();
+  await page.getByRole('button', { name: 'Sample', exact: true }).click();
   await waitForResults(page);
 
   // PH1: one header line; the plan buttons are behind the menu.

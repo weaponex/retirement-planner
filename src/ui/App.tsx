@@ -87,7 +87,17 @@ type ImportState =
  * Loads the made-up sample couple (design file 44). A plan already open is
  * replaced only after the user confirms, as for an import.
  */
-function SampleButton({ className, onLoaded }: { className: string; onLoaded(): void }) {
+function SampleButton({
+  className,
+  onLoaded,
+  label = 'Load sample plan',
+  title = 'A made-up couple, Alex and Sam, to try the planner with',
+}: {
+  className: string;
+  onLoaded(): void;
+  label?: string;
+  title?: string;
+}) {
   const loadPlan = usePlan((s) => s.loadPlan);
   const empty = useEmptyPlan();
   const [confirm, setConfirm] = useState(false);
@@ -101,10 +111,10 @@ function SampleButton({ className, onLoaded }: { className: string; onLoaded(): 
       <button
         type="button"
         className={className}
-        title="A made-up couple, Alex and Sam, to try the planner with"
+        title={title}
         onClick={() => (empty ? load() : setConfirm(true))}
       >
-        Load sample plan
+        {label}
       </button>
       {confirm &&
         createPortal(
@@ -242,10 +252,12 @@ function ImportButton({
   label,
   className,
   onLoaded,
+  title,
 }: {
   label: string;
   className: string;
   onLoaded(): void;
+  title?: string;
 }) {
   const loadPlan = usePlan((s) => s.loadPlan);
   const empty = useEmptyPlan();
@@ -259,7 +271,12 @@ function ImportButton({
   const close = () => setState({ kind: 'idle' });
   return (
     <>
-      <button type="button" className={className} onClick={() => input.current?.click()}>
+      <button
+        type="button"
+        className={className}
+        title={title}
+        onClick={() => input.current?.click()}
+      >
         {label}
       </button>
       <input
@@ -314,18 +331,33 @@ function ImportButton({
 function Welcome({ onStart }: { onStart(): void }) {
   return (
     <div className="welcome">
-      <h1 className="display">Plan your retirement as a couple in Ontario</h1>
+      <h1 className="display">Plan your retirement in Ontario, on your own or as a couple</h1>
       <p className="lead">
-        Enter your ages, savings, pensions and spending. The planner works out, year by year, how
-        much to withdraw from each account, the tax you pay, and what’s left at the end, in today’s
-        dollars.
+        Enter your ages, savings, pensions and spending, for one person or two. The planner works
+        out, year by year, how much to withdraw from each account, the tax you pay, and what’s left
+        at the end, in today’s dollars. For a couple, it plans the years after the first death too.
       </p>
       <div className="row">
-        <button type="button" className="btn-primary" onClick={onStart}>
-          Start your plan
+        <SampleButton
+          className="btn btn-large"
+          onLoaded={onStart}
+          label="Sample"
+          title="Load a made-up couple, Alex and Sam, to see how the planner works"
+        />
+        <button
+          type="button"
+          className="btn-primary"
+          title="Start an empty plan and enter your own details"
+          onClick={onStart}
+        >
+          New
         </button>
-        <SampleButton className="btn btn-large" onLoaded={onStart} />
-        <ImportButton label="Import a saved plan" className="btn btn-large" onLoaded={onStart} />
+        <ImportButton
+          label="Import"
+          className="btn btn-large"
+          title="Open a plan file you exported earlier"
+          onLoaded={onStart}
+        />
       </div>
       <p className="note">
         The app cannot send what you enter over the network. Your plan is saved in this browser as
