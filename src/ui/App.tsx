@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import type { PlanDraft } from '../state/draft';
 import { exportPlan, importPlan } from '../state/persistence/exportImport';
 import { usePlan, usePlanStore } from '../state/react';
+import { emptyPlan } from '../state/defaults';
 import { samplePlan } from '../state/samplePlan';
 import type { TabId } from '../state/store';
 import { bundledConfig } from './config';
@@ -117,6 +118,60 @@ function SampleButton({ className, onLoaded }: { className: string; onLoaded(): 
               <div className="row">
                 <button type="button" className="btn-primary" onClick={load}>
                   Replace the plan
+                </button>
+                <button type="button" className="btn" onClick={() => setConfirm(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/**
+ * Empties the plan and goes back to the welcome screen. Like the sample and an
+ * import, it replaces a plan already open only after the user confirms.
+ */
+function NewPlanButton({ className, onCleared }: { className: string; onCleared(): void }) {
+  const loadPlan = usePlan((s) => s.loadPlan);
+  const setView = usePlan((s) => s.setView);
+  const empty = useEmptyPlan();
+  const [confirm, setConfirm] = useState(false);
+  const clear = () => {
+    loadPlan(emptyPlan(bundledConfig()));
+    setView('household');
+    setConfirm(false);
+    onCleared();
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        onClick={() => (empty ? clear() : setConfirm(true))}
+      >
+        Start a new plan
+      </button>
+      {confirm &&
+        createPortal(
+          <div className="dialog-backdrop">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="new-plan-title"
+              className="dialog"
+            >
+              <h2 id="new-plan-title">Start a new plan?</h2>
+              <p>
+                An empty plan replaces the plan open now and its copy saved in this browser,
+                including any changes in Settings. Export the plan open now first to keep it.
+              </p>
+              <div className="row">
+                <button type="button" className="btn-primary" onClick={clear}>
+                  Start a new plan
                 </button>
                 <button type="button" className="btn" onClick={() => setConfirm(false)}>
                   Cancel
@@ -457,6 +512,7 @@ export function App() {
             <PlanMenu>
               <TaxYearChip />
               <span className="spacer" />
+              <NewPlanButton className="btn menu-new" onCleared={() => setStarted(false)} />
               <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
               <ImportButton
                 label="Import"

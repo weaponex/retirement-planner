@@ -1,6 +1,7 @@
 // The phone layout (stage PH, decisions PH1 to PH9) in a real browser at a
 // phone's width: no screen scrolls sideways, the tabs and the results bar stay
-// in view, the plan menu works, and an editor opens full screen.
+// in view, the plan menu works, and an editor opens full screen. Every
+// Settings section fits too, with no table cut off on the right.
 import { expect, test } from '@playwright/test';
 import { tab, waitForResults } from './helpers';
 
@@ -53,4 +54,30 @@ test('the sample plan on a phone', async ({ page }) => {
 
   await bar.click();
   await expect(page.locator('.goal-card').first()).toContainText('Your spending is covered in all');
+});
+
+test('every Settings section fits a phone, with nothing cut off on the right', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'I understand' }).click();
+  await page.getByRole('button', { name: 'Plan menu' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const picker = page.locator('select', { has: page.locator('option', { hasText: 'Income tax' }) });
+  const sections = await picker.locator('option').allInnerTexts();
+  expect(sections.length).toBeGreaterThan(5);
+  for (const name of sections) {
+    await picker.selectOption({ label: name });
+    // Nothing reaches past the screen's right edge, and no table needs a sideways scroll.
+    const cut = await page.evaluate(() => {
+      const w = document.documentElement.clientWidth;
+      const past = [...document.querySelectorAll('.settings-body *')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.right > w + 0.5;
+      }).length;
+      const scrolls = [...document.querySelectorAll('.settings-body .scroll-x')].filter(
+        (el) => el.scrollWidth > el.clientWidth + 1,
+      ).length;
+      return past + scrolls;
+    });
+    expect(cut, `${name} is cut off on a phone`).toBe(0);
+  }
 });

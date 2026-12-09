@@ -2152,18 +2152,21 @@ fieldset:disabled .choice-card {
   .menu-sample {
     order: 3;
   }
-  .menu-settings {
+  .menu-new {
     order: 4;
+  }
+  .menu-settings {
+    order: 5;
     border-top: 1px solid var(--line-soft) !important;
     border-radius: 0 !important;
   }
   .plan-menu-items .chip {
-    order: 5;
+    order: 6;
     align-self: flex-start;
     margin: 6px 12px 4px;
   }
   .plan-menu-items .note {
-    order: 6;
+    order: 7;
     font-size: 12px;
     color: var(--note);
     padding: 4px 12px 6px;
@@ -2571,8 +2574,25 @@ fieldset:disabled .choice-card {
 }
 @media (max-width: 760px) {
   /* Settings: the federal and Ontario brackets stack; wide tables keep their first column. */
-  .bracket-pair {
+  .bracket-pair,
+  .age-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The credits table's three columns fit the screen with narrower boxes. */
+  .cells-table td,
+  .cells-table th {
+    padding-right: 8px;
+  }
+  .cells-table td:last-child,
+  .cells-table th:last-child {
+    padding-right: 0;
+  }
+  .cells-table .rule-value input.num {
+    width: 88px;
+  }
+  /* The RRIF and LIF rates: three ages to a row, so a row fits the screen. */
+  .age-grid {
+    grid-template-columns: repeat(3, max-content);
   }
   .scroll-x table th:first-child,
   .scroll-x table td:first-child {

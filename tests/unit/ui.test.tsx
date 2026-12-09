@@ -105,6 +105,24 @@ describe('the app shell', () => {
     expect(store.getState().inputs.spouses[0]!.name).toBe('Alex');
   });
 
+  it('starts a new plan after confirming, back on the welcome screen', () => {
+    const { store } = renderApp(completePlan());
+    store.getState().setRule('federal.tfsa.annual_limit', 7500);
+    nav('Spending');
+    fireEvent.click(screen.getByRole('button', { name: 'Start a new plan' }));
+    expect(screen.getByRole('dialog', { name: 'Start a new plan?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(store.getState().inputs.spouses[0]!.name).toBe('Alex');
+    fireEvent.click(screen.getByRole('button', { name: 'Start a new plan' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Start a new plan' }),
+    );
+    expect(store.getState().inputs.spouses.every((x) => x.birthYear === null)).toBe(true);
+    expect(store.getState().inputs.ruleOverrides).toEqual({});
+    expect(store.getState().view).toBe('household');
+    expect(screen.getByRole('heading', { name: /Plan your retirement as a couple/ })).toBeTruthy();
+  });
+
   it('says when the browser can’t keep the plan, and offers another tab’s save (stage 7)', () => {
     const { store } = renderApp(completePlan());
     act(() => store.getState().setSaveProblem('not_kept'));

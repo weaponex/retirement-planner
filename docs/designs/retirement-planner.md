@@ -1363,7 +1363,7 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
 *   **Stage A changes the plan file in place (A7).** The schema stays version 1: `estate.homeValueToday` is removed and `ownedAssets` and the new spending fields are added. There is no migration: a plan exported before Stage A fails the shape check, and Import says it was saved by an earlier pre-release version and can't be loaded. Compatibility between released versions is handled after the production release (BA-8).
 *   Export and Import exist since 2026-11-26 (built ahead of stage 7 at the author's request, AR2-X1, AR2-X2); stage 7 adds autosave and the sample plan.
 
-*   A "Load sample plan" button fills a made-up couple's data; the app otherwise starts empty (O15). All test fixtures use made-up households. The author's real numbers never enter the repository (see [Hosting](#hosting-and-repository-author)).
+*   A "Load sample plan" button fills a made-up couple's data; the app otherwise starts empty (O15). "Start a new plan" empties the plan and returns to the welcome screen; over a plan already open it asks first, as the sample and Import do, and the empty plan drops any changes in Settings too (2026-12-08). All test fixtures use made-up households. The author's real numbers never enter the repository (see [Hosting](#hosting-and-repository-author)).
 
 ### Hosting and repository (author)
 
@@ -1496,7 +1496,7 @@ From the mockups, for every screen:
 *   **Type:** Inter for text (14 px body, 12 px labels and notes), Space Grotesk 600 for the app name and page titles. The fonts are bundled with the app (the security policy blocks font services).
 *   **Colours:** page `#F6F5F2`; cards and bars white with `#E3E1DC` borders; text `#1C1C1A`, labels `#5C5A55`, notes `#6B6964`; input borders `#CFCCC5`; links `#1D4ED8`; rule strips and quiet panels `#F3F2EE`; the tax-year chip `#EAF0FB` on `#1E3A8A`; the Results badge `#FDF3E1` on `#7A4100`; primary buttons `#1C1C1A` with white text.
 *   **Shapes:** cards with 12 px corners and 20–24 px padding; inputs and buttons 8 px corners and at least 40 px tall; pill-shaped segmented choices on `#F3F2EE` with the chosen one white and bold; the chosen strategy card has a 2 px near-black border.
-*   **Layout:** a white header (app name, the household's names, the tax-year chip, then Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; the disclaimer in a white footer, with the app version under it in small grey type (A24).
+*   **Layout:** a white header (app name, the household's names, the tax-year chip, then Start a new plan, Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; the disclaimer in a white footer, with the app version under it in small grey type (A24).
 *   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A).
 
 #### Where the mockups are overridden

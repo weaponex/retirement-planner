@@ -606,7 +606,7 @@ function SectionBody({ id }: { id: SectionId }) {
         <>
           <Group title="Conversion">{rows(CONVERSION)}</Group>
           <div className="scroll-x">
-            <div className="grid-2">
+            <div className="grid-2 age-pair">
               <AgeGrid
                 k="federal.rrif.min_factor"
                 prefix={`Under the table’s first age: 1 ÷ (${String(defaultsByKey()['federal.rrif.min_factor_base_age']?.value)} − age). From then:`}
