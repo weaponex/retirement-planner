@@ -34,6 +34,7 @@ import {
 } from '../charts/charts';
 import { ChartTable } from '../charts/ChartTable';
 import { IN_LINES, IncomeView, OUT_LINES } from '../charts/IncomeView';
+import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
@@ -131,6 +132,7 @@ function Charts({ result }: { result: Result }) {
   const [table, setTable] = useState(false);
   const [year, setYear] = useState<number | undefined>();
   const death = firstDeathYear(result.plan.rows);
+  const incomeTop = useIncomeTop(result);
   const accounts = usePlan((s) => s.inputs.accounts);
   const pensionIds = useMemo(
     () => new Set(accounts.filter((a) => a.dcPension).map((a) => a.id)),
@@ -247,6 +249,7 @@ function Charts({ result }: { result: Result }) {
                 drawdown={data.drawdown}
                 year={incomeAt ? shown : undefined}
                 onYear={setYear}
+                max={incomeTop}
                 markers={death ? [{ year: death, label: 'survivor' }] : []}
                 label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
                 ages={ages}

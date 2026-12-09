@@ -5,7 +5,10 @@ import { amount, plain } from '../config/read';
 import type { NormalizedSpouse, YearContext } from '../types';
 
 export interface SurvivorInputs {
-  /** The deceased's CPP pension for a full year, in this year's dollars. */
+  /**
+   * The deceased's CPP pension at 65 for a full year, in this year's dollars:
+   * without their early or late start adjustment (CPP s. 58(3), s. 57(2)(c)).
+   */
   deceasedCppFullYear: number;
   /** The deceased's DB lifetime payments for a full year, each with its survivor percentage. */
   deceasedDb: { lifetimeFullYear: number; survivorPct: number }[];
@@ -19,23 +22,29 @@ export interface SurvivorBenefits {
 /**
  * The CPP survivor benefit and the DB survivor shares, for a full year.
  *
- * - CPP, survivor 65 or older: `pct_65_plus` × the deceased's pension.
- * - CPP, survivor under 65: `flat_under_65` + `pct_under_65` × the deceased's pension.
+ * - CPP, survivor 65 or older: `pct_65_plus` × the deceased's pension at 65.
+ * - CPP, survivor under 65: `flat_under_65` + `pct_under_65` × the deceased's pension at 65.
+ * - While the survivor's own CPP is paid, that share of the deceased's pension
+ *   (not the flat rate) is reduced by the lesser of `own_pension_offset` × the
+ *   share and `own_pension_offset` × the survivor's own pension at 65 (CPP
+ *   s. 58(2)(a) and (c)). `ownAt65` is that pension for the months it is paid.
  * - Either way the survivor's own CPP plus the benefit is capped at
  *   `federal.cpp.survivor.max_combined` (FR-M11).
  * - DB: each pension's survivor percentage of its lifetime amount.
  */
 export function survivorBenefits(
   deceased: SurvivorInputs,
-  survivor: { age: number; ownCpp: number },
+  survivor: { age: number; ownCpp: number; ownAt65: number },
   ctx: YearContext,
 ): SurvivorBenefits {
   const pension = deceased.deceasedCppFullYear;
-  const raw =
-    survivor.age >= BENEFIT_REFERENCE_AGE
-      ? plain(ctx, 'federal.cpp.survivor.pct_65_plus') * pension
-      : amount(ctx, 'federal.cpp.survivor.flat_under_65') +
-        plain(ctx, 'federal.cpp.survivor.pct_under_65') * pension;
+  const older = survivor.age >= BENEFIT_REFERENCE_AGE;
+  const share =
+    plain(ctx, older ? 'federal.cpp.survivor.pct_65_plus' : 'federal.cpp.survivor.pct_under_65') *
+    pension;
+  const offset = plain(ctx, 'federal.cpp.survivor.own_pension_offset');
+  const reduced = share - Math.min(offset * share, offset * Math.max(0, survivor.ownAt65));
+  const raw = older ? reduced : amount(ctx, 'federal.cpp.survivor.flat_under_65') + reduced;
   const cpp = pension > 0 ? capWithOwnCpp(raw, survivor.ownCpp, ctx) : 0;
   const db = deceased.deceasedDb.reduce(
     (sum, d) => sum + d.lifetimeFullYear * (d.survivorPct / 100),

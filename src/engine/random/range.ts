@@ -6,6 +6,7 @@ import type { Config } from '../config/load';
 import type { Jurisdiction } from '../jurisdiction/types';
 import type { ClassReturns } from '../invest/returns';
 import { runPath } from '../project/runPath';
+import { estateFactor } from '../results/compare';
 import { variants } from '../simulate/variants';
 import type { PlanInputs, RangeResult, RangeYear } from '../types';
 import { makeDeflator, normalizeInputs } from '../units';
@@ -76,7 +77,8 @@ export function runWith(
     ...(rng && { returnsFor }),
     onRow: (row, yearIndex) => {
       const total = Object.values(row.balancesEndNom).reduce((s, v) => s + v, 0);
-      savings.set(row.year, total / deflator(yearIndex));
+      // Year-end balances are in the next year's dollars (AR2-R1).
+      savings.set(row.year, total / deflator(yearIndex + 1));
       lastIndex = yearIndex;
     },
   });
@@ -85,7 +87,7 @@ export function runWith(
     ...(summary.firstShortfallYear !== undefined && {
       firstShortfallYear: summary.firstShortfallYear,
     }),
-    legacyToday: summary.afterTaxLegacyNom / deflator(lastIndex),
+    legacyToday: summary.afterTaxLegacyNom / estateFactor(deflator, lastIndex),
     savings,
   };
 }

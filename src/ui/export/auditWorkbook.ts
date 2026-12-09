@@ -7,6 +7,7 @@ import { assetCash } from '../../engine/assets/step';
 import { deaths } from '../../engine/project/death';
 import { firstRetirementYear } from '../../engine/solver/startOfYear';
 import { monthlyNeed } from '../../engine/project/spendingNeed';
+import { usualShareInCare } from '../../engine/project/care';
 import type { NormalizedInputs, PlanInputs, Result, YearRow } from '../../engine/types';
 import { BALANCE_GROUPS, drawdownRows, groupOf } from '../charts/data';
 import {
@@ -193,8 +194,9 @@ function yLayout(people: number) {
     totalOut: f + 2 + IN_KEYS.length + OUT_KEYS.length,
     shortfall: f + 3 + IN_KEYS.length + OUT_KEYS.length,
     check: f + 4 + IN_KEYS.length + OUT_KEYS.length,
-    needCheck: f + 5 + IN_KEYS.length + OUT_KEYS.length,
-    needDiff: f + 6 + IN_KEYS.length + OUT_KEYS.length,
+    careShare: f + 5 + IN_KEYS.length + OUT_KEYS.length,
+    needCheck: f + 6 + IN_KEYS.length + OUT_KEYS.length,
+    needDiff: f + 7 + IN_KEYS.length + OUT_KEYS.length,
   };
   const yCol = (key: keyof YearMoney) => {
     const i = (IN_KEYS as readonly string[]).indexOf(key);
@@ -220,6 +222,7 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
       H('Total out'),
       H('Not covered (shortfall)'),
       H('Check: in + not covered − out (0)'),
+      H('Usual spending kept during care (1 = all)'),
       H('Spending need, worked out here'),
       H('Need difference (0)'),
     ],
@@ -231,6 +234,7 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
     const totalOut = sum(OUT_KEYS.map((key) => m[key]));
     const c = (col: number) => `${colName(col)}${x}`;
     const need = needFor(src, r.year, factors[k]!);
+    const careShare = usualShareInCare(src.normalized, { year: r.year, spouses: r.spouse });
     rows.push([
       r.year,
       ...r.spouse.slice(0, names.length).map((s) => (s.alive ? s.age : 'died')),
@@ -241,7 +245,14 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
       F(`SUM(${c(Y.firstOut)}:${c(Y.totalOut - 1)})`, totalOut, STYLE.moneyBold),
       M(m.shortfall),
       F(`ROUND(${c(Y.totalIn)}+${c(Y.shortfall)}-${c(Y.totalOut)},2)`, 0),
-      F(needFormula(c(Y.year), c(Y.factor)), need),
+      // During care the usual spending drops (C2): the survivor share while one
+      // spouse is in care and the other at home, nothing once nobody is at home.
+      { v: careShare, s: STYLE.percent },
+      // The need: the usual spending × that share, plus the year's care (Tax sheet).
+      F(
+        `${needFormula(c(Y.year), c(Y.factor))}*${c(Y.careShare)}+${sheetRef(SHEETS.tax)}${colName(taxCareCol(names.length))}${x}`,
+        need * careShare + r.careNom,
+      ),
       F(`ROUND(${c(yCol('need'))}-${c(Y.needCheck)},2)`, 0),
     ]);
   });
@@ -265,6 +276,24 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
     freeze: { rows: 1, cols: 1 },
   };
 }
+
+/** The Tax sheet's columns for each person, in order. */
+const TAX_PER = [
+  'age',
+  'alive',
+  'taxable income',
+  'tax',
+  'of which OAS clawback',
+  'pension income moved to the other spouse (share)',
+  'required draws',
+  'realized gains',
+  'care costs claimed as medical expenses',
+];
+/**
+ * The Tax sheet's household long-term care column (0 is A): after the year,
+ * each person's columns, each person's tax in today's dollars and the total.
+ */
+const taxCareCol = (people: number) => 1 + people * TAX_PER.length + people + 1;
 
 /** The spending need as a formula from the Assumptions sheet (spendingNeed.ts). */
 function needFormula(year: string, factor: string): string {
@@ -292,37 +321,49 @@ function needFor(src: AuditSource, year: number, factor: number): number {
   return 12 * monthly * factor * survivor;
 }
 
+/** The Today dollars sheet's money in and where it went, in column order. */
+const TODAY_IN: { name: string; cols: (keyof YearMoney)[] }[] = [
+  { name: 'Pay, after tax on the pay', cols: ['pay'] },
+  { name: 'Workplace pension (DB)', cols: ['db'] },
+  { name: 'CPP', cols: ['cpp'] },
+  { name: 'OAS', cols: ['oas'] },
+  { name: 'RRSP / RRIF / LIF', cols: ['registered'] },
+  { name: 'Non-registered', cols: ['nonregDraws'] },
+  { name: 'TFSA', cols: ['tfsa'] },
+  { name: 'Rent', cols: ['rent'] },
+  { name: 'Sales', cols: ['sales'] },
+  { name: 'Borrowed for a purchase', cols: ['borrowed'] },
+  { name: 'Borrowed against property', cols: ['propertyLoan'] },
+];
+const TODAY_OUT: { name: string; cols: (keyof YearMoney)[] }[] = [
+  { name: 'Spending need', cols: ['need'] },
+  { name: 'Asset costs and mortgage payments', cols: ['assetCosts'] },
+  { name: 'Purchases', cols: ['purchases'] },
+  { name: 'Contributions from pay', cols: ['contributions'] },
+  { name: 'Tax', cols: ['tax'] },
+  { name: 'Saved to the TFSA', cols: ['savedTfsa'] },
+  { name: 'Saved to non-registered', cols: ['savedNonreg'] },
+];
+/**
+ * The Today dollars sheet's columns (0 is A): year, factor, the money in,
+ * total in, the money out, total out, not covered. The Read me sheet's sums
+ * point at them, so they follow the lists above.
+ */
+const TODAY_COL = {
+  totalIn: 2 + TODAY_IN.length,
+  firstOut: 3 + TODAY_IN.length,
+  short: 3 + TODAY_IN.length + TODAY_OUT.length + 1,
+};
+
 /** What the screens show: the Year by year money ÷ the inflation factor. */
 function todaySheet(src: AuditSource, factors: number[]): Sheet {
   const { Y, yCol } = yLayout(src.names.length);
-  const lines: { name: string; cols: (keyof YearMoney)[] }[] = [
-    { name: 'Pay, after tax on the pay', cols: ['pay'] },
-    { name: 'Workplace pension (DB)', cols: ['db'] },
-    { name: 'CPP', cols: ['cpp'] },
-    { name: 'OAS', cols: ['oas'] },
-    { name: 'RRSP / RRIF / LIF', cols: ['registered'] },
-    { name: 'Non-registered', cols: ['nonregDraws'] },
-    { name: 'TFSA', cols: ['tfsa'] },
-    { name: 'Rent', cols: ['rent'] },
-    { name: 'Sales', cols: ['sales'] },
-    { name: 'Borrowed for a purchase', cols: ['borrowed'] },
-    { name: 'Borrowed against property', cols: ['propertyLoan'] },
-  ];
-  const outs: { name: string; cols: (keyof YearMoney)[] }[] = [
-    { name: 'Spending need', cols: ['need'] },
-    { name: 'Asset costs and mortgage payments', cols: ['assetCosts'] },
-    { name: 'Purchases', cols: ['purchases'] },
-    { name: 'Contributions from pay', cols: ['contributions'] },
-    { name: 'Tax', cols: ['tax'] },
-    { name: 'Saved to the TFSA', cols: ['savedTfsa'] },
-    { name: 'Saved to non-registered', cols: ['savedNonreg'] },
-  ];
+  const lines = TODAY_IN;
+  const outs = TODAY_OUT;
   const yr = sheetRef(SHEETS.years);
   const firstIn = 2;
-  const totalIn = firstIn + lines.length;
-  const firstOut = totalIn + 1;
-  const totalOut = firstOut + outs.length;
-  const short = totalOut + 1;
+  const { totalIn, firstOut, short } = TODAY_COL;
+  const totalOut = short - 1;
   const rows: Cell[][] = [
     [
       H('Year'),
@@ -370,6 +411,12 @@ function todaySheet(src: AuditSource, factors: number[]): Sheet {
 }
 
 /** One row per account per year, with the balance worked out again. */
+/**
+ * The Accounts sheet's columns the Account bars sheet adds up: January 1, the
+ * draws and the engine's December 31 balance. They follow the header below.
+ */
+const ACCOUNT_COL = { start: 'E', draws: 'I', end: 'J' } as const;
+
 function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
   const owners = new Map(src.inputs.accounts.map((a) => [a.id, src.names[a.owner]]));
   const groupName = (id: string) =>
@@ -451,9 +498,9 @@ function barsSheet(src: AuditSource, factors: number[], pensionIds: Set<string>)
       const base = 3 + i * 3;
       drawnCols.push(ref(base + 1, x - 1));
       return [
-        F(`${sumifs('E', g.name)}/$B${x}`, d.groups[g.id].start),
-        F(`${sumifs('K', g.name)}/$B${x}`, d.groups[g.id].drawn),
-        F(`${sumifs('L', g.name)}/$C${x}`, d.groups[g.id].end),
+        F(`${sumifs(ACCOUNT_COL.start, g.name)}/$B${x}`, d.groups[g.id].start),
+        F(`${sumifs(ACCOUNT_COL.draws, g.name)}/$B${x}`, d.groups[g.id].drawn),
+        F(`${sumifs(ACCOUNT_COL.end, g.name)}/$C${x}`, d.groups[g.id].end),
       ];
     });
     rows.push([
@@ -474,17 +521,7 @@ function barsSheet(src: AuditSource, factors: number[], pensionIds: Set<string>)
 
 function taxSheet(src: AuditSource, factors: number[]): Sheet {
   const { Y } = yLayout(src.names.length);
-  const per = [
-    'age',
-    'alive',
-    'taxable income',
-    'tax',
-    'of which OAS clawback',
-    'pension income moved to the other spouse (share)',
-    'required draws',
-    'realized gains',
-    'care costs claimed as medical expenses',
-  ];
+  const per = TAX_PER;
   const width = per.length;
   // One person's columns for a one-person plan (Stage S).
   const people = src.names.length;
@@ -697,6 +734,10 @@ function estateSheet(src: AuditSource): Sheet {
       ['Registered balances counted as income on the final return', M(e.deemedRegisteredToday)],
       ['Deemed capital gains on the final return', M(e.deemedGainsToday)],
       ['Legacy goal', M(src.result.goals.legacy.goalToday)],
+      [],
+      [
+        `The estate is valued on December 31, ${e.year}, so each amount is divided by the ${e.year + 1} factor, as the Account bars' December 31 balances are (AR2-R1).`,
+      ],
     ],
     widths: [58, 16],
   };
@@ -795,8 +836,8 @@ function readMeSheet(src: AuditSource): Sheet {
   const td = sheetRef(SHEETS.today);
   const n = result.plan.rows.length;
   // The Today dollars sheet's "Not covered" and "Tax" columns.
-  const shortCol = colName(2 + 10 + 1 + 7 + 1);
-  const taxCol = colName(2 + 10 + 1 + 4);
+  const shortCol = colName(TODAY_COL.short);
+  const taxCol = colName(TODAY_COL.firstOut + TODAY_OUT.findIndex((l) => l.cols[0] === 'tax'));
   const lines: Cell[][] = [
     [{ v: 'Retirement plan: audit workbook', s: STYLE.title }],
     [
@@ -826,7 +867,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       `${SHEETS.years}`,
-      'One row per year in future dollars (the dollars of that year). Money in, where it went, and what was not covered. "Check" is 0 in every year: total in + not covered = total out. "Spending need, worked out here" recomputes the need from the Assumptions sheet.',
+      'One row per year in future dollars (the dollars of that year). Money in, where it went, and what was not covered. "Check" is 0 in every year: total in + not covered = total out. "Spending need, worked out here" recomputes the need from the Assumptions sheet: during care, the usual spending × the share kept (the survivor share while one spouse is in care, nothing once nobody is at home), plus the care cost (Tax sheet).',
     ],
     [
       `${SHEETS.today}`,

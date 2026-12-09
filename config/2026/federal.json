@@ -484,6 +484,22 @@
       "on": "2026-11-19"
     }
   },
+  "federal.cpp.survivor.own_pension_offset": {
+    "value": 0.4,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/C-8/section-58.html",
+      "locator": "CPP s. 58(2)(a)(i)(B)(I) (survivor under 65) and 58(2)(c)(i)(A) (65 or over), for a survivor who also receives a retirement pension: the survivor's portion (C, 37.5%; or A, 60% of the contributor's retirement pension) less D (or B), the lesser of 40% of that portion and 40% of the survivor's own retirement pension under s. 46(1)(a), without regard to subsections 46(3) to (6) (the early or late start adjustment). Act current to 2026-11-12."
+    },
+    "fetchedOn": "2026-12-09",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-09"
+    }
+  },
   "federal.cpp.survivor.max_combined": {
     "value": 1531.56,
     "unit": "CAD_per_month",

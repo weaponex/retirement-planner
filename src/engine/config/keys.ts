@@ -73,6 +73,7 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'federal.cpp.survivor.pct_65_plus',
     'federal.cpp.survivor.flat_under_65',
     'federal.cpp.survivor.pct_under_65',
+    'federal.cpp.survivor.own_pension_offset',
     'federal.cpp.survivor.max_combined',
     'federal.rrif.latest_conversion_age',
     'federal.rrif.min_factor_base_age',

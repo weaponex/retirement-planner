@@ -18,6 +18,7 @@ import type {
   YearContext,
   YearRow,
 } from '../types';
+import { estateFactor } from '../results/compare';
 import { makeDeflator } from '../units';
 import { DEFINITIONS, ORDER, type Finding } from './definitions';
 
@@ -207,7 +208,7 @@ export class WarningScan {
 
     const last = this.lastRow;
     if (last) {
-      const f = this.deflator(this.index - 1);
+      const f = estateFactor(this.deflator, this.index - 1);
       const registeredToday = last.estate.deemedRegisteredNom / f;
       if (registeredToday > this.t.large_registered_at_second_death.above_today) {
         out.push({
@@ -266,7 +267,7 @@ export class WarningScan {
 
     // Borrowing against property: what is owed at the end, in today's dollars (D11).
     if (this.borrowed.length > 0 && last) {
-      const f = this.deflator(this.index - 1);
+      const f = estateFactor(this.deflator, this.index - 1);
       out.push({
         code: 'borrows_against_property',
         about: 'household',

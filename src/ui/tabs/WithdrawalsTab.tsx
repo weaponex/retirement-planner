@@ -15,8 +15,8 @@ import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
 import { drawdownRows, firstDeathYear, hasPay, incomeRows } from '../charts/data';
-import { gross } from '../charts/IncomeChart';
 import { IncomeView } from '../charts/IncomeView';
+import { useIncomeTop } from '../charts/heldScale';
 import { MissingSections } from '../results/MissingSections';
 import { OPPOSITE_DIRECTIONS, STRATEGIES } from '../content/explanations';
 import { useToday } from '../hooks';
@@ -376,8 +376,9 @@ export function WithdrawalsTab() {
     const pensionIds = new Set(accounts.filter((a) => a.dcPension).map((a) => a.id));
     return result ? drawdownRows(result.plan.rows, toToday, pensionIds) : [];
   }, [result, toToday, accounts]);
-  // One scale for all three strategies, so switching changes only the shapes.
-  const top = Math.max(0, ...all.flatMap((s) => s.rows.map((r) => gross(r) + r.shortfall)));
+  // One scale for all three strategies and for the visit, so switching or
+  // lowering an amount changes only the shapes.
+  const top = useIncomeTop(result);
   const shownYear = year !== undefined && rows.some((r) => r.year === year) ? year : rows[0]?.year;
   const death = result ? firstDeathYear(result.plan.rows) : undefined;
   const brackets = ruleValue('federal.tax.brackets', overrides) as { from: number }[] | undefined;

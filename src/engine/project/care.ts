@@ -30,7 +30,11 @@ export function careCostNom(inputs: NormalizedInputs, state: PlanState, ctx: Yea
  * care; otherwise 1 (the survivor share after a first death is applied by
  * `spendingNeed` itself).
  */
-export function usualShareInCare(inputs: NormalizedInputs, state: PlanState): number {
+export function usualShareInCare(
+  inputs: NormalizedInputs,
+  // Only the year and who is alive: a year's row will do (the audit workbook).
+  state: Pick<PlanState, 'year'> & { spouses: readonly [{ alive: boolean }, { alive: boolean }] },
+): number {
   const living = OWNERS.filter((o) => state.spouses[o].alive);
   const atHome = living.filter((o) => !inCare(inputs, o, state.year));
   if (living.length > 0 && atHome.length === 0) return 0;

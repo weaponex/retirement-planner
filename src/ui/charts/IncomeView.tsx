@@ -3,10 +3,11 @@
 // the chosen year's breakdown. The breakdown balances: the money in, where it
 // went, and what was not covered, with two bars drawn in the chart's colours so
 // the year can be checked by eye.
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { money } from '../../state/format';
 import { SOURCE_COLOURS } from '../common';
-import { AccountBars } from './AccountBars';
+import { AccountBars, accountsFit } from './AccountBars';
+import { useHeldTop } from './heldScale';
 import type { DrawdownRow, IncomeRow } from './data';
 import { moneyIn, moneyOut } from './data';
 import {
@@ -216,7 +217,7 @@ export interface IncomeViewProps {
   drawdown: DrawdownRow[];
   year: number | undefined;
   onYear(year: number): void;
-  /** Shared scale across strategies (Withdrawals). */
+  /** The income chart's scale, shared by the strategies and both tabs (useIncomeTop). */
   max?: number | undefined;
   markers?: { year: number; label: string }[] | undefined;
   label: string;
@@ -240,6 +241,10 @@ export function IncomeView({
 }: IncomeViewProps) {
   const row = rows.find((r) => r.year === year);
   const phone = usePhone();
+  const accountsTop = useHeldTop(
+    'accounts',
+    useMemo(() => accountsFit(drawdown), [drawdown]),
+  );
   const width = phone ? PHONE_CHART_WIDTH : undefined;
   return (
     <div className="chart-and-breakdown" hidden={rows.length === 0}>
@@ -271,7 +276,9 @@ export function IncomeView({
         ) : (
           <IncomeLegend rows={rows} />
         )}
-        {year !== undefined && <AccountBars rows={drawdown} year={year} onChange={onYear} />}
+        {year !== undefined && (
+          <AccountBars rows={drawdown} year={year} onChange={onYear} max={accountsTop} />
+        )}
       </div>
       <Breakdown row={row} ages={ages} />
     </div>

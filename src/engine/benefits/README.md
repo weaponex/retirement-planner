@@ -36,6 +36,7 @@ coefficient comes from config.
 - CPP and OAS grow with the deflator. A DB pension with `full` indexing grows with the deflator;
   `fixed` grows by `indexRate` from its start age; `none` stays flat.
 - The DB bridge pays until the end-age birthday month (the end year pays birth month ÷ 12).
+- `[survivor.ts]` While the survivor's own CPP is paid, the percentage part of the survivor benefit is reduced by the lesser of `federal.cpp.survivor.own_pension_offset` × it and × the survivor's own pension at 65 (CPP s. 58(2)); the deceased's pension is taken at 65 (s. 58(3)).
 - `[survivor.ts]` The survivor's own CPP plus the survivor benefit never exceeds
   `federal.cpp.survivor.max_combined` (FR-M11).
 

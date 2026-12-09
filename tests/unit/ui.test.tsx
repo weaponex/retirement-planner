@@ -455,6 +455,39 @@ describe('Range of outcomes (Stage R, R7)', () => {
   });
 });
 
+describe('held chart scales', () => {
+  /** The income chart's top gridline label, e.g. "$90k". */
+  const topLabel = (label: RegExp) =>
+    [...screen.getByRole('img', { name: label }).querySelectorAll('text')]
+      .map((t) => t.textContent)
+      .filter((t) => /^\$\d/.test(t ?? ''))
+      .at(-1);
+
+  it('keeps both scales when amounts fall, shares them with Results, and starts again on a load', () => {
+    const { store } = renderApp(completePlan());
+    nav('Withdrawals');
+    settle();
+    const tops = store.getState().chartTops;
+    expect(tops.income).toBeGreaterThan(0);
+    expect(tops.accounts).toBeGreaterThan(0);
+    const label = topLabel(/^Yearly money by source/);
+
+    // A smaller RRSP: less to draw each year and smaller balances.
+    act(() => store.getState().setInput('accounts.0.balanceToday', 100_000));
+    settle();
+    expect(store.getState().chartTops).toEqual(tops);
+    expect(topLabel(/^Yearly money by source/)).toBe(label);
+
+    // Results draws the same scale.
+    nav('Results');
+    fireEvent.click(screen.getByRole('tab', { name: 'Income by source' }));
+    expect(topLabel(/^Yearly money by source/)).toBe(label);
+
+    act(() => store.getState().loadPlan(completePlan()));
+    expect(store.getState().chartTops).toEqual({});
+  });
+});
+
 describe('Withdrawals', () => {
   it('shows the setup sections, the cards, each options row and the Learn more dialog', () => {
     const { store } = renderApp(completePlan());

@@ -101,8 +101,9 @@ describe('goals', () => {
     expect(g0.status).toBe('no_goal');
     expect(g0.differenceToday).toBe(0);
 
+    // Valued on December 31 of the second death year: the next year's factor (AR2-R1).
     const legacyToday =
-      none.summary.afterTaxLegacyNom / deflator(lastYearIndex(none.inputs, none.rows));
+      none.summary.afterTaxLegacyNom / deflator(lastYearIndex(none.inputs, none.rows) + 1);
     expect(g0.afterTaxLegacyToday).toBeCloseTo(legacyToday, 6);
     for (const [goal, status] of [
       [legacyToday - 1000, 'met'],
@@ -173,12 +174,9 @@ describe('estateSummary', () => {
     const r = run(couplePlan({ ownedAssets: [homeAsset(500_000)] }));
     const e = estateSummary(r.rows, r.inputs, deflator);
     expect(e.year).toBe(r.rows.at(-1)!.year);
-    // The home grows with inflation to its end-of-year value in the second death year.
-    expect(e.propertyToday).toBeCloseTo(
-      (500_000 * deflator(lastYearIndex(r.inputs, r.rows) + 1)) /
-        deflator(lastYearIndex(r.inputs, r.rows)),
-      4,
-    );
+    // The home grows with inflation to its December 31 value in the second death
+    // year; valued with the next year's factor (AR2-R1), it is worth what it is today.
+    expect(e.propertyToday).toBeCloseTo(500_000, 4);
     expect(
       e.balancesToday +
         e.propertyToday -

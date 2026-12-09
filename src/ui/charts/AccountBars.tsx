@@ -1,7 +1,8 @@
 // The chosen year's drawdown, one bar per account type (A16): each bar is the
 // balance on January 1, its top hatched for what was drawn that year, with a
 // line where the balance ended after growth and deposits. One scale for every
-// year, so Play shows the accounts shrinking. Under the system's reduced-motion
+// year, so Play shows the accounts shrinking, held for the visit so a lower
+// amount shows as a shorter bar. Under the system's reduced-motion
 // setting there is no Play and the bars do not animate.
 import { useEffect, useState } from 'react';
 import { money } from '../../state/format';
@@ -73,13 +74,24 @@ export const drawdownGroups = (rows: DrawdownRow[]) =>
     rows.some((r) => r.groups[g.id].start > 0 || r.groups[g.id].end > 0),
   );
 
+/** The highest balance of any account type in any year: what one scale for every year needs. */
+export function accountsFit(rows: DrawdownRow[]): number {
+  const groups = drawdownGroups(rows);
+  return Math.max(
+    0,
+    ...rows.flatMap((r) => groups.map((g) => Math.max(r.groups[g.id].start, r.groups[g.id].end))),
+  );
+}
+
 export interface AccountBarsProps {
   rows: DrawdownRow[];
   year: number;
   onChange(year: number): void;
+  /** The top of the scale when it is held higher than these rows need (heldScale). */
+  max?: number | undefined;
 }
 
-export function AccountBars({ rows, year, onChange }: AccountBarsProps) {
+export function AccountBars({ rows, year, onChange, max }: AccountBarsProps) {
   const [reduced] = useState(prefersReducedMotion);
   const first = rows[0]?.year ?? year;
   const last = rows.at(-1)?.year ?? year;
@@ -87,10 +99,7 @@ export function AccountBars({ rows, year, onChange }: AccountBarsProps) {
   const row = rows.find((r) => r.year === year);
   const groups = drawdownGroups(rows);
   if (!row || groups.length === 0) return null;
-  const top = Math.max(
-    1,
-    ...rows.flatMap((r) => groups.map((g) => Math.max(r.groups[g.id].start, r.groups[g.id].end))),
-  );
+  const top = Math.max(1, max ?? 0, accountsFit(rows));
   const pct = (v: number) => `${((Math.max(0, v) / top) * 100).toFixed(2)}%`;
   const drawnTotal = groups.reduce((t, g) => t + row.groups[g.id].drawn, 0);
   return (

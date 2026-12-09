@@ -10,7 +10,7 @@ import { fitsInRoom, recordWithdrawal, useRoom } from '../accounts/tfsa';
 import * as assets from '../assets/step';
 import { incomeTotals } from '../jurisdiction/federal';
 import { NO_INCOME, withPay, workingTax } from '../tax/payroll';
-import { cppAt, cppFullYear } from '../benefits/cpp';
+import { cppAt, cppFullYear, yearShare } from '../benefits/cpp';
 import { dbPayment, dbSurvivorBase } from '../benefits/db';
 import { oasAt } from '../benefits/oas';
 import { paidSurvivorIncome, survivorBenefits } from '../benefits/survivor';
@@ -59,7 +59,7 @@ import { drawDownYears, earlyRrsp } from '../withdraw/earlyRrsp';
 import { bracketTopUp } from '../withdraw/fillBrackets';
 import { available, registeredDraw, registeredLast, withDraws } from '../withdraw/registeredLast';
 import { placeSurplus, surplusShares, type Deposit } from '../withdraw/surplus';
-import { MAX_SPLIT_PASSES, NON_CAPITAL_LOSS_YEARS } from '../constants';
+import { BENEFIT_REFERENCE_AGE, MAX_SPLIT_PASSES, NON_CAPITAL_LOSS_YEARS } from '../constants';
 import { bisect } from './bisect';
 import { assembleIncome, noFixedIncome, splitEligible, type FixedIncome } from './incomeAssembly';
 import { deathYear, spouseForYear, startOfYear } from './startOfYear';
@@ -182,7 +182,8 @@ export function fixedIncome(
       const deadAge = state.year - dead.birthYear;
       const b = survivorBenefits(
         {
-          deceasedCppFullYear: cppFullYear(dead.cppAt65Nom, dead.cppStartAge, ctx),
+          // At 65, without the deceased's start adjustment (CPP s. 58(3)).
+          deceasedCppFullYear: cppFullYear(dead.cppAt65Nom, BENEFIT_REFERENCE_AGE, ctx),
           deceasedDb: inputs.dbPensions
             .filter((db) => db.owner === d)
             .map((db) => ({
@@ -190,7 +191,14 @@ export function fixedIncome(
               survivorPct: db.survivorPct,
             })),
         },
-        { age: sp.age, ownCpp: f.cpp },
+        {
+          age: sp.age,
+          ownCpp: f.cpp,
+          // The survivor's own pension at 65, for the months it is paid (s. 58(2)).
+          ownAt65:
+            cppFullYear(input.cppAt65Nom, BENEFIT_REFERENCE_AGE, ctx) *
+            yearShare(input.cppStartAge, sp.age, input.birthMonth),
+        },
         ctx,
       );
       f.survivorCpp = b.cpp;

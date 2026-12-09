@@ -98,10 +98,16 @@ describe('a one-person plan is the survivor’s years of a couple plan (S4)', ()
           const coupleRows = runFrom(first.nextState, coupleInputs, variant);
 
           // The survivor benefit in plan-start dollars: the couple plan's own formula.
+          // 60% of the deceased's pension at 65, less the lesser of 40% of that and
+          // 40% of the survivor's own pension at 65, which is paid in every survivor
+          // year (CPP s. 58(2)(c)).
           const deceased = coupleInputs.spouses[1];
           const pct65 = cfg.entries.get('federal.cpp.survivor.pct_65_plus')!.value as number;
-          const survivorCppYear =
-            pct65 * cppFullYear(deceased.cppAt65Nom, deceased.cppStartAge, ctxFor(0));
+          const offset = cfg.entries.get('federal.cpp.survivor.own_pension_offset')!
+            .value as number;
+          const share = pct65 * cppFullYear(deceased.cppAt65Nom, 65, ctxFor(0));
+          const ownAt65 = cppFullYear(coupleInputs.spouses[0].cppAt65Nom, 65, ctxFor(0));
+          const survivorCppYear = share - Math.min(offset * share, offset * ownAt65);
           const alone = onePersonPlan(
             { cppMonthlyToday: survivorCppYear / 12 },
             {

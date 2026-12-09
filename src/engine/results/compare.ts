@@ -46,11 +46,20 @@ export function lastYearIndex(inputs: NormalizedInputs, rows: YearRow[]): number
   return rows[rows.length - 1]!.year - inputs.planStartYear;
 }
 
+/**
+ * The factor that puts the estate in today's dollars. The estate is valued on
+ * December 31 of the second death year, so, like any year-end balance, it is in
+ * the dollars of the next year's start (AR2-R1).
+ */
+export function estateFactor(deflator: Deflator, lastIndex: number): number {
+  return deflator(lastIndex + 1);
+}
+
 /** A summary's comparison figures; `lastIndex` is the second death year's index. */
 export function compared(summary: PlanSummary, lastIndex: number, deflator: Deflator): Compared {
   return {
     lifetimeTaxToday: summary.lifetimeTaxToday,
-    afterTaxLegacyToday: summary.afterTaxLegacyNom / deflator(lastIndex),
+    afterTaxLegacyToday: summary.afterTaxLegacyNom / estateFactor(deflator, lastIndex),
   };
 }
 
@@ -66,7 +75,8 @@ export function goals(
 ): Result['goals'] {
   const retired = rows;
   const shortYears = retired.filter((r) => r.shortfallNom > COVERED_TOLERANCE).map((r) => r.year);
-  const afterTaxLegacyToday = summary.afterTaxLegacyNom / deflator(lastYearIndex(inputs, rows));
+  const afterTaxLegacyToday =
+    summary.afterTaxLegacyNom / estateFactor(deflator, lastYearIndex(inputs, rows));
   // The goal is entered in today's dollars; normalizeInputs keeps it at the plan start.
   const goalToday = inputs.estate.legacyGoalNom;
   const noGoal = goalToday <= 0;
@@ -121,7 +131,7 @@ export function estateSummary(
   deflator: Deflator,
 ): Result['estate'] {
   const last = rows[rows.length - 1]!;
-  const f = deflator(lastYearIndex(inputs, rows));
+  const f = estateFactor(deflator, lastYearIndex(inputs, rows));
   const balancesNom = Object.values(last.balancesEndNom).reduce((a, b) => a + b, 0);
   return {
     year: last.year,

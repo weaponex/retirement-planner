@@ -13,7 +13,7 @@ amount divided by that year's deflator.
   - `compare(a, b): Comparison`: `a` − `b` in lifetime tax and after-tax legacy, and
     `oppositeDirections` (lower tax with a smaller legacy, or the reverse; differences under $1
     ignored);
-  - `compared(summary, lastIndex, deflator)`, `lastYearIndex(inputs, rows)`;
+  - `compared(summary, lastIndex, deflator)`, `lastYearIndex(inputs, rows)`, `estateFactor(deflator, lastIndex)` (the estate is valued on December 31 of the second death year, so with the next year's deflator, AR2-R1);
   - `goals(rows, summary, inputs, deflator)`: Goal 1 over every year of the plan (A6); Goal 2
     as `met`, `missed` or `no_goal` (a goal of 0);
   - `yearOneSaleTax(inputs, cfg, jurisdiction, deflator, variant): { gainsNom, taxNom }`;

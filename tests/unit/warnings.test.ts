@@ -209,16 +209,17 @@ describe('withdrawals force extra income', () => {
 });
 
 describe('at the second death', () => {
+  // The estate is valued on December 31 of the second death year: the next year's factor (AR2-R1).
   const above = triggers.large_registered_at_second_death.above_today;
 
   it('flags a registered balance above the trigger', () => {
     const big = rows((r) => {
-      if (r.year === END) r.estate.deemedRegisteredNom = (above + 1) * f(END);
+      if (r.year === END) r.estate.deemedRegisteredNom = (above + 1) * f(END + 1);
     });
     const found = findings(big).find((x) => x.code === 'large_registered_at_second_death');
     expect(found?.measure).toBeCloseTo(above + 1, 6);
     const at = rows((r) => {
-      if (r.year === END) r.estate.deemedRegisteredNom = above * f(END);
+      if (r.year === END) r.estate.deemedRegisteredNom = above * f(END + 1);
     });
     expect(codes(at)).not.toContain('large_registered_at_second_death');
   });
@@ -227,12 +228,12 @@ describe('at the second death', () => {
     const goal = 500_000;
     const plan = { ...inputs, estate: { ...inputs.estate, legacyGoalNom: goal } };
     const short = rows((r) => {
-      if (r.year === END) r.estate.afterTaxLegacyNom = (goal - 1_000) * f(END);
+      if (r.year === END) r.estate.afterTaxLegacyNom = (goal - 1_000) * f(END + 1);
     });
     const found = findings(short, true, plan).find((x) => x.code === 'legacy_missed');
     expect(found?.measure).toBeCloseTo(1_000, 6);
     const met = rows((r) => {
-      if (r.year === END) r.estate.afterTaxLegacyNom = goal * f(END);
+      if (r.year === END) r.estate.afterTaxLegacyNom = goal * f(END + 1);
     });
     expect(findings(met, true, plan).map((x) => x.code)).not.toContain('legacy_missed');
   });

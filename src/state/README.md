@@ -18,7 +18,7 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   (an empty loan balance owed today is $0, D18; an empty amount borrowed to invest is none, and its owner is dropped, D20); otherwise the `missing` list.
 - `store.ts`: `createPlanStore({ cfg, connect, now?, initial? })`; `statusOf(state)`
   (`incomplete`, `updating`, `up_to_date`, `error`); `RUN_DELAY_MS`; `inputAt`.
-  Actions: `setInput`, `clearInput`, `setRule`, `resetRule`, `resetAllRules`, `loadPlan`, `chooseMix`,
+  Actions: `setInput`, `clearInput`, `setRule`, `resetRule`, `resetAllRules`, `loadPlan` (also clears `chartTops`), `holdChartTop` (raises a chart's held scale, never lowers it), `chooseMix`,
   `addDcPension`, `chooseAccountMix`, `shareAccountMix` (one mix for every account, AR2-S1),
   `setGroupAmount`,
   `setSpendingMode`, `addAccount`, `removeAccount`, `addDbPension`, `removeDbPension`, `setView`,

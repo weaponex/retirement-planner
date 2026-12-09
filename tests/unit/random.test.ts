@@ -133,7 +133,8 @@ describe('a run (R8)', () => {
     expect(run.covered).toBe(main.plan.summary.spendingCovered);
     main.plan.rows.forEach((r, i) => {
       const total = Object.values(r.balancesEndNom).reduce((s, v) => s + v, 0);
-      expect(run.savings.get(r.year)).toBeCloseTo(total / deflator(i), 6);
+      // Year-end balances, in the next year's dollars (AR2-R1).
+      expect(run.savings.get(r.year)).toBeCloseTo(total / deflator(i + 1), 6);
     });
     expect(run.legacyToday).toBeCloseTo(main.goals.legacy.afterTaxLegacyToday, 4);
   });

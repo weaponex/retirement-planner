@@ -13,30 +13,49 @@ const deceased = (cpp: number) => ({ deceasedCppFullYear: cpp, deceasedDb: [] })
 
 describe('CPP survivor benefit', () => {
   it('pays a percentage to a survivor 65 or older', () => {
-    expect(survivorBenefits(deceased(10_000), { age: 70, ownCpp: 0 }, ctx).cpp).toBeCloseTo(
-      pct65 * 10_000,
-      6,
-    );
+    expect(
+      survivorBenefits(deceased(10_000), { age: 70, ownCpp: 0, ownAt65: 0 }, ctx).cpp,
+    ).toBeCloseTo(pct65 * 10_000, 6);
   });
 
   it('pays a flat amount plus a percentage under 65', () => {
-    expect(survivorBenefits(deceased(10_000), { age: 60, ownCpp: 0 }, ctx).cpp).toBeCloseTo(
-      flat + pctUnder * 10_000,
-      6,
-    );
+    expect(
+      survivorBenefits(deceased(10_000), { age: 60, ownCpp: 0, ownAt65: 0 }, ctx).cpp,
+    ).toBeCloseTo(flat + pctUnder * 10_000, 6);
+  });
+
+  it('reduces the share while the survivor’s own CPP is paid (CPP s. 58(2))', () => {
+    const offset = valueOf<number>(cfg, 'federal.cpp.survivor.own_pension_offset');
+    // The deceased's pension at 65 and the survivor's own at 65, a year each.
+    const dead = 13_800;
+    const ownAt65 = 10_300.08;
+    // Under 65: the flat rate, plus 37.5% less the lesser of 40% of it and 40% of her own.
+    const under = pctUnder * dead;
+    expect(
+      survivorBenefits(deceased(dead), { age: 64, ownCpp: 6_592, ownAt65 }, ctx).cpp,
+    ).toBeCloseTo(flat + under - Math.min(offset * under, offset * ownAt65), 6);
+    // 65 or older: 60% less the lesser of 40% of it and 40% of her own.
+    const over = pct65 * dead;
+    expect(
+      survivorBenefits(deceased(dead), { age: 66, ownCpp: 6_592, ownAt65 }, ctx).cpp,
+    ).toBeCloseTo(over - Math.min(offset * over, offset * ownAt65), 6);
+    // A small own pension takes 40% of itself, not 40% of the share.
+    expect(
+      survivorBenefits(deceased(dead), { age: 66, ownCpp: 1_000, ownAt65: 1_000 }, ctx).cpp,
+    ).toBeCloseTo(over - offset * 1_000, 6);
   });
 
   it('caps own plus survivor CPP at the combined maximum, in both age bands', () => {
     const own = maxCombined - 1_000;
-    expect(survivorBenefits(deceased(15_000), { age: 70, ownCpp: own }, ctx).cpp).toBeCloseTo(
-      1_000,
-      6,
-    );
-    expect(survivorBenefits(deceased(15_000), { age: 60, ownCpp: own }, ctx).cpp).toBeCloseTo(
-      1_000,
-      6,
-    );
-    expect(survivorBenefits(deceased(15_000), { age: 70, ownCpp: maxCombined }, ctx).cpp).toBe(0);
+    expect(
+      survivorBenefits(deceased(15_000), { age: 70, ownCpp: own, ownAt65: 0 }, ctx).cpp,
+    ).toBeCloseTo(1_000, 6);
+    expect(
+      survivorBenefits(deceased(15_000), { age: 60, ownCpp: own, ownAt65: 0 }, ctx).cpp,
+    ).toBeCloseTo(1_000, 6);
+    expect(
+      survivorBenefits(deceased(15_000), { age: 70, ownCpp: maxCombined, ownAt65: 0 }, ctx).cpp,
+    ).toBe(0);
   });
 });
 
@@ -44,7 +63,7 @@ describe('DB survivor share', () => {
   it('pays each pension survivor percentage of the lifetime amount', () => {
     const b = survivorBenefits(
       { deceasedCppFullYear: 0, deceasedDb: [{ lifetimeFullYear: 20_000, survivorPct: 60 }] },
-      { age: 70, ownCpp: 0 },
+      { age: 70, ownCpp: 0, ownAt65: 0 },
       ctx,
     );
     expect(b.db).toBeCloseTo(12_000, 6);
@@ -73,7 +92,8 @@ describe('survivor income already being paid (one person, S3)', () => {
     expect(paidSurvivorIncome(income(), 70, maxCombined - 1_000, ctx).cpp).toBeCloseTo(1_000, 6);
     expect(paidSurvivorIncome(income(), 70, maxCombined, ctx).cpp).toBe(0);
     expect(paidSurvivorIncome(income(), 70, maxCombined - 1_000, ctx).cpp).toBeCloseTo(
-      survivorBenefits(deceased(100_000), { age: 70, ownCpp: maxCombined - 1_000 }, ctx).cpp,
+      survivorBenefits(deceased(100_000), { age: 70, ownCpp: maxCombined - 1_000, ownAt65: 0 }, ctx)
+        .cpp,
       6,
     );
   });

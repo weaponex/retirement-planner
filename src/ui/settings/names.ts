@@ -42,6 +42,7 @@ export const RULE_NAMES: Record<string, string> = {
   'federal.cpp.survivor.pct_65_plus': 'Survivor 65 or older: share of the deceased’s CPP',
   'federal.cpp.survivor.flat_under_65': 'Survivor under 65: flat amount, per month',
   'federal.cpp.survivor.pct_under_65': 'Survivor under 65: share of the deceased’s CPP',
+  'federal.cpp.survivor.own_pension_offset': 'Survivor share cut while their own CPP is paid',
   'federal.cpp.survivor.max_combined': 'Own plus survivor pension capped at, per month',
   'federal.rrif.latest_conversion_age': 'RRSP must convert by age',
   'federal.tfsa.annual_limit': 'New TFSA room each year',

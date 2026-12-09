@@ -178,6 +178,17 @@ describe('AccountBars (A16)', () => {
     expect(left()).toBe('95.24%');
   });
 
+  it('draws on a held scale when it is higher than the rows need', () => {
+    const { container } = render(
+      <AccountBars rows={rows} year={2026} onChange={() => {}} max={800_000} />,
+    );
+    const left = (
+      container.querySelector('[data-group="registered"] .account-bar-left') as HTMLElement
+    ).style.height;
+    // Half of what it is on the rows' own $420,000 scale.
+    expect(left).toBe('50.00%');
+  });
+
   it('Play steps a year at a time and stops on the last year', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));

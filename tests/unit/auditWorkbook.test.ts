@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/engine/config/load';
 import { runPlan } from '../../src/engine/index';
+import { setAt } from '../../src/state/draft';
 import { readyToRun } from '../../src/state/readiness';
 import { incomeRows, moneyIn, moneyOut } from '../../src/ui/charts/data';
 import { auditFile, auditSource } from '../../src/ui/export/auditFile';
@@ -134,6 +135,54 @@ describe('the audit workbook (A17)', () => {
     const end = col(acc, 'December 31 balance (engine)');
     const again = col(acc, 'Balance worked out here');
     for (const r of acc.rows.slice(1)) expect(value(r[again])).toBeCloseTo(value(r[end]), 4);
+  });
+
+  it('points the Read me totals and the account bars at the right columns', () => {
+    const formula = (c: Cell) => (c as { f: string }).f;
+    // Read me: "Spending not covered" and "Tax over the plan" add up Today dollars columns.
+    const today = sheet(SHEETS.today);
+    const readMe = sheet(SHEETS.readMe);
+    const total = (label: RegExp) =>
+      formula(readMe.rows.find((r) => typeof r[0] === 'string' && label.test(r[0]))![1]);
+    expect(total(/^Spending not covered/)).toContain(
+      `!${colName(col(today, 'Not covered (shortfall)'))}2:`,
+    );
+    expect(total(/^Tax over the plan/)).toContain(`!${colName(col(today, 'Tax'))}2:`);
+    // Account bars: January 1, drawn and December 31 add up the Accounts sheet's columns.
+    const acc = sheet(SHEETS.accounts);
+    const bars = sheet(SHEETS.bars);
+    const sums = (name: string) =>
+      formula(bars.rows[1]![col(bars, name)]!).match(/SUMIFS\('Accounts'!\$([A-Z]+):/)![1];
+    expect(sums('RRSP / RRIF: January 1')).toBe(colName(col(acc, 'January 1 balance')));
+    expect(sums('RRSP / RRIF: drawn')).toBe(colName(col(acc, 'Draws')));
+    expect(sums('RRSP / RRIF: December 31')).toBe(
+      colName(col(acc, 'December 31 balance (engine)')),
+    );
+  });
+});
+
+describe('the audit workbook with long-term care (Stage C)', () => {
+  // Sam is in care for the last three years; after Alex's death nobody is at home.
+  const draft = setAt(completePlan(), 'spouses.1.care', { years: 3, monthlyToday: 7_000 });
+  const r = readyToRun(draft, loadConfig());
+  if (!r.ready) throw new Error('the care plan should be complete');
+  const result = runPlan(r.inputs, { revision: 1, appVersion: 'test', today: TODAY });
+  const src = auditSource(r.inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
+  const years = auditSheets(src).find((s) => s.name === SHEETS.years)!;
+  const rows = years.rows.slice(1, 1 + result.plan.rows.length);
+
+  it('works out the need in care years too: usual spending × the share kept, plus the care', () => {
+    const need = col(years, 'Spending need');
+    const again = col(years, 'Spending need, worked out here');
+    const kept = col(years, 'Usual spending kept during care (1 = all)');
+    const care = result.plan.rows.filter((row) => row.careNom > 0).length;
+    expect(care).toBe(3);
+    rows.forEach((row, k) => {
+      expect(value(row[again]), String(result.plan.rows[k]!.year)).toBeCloseTo(value(row[need]), 4);
+    });
+    // The last year: Sam, the survivor, is in care, so the usual spending stops.
+    expect(value(rows.at(-1)![kept])).toBe(0);
+    expect((rows.at(-1)![again] as { f: string }).f).toContain("'Tax'!");
   });
 });
 

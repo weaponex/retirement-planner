@@ -49,6 +49,9 @@ export interface HouseholdBlock {
 
 export type SaveProblem = 'failed' | 'not_kept';
 
+/** The charts whose scale is held for the visit: the income chart and the account bars. */
+export type HeldChart = 'income' | 'accounts';
+
 export interface PlanState {
   inputs: PlanDraft;
   inputsRevision: number;
@@ -75,6 +78,12 @@ export interface PlanState {
   saveProblem?: SaveProblem | undefined;
   /** Stage 7: a newer plan another tab saved, offered to reload. */
   otherTabPlan?: PlanDraft | undefined;
+  /**
+   * The tops of the income chart's and the account bars' scales, held for the
+   * visit so the bars don't jump when amounts fall; empty until a chart is
+   * drawn, and again after a plan load.
+   */
+  chartTops: Partial<Record<HeldChart, number>>;
 
   setInput(path: string, value: unknown): void;
   clearInput(path: string): void;
@@ -83,6 +92,8 @@ export interface PlanState {
   /** Removes every rule override. */
   resetAllRules(): void;
   loadPlan(inputs: PlanDraft): void;
+  /** Raises a chart's held scale to `top`; never lowers it. */
+  holdChartTop(chart: HeldChart, top: number): void;
   chooseMix(mixId: 'conservative' | 'balanced' | 'growth' | 'custom'): void;
   setSpendingMode(mode: 'by_category' | 'one_total'): void;
   addAccount(type: AccountType, owner: Owner): void;
@@ -253,6 +264,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       loaded: true,
       missing: r0.ready ? [] : r0.missing,
       view: 'household',
+      chartTops: {},
 
       setInput(path, value) {
         let inputs = get().inputs;
@@ -319,8 +331,13 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           range: undefined,
           previousResult: undefined,
           summary: undefined,
+          chartTops: {},
         });
         change(inputs, undefined, true);
+      },
+      holdChartTop(chart, top) {
+        const tops = get().chartTops;
+        if (top > (tops[chart] ?? 0)) set({ chartTops: { ...tops, [chart]: top } });
       },
       chooseMix(mixId) {
         let inputs = setAt(get().inputs, 'investing.mixId', mixId);
