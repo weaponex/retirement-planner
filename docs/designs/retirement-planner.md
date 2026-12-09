@@ -114,7 +114,7 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Personal advice or open-ended optimization.** The app shows results of choices the user makes and compares them with simple baselines and with each other. It never says "you should", and it does not search for or pick a strategy.
 *   **Accounts, sync, servers.** No sign-in, no cloud storage, no sharing except by exporting a file.
 *   **Fetching rule values while running.** Default values are fetched at build time and bundled with the app; the user can change them in Settings.
-*   **Colour themes, PDF export.** A responsive phone layout for every tab, Assets included, is one of the last stages (BD10); until then the tabs are built for desktop.
+*   **Colour themes, PDF export.** A responsive phone layout for every tab, Assets included, is its own stage, PH (BD10, [decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08)); until then the tabs are built for desktop.
 *   **Commuted value of DB pensions** (taking a lump sum instead of the pension).
 *   **Tax features:** alternative minimum tax, GIS, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
 *   **Employment income detail.** Payroll deductions are modelled from gross pay (item AR-H5 of the stage 5 review), and working years have a cash flow (G14). RRSP deductions for contributions are not modelled.
@@ -394,6 +394,22 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | P2 | **The frozen plan files** fill in every optional field: a couple file and a one-person file (survivor income can't share a file with a couple). | Author, 2026-12-08 |
 | P3 | **Fee levels stay read-only in Settings** (B5-1): the Custom fee covers other fees, and the Config contract's wording is corrected. | Author, 2026-12-08 |
 | P4 | **Autosave details** (mechanical defaults): the saved plan uses the export envelope with `savedAt`; a saved plan that no longer loads is skipped and the app starts empty; persistent storage is asked for at start-up, and a refusal (Chrome declines for most sites not bookmarked or installed) shows a quiet line in the footer, not an alert, while a failed save shows an alert; "keep this version" saves this tab's plan again without rerunning it; loading the sample or importing a file replaces the saved copy, which their dialogs say. | Design, 2026-12-08 |
+
+#### Decisions for the phone stage (PH, from 2026-12-08)
+
+The author approved all nine as drawn in the phone mockup [Phone.html](mockups/Phone.html) on 2026-12-08 (BD10). They apply below 760 pixels wide, where the app's phone styles already start; the desktop layout does not change.
+
+| # | Decision | Source |
+|---|---|---|
+| PH1 | **A one-line header:** the app's name, the plan's name and a ⋯ menu holding Export, Import, Load sample plan, Settings and the tax-year chip. Export's tooltip becomes a line in the menu. Settings has a "‹ Plan" back link in place of the header. | Author, 2026-12-08 |
+| PH2 | **The tabs in one row that scrolls sideways** and stays at the top while the page scrolls; the current tab scrolls into view, and a fade on the right shows more tabs. | Author, 2026-12-08 |
+| PH3 | **A results bar at the bottom of every input tab** (not Withdrawals, which has its own chart, nor Results): whether spending is covered (or the first short year) and the after-tax legacy, from the plan's run; tapping it opens Results. While a run is in progress it greys and shows the last result. The range of outcomes is not in the bar. | Author, 2026-12-08 |
+| PH4 | **Tables become lists:** accounts (grouped under each spouse's name; the balance still typed in the row), assets and spending categories show as two-line rows with no sideways scroll; a row's arrow opens its editor. | Author, 2026-12-08 |
+| PH5 | **Editors open full screen** with "‹ Back" and Done at the top; groups stack, each heading and note above its fields; Remove sits at the bottom. Edits still save as they are made. Choices of more than three options become radio lists. | Author, 2026-12-08 |
+| PH6 | **The withdrawal strategies become a stacked choice list:** one per row, with lifetime tax, what's left and the difference from the first; "To TFSA" and clawback years move into each one's "Learn more". | Author, 2026-12-08 |
+| PH7 | **Charts fill the width and are taller** (about 220 pixels); the year readout sits below the chart instead of over it; the colour key folds under "Show key"; the chart picker scrolls sideways. Tables ("View as table", Settings) keep their first column fixed while the rest scrolls. Long notes (the CPP estimate paragraph, what happens at the first death, how the random runs are drawn) fold away; the second spouse's card folds to a summary line while the first is open. | Author, 2026-12-08 |
+| PH8 | **Dialogs become bottom sheets** with full-width buttons: the disclaimer, import, replacing with the sample, and the other-tab notice. The failed-save alert gains an Export link. | Author, 2026-12-08 |
+| PH9 | **Touch sizes:** buttons and fields at least 40 pixels tall; inputs use 15-pixel text or larger so the phone does not zoom in; number fields bring up the number keypad. | Author, 2026-12-08 |
 
 ### Components and data flow
 
@@ -2031,7 +2047,6 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 *   **Per-category survivor percentages:** survivor spending by category instead of one percentage.
 *   **Random inflation:** inflation that varies by year, linked to returns, to show inflation risk to unindexed income.
 *   **Editable placement and growth-to-safety settings:** priority lists and user-set points, once the presets have been tested.
-*   **Narrow screens:** a responsive layout for every tab is one of the last stages (Non-Goals); the strategy cards and the chart beside the year breakdown need a stacked layout there.
 *   **"Let the planner pick":** a search across strategies and bracket levels that picks the one best meeting a goal.
 *   **"Bad start" variant:** one extra run with low returns in the years after retirement and high returns later, same compound return, to show sequence risk.
 *   **DB commuted value comparison, sync between devices, PDF export.**
@@ -2090,7 +2105,8 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | D | Borrowing against property: HELOCs, reverse mortgages and mortgage renewals; real estate only on the Assets tab ([Stage D files](#stage-d-borrowing-files); D1 to D19, A31). Tagged `stage-d` 2026-12-04 | `stage-s` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | C | Long-term care costs: a care period before each death, usual spending at the survivor share during care, selling a home when care starts, and the medical expense credit ([Stage C files](#stage-c-long-term-care-files); C1 to C7, A31) | `stage-d` tagged (done 2026-12-04); the brief and this design amended (done 2026-12-04) |
 | R | Random lifespans and returns: a range of outcomes from 500 random runs beside the fixed-return plan ([Stage R files](#stage-r-random-outcomes-files); R1 to R10, A31) | `stage-c` tagged (done 2026-12-05); the brief and this design amended (done 2026-12-05) |
-| 7 | Saving, export/import, sample plan ([decisions P1 to P3](#decisions-for-stage-7-from-2026-12-08)). Autosave, the sample plan, the frozen plan files and CUJ 1 and 5 built 2026-12-08 | `stage-r` tagged (done 2026-12-08) |
+| 7 | Saving, export/import, sample plan ([decisions P1 to P4](#decisions-for-stage-7-from-2026-12-08)). Autosave, the sample plan, the frozen plan files and CUJ 1 and 5 built 2026-12-08 | `stage-r` tagged (done 2026-12-08) |
+| PH | Phone layout for every tab ([decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08), [Phone.html](mockups/Phone.html)) | `stage-7` tagged (done 2026-12-08); the phone mockup approved (done 2026-12-08) |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.

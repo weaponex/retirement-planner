@@ -411,7 +411,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
 7. Asset costs move from Spending to Assets.
 8. Build everything at once, in one stage, not in slices (2026-11-26).
 9. Assets is a new stage right after stage 5, before stage 6 (warnings and tips), so warnings cover assets from the start. Stage 5 is tagged as it is first (2026-11-26).
-10. Mobile: a responsive layout for every tab is one of the last stages. Assets is built for desktop now, like the other input tabs, and gets its phone layout in that stage (2026-11-26).
+10. Mobile: a responsive layout for every tab is one of the last stages. Assets is built for desktop now, like the other input tabs, and gets its phone layout in that stage (2026-11-26). The phone layout is stage PH, before stage 8, from the mockup the author approved on 2026-12-08 (`docs/designs/mockups/Phone.html`).
 11. Plan files become version 2. Importing a version 1 file runs a migration that turns its home value into a home asset (joint, growing with inflation, no costs, mortgage or events), with identical results; version 1 exports keep loading (2026-11-26).
 12. Original cost (price paid plus major improvements) is required for every asset except the home, entered in the dollars actually paid and never adjusted for inflation; the plan doesn't run until it is entered. A future purchase's cost is its purchase price (2026-11-26).
 13. Growth has three modes: "with inflation", "inflation plus or minus X%", or "fixed X% a year" (negative allowed, for vehicles). A migrated home uses "with inflation", and the field shows the plan's inflation rate beside it (2026-11-26).
