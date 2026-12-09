@@ -6,6 +6,7 @@ import { RuleValue, Strip, useSpouseName } from '../common';
 import { CurrencyInput } from '../inputs/CurrencyInput';
 import { PercentInput } from '../inputs/PercentInput';
 import { ruleValue } from '../rules';
+import { PhoneFold } from '../phone';
 
 /** "Alex at 94 in 2057": who the plan assumes dies first, or undefined while ages are missing. */
 function useFirstDeath(): string | undefined {
@@ -88,20 +89,25 @@ export function EstateTab() {
               hint="Default 70%: a single person needs about 71% of a couple’s spending for the same standard of living."
             />
           </div>
-          <div className="quiet-box">
-            <p style={{ fontWeight: 600 }}>What the plan does at the first death</p>
-            <ul>
-              <li>
-                RRSP, RRIF, LIF, TFSA and non-registered accounts pass to the survivor without tax.
-              </li>
-              <li>
-                The deceased’s OAS stops. Their CPP becomes a survivor benefit, capped at the
-                combined maximum.
-              </li>
-              <li>Workplace pensions continue at their survivor share (set on the Savings tab).</li>
-              <li>The survivor files as a single person, so tax often rises.</li>
-            </ul>
-          </div>
+          <PhoneFold summary="What the plan does at the first death">
+            <div className="quiet-box">
+              <p style={{ fontWeight: 600 }}>What the plan does at the first death</p>
+              <ul>
+                <li>
+                  RRSP, RRIF, LIF, TFSA and non-registered accounts pass to the survivor without
+                  tax.
+                </li>
+                <li>
+                  The deceased’s OAS stops. Their CPP becomes a survivor benefit, capped at the
+                  combined maximum.
+                </li>
+                <li>
+                  Workplace pensions continue at their survivor share (set on the Savings tab).
+                </li>
+                <li>The survivor files as a single person, so tax often rises.</li>
+              </ul>
+            </div>
+          </PhoneFold>
         </section>
       )}
 

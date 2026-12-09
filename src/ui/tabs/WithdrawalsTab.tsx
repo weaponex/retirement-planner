@@ -230,6 +230,7 @@ function LearnMore({
   id,
   inPlan,
   note,
+  figures,
   current,
   onClose,
   onUse,
@@ -237,6 +238,8 @@ function LearnMore({
   id: StrategyId;
   inPlan: string | undefined;
   note: string | undefined;
+  /** "To TFSA … · Clawback years …", which a phone leaves off the card (PH6). */
+  figures: string | undefined;
   current: boolean;
   onClose(): void;
   onUse(): void;
@@ -294,6 +297,7 @@ function LearnMore({
             <b>In your plan:</b> {inPlan}
           </div>
         )}
+        {figures && <p className="note phone-only">{figures}</p>}
         <div className="dialog-buttons">
           <button type="button" className="btn" onClick={onClose}>
             Close
@@ -441,7 +445,7 @@ export function WithdrawalsTab() {
                         </span>
                         <span className="figure-big num">Left after tax {money(f.left)}</span>
                         <Difference vs={f.s.vsRegisteredLast} isBase={id === 'registered_last'} />
-                        <span className="note">
+                        <span className="note to-tfsa">
                           To TFSA {money(f.tfsa)} · Clawback years {f.s.summary.clawbackYears}
                         </span>
                       </>
@@ -538,6 +542,12 @@ export function WithdrawalsTab() {
           id={learn}
           inPlan={inPlan(learn)}
           note={note(learn)}
+          figures={(() => {
+            const f = figures(learn);
+            return f
+              ? `To TFSA ${money(f.tfsa)} · Clawback years ${f.s.summary.clawbackYears}`
+              : undefined;
+          })()}
           current={learn === withdrawal.strategyId}
           onClose={() => setLearn(undefined)}
           onUse={() => {

@@ -1,7 +1,7 @@
 // Household (design: Screens, Household tab; mockup Main): "Just me" or "The
 // two of us" (S2), one card per person, fields in pairs, and for one person
 // the survivor income already being paid (S1).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { cppAtStartFrom65 } from '../../engine/benefits/residence';
 import { rebaseConfig } from '../../engine/config/load';
 import { planValue } from '../../engine/config/read';
@@ -17,6 +17,8 @@ import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { Field, TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { useSpouseName } from '../common';
+import { PhoneFold, usePhone } from '../phone';
 
 const MONTHS = [
   'January',
@@ -154,6 +156,37 @@ function GrossPay({ i }: { i: 0 | 1 }) {
   );
 }
 
+/**
+ * On a phone a couple's spouse cards take turns (PH7): the one not open folds
+ * to its name and a summary line, with Open to swap.
+ */
+function FoldedSpouse({ i, onOpen }: { i: 0 | 1; onOpen(): void }) {
+  const s = usePlan((st) => st.inputs.spouses[i]!);
+  const start = usePlan((st) => st.inputs.planStartYear);
+  const name = useSpouseName(i);
+  const age = s.birthYear !== null && start !== null ? start - s.birthYear : undefined;
+  const parts = [
+    age !== undefined ? `${age} now` : undefined,
+    s.retirementYear && s.birthYear ? `retires at ${s.retirementYear - s.birthYear}` : undefined,
+    s.lifeExpectancyTarget ? `target age ${s.lifeExpectancyTarget}` : undefined,
+  ].filter(Boolean);
+  return (
+    <section className="card spouse-card folded-spouse" aria-label={`Spouse ${i + 1}`}>
+      <div className="folded-spouse-head">
+        <div>
+          <h2 style={{ fontSize: 16, fontWeight: 600 }}>
+            Spouse {i + 1} · {name}
+          </h2>
+          <p className="note">{parts.join(' · ') || 'Not filled in yet'}</p>
+        </div>
+        <button type="button" className="link" onClick={onOpen} aria-label={`Open spouse ${i + 1}`}>
+          Open
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function SpouseCard({ i }: { i: 0 | 1 }) {
   const p = `spouses.${i}`;
   const single = usePlan((st) => st.inputs.spouses.length === 1);
@@ -239,15 +272,17 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
           max={2100}
         />
       </div>
-      <p className="note">
-        My Service Canada shows the estimate at each start age; it assumes contributions continue to
-        65.{' '}
-        <a href={CPP_HELP} target="_blank" rel="noopener noreferrer">
-          How to adjust it
-        </a>
-        . The start age is set on the Withdrawals tab. OAS counts years in Canada after age{' '}
-        {fromAge}; {fullYears} years give the full pension.
-      </p>
+      <PhoneFold summary="About CPP and OAS estimates">
+        <p className="note">
+          My Service Canada shows the estimate at each start age; it assumes contributions continue
+          to 65.{' '}
+          <a href={CPP_HELP} target="_blank" rel="noopener noreferrer">
+            How to adjust it
+          </a>
+          . The start age is set on the Withdrawals tab. OAS counts years in Canada after age{' '}
+          {fromAge}; {fullYears} years give the full pension.
+        </p>
+      </PhoneFold>
       <GrossPay i={i} />
     </section>
   );
@@ -343,12 +378,26 @@ function SurvivorIncome() {
 
 export function HouseholdTab() {
   const single = usePlan((st) => st.inputs.spouses.length === 1);
+  const phone = usePhone();
+  const [open, setOpen] = useState<0 | 1>(0);
+  // A link to the other spouse's field opens their card.
+  const focus = usePlan((st) => st.focus);
+  useEffect(() => {
+    const m = focus ? /^spouses.([01])./.exec(focus) : null;
+    if (m) setOpen(Number(m[1]) as 0 | 1);
+  }, [focus]);
+  const card = (i: 0 | 1) =>
+    phone && !single && open !== i ? (
+      <FoldedSpouse i={i} onOpen={() => setOpen(i)} />
+    ) : (
+      <SpouseCard i={i} />
+    );
   return (
     <div className="content">
       <HouseholdChoice />
       <div className="spouse-cards">
-        <SpouseCard i={0} />
-        {single ? <SurvivorIncome /> : <SpouseCard i={1} />}
+        {card(0)}
+        {single ? <SurvivorIncome /> : card(1)}
       </div>
     </div>
   );

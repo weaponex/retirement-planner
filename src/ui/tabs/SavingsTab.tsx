@@ -18,6 +18,7 @@ import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { PercentInput, parsePercent, shownPercent } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { FullScreenEditor, usePhone } from '../phone';
 
 export const CLASS_NAMES: Record<AssetClass, string> = {
   cad_equity: 'Canadian',
@@ -235,6 +236,71 @@ function TfsaRoomAlert({ a }: { a: Account }) {
   );
 }
 
+/**
+ * The accounts as rows on a phone (PH4), grouped under each owner: the type,
+ * its mix and details, the balance typed in the row, and an arrow that opens
+ * the editor full screen.
+ */
+function AccountList({
+  accounts,
+  names,
+  single,
+  sharedFrom,
+  onOpen,
+}: {
+  accounts: Account[];
+  names: string[];
+  single: boolean;
+  sharedFrom: string | undefined;
+  onOpen(id: string): void;
+}) {
+  const owners = single ? [0] : [0, 1];
+  return (
+    <div className="phone-list">
+      {owners.map((o) => {
+        const mine = accounts.filter((a) => a.owner === o);
+        if (mine.length === 0) return null;
+        return (
+          <div key={o}>
+            {!single && <p className="phone-list-group">{names[o]}</p>}
+            {mine.map((a) => {
+              const name = `${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`;
+              return (
+                <div
+                  key={a.id}
+                  className="phone-row"
+                  data-account={a.id}
+                  data-path={`accounts.${a.id}`}
+                >
+                  <div className="phone-row-main">
+                    <div className="phone-row-name">{TYPE_NAMES[a.type]}</div>
+                    <MixBar mix={(a.mix ?? {}) as Mix} small />
+                    <div className="phone-row-sub">
+                      {MIX_NAMES[a.mixId ?? 'balanced']}
+                      {sharedFrom === a.id && ' · used for every account'} · {details(a)}
+                      {(a.annualContributionToday ?? 0) > 0 &&
+                        ` · saving ${money(a.annualContributionToday ?? 0)} a year`}
+                    </div>
+                  </div>
+                  <BalanceCell a={a} label={`${name} balance`} />
+                  <button
+                    type="button"
+                    className="phone-row-open"
+                    aria-label={`Edit ${name}`}
+                    onClick={() => onOpen(a.id)}
+                  >
+                    ›
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function AccountEditor({ a }: { a: Account }) {
   const setInput = usePlan((s) => s.setInput);
   const p = `accounts.${a.id}`;
@@ -345,6 +411,8 @@ function AccountsSection() {
   const sharedFrom = usePlan((s) => s.inputs.investing.mixFromAccount);
   const [editing, setEditing] = useState<string | undefined>();
   const [adding, setAdding] = useState(false);
+  const phone = usePhone();
+  const editingAccount = accounts.find((a) => a.id === editing);
   const total = accounts.reduce((s, a) => s + (a.balanceToday ?? 0), 0);
   const saving = accounts.reduce((s, a) => s + (a.annualContributionToday ?? 0), 0);
   const byType = (['rrsp', 'tfsa', 'nonreg', 'lira'] as const)
@@ -374,7 +442,34 @@ function AccountsSection() {
         Enter each balance in today’s dollars. Edit an account to change its mix, yearly saving and
         the rest. A workplace DC pension goes under Workplace pensions.
       </p>
-      {accounts.length > 0 && (
+      {accounts.length > 0 && phone && (
+        <AccountList
+          accounts={accounts}
+          names={names}
+          single={single}
+          sharedFrom={sharedFrom}
+          onOpen={setEditing}
+        />
+      )}
+      {phone && editingAccount && (
+        <FullScreenEditor
+          title={`${single ? '' : `${possessive(names[editingAccount.owner]!)} `}${TYPE_NAMES[editingAccount.type]}`}
+          backLabel="Savings"
+          onClose={() => setEditing(undefined)}
+          removeLabel="Remove this account"
+          onRemove={() => {
+            setEditing(undefined);
+            removeAccount(editingAccount.id);
+          }}
+        >
+          <CurrencyInput
+            path={`accounts.${editingAccount.id}.balanceToday`}
+            label="Balance today"
+          />
+          <AccountEditor a={editingAccount} />
+        </FullScreenEditor>
+      )}
+      {accounts.length > 0 && !phone && (
         <table className="table">
           <thead>
             <tr>

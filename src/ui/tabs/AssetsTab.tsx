@@ -16,6 +16,7 @@ import { CurrencyInput } from '../inputs/CurrencyInput';
 import { TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { FullScreenEditor, usePhone } from '../phone';
 import { careSaleYear } from './spendingTotals';
 
 type Asset = PlanDraft['ownedAssets'][number];
@@ -682,10 +683,37 @@ function Editor({ a }: { a: Asset }) {
   );
 }
 
-function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: () => void }) {
-  const remove = usePlan((s) => s.removeOwnedAsset);
-  const names = [useSpouseName(0), useSpouseName(1)];
+/** An asset as a row on a phone (PH4): name, kind, owner and loan, what happens, value. */
+function AssetPhoneRow({ a, onOpen }: { a: Asset; onOpen(): void }) {
+  const { name, owner, value, mortgage } = useAssetFacts(a);
   const single = usePlan((s) => s.inputs.spouses.length === 1);
+  return (
+    <div className="phone-row" data-path={`ownedAssets.${a.id}`}>
+      <div className="phone-row-main">
+        <div className="phone-row-name">{name}</div>
+        <div className="phone-row-sub">
+          {[
+            KIND_LABELS[a.kind],
+            single ? undefined : owner,
+            mortgage ? `owing ${money(mortgage)}` : undefined,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+        <div className="phone-row-sub">{whatHappens(a)}</div>
+      </div>
+      <span className="phone-row-value">
+        {value === null || value === undefined ? '—' : money(value)}
+      </span>
+      <button type="button" className="phone-row-open" aria-label={`Edit ${name}`} onClick={onOpen}>
+        ›
+      </button>
+    </div>
+  );
+}
+
+function useAssetFacts(a: Asset) {
+  const names = [useSpouseName(0), useSpouseName(1)];
   const owner = a.owner === 'joint' ? 'Joint' : names[a.owner]!;
   const value = a.owned === 'now' ? a.valueToday : a.owned.priceToday;
   const name = a.name || KIND_LABELS[a.kind];
@@ -695,6 +723,13 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
     (a.owned === 'now' ? (a.mortgage?.balanceNom ?? 0) : (a.owned.mortgage?.balanceToday ?? 0)) +
     (a.borrowing?.balanceNom ?? 0) +
     (a.borrowing?.investNom ?? 0);
+  return { name, owner, value, mortgage };
+}
+
+function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: () => void }) {
+  const remove = usePlan((s) => s.removeOwnedAsset);
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
+  const { name, owner, value, mortgage } = useAssetFacts(a);
   return (
     <>
       <tr data-path={`ownedAssets.${a.id}`}>
@@ -768,6 +803,9 @@ function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => 
 export function AssetsTab() {
   const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
   const [openId, setOpenId] = useState<string | null>(null);
+  const phone = usePhone();
+  const removeAsset = usePlan((s) => s.removeOwnedAsset);
+  const openAsset = assets.find((a) => a.id === openId);
   const single = usePlan((s) => s.inputs.spouses.length === 1);
   // A link to an asset (the Household tab's list, S2) opens its editor.
   const focus = usePlan((s) => s.focus);
@@ -810,7 +848,28 @@ export function AssetsTab() {
           costs count in each year’s cash; values count in the estate. A car is a spending category:
           “Auto payment or lease”.
         </p>
-        {assets.length > 0 && (
+        {assets.length > 0 && phone && (
+          <div className="phone-list">
+            {assets.map((a) => (
+              <AssetPhoneRow key={a.id} a={a} onOpen={() => setOpenId(a.id)} />
+            ))}
+          </div>
+        )}
+        {phone && openAsset && (
+          <FullScreenEditor
+            title={openAsset.name || KIND_LABELS[openAsset.kind]}
+            backLabel="Assets"
+            onClose={() => setOpenId(null)}
+            removeLabel="Remove this asset"
+            onRemove={() => {
+              setOpenId(null);
+              removeAsset(openAsset.id);
+            }}
+          >
+            <Editor a={openAsset} />
+          </FullScreenEditor>
+        )}
+        {assets.length > 0 && !phone && (
           <table className="table asset-table">
             <thead>
               <tr>

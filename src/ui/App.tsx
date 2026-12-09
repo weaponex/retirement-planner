@@ -3,7 +3,8 @@
 // the Results badge; the welcome screen for an empty plan; the footer
 // disclaimer; the first-run dialog; and (stage 7) the sample plan and the
 // notices about saving in the browser.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { PlanDraft } from '../state/draft';
 import { exportPlan, importPlan } from '../state/persistence/exportImport';
 import { usePlan, usePlanStore } from '../state/react';
@@ -13,6 +14,7 @@ import { bundledConfig } from './config';
 import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice, TaxYearChip } from './results/ConfigNotice';
 import { ResultsBadge } from './results/ResultsBadge';
+import { ResultsBar } from './results/ResultsBar';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { AssetsTab } from './tabs/AssetsTab';
 import { EstateTab } from './tabs/EstateTab';
@@ -31,6 +33,9 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'estate', label: 'Estate' },
   { id: 'results', label: 'Results' },
 ];
+
+/** The tabs that show the results bar on a phone (PH3); Withdrawals has its own chart. */
+const BAR_TABS = new Set<string>(['household', 'savings', 'assets', 'spending', 'estate']);
 
 const SEEN_KEY = 'rp.disclaimer.seen';
 
@@ -100,25 +105,27 @@ function SampleButton({ className, onLoaded }: { className: string; onLoaded(): 
       >
         Load sample plan
       </button>
-      {confirm && (
-        <div className="dialog-backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="sample-title" className="dialog">
-            <h2 id="sample-title">Replace this plan with the sample?</h2>
-            <p>
-              The sample plan, a made-up couple, replaces the plan open now and its copy saved in
-              this browser. Export the plan open now first to keep it.
-            </p>
-            <div className="row">
-              <button type="button" className="btn-primary" onClick={load}>
-                Replace the plan
-              </button>
-              <button type="button" className="btn" onClick={() => setConfirm(false)}>
-                Cancel
-              </button>
+      {confirm &&
+        createPortal(
+          <div className="dialog-backdrop">
+            <div role="dialog" aria-modal="true" aria-labelledby="sample-title" className="dialog">
+              <h2 id="sample-title">Replace this plan with the sample?</h2>
+              <p>
+                The sample plan, a made-up couple, replaces the plan open now and its copy saved in
+                this browser. Export the plan open now first to keep it.
+              </p>
+              <div className="row">
+                <button type="button" className="btn-primary" onClick={load}>
+                  Replace the plan
+                </button>
+                <button type="button" className="btn" onClick={() => setConfirm(false)}>
+                  Cancel
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -150,20 +157,22 @@ function SaveNotices() {
       {problem === 'failed' && (
         <div className="notice" role="alert">
           This browser couldn’t save your plan (storage is full or turned off, as in some private
-          windows). Export it to keep a copy.
+          windows). <ExportButton className="link" label="Export it" /> to keep a copy.
         </div>
       )}
       {other && (
-        <div className="notice" role="alert">
+        <div className="notice other-tab" role="alert">
           This plan was changed in another tab.{' '}
-          <button type="button" className="link" onClick={() => answer('reload')}>
-            Reload it
-          </button>{' '}
-          or{' '}
-          <button type="button" className="link" onClick={() => answer('keep')}>
-            keep this version
-          </button>
-          .
+          <span className="other-tab-actions">
+            <button type="button" className="link" onClick={() => answer('reload')}>
+              Reload it
+            </button>
+            <span className="wide-only"> or </span>
+            <button type="button" className="link" onClick={() => answer('keep')}>
+              keep this version
+            </button>
+            <span className="wide-only">.</span>
+          </span>
         </div>
       )}
     </>
@@ -214,33 +223,35 @@ function ImportButton({
           else setState({ kind: 'confirm', name: file.name, inputs: r.inputs });
         }}
       />
-      {state.kind !== 'idle' && (
-        <div className="dialog-backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="import-title" className="dialog">
-            <h2 id="import-title">
-              {state.kind === 'refused' ? 'The plan could not be imported' : 'Replace this plan?'}
-            </h2>
-            {state.kind === 'refused' ? (
-              <p>{state.message}</p>
-            ) : (
-              <p>
-                {state.name} replaces the plan open now, and its copy saved in this browser. Export
-                the plan open now first to keep it.
-              </p>
-            )}
-            <div className="row">
-              {state.kind === 'confirm' && (
-                <button type="button" className="btn-primary" onClick={() => load(state.inputs)}>
-                  Replace the plan
-                </button>
+      {state.kind !== 'idle' &&
+        createPortal(
+          <div className="dialog-backdrop">
+            <div role="dialog" aria-modal="true" aria-labelledby="import-title" className="dialog">
+              <h2 id="import-title">
+                {state.kind === 'refused' ? 'The plan could not be imported' : 'Replace this plan?'}
+              </h2>
+              {state.kind === 'refused' ? (
+                <p>{state.message}</p>
+              ) : (
+                <p>
+                  {state.name} replaces the plan open now, and its copy saved in this browser.
+                  Export the plan open now first to keep it.
+                </p>
               )}
-              <button type="button" className="btn" onClick={close}>
-                {state.kind === 'confirm' ? 'Cancel' : 'Close'}
-              </button>
+              <div className="row">
+                {state.kind === 'confirm' && (
+                  <button type="button" className="btn-primary" onClick={() => load(state.inputs)}>
+                    Replace the plan
+                  </button>
+                )}
+                <button type="button" className="btn" onClick={close}>
+                  {state.kind === 'confirm' ? 'Cancel' : 'Close'}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -270,12 +281,18 @@ function Welcome({ onStart }: { onStart(): void }) {
 }
 
 /** Saves the plan as a file (AR2-X1): the browser downloads it; nothing is sent anywhere. */
-function ExportButton() {
+function ExportButton({
+  className = 'btn',
+  label = 'Export',
+}: {
+  className?: string;
+  label?: string;
+}) {
   const store = usePlanStore();
   return (
     <button
       type="button"
-      className="btn"
+      className={className}
       title="Save this plan as a file on this computer. The file is not encrypted."
       onClick={() => {
         const file = exportPlan(store.getState().inputs, {
@@ -291,7 +308,7 @@ function ExportButton() {
         URL.revokeObjectURL(url);
       }}
     >
-      Export
+      {label}
     </button>
   );
 }
@@ -340,6 +357,54 @@ function HouseholdNames() {
   );
 }
 
+/**
+ * The plan buttons (PH1). On a desktop they sit in the header as they are; on
+ * a phone they fold behind a ⋯ button and open as a menu. The menu closes on a
+ * choice, a tap outside it or Escape.
+ */
+function PlanMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  return (
+    <div className="plan-menu" ref={ref}>
+      <button
+        type="button"
+        className="btn menu-toggle"
+        aria-label="Plan menu"
+        aria-expanded={open}
+        aria-controls="plan-menu-items"
+        onClick={() => setOpen((o) => !o)}
+      >
+        ⋯
+      </button>
+      <div
+        id="plan-menu-items"
+        className={open ? 'plan-menu-items open' : 'plan-menu-items'}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('button')) setOpen(false);
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const view = usePlan((s) => s.view);
   const focus = usePlan((s) => s.focus);
@@ -360,6 +425,13 @@ export function App() {
     return () => cancelAnimationFrame(frame);
   }, [view, focus]);
 
+  // On a phone the tabs scroll sideways (PH2): keep the current one in view.
+  useEffect(() => {
+    document
+      .querySelector<HTMLElement>('.tab-button.active')
+      ?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [view]);
+
   const welcome = empty && !started && view !== 'settings';
   return (
     <div className="app">
@@ -369,21 +441,40 @@ export function App() {
           <>
             <span className="header-crumb">Settings</span>
             <span className="spacer" />
-            <button type="button" className="btn" onClick={() => setView('household')}>
-              Back to plan
+            <button
+              type="button"
+              className="btn back-to-plan"
+              aria-label="Back to plan"
+              onClick={() => setView('household')}
+            >
+              <span className="wide-only">Back to plan</span>
+              <span className="phone-only">‹ Plan</span>
             </button>
           </>
         ) : (
           <>
             <HouseholdNames />
-            <TaxYearChip />
-            <span className="spacer" />
-            <SampleButton className="btn" onLoaded={() => setStarted(true)} />
-            <ImportButton label="Import" className="btn" onLoaded={() => setStarted(true)} />
-            <ExportButton />
-            <button type="button" className="btn" onClick={() => setView('settings')}>
-              Settings
-            </button>
+            <PlanMenu>
+              <TaxYearChip />
+              <span className="spacer" />
+              <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
+              <ImportButton
+                label="Import"
+                className="btn menu-import"
+                onLoaded={() => setStarted(true)}
+              />
+              <ExportButton className="btn menu-export" />
+              <button
+                type="button"
+                className="btn menu-settings"
+                onClick={() => setView('settings')}
+              >
+                Settings
+              </button>
+              <p className="note phone-only">
+                Export saves this plan as a file on this device. The file is not encrypted.
+              </p>
+            </PlanMenu>
           </>
         )}
       </header>
@@ -406,6 +497,7 @@ export function App() {
       <SaveNotices />
       <ConfigNotice />
       <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
+      {!welcome && BAR_TABS.has(view) && <ResultsBar />}
       <footer className="app-footer">
         {DISCLAIMER}
         <NotKeptNote />

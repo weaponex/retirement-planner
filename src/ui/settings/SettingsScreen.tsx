@@ -573,7 +573,7 @@ function SectionBody({ id }: { id: SectionId }) {
         <>
           <p className="note">Bracket starts grow with inflation.</p>
           <div className="scroll-x">
-            <div className="grid-2">
+            <div className="grid-2 bracket-pair">
               <BracketTable k="federal.tax.brackets" />
               <BracketTable k="ontario.tax.brackets" />
             </div>

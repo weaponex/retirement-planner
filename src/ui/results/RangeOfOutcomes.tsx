@@ -7,6 +7,7 @@ import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { ChartTable } from '../charts/ChartTable';
 import { RANGE_COLOURS, RangeChart } from '../charts/RangeChart';
+import { PhoneFold } from '../phone';
 
 const PER = 100;
 
@@ -74,13 +75,15 @@ export function RangeOfOutcomes() {
             <input type="checkbox" checked={table} onChange={(e) => setTable(e.target.checked)} />
             View as table
           </label>
-          <p className="note">
-            {range.runs} runs. Each run draws a return for each asset class every year, centred on
-            the plan’s returns, and a death age for each person from Canadian pensioner mortality
-            (CPM2014). Inflation, tax rules and spending stay as entered. The plan above uses the
-            death ages you entered and the same return every year. Fewer runs remain in the late
-            years, as people die at different ages.
-          </p>
+          <PhoneFold summary="How the runs are drawn">
+            <p className="note">
+              {range.runs} runs. Each run draws a return for each asset class every year, centred on
+              the plan’s returns, and a death age for each person from Canadian pensioner mortality
+              (CPM2014). Inflation, tax rules and spending stay as entered. The plan above uses the
+              death ages you entered and the same return every year. Fewer runs remain in the late
+              years, as people die at different ages.
+            </p>
+          </PhoneFold>
         </>
       )}
     </section>

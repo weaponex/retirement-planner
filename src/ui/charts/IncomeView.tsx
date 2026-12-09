@@ -10,13 +10,15 @@ import { AccountBars } from './AccountBars';
 import type { DrawdownRow, IncomeRow } from './data';
 import { moneyIn, moneyOut } from './data';
 import {
-  INCOME_INSET,
+  incomeInset,
+  PHONE_CHART_WIDTH,
   IncomeChart,
   IncomeLegend,
   LOAN_COLOUR,
   SHORTFALL_EDGE,
   USE_SWATCH,
 } from './IncomeChart';
+import { usePhone } from '../phone';
 import { YearSlider } from './YearSlider';
 
 /** A difference under half a dollar shows as a dash. */
@@ -237,11 +239,20 @@ export function IncomeView({
   head,
 }: IncomeViewProps) {
   const row = rows.find((r) => r.year === year);
+  const phone = usePhone();
+  const width = phone ? PHONE_CHART_WIDTH : undefined;
   return (
     <div className="chart-and-breakdown" hidden={rows.length === 0}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
         {head}
-        <IncomeChart rows={rows} year={year} max={max} markers={markers} label={label} />
+        <IncomeChart
+          rows={rows}
+          year={year}
+          max={max}
+          markers={markers}
+          label={label}
+          width={width}
+        />
         {rows.length > 0 && year !== undefined && (
           <YearSlider
             id={sliderId}
@@ -249,10 +260,17 @@ export function IncomeView({
             last={rows.at(-1)!.year}
             value={year}
             onChange={onYear}
-            {...INCOME_INSET}
+            {...incomeInset(width)}
           />
         )}
-        <IncomeLegend rows={rows} />
+        {phone ? (
+          <details className="chart-key">
+            <summary>Show key</summary>
+            <IncomeLegend rows={rows} />
+          </details>
+        ) : (
+          <IncomeLegend rows={rows} />
+        )}
         {year !== undefined && <AccountBars rows={drawdown} year={year} onChange={onYear} />}
       </div>
       <Breakdown row={row} ages={ages} />

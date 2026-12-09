@@ -12,13 +12,16 @@ import { SOURCES, TAX_NOT_ON_PAY } from './data';
 const W0 = 44;
 /** Drawn at about the width it shows in, so its text stays 11 px. */
 const WIDTH = 860;
-const W1 = WIDTH - 4;
+/** The width on a phone (PH7): about a phone's card, so the chart is taller there. */
+export const PHONE_CHART_WIDTH = 360;
 const H0 = 270;
 const HT = 10;
 const THOUSAND = 1000;
 /** A band's name shows only where it is at least this tall. */
 const MIN_LABEL_HEIGHT = 15;
 const CHAR_WIDTH = 6.4;
+/** Space between two labels on the year axis. */
+const LABEL_GAP = 6;
 /** Sale markers closer than this share the top row only by taking turns. */
 const SALE_LABEL_GAP = 90;
 
@@ -56,10 +59,12 @@ export const USE_SWATCH = {
 export const SHORTFALL_EDGE = '#b91c1c';
 
 /** Where the first and last year sit, from the chart's edges (for `YearSlider`). */
-export const INCOME_INSET = {
-  left: `${((W0 / WIDTH) * 100).toFixed(3)}%`,
-  right: `${(((WIDTH - W1) / WIDTH) * 100).toFixed(3)}%`,
-};
+export function incomeInset(width = WIDTH) {
+  return {
+    left: `${((W0 / width) * 100).toFixed(3)}%`,
+    right: `${((4 / width) * 100).toFixed(3)}%`,
+  };
+}
 
 export interface IncomeChartProps {
   rows: IncomeRow[];
@@ -70,10 +75,20 @@ export interface IncomeChartProps {
   /** Years named under the axis, for example the first death. */
   markers?: { year: number; label: string }[] | undefined;
   label: string;
+  /** The drawing's width: 860 on a desktop, PHONE_CHART_WIDTH on a phone. */
+  width?: number | undefined;
 }
 
-export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChartProps) {
+export function IncomeChart({
+  rows,
+  year,
+  max,
+  markers = [],
+  label,
+  width = WIDTH,
+}: IncomeChartProps) {
   if (rows.length === 0) return null;
+  const W1 = width - 4;
   const first = rows[0]!.year;
   const last = rows.at(-1)!.year;
   const top = Math.max(
@@ -115,7 +130,7 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
   const grid = [1, 2, 3].map((k) => (top * k) / 3);
   return (
     <svg
-      viewBox={`0 0 ${WIDTH} 300`}
+      viewBox={`0 0 ${width} 300`}
       width="100%"
       role="img"
       aria-label={label}
@@ -302,7 +317,17 @@ export function IncomeChart({ rows, year, max, markers = [], label }: IncomeChar
         {first}
       </text>
       {markers
-        .filter((m) => m.year > first + 2 && m.year < last - 3)
+        .filter((m) => {
+          // Clear of the first and last years' labels, which matters on a phone's narrower chart.
+          const half = (`${m.year} ${m.label}`.length * CHAR_WIDTH) / 2;
+          const yearLabel = String(last).length * CHAR_WIDTH + LABEL_GAP;
+          return (
+            m.year > first + 2 &&
+            m.year < last - 3 &&
+            xOf(m.year) - half > xOf(first) + yearLabel &&
+            xOf(m.year) + half < xOf(last) - yearLabel
+          );
+        })
         .map((m) => (
           <text
             key={m.label}

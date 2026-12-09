@@ -2050,3 +2050,535 @@ fieldset:disabled .choice-card {
   display: block;
   margin-top: 4px;
 }
+
+/*
+ * Phone layout (stage PH, decisions PH1 to PH9; mockup docs/designs/mockups/Phone.html).
+ * Below 760 pixels wide. The desktop layout does not change: the menu's
+ * wrappers are display: contents there, and phone-only parts are hidden.
+ */
+.plan-menu,
+.plan-menu-items {
+  display: contents;
+}
+.menu-toggle,
+.phone-only {
+  display: none;
+}
+@media (max-width: 760px) {
+  span.phone-only {
+    display: inline;
+  }
+  p.phone-only,
+  div.phone-only {
+    display: block;
+  }
+
+  /* PH1: one line, the plan buttons behind ⋯ */
+  .app-header {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 8px 12px;
+    position: relative;
+  }
+  .app-name {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .household-names {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .header-crumb {
+    flex: 1;
+  }
+  .plan-menu {
+    display: block;
+    margin-left: auto;
+  }
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .menu-toggle[aria-expanded='true'] {
+    background: var(--quiet);
+  }
+  .plan-menu-items {
+    display: none;
+    position: absolute;
+    right: 10px;
+    top: calc(100% - 4px);
+    z-index: 30;
+    width: min(270px, calc(100vw - 20px));
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  }
+  .plan-menu-items.open {
+    display: flex;
+  }
+  .plan-menu-items .spacer {
+    display: none;
+  }
+  .plan-menu-items .btn {
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 15px;
+    padding: 10px 12px;
+    background: none;
+  }
+  .plan-menu-items .btn:active {
+    background: var(--quiet);
+  }
+  .menu-export {
+    order: 1;
+  }
+  .menu-import {
+    order: 2;
+  }
+  .menu-sample {
+    order: 3;
+  }
+  .menu-settings {
+    order: 4;
+    border-top: 1px solid var(--line-soft) !important;
+    border-radius: 0 !important;
+  }
+  .plan-menu-items .chip {
+    order: 5;
+    align-self: flex-start;
+    margin: 6px 12px 4px;
+  }
+  .plan-menu-items .note {
+    order: 6;
+    font-size: 12px;
+    color: var(--note);
+    padding: 4px 12px 6px;
+  }
+
+  /* PH2: the tabs in one row that scrolls sideways, kept at the top */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0;
+    padding: 0 6px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-button {
+    flex: none;
+    white-space: nowrap;
+    padding: 11px 10px;
+  }
+}
+
+/* PH3: the results bar, a phone only */
+.results-bar {
+  display: none;
+}
+@media (max-width: 760px) {
+  .results-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    color: var(--ink);
+    background: var(--card);
+    border: 0;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 8px rgb(0 0 0 / 5%);
+    cursor: pointer;
+  }
+  .results-bar.updating .results-bar-text {
+    color: var(--note);
+  }
+  .results-bar-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    flex: none;
+    background: #b8b4ab;
+  }
+  .results-bar-dot.good {
+    background: #2f9a56;
+  }
+  .results-bar-dot.bad {
+    background: var(--bad-ink);
+  }
+  .results-bar-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .results-bar-go {
+    color: var(--link);
+    white-space: nowrap;
+  }
+}
+
+/* PH4 and PH5: list rows and the full-screen editor */
+.phone-list {
+  display: flex;
+  flex-direction: column;
+}
+.phone-list-group {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0 2px;
+}
+.phone-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.phone-row:last-child {
+  border-bottom: 0;
+}
+.phone-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.phone-row-name {
+  font-weight: 600;
+}
+.phone-row-sub {
+  font-size: 12px;
+  color: var(--note);
+}
+.phone-row-value {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.phone-row .with-unit {
+  width: 130px;
+  flex: none;
+}
+.phone-row-open {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--note);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.full-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+.full-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+.full-editor-head h2 {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+}
+.full-editor-head .link {
+  color: var(--link);
+  text-decoration: none;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.full-editor-done {
+  font-weight: 600 !important;
+}
+.full-editor-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.full-editor-remove {
+  width: 100%;
+  color: var(--bad-ink);
+  margin-top: 8px;
+}
+.phone-row .with-unit {
+  width: auto;
+}
+.phone-row .with-unit input {
+  width: 104px !important;
+}
+.phone-row .mix-bar {
+  max-width: 90px;
+  display: flex;
+  margin: 3px 0;
+}
+.phone-row-button {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  cursor: pointer;
+}
+.phone-row-button .phone-row-main,
+.phone-row-button .phone-row-name,
+.phone-row-button .phone-row-sub {
+  display: block;
+}
+.phone-row-sub .pill {
+  display: table;
+  margin-top: 3px;
+}
+.phone-row-button .phone-row-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* PH6: the strategies as a stacked choice list */
+@media (max-width: 760px) {
+  .strategy-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .strategy-card {
+    padding: 12px 14px 38px 46px;
+    gap: 4px;
+  }
+  .strategy-card[aria-checked='true'] {
+    padding: 11px 13px 37px 45px;
+  }
+  .strategy-card::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border: 2px solid var(--input-line);
+  }
+  .strategy-card[aria-checked='true']::before {
+    border: 6px solid var(--ink);
+  }
+  .strategy-card .desc {
+    min-height: 0;
+  }
+  .figure-big {
+    font-size: 14px;
+  }
+  .strategy .learn {
+    top: auto;
+    right: auto;
+    bottom: 12px;
+    left: 46px;
+  }
+  .to-tfsa {
+    display: none;
+  }
+  .options-row {
+    height: auto;
+    min-height: 48px;
+    padding: 10px 12px;
+  }
+  .dialog .blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* PH7: charts, tables and folded notes */
+.phone-fold > summary,
+.chart-key > summary {
+  color: var(--link);
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.phone-fold[open] > summary,
+.chart-key[open] > summary {
+  margin-bottom: 6px;
+}
+.folded-spouse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  /* The readout under the chart names the year's values; a hover box would cover the chart. */
+  .recharts-tooltip-wrapper {
+    display: none !important;
+  }
+  .chart-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chart-tabs > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  .chart-table th:first-child,
+  .chart-table td:first-child,
+  .spend-total th:first-child,
+  .spend-total td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--card);
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .range-legacy {
+    flex-direction: column;
+  }
+  .chart-and-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* PH8: dialogs as bottom sheets */
+@media (max-width: 760px) {
+  .dialog-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    /* Over the sticky tabs, the results bar and a full-screen editor. */
+    z-index: 50;
+  }
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: 88vh;
+    border-radius: 16px 16px 0 0;
+    padding: 22px 16px 18px;
+    gap: 12px;
+  }
+  .dialog::before {
+    content: '';
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin-top: -10px;
+    border-radius: 2px;
+    background: #d6d3cc;
+  }
+  .dialog .row,
+  .dialog-buttons {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .dialog .row > button,
+  .dialog-buttons > button,
+  .dialog > .btn-primary {
+    width: 100%;
+    align-self: stretch !important;
+  }
+  .notice.other-tab {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    margin: 0;
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding: 22px 16px 18px;
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 0 0 100vmax rgb(28 28 26 / 35%);
+  }
+  .other-tab-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    font-weight: 400;
+  }
+  .other-tab-actions .link {
+    min-height: 44px;
+    border: 1px solid var(--input-line);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--card);
+  }
+  .other-tab-actions .link:first-child {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+/* PH9: touch sizes; 16-pixel text in fields so a phone doesn't zoom in */
+@media (max-width: 760px) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 40px;
+  }
+  .content {
+    padding: 12px;
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  /* Settings: the federal and Ontario brackets stack; wide tables keep their first column. */
+  .bracket-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scroll-x table th:first-child,
+  .scroll-x table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--card);
+  }
+}

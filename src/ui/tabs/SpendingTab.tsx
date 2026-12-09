@@ -14,6 +14,7 @@ import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { ruleValue } from '../rules';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { activeMonthly, laterAboveSlower, phaseMonthly, stageTotals } from './spendingTotals';
+import { FullScreenEditor, usePhone } from '../phone';
 
 const MONTHS = 12;
 type Spending = PlanDraft['spending'];
@@ -147,6 +148,8 @@ function GroupAmount({
 
 function Groups({ sp }: { sp: Spending }) {
   const [open, setOpen] = useState<string | null>(null);
+  const phone = usePhone();
+  if (phone) return <PhoneGroups sp={sp} open={open} setOpen={setOpen} />;
   return (
     <div className="groups">
       {CATEGORY_GROUPS.map((g) => {
@@ -197,6 +200,81 @@ function Groups({ sp }: { sp: Spending }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** What a category group's row shows: its total, how many items are used and which differ later. */
+function groupFacts(sp: Spending, g: (typeof CATEGORY_GROUPS)[number]) {
+  const amounts = g.categories.map((c) => sp.categories[c.id]?.monthlyToday ?? 0);
+  const used = amounts.filter((a) => a > 0).length;
+  const own = sp.groupsMonthlyToday?.[g.id] ?? null;
+  const total = own ?? amounts.reduce((a, b) => a + b, 0);
+  const differ = g.categories.filter((c) => sp.categories[c.id]?.laterOverrideToday);
+  return {
+    total,
+    usedText: own !== null ? 'One amount' : `${used} of ${g.categories.length} used`,
+    differText:
+      differ.length === 0
+        ? undefined
+        : differ.length === 1
+          ? `${differ[0]!.name} differs later`
+          : `${differ.length} differ later`,
+  };
+}
+
+/** The category groups on a phone (PH4, PH5): two-line rows; a group opens full screen. */
+function PhoneGroups({
+  sp,
+  open,
+  setOpen,
+}: {
+  sp: Spending;
+  open: string | null;
+  setOpen(id: string | null): void;
+}) {
+  const group = CATEGORY_GROUPS.find((g) => g.id === open);
+  return (
+    <div className="phone-list">
+      {CATEGORY_GROUPS.map((g) => {
+        const f = groupFacts(sp, g);
+        return (
+          <button
+            key={g.id}
+            type="button"
+            className="phone-row phone-row-button"
+            aria-label={`Edit ${g.name}, ${money(f.total)} a month`}
+            onClick={() => setOpen(g.id)}
+          >
+            <span className="phone-row-main">
+              <span className="phone-row-name">{g.name}</span>
+              <span className="phone-row-sub">
+                {f.usedText}
+                {f.differText && <span className="pill">{f.differText}</span>}
+              </span>
+            </span>
+            <span className="phone-row-value">{money(f.total)}/mo</span>
+            <span className="phone-row-open" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        );
+      })}
+      {group && (
+        <FullScreenEditor title={group.name} backLabel="Spending" onClose={() => setOpen(null)}>
+          <p className="phone-row-name">
+            {money(groupFacts(sp, group).total)}/mo <span className="note">after tax</span>
+          </p>
+          <GroupAmount
+            id={group.id}
+            name={group.name}
+            categoryIds={group.categories.map((c) => c.id)}
+          />
+          {group.categories.map((c) => (
+            <CategoryRow key={c.id} id={c.id} name={c.name} />
+          ))}
+        </FullScreenEditor>
+      )}
     </div>
   );
 }

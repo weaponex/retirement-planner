@@ -1,0 +1,56 @@
+// The phone layout (stage PH, decisions PH1 to PH9) in a real browser at a
+// phone's width: no screen scrolls sideways, the tabs and the results bar stay
+// in view, the plan menu works, and an editor opens full screen.
+import { expect, test } from '@playwright/test';
+import { tab, waitForResults } from './helpers';
+
+test.use({ viewport: { width: 375, height: 812 } });
+
+const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Estate', 'Results'];
+
+test('the sample plan on a phone', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'I understand' }).click();
+  await page.getByRole('button', { name: 'Load sample plan' }).last().click();
+  await waitForResults(page);
+
+  // PH1: one header line; the plan buttons are behind the menu.
+  const header = await page.locator('.app-header').boundingBox();
+  expect(header!.height).toBeLessThan(70);
+  await expect(page.getByRole('button', { name: 'Export' })).toBeHidden();
+  await page.getByRole('button', { name: 'Plan menu' }).click();
+  await expect(page.getByRole('button', { name: 'Export' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Export' })).toBeHidden();
+
+  for (const name of TABS) {
+    await tab(page, name);
+    // Nothing on any tab makes the page scroll sideways.
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(wide, `${name} is wider than the phone`).toBeLessThanOrEqual(375);
+  }
+
+  // PH2 and PH3: the tabs stay at the top and the results bar at the bottom.
+  await tab(page, 'Spending');
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  const tabs = await page.getByRole('navigation', { name: 'Plan' }).boundingBox();
+  expect(tabs!.y).toBeLessThanOrEqual(1);
+  const bar = page.getByRole('button', { name: /Open Results$/ });
+  await expect(bar).toContainText('Spending covered');
+  const box = await bar.boundingBox();
+  expect(box!.y + box!.height).toBeGreaterThan(800);
+
+  // PH5: a spending group opens full screen; the back gesture closes it.
+  await page.getByRole('button', { name: /^Edit Travel/ }).click();
+  const editor = page.getByRole('dialog', { name: 'Travel' });
+  await expect(editor).toBeVisible();
+  const full = await editor.boundingBox();
+  expect(full!.width).toBe(375);
+  await page.waitForTimeout(50);
+  await page.goBack();
+  await expect(editor).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Plan' })).toBeVisible();
+
+  await bar.click();
+  await expect(page.locator('.goal-card').first()).toContainText('Your spending is covered in all');
+});

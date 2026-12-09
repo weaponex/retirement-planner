@@ -35,8 +35,15 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and
   "Finding tips…" until the tips arrive), `ConfigNotice` and `TaxYearChip`, `IntegrityError`,
-  `AuditDownload` (the audit workbook button, A17).
-- `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `INCOME_INSET`,
+  `AuditDownload` (the audit workbook button, A17), `ResultsBar` (stage PH, PH3: the bar at the
+  bottom of an input tab on a phone).
+- `phone.tsx` (stage PH, decisions PH1 to PH9): `usePhone` (the 760-pixel media query the styles
+  use; false in tests unless mocked), `FullScreenEditor` (PH5: Done, back, Escape and the phone's
+  back gesture all close it) and `PhoneFold` (PH7: a long note folded under a summary). The
+  header's plan menu is `PlanMenu` in `App.tsx` (PH1); on a desktop its wrappers are
+  `display: contents`. Accounts, assets and spending groups switch to list rows on a phone
+  (PH4); the phone styles are the last blocks of `styles.css`.
+- `charts/`: `YearSlider` (a slider inset to a chart's x axis, AR-W5; `incomeInset(width)`,
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
   chart in SVG; sales are markers, A15; where the money went and any shortfall as bands, A18),
   `IncomeView.tsx` (the chart, slider, legend, account bars and the balancing `Breakdown`, shared
