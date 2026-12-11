@@ -140,6 +140,7 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
       balanceNom: atPlanStart(a.balanceToday),
       annualContributionNom: atPlanStart(a.annualContributionToday),
       employerContributionNom: atPlanStart(a.employerContributionToday ?? 0),
+      ...(a.dcPension === true && { dcPension: true }),
       ...(a.positions && {
         positions: Object.fromEntries(
           Object.entries(a.positions).map(([cls, p]) => [

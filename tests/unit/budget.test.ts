@@ -32,7 +32,7 @@ function workingCouple(livingMonthly: number, contribution = 5_000): PlanInputs 
 
 describe('working-years budget (A26)', () => {
   it('stops a plan whose working years spend and save more than the income', () => {
-    const plan = workingCouple(5_600);
+    const plan = workingCouple(5_800);
     const b = firstYearBudget(plan)!;
     expect(b.leftToday).toBeLessThan(0);
     const r = ready(plan);
@@ -43,8 +43,8 @@ describe('working-years budget (A26)', () => {
   });
 
   it('runs once living costs come down by the gap', () => {
-    const b = firstYearBudget(workingCouple(5_600))!;
-    const fits = workingCouple(Math.floor(5_600 + b.leftToday / 12) - 1);
+    const b = firstYearBudget(workingCouple(5_800))!;
+    const fits = workingCouple(Math.floor(5_800 + b.leftToday / 12) - 1);
     expect(firstYearBudget(fits)!.leftToday).toBeGreaterThanOrEqual(0);
     expect(ready(fits).ready).toBe(true);
   });

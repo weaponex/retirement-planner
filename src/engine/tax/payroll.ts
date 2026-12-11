@@ -70,14 +70,29 @@ export const NO_INCOME: TaxableIncome = {
   capitalGains: 0,
 };
 
-/** `other` with the gross pay added as employment income, less the enhanced CPP deduction. */
-export function withPay(gross: number, other: TaxableIncome, ctx: YearContext): TaxableIncome {
+/**
+ * `other` with the gross pay added as employment income, less the enhanced CPP
+ * deduction and `deduction`, the RRSP and pension contributions paid from the
+ * pay (lines 20700 and 20800); the pay also earns the Canada employment amount.
+ */
+export function withPay(
+  gross: number,
+  other: TaxableIncome,
+  ctx: YearContext,
+  deduction = 0,
+): TaxableIncome {
   const p = payrollAt(gross, ctx);
-  return {
+  const paid: TaxableIncome = {
     ...other,
     otherOrdinary: other.otherOrdinary + Math.max(0, gross - p.enhancedDeduction),
     payrollCreditNom: (other.payrollCreditNom ?? 0) + p.creditAmount,
+    employmentIncomeNom: (other.employmentIncomeNom ?? 0) + gross,
   };
+  if (deduction <= 0) return paid;
+  // The deduction comes off income from every source, but not below 0: what
+  // is left unused is not carried forward, and is not a non-capital loss.
+  const used = Math.min(deduction, incomeTotals(paid, ctx).totalIncome);
+  return { ...paid, otherOrdinary: paid.otherOrdinary - used };
 }
 
 export interface IncomeTax {
@@ -92,8 +107,9 @@ export function incomeTax(
   other: TaxableIncome,
   age: number,
   ctx: YearContext,
+  deduction = 0,
 ): IncomeTax {
-  const t = personalTax(withPay(gross, other, ctx), age, ctx.jurisdiction, ctx);
+  const t = personalTax(withPay(gross, other, ctx, deduction), age, ctx.jurisdiction, ctx);
   return { total: t.total, clawback: t.clawback };
 }
 
@@ -109,20 +125,24 @@ export interface WorkingTax {
   afterTaxPay: number;
 }
 
-/** A still-working spouse's tax on their other income (A8). */
+/**
+ * A still-working spouse's tax on their other income (A8). `deduction` is the
+ * RRSP and pension contributions they pay from the pay this year.
+ */
 export function workingTax(
   gross: number,
   other: TaxableIncome,
   age: number,
   ctx: YearContext,
+  deduction = 0,
 ): WorkingTax {
   const p = payrollAt(gross, ctx);
-  const alone = incomeTax(gross, NO_INCOME, age, ctx);
-  const both = incomeTax(gross, other, age, ctx);
+  const alone = incomeTax(gross, NO_INCOME, age, ctx, deduction);
+  const both = incomeTax(gross, other, age, ctx, deduction);
   return {
     total: both.total - alone.total,
     clawback: both.clawback - alone.clawback,
-    taxableIncome: incomeTotals(withPay(gross, other, ctx), ctx).taxableIncome,
+    taxableIncome: incomeTotals(withPay(gross, other, ctx, deduction), ctx).taxableIncome,
     payTax: alone.total,
     afterTaxPay: Math.max(0, gross - alone.total - p.cpp - p.cpp2 - p.ei),
   };

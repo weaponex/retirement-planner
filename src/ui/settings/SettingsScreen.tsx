@@ -256,6 +256,12 @@ const CREDITS: { label: string; fed: Cell; ont: Cell }[] = [
     ont: [['ontario.credits.pension.amount', '']],
   },
   {
+    // A soft hyphen lets the long word break on a phone's narrow column.
+    label: 'Canada employ\u00ADment amount',
+    fed: [['federal.credits.employment.amount', 'Up to the year’s pay']],
+    ont: [],
+  },
+  {
     label: 'Medical expense credit',
     fed: [
       ['federal.medical.threshold', 'On costs above'],

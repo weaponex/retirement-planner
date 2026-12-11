@@ -12,7 +12,7 @@ export const ZERO_INCOME = Object.freeze({
   capitalGains: 0,
 });
 
-const NO_PAYROLL = Object.freeze({ deduction: 0, payrollCredit: 0 });
+const NO_PAYROLL = Object.freeze({ deduction: 0, payrollCredit: 0, employmentAmount: 0 });
 
 export function addIncome(a, b) {
   const out = {};
@@ -81,7 +81,11 @@ export function federalTax(inc, age, ctx, payroll = NO_PAYROLL) {
     ctx,
   );
   const pension = Math.min(ctx.num('federal.credits.pension.amount'), inc.pensionEligible);
-  const credits = (bpa + ageAmt + pension + payroll.payrollCredit) * rows[0].rate;
+  // A working spouse's base CPP and EI (lines 30800, 31200) and the Canada employment amount
+  // (line 31260, federal only; amended 2026-12-11) [N65].
+  const credits =
+    (bpa + ageAmt + pension + payroll.payrollCredit + (payroll.employmentAmount ?? 0)) *
+    rows[0].rate;
   const divCredit = ctx.plain('federal.dividend.eligible.credit_rate') * t.grossDiv;
   const tax = Math.max(0, bracketTax(rows, taxable) - credits - divCredit);
   return { tax, clawback: t.clawback, totals: t };
@@ -174,7 +178,19 @@ export function payrollContributions(gross, ctx) {
 // The design's `incomeTax` (tax/payroll.ts): the return's tax on `inc` plus gross pay, which is
 // employment income (counted with otherOrdinary: no pension credit), with the payroll
 // deductions and credits [N50].
-export function incomeTax(inc, grossPay, age, ctx) {
+//
+// Amended 2026-12-11 (goldfish review E12) [N65, N66]: `payDeduction` is the spouse's own
+// contributions from pay to an unconverted RRSP (line 20800) or DC pension (line 20700), deducted
+// with line 22215 before net income (so before the clawback base); it is limited to what is left
+// of total income after line 22215, so net income never goes below 0. The pay also earns the
+// federal Canada employment amount: min(gross pay, federal.credits.employment.amount).
+export function incomeTax(inc, grossPay, age, ctx, payDeduction = 0) {
   const full = addIncome(inc, { otherOrdinary: grossPay });
-  return personalTax(full, age, ctx, payrollContributions(grossPay, ctx));
+  const payroll = payrollContributions(grossPay, ctx);
+  const room = Math.max(0, incomeTotals(full, ctx).total - payroll.deduction);
+  return personalTax(full, age, ctx, {
+    deduction: payroll.deduction + Math.min(Math.max(0, payDeduction), room),
+    payrollCredit: payroll.payrollCredit,
+    employmentAmount: Math.min(Math.max(0, grossPay), ctx.num('federal.credits.employment.amount')),
+  });
 }

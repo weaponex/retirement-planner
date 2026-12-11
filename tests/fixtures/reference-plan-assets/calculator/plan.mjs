@@ -317,6 +317,7 @@ export function runPlan(inputs, cfgEntries) {
       conversionAge: a.conversionAge,
       lifUnlock50: !!a.lifUnlock50,
       contributionToday: a.annualContributionToday ?? 0,
+      dcPension: !!a.dcPension,
       openedYear: undefined,
       lifPrevEarnings: undefined,
     };
@@ -510,7 +511,7 @@ export function runPlan(inputs, cfgEntries) {
     }));
 
     // ---- step 3: fixed income and pay
-    const fixed = [0, 1].map(() => ({ cpp: 0, oas: 0, db: 0, pay: 0, gross: 0 }));
+    const fixed = [0, 1].map(() => ({ cpp: 0, oas: 0, db: 0, pay: 0, gross: 0, payDeduction: 0 }));
     for (const i of [0, 1]) {
       if (!alive[i]) continue;
       fixed[i].cpp = cppPaid(sp[i], age[i], ctx);
@@ -519,7 +520,13 @@ export function runPlan(inputs, cfgEntries) {
         if (sp[i].grossPayToday === undefined)
           throw new Error('grossPayToday required while working');
         fixed[i].gross = sp[i].grossPayToday * ctx.deflator; // [A04]
-        fixed[i].pay = payAfterTax(fixed[i].gross, age[i], ctx); // [A02]
+        // Amended 2026-12-11 (E12) [A40]: own contributions this year to an RRSP not yet a RRIF
+        // (line 20800) or a DC pension (a LIRA with dcPension, not yet a LIF; line 20700, the
+        // owner's part only). TFSA and non-registered contributions are not deducted.
+        for (const a of accounts)
+          if (a.owner === i && (a.type === 'rrsp' || (a.type === 'lira' && a.dcPension)))
+            fixed[i].payDeduction += a.contributionToday * ctx.deflator;
+        fixed[i].pay = payAfterTax(fixed[i].gross, age[i], ctx, fixed[i].payDeduction); // [A02]
       }
     }
     if (afterFirstDeath && alive[lastDead]) {
@@ -642,8 +649,9 @@ export function runPlan(inputs, cfgEntries) {
         if (kept > EPS)
           throw new Error('a working spouse with kept non-capital losses is not exercised');
         const g = fixed[i].gross;
-        const base = incomeTax(g, ZERO_INCOME, age[i], ctx);
-        const comb = incomeTax(g, incI, age[i], ctx);
+        const pd = fixed[i].payDeduction;
+        const base = incomeTax(g, ZERO_INCOME, age[i], ctx, 0, pd);
+        const comb = incomeTax(g, incI, age[i], ctx, 0, pd);
         if (comb.netIncome < 0) throw new Error('negative net income while working not exercised');
         return {
           total: comb.total - base.total,

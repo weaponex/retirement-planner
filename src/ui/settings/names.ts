@@ -8,6 +8,7 @@ export const RULE_NAMES: Record<string, string> = {
   'federal.credits.age.min_age': 'Age amount from age',
   'federal.credits.age.reduction_threshold': 'Age amount shrinks above',
   'federal.credits.age.reduction_rate': 'Age amount shrinks by',
+  'federal.credits.employment.amount': 'Canada employment amount',
   'federal.credits.pension.amount': 'Pension income amount',
   'federal.credits.pension.min_age_rrif': 'Pension amount for RRIF income from age',
   'federal.capital_gains.inclusion_rate': 'Share of capital gains taxed',

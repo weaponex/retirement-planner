@@ -122,6 +122,7 @@ export function federalTaxParts(income: TaxableIncome, age: number, ctx: YearCon
     }) +
     Math.min(income.pensionEligible, amount(ctx, 'federal.credits.pension.amount')) +
     (income.payrollCreditNom ?? 0) +
+    Math.min(income.employmentIncomeNom ?? 0, amount(ctx, 'federal.credits.employment.amount')) +
     medicalAmount(
       income.medicalExpensesNom ?? 0,
       totals.netIncome,

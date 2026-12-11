@@ -374,6 +374,7 @@ differently. Where the alternative was run in a scratch copy, its size is given.
     Jordan's 2026 pay after tax rises from $53,353.18 to $53,576.13; the after-tax legacy rises
     from $3,415,856.57 to $3,419,269.72.
   - **No Canada employment amount** (no config key for it; values never come from memory).
+    Superseded 2026-12-11: see N65.
   - **The line 22215 deduction** lowers net income (so the clawback base, the age amount and the
     Health Premium) and taxable income. Without it, 1,218 cells change.
   - No CPP or EI age limits or exemptions (Jordan is 59–62 and draws no CPP while working).
@@ -425,7 +426,7 @@ differently. Where the alternative was run in a scratch copy, its size is given.
   converted one sends it to the owner's first non-registered account; a TFSA takes it within the
   owner's room and sends the rest to their first non-registered account; a non-registered account
   keeps it. Contributions are `contributionsNom`, never `depositsNom`, and earn nothing in their
-  first year. No RRSP deduction is modelled (Non-goals).
+  first year. No RRSP deduction is modelled (Non-goals). Superseded 2026-12-11: see N65.
 - **N58. (high impact) Probate (A12)** (replaces N37). Base = end-of-year non-registered balances +
   `propertyNom` − mortgages on real property (none), not below 0; the final-return tax is not
   deducted. The threshold is not indexed. After-tax legacy = all account balances + `propertyNom` −
@@ -520,3 +521,62 @@ columns). `check-tax.mjs` still passes 21/21.
   (A28), so the shortfall is $47,868.62 (was $43,319.74).
 - **Estate (2059):** final-return tax $153,428.59 (was $163,111.79), after-tax legacy
   $3,756,421.25 (was $3,732,431.96).
+
+## E12 amendment (2026-12-11)
+
+Design amended 2026-12-11 (goldfish review E12): the "Employment income detail" bullet, the
+"Canada employment amount" bullet in "The federal calculation" and the paragraph "A spouse still
+working in a retired-household year". Rebuilt by a separate session that read only the files
+listed at the top of these notes; no engine code, engine tests or git history. `inputs.json` and
+the CSV header (34 rows, 139 columns) are unchanged. `check-tax.mjs` still passes 21/21 (the tax
+cases have no pay), and every account, asset and household identity still holds to $0.05.
+`federal.credits.employment.amount` ($1,501, indexed) is used as configured, though it is still
+marked unvalidated.
+
+**What changed in the calculator.** `incomeTax` in `tax.mjs` takes the spouse's deduction for
+contributions from pay and gives the pay the Canada employment amount; `plan.mjs` works out
+that deduction (`payDeductionFor`) and passes it to both `incomeTax` calls.
+
+- **N65. The rule as built.** For a spouse still working, the deduction is the year's own
+  contribution (`annualContributionToday` × the inflation factor) to each of their accounts that
+  is an RRSP not yet a RRIF (line 20800) or a LIRA with `dcPension` not yet a LIF (line 20700),
+  checked after the January 1 conversions. TFSA, non-registered and plain-LIRA contributions are
+  not deducted; RRSP room is not checked. The Canada employment amount is a federal credit amount
+  of min(gross pay, `federal.credits.employment.amount` × the inflation factor), taken with the
+  basic, age, pension, base CPP and EI amounts at the first federal rate; there is none in Ontario.
+  In this plan: Jordan deducts his $12,000 RRSP contribution (indexed) in 2026–2029, Avery her
+  $10,000 in 2026–2027; neither RRSP converts while its owner works, so the RIF exclusion and the
+  DC pension are not exercised.
+- **N66. Readings taken.**
+  - **(high impact) The deduction is in both returns of A8.** "Deducted from that pay's taxable
+    income" is read as part of `incomeTax(gross pay)` as well as `incomeTax(gross pay + other)`,
+    so its saving shows in `payNom` (pay after tax), not in `taxNom`. Putting it only in the
+    combined return would instead lower Jordan's 2026 `taxNom` by about the $3,700 that `payNom`
+    rises.
+  - **Where it is deducted:** with line 22215, before net income (lines 20700 and 20800 come before
+    line 23400 on the T1), so it also lowers the clawback base, the age amount's reduction and the
+    Health Premium's income. None of these differ in the working years here (no OAS or age amount
+    yet).
+  - **Capped at the income left:** the deduction is limited to total income minus the line 22215
+    deduction, so net income never goes below 0 (in real returns the unused deduction would be
+    carried forward, which the plan does not model). This only matters for Avery, who works with
+    $0 pay: her 2026 `taxableIncomeNom` is $0.00 (her $5,500 taxable gain is under her deduction);
+    uncapped it would be −$4,500.00. Her tax is $0 either way.
+  - **Avery's contribution counts as "from pay" though her pay is $0** (N59): she is a working
+    spouse and her contribution is paid out of the year's cash like any other.
+  - **The employment amount uses gross pay** (`employmentIncomeNom`, before CPP and EI), and is 0
+    for Avery.
+
+**Rows that changed.** 1,124 cells, in every year from 2026 to 2059.
+
+| 2026 (year 1) | Before | After |
+|---|---:|---:|
+| Jordan `taxableIncomeNom` | 70,835.00 | 58,835.00 |
+| Jordan `taxNom` (tax on his other income, A8) | 444.75 | 367.53 |
+| Jordan `payNom` (pay after tax) | 53,576.13 | 57,267.05 |
+| Avery `taxableIncomeNom` | 5,500.00 | 0.00 |
+| Avery `taxNom` / `payNom` | 0.00 / 0.00 | 0.00 / 0.00 |
+| `shortfallNom` (A28) | 47,868.62 | 44,100.48 |
+
+- **Estate (2059):** final-return tax $156,746.98 (was $153,428.59), probate $22,324.89 (was
+  $22,143.49), after-tax legacy $3,784,395.32 (was $3,756,421.25).

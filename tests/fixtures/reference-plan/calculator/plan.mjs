@@ -327,6 +327,7 @@ export function runPlan(inputs, cfgEntries) {
       conversionAge: a.conversionAge,
       lifUnlock50: !!a.lifUnlock50,
       contributionToday: a.annualContributionToday ?? 0,
+      dcPension: !!a.dcPension,
       openedYear: undefined,
       lifPrevEarnings: undefined,
     };
@@ -536,11 +537,23 @@ export function runPlan(inputs, cfgEntries) {
     // (A8) [N52]: gross pay − incomeTax(gross pay) − CPP, CPP2 and EI contributions.
     const grossPay = [0, 0];
     const payTax = [0, 1].map(() => ({ total: 0, clawback: 0, taxableIncome: 0 }));
+    const payDeduction = [0, 0];
+    // Amended 2026-12-11 (E12) [N65]: the spouse's own contributions this year to an RRSP not yet
+    // a RRIF (line 20800) or to a DC pension (a LIRA with dcPension, not yet a LIF; line 20700),
+    // indexed like the contributions themselves. TFSA and non-registered: not deducted.
+    const payDeductionFor = (i) => {
+      let d = 0;
+      for (const a of accounts)
+        if (a.owner === i && (a.type === 'rrsp' || (a.type === 'lira' && a.dcPension)))
+          d += a.contributionToday * ctx.deflator;
+      return d;
+    };
     for (const i of [0, 1]) {
       if (!working[i]) continue;
       if (sp[i].grossPayToday === undefined) throw new Error(`spouse ${i} works with no gross pay`);
       grossPay[i] = sp[i].grossPayToday * ctx.deflator;
-      payTax[i] = incomeTax(ZERO_INCOME, grossPay[i], age[i], ctx);
+      payDeduction[i] = payDeductionFor(i);
+      payTax[i] = incomeTax(ZERO_INCOME, grossPay[i], age[i], ctx, payDeduction[i]);
       fixed[i].pay = grossPay[i] - payTax[i].total - payrollContributions(grossPay[i], ctx).total;
     }
     if (afterFirstDeath && alive[lastDead]) {
@@ -719,7 +732,7 @@ export function runPlan(inputs, cfgEntries) {
             if (!alive[i]) return { total: 0, clawback: 0, taxableIncome: 0 };
             if (working[i]) {
               // A8: incomeTax(gross pay + other income) − incomeTax(gross pay) [N52]
-              const withOther = incomeTax(incs[i], grossPay[i], age[i], ctx);
+              const withOther = incomeTax(incs[i], grossPay[i], age[i], ctx, payDeduction[i]);
               return {
                 total: withOther.total - payTax[i].total,
                 clawback: withOther.clawback - payTax[i].clawback,

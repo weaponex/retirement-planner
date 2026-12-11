@@ -56,6 +56,12 @@ export interface TaxableIncome {
    */
   payrollCreditNom?: number;
   /**
+   * Employment income on this return (lines 10100 and 10400): the Canada
+   * employment amount (line 31260, federal only) is the lesser of this and
+   * `federal.credits.employment.amount`. 0 or absent when none.
+   */
+  employmentIncomeNom?: number;
+  /**
    * Medical expenses claimed on this return (Stage C, C4): the credit amount is
    * what is above the lesser of a share of net income and a threshold, federal
    * and Ontario. 0 or absent when none.
@@ -373,6 +379,8 @@ export interface NormalizedAccount {
   annualContributionNom: number;
   /** DC pension only: the employer's yearly contribution, not paid from pay (A27). */
   employerContributionNom: number;
+  /** A LIRA that holds a DC pension: the owner's contributions from pay are deducted (line 20700). */
+  dcPension?: boolean;
   positions?: Partial<Record<AssetClass, NormalizedPosition>>;
   originalCostNom?: number;
   tfsaRoomNom?: number;

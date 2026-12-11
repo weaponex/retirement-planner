@@ -156,6 +156,32 @@ export function grossPayFor(
   return inputs.spouses[o].grossPayNom * ctx.deflator(ctx.yearIndex);
 }
 
+/**
+ * A still-working spouse's RRSP and DC pension contributions from pay this
+ * year, deducted from their income (lines 20800 and 20700): to an RRSP or a DC
+ * pension that has not become a RRIF or LIF (one that has takes none). TFSA and
+ * non-registered contributions are not deducted; RRSP room is not checked.
+ */
+export function payDeductionFor(
+  state: PlanState,
+  inputs: NormalizedInputs,
+  o: Owner,
+  ctx: YearContext,
+): number {
+  const open = new Map(state.accounts.map((a) => [a.id, a.type]));
+  return plannedContributions(state, inputs, ctx)
+    .filter((c) => c.owner === o && c.fromPay)
+    .filter((c) => {
+      const input = inputs.accounts.find((a) => a.id === c.accountId)!;
+      const type = open.get(c.accountId);
+      return (
+        (input.type === 'rrsp' && type === 'rrsp') ||
+        (input.type === 'lira' && input.dcPension === true && type === 'lira')
+      );
+    })
+    .reduce((t, c) => t + c.amount, 0);
+}
+
 /** Step 3: CPP, OAS, DB, survivor benefits and a working spouse's after-tax pay. */
 export function fixedIncome(
   state: PlanState,
@@ -174,7 +200,10 @@ export function fixedIncome(
       .filter((db) => db.owner === o)
       .reduce((s, db) => s + dbPayment(db, sp.age, input.birthMonth, ctx, true).total, 0);
     const gross = grossPayFor(state, inputs, o, ctx);
-    if (gross !== undefined) f.pay = workingTax(gross, NO_INCOME, sp.age, ctx).afterTaxPay;
+    if (gross !== undefined) {
+      const ded = payDeductionFor(state, inputs, o, ctx);
+      f.pay = workingTax(gross, NO_INCOME, sp.age, ctx, ded).afterTaxPay;
+    }
     // Survivor benefits start the year after the first death.
     const d = other(o);
     if (!state.spouses[d].alive && state.firstDeathYear !== undefined) {
@@ -246,6 +275,8 @@ interface YearSetup {
   saleProceedsByOwner: [number, number];
   /** A still-working spouse's gross pay this year. */
   grossPay: [number | undefined, number | undefined];
+  /** Their RRSP and pension contributions from pay, deducted (`payDeductionFor`). */
+  payDeduction: [number, number];
   owners: ReadonlyMap<string, Owner>;
   types: ReadonlyMap<string, string>;
   /** The year's long-term care costs, claimed as medical expenses on one return (C4). */
@@ -285,7 +316,10 @@ function splitSpouses(
       ),
       excluded: !sp.alive || sp.working,
       ...(!sp.alive && { noTax: true }),
-      ...(gross !== undefined && { grossPayNom: gross }),
+      ...(gross !== undefined && {
+        grossPayNom: gross,
+        payDeductionNom: setup.payDeduction[o],
+      }),
     };
   }) as [SplitSpouse, SplitSpouse];
 }
@@ -586,6 +620,7 @@ export function solveYear(
     rentBy: rentByOwner(s, am),
     saleProceedsByOwner: am.saleProceedsByOwner,
     grossPay: [grossPayFor(s, inputs, 0, ctx), grossPayFor(s, inputs, 1, ctx)],
+    payDeduction: [payDeductionFor(s, inputs, 0, ctx), payDeductionFor(s, inputs, 1, ctx)],
     owners: new Map(s.accounts.map((a) => [a.id, a.owner])),
     types: new Map(s.accounts.map((a) => [a.id, a.type])),
     medicalNom: careNom,
@@ -711,7 +746,7 @@ export function solveYear(
   // The income on each spouse's return: a working spouse's includes the pay.
   const returnIncome = OWNERS.map((o) => {
     const g = setup.grossPay[o];
-    return g === undefined ? afterSplit[o] : withPay(g, afterSplit[o], ctx);
+    return g === undefined ? afterSplit[o] : withPay(g, afterSplit[o], ctx, setup.payDeduction[o]);
   }) as [TaxableIncome, TaxableIncome];
   const spousesEnd = contributed.spouses.map((sp, o) => ({
     ...sp,
@@ -817,7 +852,10 @@ export function solveYear(
   // A working spouse's return includes the pay and the tax on it (for the final return).
   const taxed = OWNERS.map((o) => {
     const g = setup.grossPay[o];
-    const payTax = g === undefined ? 0 : workingTax(g, NO_INCOME, s.spouses[o].age, ctx).payTax;
+    const payTax =
+      g === undefined
+        ? 0
+        : workingTax(g, NO_INCOME, s.spouses[o].age, ctx, setup.payDeduction[o]).payTax;
     return { income: returnIncome[o], tax: result.taxes[o].total + payTax };
   }) as [TaxedIncome, TaxedIncome];
   return { nextState, row, endState, taxed };

@@ -90,7 +90,11 @@ export function federalTax(inc, age, ctx, opts = {}) {
     ctx,
   );
   const pension = Math.min(ctx.num('federal.credits.pension.amount'), inc.pensionEligible);
-  const credits = (bpa + ageAmt + pension + (opts.payrollCredits ?? 0)) * rows[0].rate;
+  // A working spouse's base CPP and EI (lines 30800, 31200) and the Canada employment amount
+  // (line 31260, federal only; amended 2026-12-11) [A40].
+  const credits =
+    (bpa + ageAmt + pension + (opts.payrollCredits ?? 0) + (opts.employmentAmount ?? 0)) *
+    rows[0].rate;
   const divCredit = ctx.plain('federal.dividend.eligible.credit_rate') * t.grossDiv;
   const tax = Math.max(0, bracketTax(rows, taxable) - credits - divCredit);
   return { tax, clawback: t.clawback, totals: t };
@@ -183,18 +187,25 @@ export function payrollDeductions(gross, ctx) {
 
 // incomeTax(gross pay + other income) for a working spouse: the pay is employment income
 // (otherOrdinary), with the payroll deductions and credits of that pay.
-export function incomeTax(gross, other, age, ctx, lossDeduction = 0) {
+// Amended 2026-12-11 (goldfish review E12) [A40, A41]: `payDeduction` is the spouse's own
+// contributions from pay to an unconverted RRSP (line 20800) or DC pension (line 20700), a
+// deduction before net income like line 22215 (so it lowers the clawback base too), limited to
+// what is left of total income after line 22215 so net income never goes below 0. The pay also
+// earns the federal Canada employment amount: min(gross pay, federal.credits.employment.amount).
+export function incomeTax(gross, other, age, ctx, lossDeduction = 0, payDeduction = 0) {
   const p = payrollDeductions(gross, ctx);
   const inc = addIncome(other, { otherOrdinary: gross });
+  const room = Math.max(0, totalIncome(inc, ctx).total - p.netDeduction);
   return personalTax(inc, age, ctx, {
-    netDeduction: p.netDeduction,
+    netDeduction: p.netDeduction + Math.min(Math.max(0, payDeduction), room),
     payrollCredits: p.credits,
+    employmentAmount: Math.min(Math.max(0, gross), ctx.num('federal.credits.employment.amount')),
     lossDeduction,
   });
 }
 
 // Pay after income tax, CPP, CPP2 and EI.
-export function payAfterTax(gross, age, ctx) {
+export function payAfterTax(gross, age, ctx, payDeduction = 0) {
   const p = payrollDeductions(gross, ctx);
-  return gross - incomeTax(gross, ZERO_INCOME, age, ctx).total - p.total;
+  return gross - incomeTax(gross, ZERO_INCOME, age, ctx, 0, payDeduction).total - p.total;
 }

@@ -92,7 +92,8 @@ return and same-year deaths.
    (`otherOrdinary`); the first additional CPP contribution (rate − base rate) and CPP2 are
    deducted from net income (line 22215); the base CPP contribution and the EI premium are
    non-refundable credits, **in both the federal and the Ontario calculation** (ON428 has the same
-   two credits), at each one's lowest bracket rate; no Canada employment amount (no config key).
+   two credits), at each one's lowest bracket rate; no Canada employment amount (no config key;
+   superseded 2026-12-11, see A40).
    Leaving out the Ontario credits lowers Dana's 2026 `payNom` by about $366 (surtax included).
    (The coordinator reported on 2026-12-01 that the rebuilt protected plan reads it the same way,
    citing CRA T4127; this plan was built before that message and needed no change.)
@@ -298,3 +299,59 @@ columns). `check-tax.mjs` still passes 21/21.
 - **2026:** no tax on investment income (was $152.27 and −$3.30).
 - **Estate (2051):** final-return tax $393,837.29 (was $331,932.26), more unrealized gains being
   deemed sold; after-tax legacy $4,296,972.82 (was $4,283,942.48).
+
+## E12 amendment (2026-12-11)
+
+Design amended 2026-12-11 (goldfish review E12): the "Employment income detail" bullet, the
+"Canada employment amount" bullet in "The federal calculation" and the paragraph "A spouse still
+working in a retired-household year". Rebuilt by a separate session that read only the design,
+`docs/units-and-conventions.md`, `config/2026/*.json`, `config/SOURCES.md`, `AGENTS.md`, the tax
+cases and this folder; no engine code, engine tests or git history. `inputs.json` and the CSV
+header (26 rows, 212 columns) are unchanged. `check-tax.mjs` still passes 21/21, and every
+identity `plan.mjs` checks still holds. `federal.credits.employment.amount` ($1,501, indexed) is
+used as configured, though it is still marked unvalidated.
+
+**What changed in the calculator.** `incomeTax` and `payAfterTax` in `tax.mjs` take the
+spouse's deduction for contributions from pay and give the pay the Canada employment amount;
+`plan.mjs` works out the deduction in step 3 (`fixed[i].payDeduction`) and passes it to
+`payAfterTax` and to both `incomeTax` calls in `spouseTax`.
+
+- **A40. The rule as built.** For a spouse still working, the deduction is the year's own
+  contribution (`annualContributionToday` × the inflation factor) to each of their accounts that
+  is an RRSP not yet a RRIF (line 20800) or a LIRA with `dcPension` not yet a LIF (line 20700, the
+  owner's contribution only; the employer's is never deducted), checked after the January 1
+  conversions. TFSA and non-registered contributions are not deducted; RRSP room is not checked.
+  The Canada employment amount is a federal credit amount of min(gross pay,
+  `federal.credits.employment.amount` × the inflation factor), with the other federal credits at
+  the first federal rate; none in Ontario. In this plan only Dana deducts anything: her $3,000 RRSP
+  contribution (indexed) in 2026–2029 (`rrsp-0-1` converts in 2030, the year she retires). Her
+  DC pension (`lira-0-1`) and Sam take no contribution, and her TFSA's is not deducted. Both earn
+  the employment amount while working.
+- **A41. Readings taken.**
+  - **(high impact) The deduction is in both returns of A8.** It is part of
+    `incomeTax(gross pay)` (so of `payAfterTax`) as well as `incomeTax(gross pay + other)`; its
+    saving shows in `payNom`, not in `taxNom`. Putting it only in the combined return would move
+    about $1,300 of Dana's 2026 gain from `payNom` into a lower `taxNom`.
+  - **Where it is deducted:** with line 22215, before net income, so it also lowers the clawback
+    base, the age amount's reduction and the Health Premium's income (no effect in the working
+    years here).
+  - **Capped at the income left** (total income − line 22215), so net income never goes below 0.
+    Not reached here.
+  - **The employment amount uses gross pay** (`employmentIncomeNom`, before CPP and EI).
+
+**Rows that changed.** 813 cells, in every year from 2026 to 2051.
+
+| 2026 (year 1) | Before | After |
+|---|---:|---:|
+| Dana `taxableIncomeNom` | 133,873.00 | 130,873.00 |
+| Dana `taxNom` (tax on her other income, A8) | 0.00 | 0.00 |
+| Dana `payNom` (pay after tax) | 95,621.19 | 97,133.62 |
+| Sam `taxableIncomeNom` | 29,735.00 | 29,735.00 |
+| Sam `taxNom` | 0.00 | 0.00 |
+| Sam `payNom` (pay after tax) | 25,272.00 | 25,482.14 |
+
+Sam's gain is the employment amount alone ($1,501 × 14% = $210.14); Dana's is that plus the
+$3,000 deduction at her marginal rate.
+
+- **Estate (2051):** final-return tax $394,313.44 (was $393,837.29), probate $60,250.15 (was
+  $60,195.28), after-tax legacy $4,306,875.19 (was $4,296,972.82).

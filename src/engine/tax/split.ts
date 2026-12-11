@@ -23,6 +23,8 @@ export interface SplitSpouse {
   noTax?: boolean;
   /** A still-working spouse's gross pay this year: their tax is `workingTax` (A8). */
   grossPayNom?: number;
+  /** Their RRSP and pension contributions from the pay, deducted (lines 20700 and 20800). */
+  payDeductionNom?: number;
 }
 
 /** Moves `amount` of eligible pension income from one return to the other. */
@@ -57,7 +59,7 @@ export function spouseTax(s: SplitSpouse, income: TaxableIncome, ctx: YearContex
   if (s.noTax)
     return { total: 0, clawback: 0, taxableIncome: incomeTotals(income, ctx).taxableIncome };
   if (s.grossPayNom !== undefined) {
-    const w = workingTax(s.grossPayNom, income, s.age, ctx);
+    const w = workingTax(s.grossPayNom, income, s.age, ctx, s.payDeductionNom);
     return { total: w.total, clawback: w.clawback, taxableIncome: w.taxableIncome };
   }
   const t = personalTax(income, s.age, ctx.jurisdiction, ctx);

@@ -51,6 +51,7 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'federal.credits.age.min_age',
     'federal.credits.age.reduction_threshold',
     'federal.credits.age.reduction_rate',
+    'federal.credits.employment.amount',
     'federal.credits.pension.amount',
     'federal.credits.pension.min_age_rrif',
     'federal.capital_gains.inclusion_rate',
