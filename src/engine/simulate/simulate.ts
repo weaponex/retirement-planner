@@ -52,12 +52,16 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
     // Owned assets (Stage A): gross rent, sale proceeds after payoff, costs and purchases.
     let assetCostsNom = 0;
     let purchasesNom = 0;
+    let propertyLoanInterestNom = 0;
+    let propertyLoanRepaidNom = 0;
     for (const a of Object.values(r.ownedAssets ?? {})) {
       const cash = assetCash(a);
       income.rent += cash.rentNom;
       income.sales += cash.salesNom;
       assetCostsNom += cash.costsNom;
       purchasesNom += a.purchaseCashNom;
+      propertyLoanInterestNom += a.loanInterestPaidNom;
+      propertyLoanRepaidNom += a.loanRepaidNom;
     }
     let taxNom = 0;
     let clawbackNom = 0;
@@ -89,6 +93,8 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       spendNeedNom: r.spendNeedNom,
       careNom: r.careNom,
       assetCostsNom,
+      propertyLoanInterestNom,
+      propertyLoanRepaidNom,
       purchasesNom,
       borrowedNom: r.purchaseShortfallNom,
       propertyLoanNom: r.borrowedNom,

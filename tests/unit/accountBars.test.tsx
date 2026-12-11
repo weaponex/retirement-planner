@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountBars, axisTicks, PLAY_STEP_MS } from '../../src/ui/charts/AccountBars';
 import type { BalanceGroup, Drawdown, DrawdownRow, IncomeRow } from '../../src/ui/charts/data';
 import { gross, IncomeChart, IncomeLegend } from '../../src/ui/charts/IncomeChart';
-import { Breakdown } from '../../src/ui/charts/IncomeView';
+import { Breakdown, OUT_LINES, planLines } from '../../src/ui/charts/IncomeView';
 
 function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
   return {
@@ -28,6 +28,8 @@ function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
     spendNeed: 55_000,
     care: 0,
     assetCosts: 0,
+    loanInterest: 0,
+    loanRepaid: 0,
     purchases: 0,
     borrowed: 0,
     propertyLoan: 0,
@@ -100,6 +102,15 @@ describe('where the money went (A18)', () => {
     );
     expect(row?.querySelector('td.num')?.textContent).toBe('$7,000');
     expect(screen.getByText('$77,000 in + $0 not covered = $77,000 out.')).toBeTruthy();
+    // The HELOC interest shows as a part of the asset costs once the plan has any.
+    cleanup();
+    const paying = { ...borrowed, loanInterest: 1_400 };
+    render(<Breakdown row={paying} ages="80 / 78" outLines={planLines(OUT_LINES, [paying])} />);
+    const interest = Array.from(
+      screen.getByRole('table', { name: '2030 breakdown' }).querySelectorAll('tr'),
+    ).find((tr) => tr.querySelector('th')?.textContent === 'of which interest on borrowing');
+    expect(interest?.querySelector('td.num')?.textContent).toBe('$1,400');
+    expect(screen.queryByText('of which paying borrowing down')).toBeNull();
   });
 });
 

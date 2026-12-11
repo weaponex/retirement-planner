@@ -33,7 +33,7 @@ import {
   TaxChart,
 } from '../charts/charts';
 import { ChartTable } from '../charts/ChartTable';
-import { IN_LINES, IncomeView, OUT_LINES } from '../charts/IncomeView';
+import { IN_LINES, IncomeView, OUT_LINES, planLines } from '../charts/IncomeView';
 import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
@@ -165,7 +165,7 @@ function Charts({ result }: { result: Result }) {
     { label: 'Year', value: (r: IncomeRow) => r.year },
     ...IN_LINES.map((l) => ({ label: l.label, value: (r: IncomeRow) => money(r[l.key]) })),
     { label: 'Total in', value: (r: IncomeRow) => money(moneyIn(r)) },
-    ...OUT_LINES.map((l) => ({
+    ...planLines(OUT_LINES, data.income).map((l) => ({
       label: l.key === 'tax' && paid ? `Tax, ${TAX_NOT_ON_PAY}` : l.label,
       value: (r: IncomeRow) => money(r[l.key]),
     })),

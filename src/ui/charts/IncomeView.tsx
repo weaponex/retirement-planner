@@ -30,6 +30,8 @@ type Line = {
   label: string;
   swatch?: string | undefined;
   sub?: boolean;
+  /** Shown only in a plan that has it in some year (borrowing against property). */
+  optional?: boolean;
 };
 
 /** Money in, in the chart's stacking order. */
@@ -56,6 +58,8 @@ export const OUT_LINES: Line[] = [
   { key: 'spendNeed', label: 'Spending need' },
   { key: 'care', label: 'of which long-term care', sub: true },
   { key: 'assetCosts', label: 'Asset costs and mortgage payments', swatch: USE_SWATCH.costs },
+  { key: 'loanInterest', label: 'of which interest on borrowing', sub: true, optional: true },
+  { key: 'loanRepaid', label: 'of which paying borrowing down', sub: true, optional: true },
   { key: 'purchases', label: 'Purchases', swatch: USE_SWATCH.costs },
   { key: 'contributions', label: 'Contributions from pay', swatch: USE_SWATCH.contributions },
   { key: 'tax', label: 'Tax', swatch: USE_SWATCH.tax },
@@ -74,6 +78,10 @@ function Amount({ v, strong }: { v: number; strong?: boolean }) {
     </td>
   );
 }
+
+/** The lines for a plan: an optional line only when some year has it, so the rows stay fixed across years. */
+export const planLines = (lines: Line[], rows: IncomeRow[]) =>
+  lines.filter((l) => !l.optional || rows.some((r) => (r[l.key] as number) > ZERO));
 
 /** A line's name for the year: in a year with pay, tax is only the tax on other income (A8). */
 export const lineLabel = (line: Line, row: IncomeRow | undefined) =>
@@ -150,7 +158,16 @@ function InOutBars({ row }: { row: IncomeRow }) {
  * The chosen year in a fixed order (so nothing moves between years): money in,
  * where it went, and what was not covered; total in + not covered = total out.
  */
-export function Breakdown({ row, ages }: { row: IncomeRow | undefined; ages: string }) {
+export function Breakdown({
+  row,
+  ages,
+  outLines = OUT_LINES,
+}: {
+  row: IncomeRow | undefined;
+  ages: string;
+  /** The plan's lines (`planLines`): optional ones only when the plan has them. */
+  outLines?: Line[];
+}) {
   const totalIn = row ? moneyIn(row) : 0;
   const totalOut = row ? moneyOut(row) : 0;
   const short = row?.shortfall ?? 0;
@@ -180,7 +197,7 @@ export function Breakdown({ row, ages }: { row: IncomeRow | undefined; ages: str
               Where it went
             </th>
           </tr>
-          {OUT_LINES.map((l) => (
+          {outLines.map((l) => (
             <LineRow key={l.key} line={l} row={row} />
           ))}
           <tr className="breakdown-total">
@@ -280,7 +297,7 @@ export function IncomeView({
           <AccountBars rows={drawdown} year={year} onChange={onYear} max={accountsTop} />
         )}
       </div>
-      <Breakdown row={row} ages={ages} />
+      <Breakdown row={row} ages={ages} outLines={planLines(OUT_LINES, rows)} />
     </div>
   );
 }

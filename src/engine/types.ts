@@ -851,8 +851,12 @@ export interface StrategyResult {
     spendNeedNom: number;
     /** Long-term care costs, part of spendNeedNom (C1). */
     careNom: number;
-    /** Costs + other expenses + mortgage payments + vehicle replacement. */
+    /** Costs + other expenses + mortgage payments + vehicle replacement + HELOC interest and paydown. */
     assetCostsNom: number;
+    /** Of assetCostsNom: interest paid on HELOCs (D3, D19). */
+    propertyLoanInterestNom: number;
+    /** Of assetCostsNom: money left over that paid HELOCs down (D3). */
+    propertyLoanRepaidNom: number;
     /** Purchase cash out. */
     purchasesNom: number;
     /** The part of a purchase that could not be paid and became debt (money in). */

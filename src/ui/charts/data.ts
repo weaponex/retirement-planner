@@ -47,6 +47,10 @@ export interface IncomeRow extends Record<Source, number> {
   care: number;
   /** Asset costs and mortgage payments. */
   assetCosts: number;
+  /** Of assetCosts: interest paid on HELOCs (Stage D). */
+  loanInterest: number;
+  /** Of assetCosts: money left over that paid HELOCs down (D3). */
+  loanRepaid: number;
   purchases: number;
   /** A purchase not paid for, carried as debt: money in. */
   borrowed: number;
@@ -93,6 +97,8 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       spendNeed: t(r.spendNeedNom),
       care: t(r.careNom),
       assetCosts: t(r.assetCostsNom),
+      loanInterest: t(r.propertyLoanInterestNom),
+      loanRepaid: t(r.propertyLoanRepaidNom),
       purchases: t(r.purchasesNom),
       borrowed: t(r.borrowedNom),
       propertyLoan: t(r.propertyLoanNom),
