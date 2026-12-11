@@ -151,7 +151,12 @@ describe('the Care stage (Stage C, C6)', () => {
     const d = withCare(plan(), 0, 3, 3_000);
     const care = stageTotals(d).at(-1)!;
     const survivor = (d.estate.survivorPct ?? 0) / 100;
-    expect([care.id, care.name, care.startYear]).toEqual(['care', 'Care', 2051]);
+    expect([care.id, care.name, care.startYear, care.detail]).toEqual([
+      'care-2051',
+      'Care, Alex',
+      2051,
+      'Sam at home',
+    ]);
     expect(care.living).toBeCloseTo(5_000 * 0.6 * survivor, 6);
     expect(care.care).toBe(3_000);
     expect(care.assetTotal).toBeCloseTo((6_000 + 1_200) / 12, 6);
@@ -169,6 +174,29 @@ describe('the Care stage (Stage C, C6)', () => {
   });
 
   it('is left out without a care period', () => {
-    expect(stageTotals(plan()).some((s) => s.id === 'care')).toBe(false);
+    expect(stageTotals(plan()).some((s) => s.id.startsWith('care-'))).toBe(false);
+  });
+
+  it('starts a column each time who is in care changes, and adds up the cost while both are', () => {
+    // Alex in care 2051-2053 with Sam at home; Sam in care 2052-2058: both 2052-2053, then Sam alone.
+    const d = withCare(withCare(plan(), 0, 3, 3_000), 1, 7, 2_000);
+    const cares = stageTotals(d).filter((s) => s.id.startsWith('care-'));
+    expect(cares.map((c) => [c.name, c.startYear, c.detail, c.care])).toEqual([
+      ['Care, Alex', 2051, 'Sam at home', 3_000],
+      ['Care, Alex and Sam', 2052, 'nobody at home', 5_000],
+      ['Care, Sam', 2054, 'nobody at home', 2_000],
+    ]);
+    expect(cares[1]!.living).toBe(0);
+    expect(cares[2]!.living).toBe(0);
+    for (const c of cares) expect(c.total).toBeCloseTo(c.living + c.assetTotal + c.care, 6);
+  });
+
+  it("shows the survivor's care after a gap with nobody in care", () => {
+    const d = withCare(withCare(plan(), 0, 2, 3_000), 1, 2, 3_000);
+    const cares = stageTotals(d).filter((s) => s.id.startsWith('care-'));
+    expect(cares.map((c) => [c.name, c.startYear, c.care])).toEqual([
+      ['Care, Alex', 2052, 3_000],
+      ['Care, Sam', 2057, 3_000],
+    ]);
   });
 });

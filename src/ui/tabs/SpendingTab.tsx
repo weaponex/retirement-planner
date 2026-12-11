@@ -572,6 +572,7 @@ function TotalSpending() {
                 <th key={st.id} scope="col" className="num">
                   {st.name}
                   <div className="note">{st.startYear === null ? '' : `from ${st.startYear}`}</div>
+                  {st.detail && <div className="note">{st.detail}</div>}
                 </th>
               ))}
             </tr>
@@ -668,10 +669,11 @@ function TotalSpending() {
           exact amounts are in the Withdrawals breakdown.
         </p>
       )}
-      {stages.some((st) => st.id === 'care') && (
+      {stages.some((st) => st.id.startsWith('care-')) && (
         <p className="note">
-          Care is the first care period: living costs at the survivor share while one of you is at
-          home (none when nobody is), what is still held then, and the care cost.
+          {draft.spouses.length > 1
+            ? 'A Care column starts each time who is in care changes. It has living costs at the survivor share while one of you is at home (none when nobody is), what is still held then, and the care cost of everyone in care, so the cost doubles while you are both in care.'
+            : 'Care has no living costs, only what is still held then and the care cost.'}
         </p>
       )}
     </Section>

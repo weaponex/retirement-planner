@@ -69,7 +69,7 @@ The value for the user: single, divorced and widowed people, who were shut out e
 
 - **What can be set up:** on the Spending tab, for each person, a number of years of care before their death age and a monthly cost in today's dollars, which starts at Ontario's long-term care co-payment for a basic room. On the Assets tab, a home can be sold when care starts.
 - **How it works:** while one spouse is in care and the other lives at home, usual spending drops to the survivor share; when nobody is left at home it stops, and only asset costs carry on. The care cost is a medical expense: the medical expense credit, federal and Ontario, is claimed on whichever spouse's return saves more tax.
-- **Results:** Total spending gains a "Care" column, and the year breakdown shows the care cost.
+- **Results:** Total spending gains a "Care" column for each change in who is in care, and the year breakdown shows the care cost.
 - **Left out:** the odds of needing care (one fixed path, like the rest of the plan), and the disability tax credit, which can't be claimed with full nursing-home fees.
 - **Checks:** worked unit tests, a new set of medical expense credit tax cases checked in a tax calculator, and property tests that a plan without care is unchanged and that the credit never raises tax.
 
