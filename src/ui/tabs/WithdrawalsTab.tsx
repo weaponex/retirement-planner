@@ -321,12 +321,13 @@ function HowToRead({ onClose }: { onClose(): void }) {
         first.
       </p>
       <p>
-        The coloured stack is all the money coming in. Up to the <b>dashed line</b> pays for
-        spending. The hatched bands above it show where the rest went: <b>asset costs</b> and
-        mortgage payments (grey), <b>contributions</b> from pay (slate),{' '}
-        <b style={{ color: '#B91C1C' }}>tax</b> (red), and money not needed that year, <b>saved</b>{' '}
-        to the TFSA or a non-registered account (green). A <b>red dashed band</b> above the stack is
-        spending that was not covered.
+        The coloured stack is all the money coming in, and the <b>dashed line</b> is everything the
+        year has to pay. From the bottom, the money pays for spending, then the hatched bands:{' '}
+        <b>asset costs</b> and mortgage payments (grey), <b>contributions</b> from pay (slate) and{' '}
+        <b style={{ color: '#B91C1C' }}>tax</b> (red). Above the line is money not needed that year,{' '}
+        <b>saved</b> to the TFSA or a non-registered account (green). A <b>red dashed band</b>{' '}
+        between the stack and the line is what was not covered, and the first year not covered is
+        marked <b style={{ color: '#B91C1C' }}>short</b> under the chart.
       </p>
       <p>The table beside the chart lists the same amounts for the chosen year.</p>
       <button type="button" className="btn" onClick={onClose}>

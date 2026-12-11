@@ -1,13 +1,14 @@
 // "Where each year's money comes from" (mockup Withdrawals): the sources
 // stacked as coloured bands with their names on them, and over them where the
-// money went (A18): the spending need up to the dashed line, then asset costs
-// and purchases, contributions from pay and tax as hatched bands, and money not
-// needed (saved) as a green hatched band on top. In a year the money falls
-// short, a red band above the stack shows what was not covered. Drawn as plain
-// SVG, in today's dollars.
+// money went (A18): the spending need, then asset costs and purchases,
+// contributions from pay and tax as hatched bands up to the dashed line, which
+// is everything the year has to pay, and money not needed (saved) as a green
+// hatched band above it. In a year the money falls short, a red band between
+// the stack and the line shows what was not covered, and the first such year
+// is marked "short" on the x axis. Drawn as plain SVG, in today's dollars.
 import { SOURCE_COLOURS } from '../common';
 import type { IncomeRow, Source } from './data';
-import { SOURCES, TAX_NOT_ON_PAY } from './data';
+import { SOURCES, TAX_NOT_ON_PAY, toPay } from './data';
 
 const W0 = 44;
 /** Drawn at about the width it shows in, so its text stays 11 px. */
@@ -91,12 +92,7 @@ export function IncomeChart({
   const W1 = width - 4;
   const first = rows[0]!.year;
   const last = rows.at(-1)!.year;
-  const top = Math.max(
-    max ?? 0,
-    ...rows.map((r) => gross(r) + r.shortfall),
-    ...rows.map((r) => r.spendNeed),
-    1,
-  );
+  const top = Math.max(max ?? 0, ...rows.map((r) => gross(r) + r.shortfall), ...rows.map(toPay), 1);
   const xOf = (y: number) => W0 + ((y - first) / Math.max(last - first, 1)) * (W1 - W0);
   const yOf = (v: number) => H0 - (v / top) * (H0 - HT);
   const band = (lo: (r: IncomeRow) => number, hi: (r: IncomeRow) => number) => {
@@ -123,9 +119,10 @@ export function IncomeChart({
     { fill: 'url(#hSave)', lo: (r) => upTo(r, 4), hi: gross },
   ];
   const short = rows.some((r) => r.shortfall > 0.5);
-  // The need line is not capped at the stack: in a year a sale pays for
-  // spending, the gap under the line is what the sale covered.
-  const line = `M${rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(r.spendNeed).toFixed(1)}`).join(' L')}`;
+  // The line is everything the year has to pay; any gap between the stack and
+  // it is the shortfall, so a short year reads as short at a glance.
+  const line = `M${rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(toPay(r)).toFixed(1)}`).join(' L')}`;
+  const firstShort = rows.find((r) => r.shortfall > 0.5)?.year;
   const sales = rows.filter((r) => r.sales > 0);
   const grid = [1, 2, 3].map((k) => (top * k) / 3);
   return (
@@ -316,7 +313,11 @@ export function IncomeChart({
       <text x={xOf(first)} y="290" textAnchor="start" fontSize="11" fill="#6B6964">
         {first}
       </text>
-      {markers
+      {[
+        // The first year not covered comes first, so it wins over a marker it would overlap.
+        ...(firstShort === undefined ? [] : [{ year: firstShort, label: 'short', short: true }]),
+        ...markers.map((m) => ({ ...m, short: false })),
+      ]
         .filter((m) => {
           // Clear of the first and last years' labels, which matters on a phone's narrower chart.
           const half = (`${m.year} ${m.label}`.length * CHAR_WIDTH) / 2;
@@ -328,6 +329,13 @@ export function IncomeChart({
             xOf(m.year) + half < xOf(last) - yearLabel
           );
         })
+        .filter((m, i, all) => {
+          const half = (s: { year: number; label: string }) =>
+            (`${s.year} ${s.label}`.length * CHAR_WIDTH) / 2;
+          return all
+            .slice(0, i)
+            .every((o) => Math.abs(xOf(o.year) - xOf(m.year)) > half(o) + half(m) + LABEL_GAP);
+        })
         .map((m) => (
           <text
             key={m.label}
@@ -335,7 +343,9 @@ export function IncomeChart({
             y="290"
             textAnchor="middle"
             fontSize="11"
-            fill="#6B6964"
+            fontWeight={m.short ? 600 : undefined}
+            fill={m.short ? SHORTFALL_EDGE : '#6B6964'}
+            {...(m.short ? { 'data-first-short': m.year } : {})}
           >
             {m.year} {m.label}
           </text>
@@ -398,7 +408,7 @@ export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
             strokeDasharray="4 3"
           />
         </svg>
-        Spending need, after tax
+        Everything to pay, after tax
       </span>
       {(
         [

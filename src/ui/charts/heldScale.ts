@@ -9,7 +9,7 @@ import type { Result } from '../../engine/types';
 import { usePlan } from '../../state/react';
 import type { HeldChart } from '../../state/store';
 import { useToday } from '../hooks';
-import { incomeRows, type ToToday } from './data';
+import { incomeRows, toPay, type ToToday } from './data';
 import { gross } from './IncomeChart';
 
 /** Grid steps; the income scale is three steps, so each grid line is a round amount. */
@@ -23,13 +23,13 @@ export function roundTop(v: number): number {
   return 3 * step * power;
 }
 
-/** The highest stack or need line of any strategy, in today's dollars. */
+/** The highest stack or dashed line of any strategy, in today's dollars. */
 export function incomeFit(result: Result | undefined, toToday: ToToday): number {
   if (!result) return 0;
   return Math.max(
     0,
     ...result.strategies.flatMap((s) =>
-      incomeRows(s.rows, toToday).map((r) => Math.max(gross(r) + r.shortfall, r.spendNeed)),
+      incomeRows(s.rows, toToday).map((r) => Math.max(gross(r) + r.shortfall, toPay(r))),
     ),
   );
 }

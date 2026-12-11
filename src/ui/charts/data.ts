@@ -68,6 +68,10 @@ export interface IncomeRow extends Record<Source, number> {
 export const moneyIn = (r: IncomeRow) =>
   SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed + r.propertyLoan;
 /** Where it went: tax, spending, asset costs, purchases, contributions and savings. */
+/** What the year has to pay, after tax: everything out but what was saved (the chart's dashed line, A18). */
+export const toPay = (r: IncomeRow) =>
+  r.spendNeed + r.assetCosts + r.purchases + r.contributions + r.tax;
+
 export const moneyOut = (r: IncomeRow) =>
   r.tax +
   r.spendNeed +

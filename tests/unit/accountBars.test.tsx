@@ -71,6 +71,25 @@ describe('where the money went (A18)', () => {
     expect(container.querySelector('[data-shortfall]')).toBeNull();
   });
 
+  it('draws the dashed line at everything to pay and marks the first short year', () => {
+    // From 2036, income ($70k) is above the $55k spending but short of the $77k to pay.
+    const rows = Array.from({ length: 16 }, (_, k) =>
+      income(2030 + k, k >= 6 ? { assetCosts: 12_000, shortfall: 7_000 } : {}),
+    );
+    const { container } = render(<IncomeChart rows={rows} label="Income" />);
+    const pts = (d: string) =>
+      d
+        .replace(/[MZ]/g, '')
+        .split(' L')
+        .map((p) => p.split(',').map(Number));
+    const line = pts(container.querySelector('path[stroke-dasharray="6 4"]')!.getAttribute('d')!);
+    const band = pts(container.querySelector('[data-shortfall]')!.getAttribute('d')!);
+    // The band's upper edge (stack + not covered) is the line, year by year.
+    expect(line[6]).toEqual(band[6]);
+    expect(line[0]![1]).toBeGreaterThan(line[6]![1]!);
+    expect(container.querySelector('[data-first-short]')!.textContent).toBe('2036 short');
+  });
+
   it('balances the breakdown: total in + not covered = total out', () => {
     render(<Breakdown row={short} ages="70 / 68" />);
     const table = screen.getByRole('table', { name: '2030 breakdown' });
