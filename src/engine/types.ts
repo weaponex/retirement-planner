@@ -735,6 +735,18 @@ export interface AccountYear {
   priceReturnNom: number;
   drawsNom: number;
   endNom: number;
+  /**
+   * The account's type and owner during the year, after January 1's conversions
+   * and any transfer at a death (E13): an id keeps the type and owner it was made with.
+   */
+  type: EngineAccountType;
+  owner: Owner;
+  /**
+   * Money moved into (+) or out of (−) the account on January 1, before
+   * `startNom`, which already includes it: the LIF unlock's share (E13). Last
+   * year's end plus this is the January 1 balance.
+   */
+  movedInNom: number;
 }
 
 /** The second death year's final return and estate (all 0 in other years). */

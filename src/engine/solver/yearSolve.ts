@@ -74,6 +74,8 @@ export interface PreparedYear {
   state: PlanState;
   /** Each account's value after the start-of-year step, before the rebalance. */
   startValues: Record<string, number>;
+  /** Money moved in (+) or out (−) on January 1 (E13): start value less the value carried in. */
+  movedIn: Record<string, number>;
   rebalanceGains: [number, number];
   /** Each RRIF/LIF's minimum and maximum, on its start-of-year balance. */
   limits: Record<string, { min: number; max: number }>;
@@ -109,6 +111,10 @@ export function prepareYear(
     })) as PlanState['spouses'],
   };
   const startValues = Object.fromEntries(s.accounts.map((a) => [a.id, accountValue(a)]));
+  const carriedIn = Object.fromEntries(state.accounts.map((a) => [a.id, accountValue(a)]));
+  const movedIn = Object.fromEntries(
+    s.accounts.map((a) => [a.id, startValues[a.id]! - (carriedIn[a.id] ?? 0)]),
+  );
   const limits: PreparedYear['limits'] = {};
   for (const a of s.accounts) {
     const startAge = s.spouses[a.owner].age - 1;
@@ -133,6 +139,7 @@ export function prepareYear(
   return {
     state: s,
     startValues,
+    movedIn,
     rebalanceGains,
     limits,
     tfsaRoomStart: [s.spouses[0].tfsaRoomNom, s.spouses[1].tfsaRoomNom],
@@ -778,6 +785,9 @@ export function solveYear(
       priceReturnNom: priced.priceReturn[a.id] ?? 0,
       drawsNom: settled.drawnBy[a.id] ?? 0,
       endNom: accountValue(a),
+      type: a.type,
+      owner: a.owner,
+      movedInNom: p.movedIn[a.id] ?? 0,
     };
   }
   const spouseRows = OWNERS.map((o): SpouseYear => {

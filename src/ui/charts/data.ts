@@ -163,7 +163,7 @@ export function balanceRows(
       tfsa: 0,
     };
     for (const [id, v] of Object.entries(r.balancesEndNom)) {
-      out[groupOf(id, pensionIds)] += toToday(v, r.year + 1);
+      out[groupOf(id, r.accounts?.[id]?.type, pensionIds)] += toToday(v, r.year + 1);
     }
     return out;
   });
@@ -245,10 +245,19 @@ export function estateSteps(estate: Result['estate']): WaterfallStep[] {
   return steps;
 }
 
-/** An account's balance group: the id's type prefix decides it (AR2-R3, AR2-R4). */
-export function groupOf(id: string, pensionIds: ReadonlySet<string>): BalanceGroup {
-  if (pensionIds.has(id)) return 'pension';
-  const type = id.split('-')[0];
+/**
+ * An account's balance group in a year: its type that year decides it (AR2-R3,
+ * AR2-R4, E13), so a LIRA that passed to the survivor as an RRSP counts as one.
+ * A DC pension stays in its own group while it is a LIRA or LIF. Without a type,
+ * the id's prefix, the type it was made with.
+ */
+export function groupOf(
+  id: string,
+  accountType: string | undefined,
+  pensionIds: ReadonlySet<string>,
+): BalanceGroup {
+  const type = accountType ?? id.split('-')[0];
+  if (pensionIds.has(id) && (type === 'lira' || type === 'lif')) return 'pension';
   if (type === 'tfsa') return 'tfsa';
   if (type === 'nonreg') return 'nonreg';
   if (type === 'lira' || type === 'lif') return 'locked';
@@ -289,7 +298,7 @@ export function drawdownRows(
       tfsa: zero(),
     };
     for (const [id, a] of Object.entries(r.accounts)) {
-      const g = groups[groupOf(id, pensionIds)];
+      const g = groups[groupOf(id, a.type, pensionIds)];
       g.start += toToday(a.startNom, r.year);
       g.drawn += toToday(a.drawsNom, r.year);
       g.end += toToday(a.endNom, r.year + 1);

@@ -53,11 +53,16 @@ function row(year: number): YearRow {
     priceReturnNom: 0,
     drawsNom: 0,
     endNom: 1_000_000,
+    type: 'rrsp' as const,
+    owner: 0 as const,
+    movedInNom: 0,
   };
   return {
     year,
     spouse: [spouse(year <= 1961 + 92), spouse(year <= END)],
-    accounts: { 'lira-0-1': { ...account, startNom: 100_000, endNom: 100_000 } },
+    accounts: {
+      'lira-0-1': { ...account, type: 'lira' as const, startNom: 100_000, endNom: 100_000 },
+    },
     balancesEndNom: { 'rrsp-0-1': 1_000_000 },
     careNom: 0,
     cashYieldNom: 0,

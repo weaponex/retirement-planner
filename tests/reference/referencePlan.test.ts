@@ -75,7 +75,10 @@ export function flatten(
   const header: string[] = ['year'];
   // Stage C's medical expenses are in no reference file; `differences` checks they are 0.
   const spouseFields = Object.keys(rows[0]!.spouse[0]).filter((f) => f !== 'medicalExpensesNom');
-  const accountFields = Object.keys(Object.values(rows[0]!.accounts)[0]!);
+  // E13's type, owner and January 1 move describe the account; they are in no reference file.
+  const accountFields = Object.keys(Object.values(rows[0]!.accounts)[0]!).filter(
+    (f) => f !== 'type' && f !== 'owner' && f !== 'movedInNom',
+  );
   // Stage D's property loans are not in the reference files written before it;
   // a plan with no loan owes nothing, which `differences` checks below.
   const estateFields = Object.keys(rows[0]!.estate).filter((f) => f !== 'propertyLoansNom');

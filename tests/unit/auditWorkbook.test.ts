@@ -137,6 +137,12 @@ describe('the audit workbook (A17)', () => {
     for (const r of acc.rows.slice(1)) expect(value(r[again])).toBeCloseTo(value(r[end]), 4);
   });
 
+  it("starts each account from last year's end plus January 1's move (E13)", () => {
+    const acc = sheet(SHEETS.accounts);
+    const check = col(acc, 'Last year’s December 31 + moved − January 1 (0)');
+    for (const r of acc.rows.slice(1)) expect(value(r[check])).toBeCloseTo(0, 2);
+  });
+
   it('points the Read me totals and the account bars at the right columns', () => {
     const formula = (c: Cell) => (c as { f: string }).f;
     // Read me: "Spending not covered" and "Tax over the plan" add up Today dollars columns.

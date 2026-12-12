@@ -418,9 +418,10 @@ function todaySheet(src: AuditSource, factors: number[]): Sheet {
 const ACCOUNT_COL = { start: 'E', draws: 'I', end: 'J' } as const;
 
 function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
-  const owners = new Map(src.inputs.accounts.map((a) => [a.id, src.names[a.owner]]));
-  const groupName = (id: string) =>
-    BALANCE_GROUPS.find((g) => g.id === groupOf(id, pensionIds))!.name;
+  // The owner and group are the account's in that year (E13): a death moves
+  // the deceased's accounts to the survivor, and a LIRA or LIF passes as an RRSP or RRIF.
+  const groupName = (id: string, type: string) =>
+    BALANCE_GROUPS.find((g) => g.id === groupOf(id, type, pensionIds))!.name;
   const rows: Cell[][] = [
     [
       H('Year'),
@@ -435,18 +436,24 @@ function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
       H('December 31 balance (engine)'),
       H('Balance worked out here'),
       H('Difference (0)'),
+      H('Moved in (+) or out (−) on January 1, already in the January 1 balance'),
+      H('Last year’s December 31 + moved − January 1 (0)'),
     ],
   ];
+  const plan = src.result.plan.rows;
+  const last = 1 + plan.reduce((n, r) => n + Object.keys(r.accounts).length, 0);
+  const range = (c: string) => `${c}$2:${c}${last}`;
   let x = 1;
-  for (const r of src.result.plan.rows) {
+  for (const [k, r] of plan.entries()) {
     for (const [id, a] of Object.entries(r.accounts)) {
       x++;
       const end = a.startNom + a.contributionsNom + a.depositsNom + a.priceReturnNom - a.drawsNom;
+      const prevEnd = plan[k - 1]?.accounts[id]?.endNom ?? 0;
       rows.push([
         r.year,
         id,
-        owners.get(id) ?? '',
-        groupName(id),
+        src.names[a.owner] ?? '',
+        groupName(id, a.type),
         M(a.startNom),
         M(a.contributionsNom),
         M(a.depositsNom),
@@ -455,13 +462,21 @@ function accountsSheet(src: AuditSource, pensionIds: Set<string>): Sheet {
         M(a.endNom),
         F(`E${x}+F${x}+G${x}+H${x}-I${x}`, end),
         F(`ROUND(J${x}-K${x},2)`, 0),
+        M(a.movedInNom),
+        // The first year has no last year: its accounts start from their balances (0 moved).
+        k === 0
+          ? 0
+          : F(
+              `ROUND(SUMIFS(${range('J')},${range('A')},A${x}-1,${range('B')},B${x})+M${x}-E${x},2)`,
+              Math.round((prevEnd + a.movedInNom - a.startNom) * 100) / 100,
+            ),
       ]);
     }
   }
   return {
     name: SHEETS.accounts,
     rows,
-    widths: [7, 12, 12, 20, ...Array(8).fill(14)],
+    widths: [7, 12, 12, 20, ...Array(10).fill(14)],
     freeze: { rows: 1, cols: 2 },
   };
 }
@@ -875,7 +890,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       `${SHEETS.accounts}`,
-      'One row per account per year: January 1 balance + contributions + deposits + return − draws = December 31 balance. The next year starts from that balance. No account pays dividends or interest: the whole return is growth that stays in the account (A29).',
+      'One row per account per year: January 1 balance + contributions + deposits + return − draws = December 31 balance. The next year starts from that balance, plus any money moved on January 1: when a LIRA becomes a LIF with the 50% unlock, that half leaves the LIF and goes to the owner’s RRSP or RRIF. Owner and group are the account’s in that year: after a death the deceased’s accounts are the survivor’s, and a LIRA or LIF passes as an RRSP or RRIF; the id keeps the type and owner it was made with. No account pays dividends or interest: the whole return is growth that stays in the account (A29).',
     ],
     [
       `${SHEETS.bars}`,
