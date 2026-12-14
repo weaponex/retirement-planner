@@ -468,4 +468,5 @@ Changed at the review of 2026-11-26 (the author accepted every proposed fix that
 Added after the author's review of the results, 2026-12-02:
 
 - **Results can be checked by hand:** an audit workbook (.xlsx) on Results holds every year's money in and out, each account's balance and the tax, with formulas that add them up again, the rules used and how the engine works out a year (design decision A17).
+- **Sliders on Results adjust the plan in place:** "Retire sooner or later" for each person still working, "Spend more or less" for the retirement living costs, and the legacy goal. They change the same inputs as the other tabs, so every tab agrees (design decisions RA1–RA4). Red field messages are short and in the field's own units (RA5).
 - **The income chart and its table show where the money went:** spending, asset costs, contributions, tax, savings, and any shortfall, the same on Results and Withdrawals (A18). A vehicle can only lose value (A19).

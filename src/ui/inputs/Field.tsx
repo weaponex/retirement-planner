@@ -25,7 +25,7 @@ export function Field({ label, term, hint, path, children }: FieldProps) {
     const m = s.missing.find((x) => x.path === path);
     if (!m) return undefined;
     const empty = getAt(s.inputs, path) === null;
-    return !empty || s.focus === path || s.edits.includes(path) ? m.message : undefined;
+    return !empty || s.focus === path || s.edits.includes(path) ? m.short : undefined;
   });
   const tip = term ? GLOSSARY[term] : undefined;
   return (

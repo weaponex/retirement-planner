@@ -15,7 +15,11 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 - `readiness.ts`: `readyToRun(draft, cfg?)`: the plan schema plus the mix sum; fills a one total
   of 0 in category mode, drops an empty living-costs-while-working field unless both spouses
   still work after the start year, and drops each asset's fields its kind and events don't use
-  (an empty loan balance owed today is $0, D18; an empty amount borrowed to invest is none, and its owner is dropped, D20); otherwise the `missing` list.
+  (an empty loan balance owed today is $0, D18; an empty amount borrowed to invest is none, and its owner is dropped, D20); otherwise the `missing` list, each with `message` ("Name: problem",
+  for Results) and `short` (the problem alone, in plain words in the field's units, shown under the
+  field; `plainIssue`, RA5).
+- `spendingScale.ts`: `scaleRetirementSpending(spending, k)`, the Results spending slider (RA3):
+  every retirement amount times `k`, rounded to the dollar; living costs while working stay.
 - `store.ts`: `createPlanStore({ cfg, connect, now?, initial? })`; `statusOf(state)`
   (`incomplete`, `updating`, `up_to_date`, `error`); `RUN_DELAY_MS`; `inputAt`.
   Actions: `setInput`, `clearInput`, `setRule`, `resetRule`, `resetAllRules`, `loadPlan` (also clears `chartTops`), `holdChartTop` (raises a chart's held scale, never lowers it), `chooseMix`,

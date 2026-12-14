@@ -1,6 +1,7 @@
 // Results (design: Screens, Results tab; mockups Results, States): the goals,
 // warnings and four charts, one at a time, each with a legend, a caption and a
 // table view; then the range of outcomes (Stage R).
+import { Adjusters } from '../results/Adjusters';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
@@ -337,6 +338,7 @@ function ResultsBody({ result }: { result: Result }) {
     <UpdatingState>
       {banner && <div className="banner-bad">{banner}</div>}
       <Goals result={result} />
+      <Adjusters result={result} />
       <WarningsList />
       <Charts result={result} />
       <RangeOfOutcomes />

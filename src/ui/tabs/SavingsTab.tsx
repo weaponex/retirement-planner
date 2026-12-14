@@ -161,7 +161,7 @@ function AccountMix({ a }: { a: Account }) {
           ))}
           {total !== 100 && (
             <p className="message" role="alert">
-              The mix adds up to {total}%; it must add up to 100%.
+              The mix adds up to {total}%. Make it 100%.
             </p>
           )}
           <p className="note">Move one slider and the others adjust to keep the total at 100%.</p>
@@ -229,9 +229,8 @@ function TfsaRoomAlert({ a }: { a: Account }) {
   const which = over.count > 1 ? 'these TFSAs' : 'this TFSA';
   return (
     <p className="message" role="alert">
-      Unused room today is {money(over.room)}, less than the {money(over.saving)} saved to {which}{' '}
-      this year, so {money(over.saving - over.room)} goes to non-registered savings instead. From
-      next year, each year’s new room is added.
+      Only {money(over.room)} of room is left this year, so {money(over.saving - over.room)} of the{' '}
+      {money(over.saving)} saved to {which} goes to non-registered savings.
     </p>
   );
 }

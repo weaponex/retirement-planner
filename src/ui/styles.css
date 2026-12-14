@@ -845,6 +845,34 @@ fieldset:disabled .choice-card {
   min-height: 28px;
   padding: 2px 6px;
 }
+/* Results: Try a change (RA1–RA4) */
+.adjuster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px 24px;
+  margin-top: 8px;
+}
+.adjuster {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.adjuster-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.adjuster-head .num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adjuster-head small {
+  font-weight: 400;
+  color: var(--note);
+}
 .range-scale {
   display: flex;
   justify-content: space-between;
@@ -1285,7 +1313,8 @@ fieldset:disabled .choice-card {
   flex-direction: column;
   gap: 20px;
 }
-.updating > :not(.updating-label) {
+/* The sliders stay clear while the plan updates, so a drag never fades (RA1). */
+.updating > :not(.updating-label):not(.adjusters) {
   opacity: 0.55;
 }
 .updating-label {

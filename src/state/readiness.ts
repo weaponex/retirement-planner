@@ -14,7 +14,60 @@ import { money } from './format';
 export interface Missing {
   /** The input path to focus. */
   path: string;
+  /** The field's name and the problem, for lists away from the field (Results). */
   message: string;
+  /** The problem alone, in plain words, shown in red under the field (RA5). */
+  short: string;
+}
+
+const PERCENT = 100;
+
+/** A number as the field shows it: a share as a percent, money with a dollar sign. */
+function shown(n: number, path: string, fraction: boolean): string {
+  if (fraction) return `${Math.round(n * PERCENT * PERCENT) / PERCENT}%`;
+  if (/Pct$/.test(path)) return `${n}%`;
+  if (/Today(\.|$)/.test(path)) return money(n);
+  return String(n);
+}
+
+interface SchemaIssue {
+  code: string;
+  message: string;
+  minimum?: unknown;
+  maximum?: unknown;
+  type?: string;
+  expected?: string;
+  received?: string;
+}
+
+/**
+ * A schema problem in plain words, in the field's own units (RA5): ages as ages,
+ * shares as percents, money in dollars. The plan's own checks already read as
+ * sentences and are kept.
+ */
+export function plainIssue(issue: SchemaIssue, path: string): string {
+  const field = path.split('.').at(-1) ?? '';
+  if (issue.code === 'invalid_type' && issue.expected === 'integer') return 'Use a whole number';
+  if (issue.code === 'invalid_type') return 'Enter a number';
+  if (issue.code === 'too_small' || issue.code === 'too_big') {
+    const low = issue.code === 'too_small';
+    const bound = Number(low ? issue.minimum : issue.maximum);
+    if (issue.type === 'string') return `Use at most ${bound} characters`;
+    if (issue.type === 'array') return low ? 'Add at least one' : `At most ${bound}`;
+    if (field === 'retirementYear') {
+      return low ? 'Use a later retirement age' : 'Use an earlier retirement age';
+    }
+    if (/Age$|^lifeExpectancyTarget$/.test(field)) {
+      return `Use an age of ${bound} or ${low ? 'more' : 'less'}`;
+    }
+    if (/Year$/.test(field)) return `Use ${bound} or ${low ? 'later' : 'earlier'}`;
+    // A share kept as a fraction (0.05 for 5%) has bounds within ±1 and is not
+    // a whole-number field.
+    const fraction = !/Pct$/.test(field) && Math.abs(bound) <= 1 && !/Today$/.test(field);
+    if (low && bound === 0) return 'Use 0 or more';
+    return `Use ${shown(bound, path, fraction)} or ${low ? 'more' : 'less'}`;
+  }
+  return issue.message.charAt(0).toUpperCase() + issue.message.slice(1);
 }
 
 export type Readiness = { ready: true; inputs: PlanInputs } | { ready: false; missing: Missing[] };
@@ -181,10 +234,6 @@ function inputPath(draft: PlanDraft, path: (string | number)[]): string {
   return path.join('.');
 }
 
-/** "a", "a and b", "a, b and c". */
-const listed = (xs: string[]) =>
-  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
-
 /** Within a dollar a year: rounding in the amounts typed. */
 const BUDGET_TOLERANCE = 1;
 
@@ -195,19 +244,13 @@ const BUDGET_TOLERANCE = 1;
 function overBudget(inputs: PlanInputs): Missing | undefined {
   const b = firstYearBudget(inputs);
   if (!b || b.leftToday >= -BUDGET_TOLERANCE) return undefined;
-  const income = b.payToday + b.otherIncomeToday;
-  const parts = [
-    `living costs ${money(b.livingToday)}`,
-    ...(b.assetCostsToday > 0 ? [`asset costs ${money(b.assetCostsToday)}`] : []),
-    ...(b.contributionsToday > 0 ? [`contributions ${money(b.contributionsToday)}`] : []),
-  ];
   return {
     path: 'spending.workingMonthlyToday',
+    short: `More than your income while working, by ${money(-b.leftToday)} a year`,
     message:
       `${fieldLabel('spending.workingMonthlyToday', inputs as unknown as PlanDraft)}: ` +
-      `${inputs.spouses.length === 1 ? 'while you work' : 'while both spouses work'}, ` +
-      `${listed(parts)} come to ${money(income - b.leftToday)} a year, more than the ` +
-      `${money(income)} of take-home pay and other income. Lower them by ${money(-b.leftToday)} a year.`,
+      `costs ${inputs.spouses.length === 1 ? 'while you work' : 'while you both work'} are ` +
+      `${money(-b.leftToday)} a year more than your income. Lower them by that much`,
   };
 }
 
@@ -230,7 +273,7 @@ export function readyToRun(draft: PlanDraft, cfg?: Config): Readiness {
     if (!issue) return;
     const path = `spouses.${i}.birthYear`;
     seen.add(path);
-    missing.push({ path, message: `${fieldLabel(path, filled)}: ${issue}` });
+    missing.push({ path, short: issue, message: `${fieldLabel(path, filled)}: ${issue}` });
   });
   for (const issue of parsed.error.issues) {
     const path = inputPath(filled, issue.path);
@@ -238,9 +281,11 @@ export function readyToRun(draft: PlanDraft, cfg?: Config): Readiness {
     seen.add(path);
     const label = fieldLabel(path, filled);
     const empty = getAt(filled, path) === null;
+    const short = empty ? 'Not entered yet' : plainIssue(issue as SchemaIssue, path);
     missing.push({
       path,
-      message: empty ? `${label}: not entered yet` : `${label}: ${issue.message}`,
+      short,
+      message: empty ? `${label}: not entered yet` : `${label}: ${short}`,
     });
   }
   return { ready: false, missing };

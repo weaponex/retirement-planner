@@ -3,6 +3,7 @@
 // changes the inputs raises `inputsRevision`; 500 ms after the last change a
 // ready plan is sent to the engine Worker; a reply for an older revision is
 // dropped.
+import { scaleRetirementSpending } from './spendingScale';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Config } from '../engine/config/load';
 import { MAX_OWNED_ASSETS } from '../engine/constants';
@@ -108,6 +109,12 @@ export interface PlanState {
   shareAccountMix(id: string, on: boolean): void;
   /** Sets a group's own monthly amount, clearing its categories; null clears it (AR-P1). */
   setGroupAmount(groupId: string, categoryIds: readonly string[], value: number | null): void;
+  /**
+   * Sets the spending to `from` with every retirement living cost multiplied by
+   * `k` (the Results spending slider, RA3). The slider passes the spending as it
+   * was when the drag began, so rounding never builds up.
+   */
+  scaleSpending(from: PlanDraft['spending'], k: number): void;
   removeAccount(id: string): void;
   addDbPension(owner: Owner): void;
   removeDbPension(index: number): void;
@@ -391,6 +398,14 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         change(
           copyMix(setAt(inputs, 'investing.mixFromAccount', id), id),
           'investing.mixFromAccount',
+        );
+      },
+      scaleSpending(from, k) {
+        if (!Number.isFinite(k) || k < 0) return;
+        const inputs = get().inputs;
+        change(
+          { ...inputs, spending: scaleRetirementSpending(from, k) },
+          'spending.monthlyTotalToday',
         );
       },
       setGroupAmount(groupId, categoryIds, value) {

@@ -76,7 +76,9 @@ describe('the app shell', () => {
     expect(screen.getByRole('status').textContent).toContain('Enter the missing details');
     fireEvent.click(screen.getByRole('button', { name: 'Birth year, Spouse 1: not entered yet' }));
     expect(store.getState()).toMatchObject({ view: 'household', focus: 'spouses.0.birthYear' });
-    expect(screen.getByText('Birth year, Spouse 1: not entered yet')).toBeTruthy();
+    // Under the field, the message drops the field's name, which the label shows (RA5).
+    const field = document.querySelector('[data-path="spouses.0.birthYear"]')!;
+    expect(field.querySelector('.message')!.textContent).toBe('Not entered yet');
   });
 
   it('shows the household names, the tax-year chip and the notice, both opening Settings', () => {

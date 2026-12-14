@@ -25,6 +25,22 @@ function shown(value: unknown, unit: string): string {
   return unit.startsWith('CAD') ? value.toLocaleString('en-CA') : String(value);
 }
 
+/**
+ * A rule problem in plain words (RA5): without the rule's key, which the row
+ * already names, and with a rate's range in percent and money in dollars.
+ */
+export function plainRuleProblem(problem: string, unit: string): string {
+  const text = problem.replace(/^[\w.]+: /, '');
+  const range = /^(.*) must be between (-?[\d.]+) and (-?[\d.]+)$/.exec(text);
+  if (range) {
+    const [lo, hi] = [Number(range[2]), Number(range[3])];
+    const fmt = (n: number) =>
+      unit === 'rate' ? pctOf(n) : unit.startsWith('CAD') ? money(n) : String(n);
+    return `Use ${fmt(lo)} to ${fmt(hi)}`;
+  }
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** The focus value that opens Settings on the values not yet checked. */
 export const FILTER_UNCHECKED = 'filter:unchecked';
 
@@ -54,7 +70,7 @@ function RuleInput({ k, label }: { k: string; label: string }) {
       return;
     }
     const found = validateOverride(k, value, overrides ?? {}, bundledConfig());
-    setProblems(found);
+    setProblems(found.map((p) => plainRuleProblem(p, d.unit)));
     if (found.length === 0) setRule(k, value);
   };
   const unitText = d.unit === 'rate' ? '%' : d.unit === 'CAD_per_month' ? '/ month' : undefined;

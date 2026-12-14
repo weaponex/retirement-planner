@@ -31,7 +31,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `RULE_NAMES`, `ruleName` (plain names, never config keys).
 - `results/`: `RangeOfOutcomes` (Stage R: the chance of success, the savings bands from
   `charts/RangeChart.tsx` with a table view, the legacy levels and the typical first short year),
-  `MissingSections` (what is missing, by tab, AR-W4), `Goals` (with the purchase
+  `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Try a change": the retirement age,
+  spending and legacy goal sliders, which edit the plan itself, RA1–RA4), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and

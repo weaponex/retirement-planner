@@ -421,6 +421,15 @@ The author approved all nine as drawn in the phone mockup [Phone.html](mockups/P
 | GS4 | **GIS and GAINS use last year's income** (OAS Act s.10, "base calendar year"). The plan's first year has no earlier year, so it uses that year's income other than account withdrawals and realised gains. | Author, 2026-12-13 |
 | GS5 | **A warning when deferring OAS gives up GIS** (`gis_lost_to_oas_deferral`, [Warnings](#warnings-o14)). | Author, 2026-12-13 |
 
+#### Decisions for the Results sliders and plain messages (RA, from 2026-12-14)
+
+| # | Decision | Source |
+|---|---|---|
+| RA1 | **"Try a change" on Results:** a card under the goals with sliders for the retirement age, the spending and the legacy goal, so a plan that falls short, or leaves a large legacy, can be adjusted in one place. **Each slider changes the plan itself,** the same inputs as Household, Spending and Estate, so every tab shows the new values; there is no separate what-if copy. The card stays clear while the plan updates, so a drag never fades. | Author, 2026-12-14 |
+| RA2 | **Retire sooner or later: one slider per person who still works** at the plan start, showing the age they retire at and its year. It runs from the age after their age at the start (at least 40) to 80 or one year before their life expectancy target. Someone retired at the start has no slider. | Author, 2026-12-14 |
+| RA3 | **Spend more or less: the retirement living costs a month,** in today's dollars (the active years). Moving it multiplies every category, group amount and later-years amount, or the one total, by the same factor, rounded to the dollar, scaling from the amounts as they were when the drag began. The slower and later years keep their percentages. Living costs while working, care and asset costs stay. With no spending entered the slider is off. | Author, 2026-12-14 |
+| RA4 | **Increase or shrink the legacy goal:** sets the Legacy goal on Estate, with the plan's projected after-tax legacy beside it. It changes only the goal check and warnings. The spending and legacy sliders reach twice their value when last let go, and the legacy slider also 25% past the projected legacy, so a slider's range never moves during a drag. | Author, 2026-12-14 |
+| RA5 | **Plain red messages:** under a field, a problem reads in a few words in the field's own units ("Use an age of 70 or less", "Use 5% or less", "Use 0 or more", "Use a whole number", "Not entered yet"), without the field's name, which the label already shows. The Results list of what is missing keeps "Name: problem". Settings drops the rule's key and gives a rate's range in percent ("Use 0% to 100%"). | Author, 2026-12-14 |
 ### Components and data flow
 
 ```text
@@ -1618,13 +1627,14 @@ For one person (Stage S), "When one of you dies" is not shown and "What you leav
 
 #### Results tab
 
-Three sections, in this order; there is no year-by-year table.
+The sections, in this order; there is no year-by-year table.
 
 *   **Your goals.** Two cards side by side, each with a "Met" or "Missed" badge:
     *   **Goal 1, spending covered every year:** the number of years covered out of the plan's years, a strip with one block per year (red for a short year), the first shortfall year and total shortfall if any, the "assuming deaths at the target ages and the same return every year" label with its sentence on real markets, and a link to Spending.
     *   **Goal 2, the legacy goal:** the projected after-tax legacy (including property less mortgages, after final-return tax and probate) against the goal set on Estate, the amount above or below it, a bar with the goal marked, and a link to Estate.
 
     Below the cards, one line: lifetime tax, OAS clawback years, and what the last change did (for example "switched to 'Fill lower brackets first' · tax 6,000 lower · legacy 1,000 higher").
+*   **Try a change (RA1–RA4),** under the goals: "Retire sooner or later" for each person still working, "Spend more or less" (retirement living costs a month) and "Increase or shrink the legacy goal" (with the projected after-tax legacy). Each slider edits the plan, so the other tabs show the same values.
 *   **Warnings,** each with its computed tips and links to the related input.
 *   **Charts,** one at a time, chosen with buttons: **Balances** (stacked areas by account type: RRSP/RRIF, LIRA/LIF, workplace DC pension, non-registered, and TFSA (no property: author, 2026-12-02); LIRA and LIF have their own band so money locked until a LIRA becomes a LIF shows apart, AR2-R3; a DC pension, held as a LIRA, has its own band, and a band with no money in any year is left out, AR2-R4; an account's band is its type in that year, not the id it was made with, so a LIRA, LIF or DC pension that passed to the survivor as an RRSP or RRIF moves to the RRSP/RRIF band (finding E13 of the 2026-12-09 audit review); a DB pension has no balance and shows only as income), **Income by source** (the Withdrawals chart, account bars and breakdown for the chosen strategy, one shared view (A18): the spending need, where the rest went and any shortfall, sale markers (A15), and under it the chosen year's account bars with Play and Pause (A16)), **Tax by spouse** (a stacked bar per year for each spouse, income tax including any clawback, after splitting), and **Estate** (a waterfall from balances and the home at the second death, less final-return tax as one bar, with the deemed registered income and deemed gains as notes on it, less probate, to the after-tax legacy, with the legacy goal marked). The yearly charts mark the first death. Balances and Income by source have a year slider under the x axis and a line with that year's values (AR-R1; Income by source shows the year's breakdown instead, A18); the Estate chart shows each bar's value on the bar (AR-R2) and has no tooltip (AR2-R2). Each chart has a "View as table" option with the same data, for screen readers.
 

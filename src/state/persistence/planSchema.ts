@@ -27,9 +27,7 @@ export const latestBirthYear = (planStartYear: number) => planStartYear - MIN_PL
 /** The message for a birth year after `latestBirthYear`, else undefined. */
 export function birthYearIssue(birthYear: number, planStartYear: number): string | undefined {
   const latest = latestBirthYear(planStartYear);
-  return birthYear > latest
-    ? `The birth year must be ${latest} or earlier (age ${MIN_PLAN_AGE} or older)`
-    : undefined;
+  return birthYear > latest ? `Use ${latest} or earlier (age ${MIN_PLAN_AGE} or older)` : undefined;
 }
 
 const money = z.number().finite().min(0);
@@ -478,7 +476,7 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['investing', 'mix'],
-      message: `The mix adds up to ${sum}%; it must add up to 100%`,
+      message: `The mix adds up to ${sum}%. Make it 100%`,
     });
   }
   const [slower, later] = plan.spending.phases;
@@ -496,7 +494,7 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['accounts', i, 'mix'],
-        message: `The mix adds up to ${total}%; it must add up to 100%`,
+        message: `The mix adds up to ${total}%. Make it 100%`,
       });
     }
   });
@@ -524,7 +522,7 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['spouses', i, 'lifeExpectancyTarget'],
-        message: 'The life expectancy target must be above the current age',
+        message: 'Use an age above the age today',
       });
     }
   });
