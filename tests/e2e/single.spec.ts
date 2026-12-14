@@ -46,8 +46,9 @@ test('a widowed person plans alone', async ({ page }) => {
   // Results show one person's tax.
   await waitForResults(page);
   await page.getByRole('tab', { name: 'Tax', exact: true }).click();
-  await page.getByText('View as table', { exact: true }).click();
-  await expect(page.locator('table.chart-table thead th')).toHaveText(['Year', 'Pat']);
+  const charts = page.getByRole('region', { name: 'Charts' });
+  await charts.getByText('View as table', { exact: true }).click();
+  await expect(charts.locator('table.chart-table thead th')).toHaveText(['Year', 'Pat']);
 
   // No survivor section on the Estate tab.
   await tab(page, 'Estate');

@@ -12,8 +12,8 @@ import type {
   AssetKind,
   EngineError,
   Owner,
-  RangeResult,
   Result,
+  ScenarioOutcome,
   Tips,
 } from '../engine/types';
 import type { EngineCallbacks, EngineClient } from '../worker/client';
@@ -58,8 +58,8 @@ export interface PlanState {
   inputsRevision: number;
   result?: Result | undefined;
   tips?: Tips | undefined;
-  /** Stage R: the range of outcomes for the current result; null when it failed. */
-  range?: RangeResult | null | undefined;
+  /** What if's runs for the current result (WI1); null when they failed. */
+  scenarios?: ScenarioOutcome[] | null | undefined;
   previousResult?: Result | undefined;
   summary?: ChangeSummary | undefined;
   /** Input paths edited since the last result. */
@@ -335,7 +335,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         set({
           result: undefined,
           tips: undefined,
-          range: undefined,
+          scenarios: undefined,
           previousResult: undefined,
           summary: undefined,
           chartTops: {},
@@ -517,7 +517,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         result,
         summary,
         tips: undefined,
-        range: undefined,
+        scenarios: undefined,
         edits: [],
         error: undefined,
       });
@@ -525,8 +525,8 @@ export function createPlanStore(options: StoreOptions): PlanStore {
     onTips(tips) {
       if (tips.revision === store.getState().inputsRevision) store.setState({ tips });
     },
-    onRange(range, revision) {
-      if (revision === store.getState().inputsRevision) store.setState({ range });
+    onScenarios(scenarios, revision) {
+      if (revision === store.getState().inputsRevision) store.setState({ scenarios });
     },
     onError(error) {
       if (error.revision === store.getState().inputsRevision) store.setState({ error });

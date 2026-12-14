@@ -15,11 +15,10 @@ import {
   lastYearIndex,
   yearOneSaleTax,
 } from './results/compare';
-import { RANDOM_RUNS, RANDOM_SEED } from './constants';
-import { runRange as rangeOf } from './random/range';
+import { runScenarios as scenariosOf } from './scenarios/scenarios';
 import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
-import type { EngineError, PlanInputs, RangeResult, Result, Tips } from './types';
+import type { EngineError, PlanInputs, Result, ScenarioOutcome, Tips } from './types';
 import { makeDeflator, normalizeInputs, toDisplay } from './units';
 import { gisDeferralFindings } from './warnings/gisDeferral';
 import { evaluate } from './warnings/evaluate';
@@ -30,8 +29,8 @@ export type {
   EngineError,
   PlanInputs,
   PlanSummary,
-  RangeResult,
   Result,
+  ScenarioOutcome,
   Tips,
   YearRow,
 } from './types';
@@ -115,9 +114,10 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
   };
 }
 
-/** The range of outcomes (the Worker's third message, Stage R): random runs of the user's plan. */
-export function runRange(inputs: PlanInputs, runs = RANDOM_RUNS, seed = RANDOM_SEED): RangeResult {
-  return rangeOf(inputs, planConfig(inputs), ontario, runs, seed);
+/** What if (the Worker's third message): the plan and the five stress scenarios (WI1, WI2). */
+export function runScenarios(inputs: PlanInputs): ScenarioOutcome[] {
+  const inflationYear = defaults().entries.get('market.inflation')!.taxYear;
+  return scenariosOf(inputs, planConfig, ontario, inflationYear);
 }
 
 /** The warning tips (the Worker's second message): nudged reruns of the user's plan. */

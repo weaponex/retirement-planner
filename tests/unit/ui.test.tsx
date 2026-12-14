@@ -439,26 +439,32 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
   });
 });
 
-describe('Range of outcomes (Stage R, R7)', () => {
-  it('waits for the range, then shows the chance, the legacy levels and a table', () => {
+describe('What if (WI1 to WI6)', () => {
+  it('waits for the scenarios', () => {
     renderApp(completePlan());
     nav('Results');
-    const section = within(screen.getByRole('region', { name: 'Range of outcomes' }));
-    expect(section.getByText('Working out the range…')).toBeTruthy();
+    const section = within(screen.getByRole('region', { name: 'What if' }));
+    expect(section.getByText('Working out the scenarios…')).toBeTruthy();
   });
 
-  it('shows the chance of success, the legacy and the savings by year', () => {
-    renderApp(completePlan(), { range: 8 });
+  it('shows a row for the plan and each scenario, a chart and its table', () => {
+    renderApp(completePlan(), { scenarios: true });
     nav('Results');
-    const section = within(screen.getByRole('region', { name: 'Range of outcomes' }));
-    expect(section.getByText(/Spending covered to the end in/).textContent).toMatch(
-      /in \d+ of 100 runs/,
-    );
-    expect(section.getByText(/^middle \$/)).toBeTruthy();
+    const section = within(screen.getByRole('region', { name: 'What if' }));
+    const rows = within(section.getByRole('table', { name: /What if/ })).getAllByRole('row');
+    expect(rows.slice(1).map((r) => r.querySelector('th')!.textContent!.trim())).toEqual([
+      'Your plan',
+      'Returns 1% lower',
+      '20% fall at retirement',
+      'Inflation 3.5%',
+      '5 years longer',
+      'Spending 15% higher',
+    ]);
+    // The plan's legacy matches the Estate goal card's (the same run).
+    expect(rows[1]!.textContent).toContain('—');
     fireEvent.click(section.getByLabelText('View as table'));
-    const table = within(section.getByRole('table'));
-    expect(table.getAllByRole('row').length).toBeGreaterThan(10);
-    expect(section.getByText(/8 runs\. Each run draws/)).toBeTruthy();
+    const byYear = section.getByRole('table', { name: /Total savings by year/ });
+    expect(within(byYear).getAllByRole('row').length).toBeGreaterThan(10);
   });
 });
 

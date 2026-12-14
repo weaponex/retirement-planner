@@ -29,8 +29,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   Credits and returns are tables; single values can be changed (Enter or leaving the field
   applies). `settings/names.ts`:
   `RULE_NAMES`, `ruleName` (plain names, never config keys).
-- `results/`: `RangeOfOutcomes` (Stage R: the chance of success, the savings bands from
-  `charts/RangeChart.tsx` with a table view, the legacy levels and the typical first short year),
+- `results/`: `WhatIf` (WI5: a row for the plan and each scenario, and total savings by year from
+  `charts/ScenarioChart.tsx` with a table view),
   `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Try a change": the retirement age,
   spending and legacy goal sliders, which edit the plan itself, RA1–RA4), `Goals` (with the purchase
   shortfall line), `UpdatingState` and

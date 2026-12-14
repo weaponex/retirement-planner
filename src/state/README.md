@@ -61,8 +61,8 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 
 ## Invariants
 
-- `[store.ts]` Every action that changes `inputs` raises `inputsRevision`; a result, tips, range
-  (Stage R) or error whose revision is not the latest is ignored. A new result clears the range.
+- `[store.ts]` Every action that changes `inputs` raises `inputsRevision`; a result, tips, What if's
+  scenarios or error whose revision is not the latest is ignored. A new result clears the scenarios.
 - `[store.ts:fillLifeExpectancy]` An empty target is filled once, when birth year and sex are both
   set; a typed target is never replaced.
 - `[store.ts:setSpendingMode]` Both sets of spending values are kept; "One total" starts from the

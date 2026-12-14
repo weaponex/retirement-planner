@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as engine from '../../src/engine/index';
-import type { EngineError, RangeResult, Result, Tips } from '../../src/engine/index';
+import type { EngineError, Result, ScenarioOutcome, Tips } from '../../src/engine/index';
 import { createEngineClient, type WorkerLike } from '../../src/worker/client';
 import { handleRun, type RunRequest, type WorkerReply } from '../../src/worker/protocol';
 import { couplePlan } from './helpers/couplePlan';
@@ -15,13 +15,13 @@ const request = (revision: number): RunRequest => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe('handleRun', () => {
-  it('posts the result, the tips, then the range, for the same revision', () => {
-    const range = { runs: 1 } as RangeResult;
-    vi.spyOn(engine, 'runRange').mockReturnValue(range);
+  it('posts the result, the tips, then the scenarios, for the same revision', () => {
+    const scenarios = [{ id: 'plan' }] as ScenarioOutcome[];
+    vi.spyOn(engine, 'runScenarios').mockReturnValue(scenarios);
     const replies: WorkerReply[] = [];
     handleRun(request(4), (r) => replies.push(r), new Date(2026, 10, 24));
-    expect(replies.map((r) => r.type)).toEqual(['result', 'tips', 'range']);
-    expect(replies[2]).toEqual({ type: 'range', revision: 4, range });
+    expect(replies.map((r) => r.type)).toEqual(['result', 'tips', 'scenarios']);
+    expect(replies[2]).toEqual({ type: 'scenarios', revision: 4, scenarios });
     expect(replies.every((r) => r.revision === 4)).toBe(true);
     const result = (replies[0] as { result: Result }).result;
     expect(result.revision).toBe(4);
@@ -47,11 +47,11 @@ describe('handleRun', () => {
     vi.spyOn(engine, 'runTips').mockImplementation(() => {
       throw new Error('tip failed');
     });
-    vi.spyOn(engine, 'runRange').mockReturnValue({ runs: 1 } as RangeResult);
+    vi.spyOn(engine, 'runScenarios').mockReturnValue([]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const replies: WorkerReply[] = [];
     handleRun(request(6), (r) => replies.push(r));
-    expect(replies.map((r) => r.type)).toEqual(['result', 'tips', 'range']);
+    expect(replies.map((r) => r.type)).toEqual(['result', 'tips', 'scenarios']);
     expect(replies[1]).toEqual({
       type: 'tips',
       revision: 6,
@@ -60,14 +60,14 @@ describe('handleRun', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  it('logs a failed range and posts it as null (Stage R)', () => {
-    vi.spyOn(engine, 'runRange').mockImplementation(() => {
-      throw new Error('range failed');
+  it('logs failed scenarios and posts them as null (WI1)', () => {
+    vi.spyOn(engine, 'runScenarios').mockImplementation(() => {
+      throw new Error('scenarios failed');
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const replies: WorkerReply[] = [];
     handleRun(request(8), (r) => replies.push(r));
-    expect(replies.at(-1)).toEqual({ type: 'range', revision: 8, range: null });
+    expect(replies.at(-1)).toEqual({ type: 'scenarios', revision: 8, scenarios: null });
     expect(warn).toHaveBeenCalledOnce();
   });
 });
@@ -94,7 +94,7 @@ function setup() {
   const got = {
     results: [] as Result[],
     tips: [] as Tips[],
-    ranges: [] as (RangeResult | null)[],
+    scenarios: [] as (ScenarioOutcome[] | null)[],
     errors: [] as EngineError[],
   };
   const client = createEngineClient(
@@ -107,7 +107,7 @@ function setup() {
     {
       onResult: (r) => got.results.push(r),
       onTips: (t) => got.tips.push(t),
-      onRange: (r) => got.ranges.push(r),
+      onScenarios: (r) => got.scenarios.push(r),
       onError: (e) => got.errors.push(e),
     },
   );
@@ -125,10 +125,10 @@ describe('createEngineClient', () => {
     expect(workers[0]!.sent[0]).toMatchObject({ type: 'run', revision: 1, appVersion: '9.9' });
     workers[0]!.reply({ type: 'result', revision: 1, result: fakeResult(1) });
     workers[0]!.reply({ type: 'tips', revision: 1, tips: fakeTips(1) });
-    workers[0]!.reply({ type: 'range', revision: 1, range: null });
+    workers[0]!.reply({ type: 'scenarios', revision: 1, scenarios: null });
     expect(got.results).toHaveLength(1);
     expect(got.tips).toHaveLength(1);
-    expect(got.ranges).toEqual([null]);
+    expect(got.scenarios).toEqual([null]);
   });
 
   it('reuses an idle Worker for the next run', () => {
@@ -136,8 +136,8 @@ describe('createEngineClient', () => {
     client.run(couplePlan(), 1);
     workers[0]!.reply({ type: 'result', revision: 1, result: fakeResult(1) });
     workers[0]!.reply({ type: 'tips', revision: 1, tips: fakeTips(1) });
-    // Still busy until the range arrives (Stage R).
-    workers[0]!.reply({ type: 'range', revision: 1, range: null });
+    // Still busy until the scenarios arrive (WI1).
+    workers[0]!.reply({ type: 'scenarios', revision: 1, scenarios: null });
     client.run(couplePlan(), 2);
     expect(workers).toHaveLength(1);
     expect(workers[0]!.sent.map((m) => m.revision)).toEqual([1, 2]);

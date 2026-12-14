@@ -2,7 +2,7 @@
 // flow, Live recalculation). A Worker can't read a new message mid-run, so a
 // newer revision sent while a run is in progress terminates the Worker and
 // starts a new one. Replies for any revision but the latest are dropped.
-import type { EngineError, PlanInputs, RangeResult, Result, Tips } from '../engine/index';
+import type { EngineError, PlanInputs, Result, ScenarioOutcome, Tips } from '../engine/index';
 import type { RunRequest, WorkerReply } from './protocol';
 
 /** The parts of a Worker the client uses, so tests can pass a fake. */
@@ -16,8 +16,8 @@ export interface WorkerLike {
 export interface EngineCallbacks {
   onResult(result: Result): void;
   onTips(tips: Tips): void;
-  /** Stage R: the range of outcomes for `revision`, or null when it failed. */
-  onRange(range: RangeResult | null, revision: number): void;
+  /** What if's scenarios for `revision` (WI1), or null when they failed. */
+  onScenarios(scenarios: ScenarioOutcome[] | null, revision: number): void;
   onError(error: EngineError): void;
 }
 
@@ -43,9 +43,9 @@ export function createEngineClient(
         callbacks.onResult(data.result);
       } else if (data.type === 'tips') {
         callbacks.onTips(data.tips);
-      } else if (data.type === 'range') {
+      } else if (data.type === 'scenarios') {
         busy = false;
-        callbacks.onRange(data.range, data.revision);
+        callbacks.onScenarios(data.scenarios, data.revision);
       } else {
         busy = false;
         callbacks.onError(data.error);

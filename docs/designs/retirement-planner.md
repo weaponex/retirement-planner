@@ -371,6 +371,8 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 
 #### Decisions for the random-outcomes stage (R, from 2026-12-05)
 
+**Superseded 2026-12-14 by [What if](#what-if-wi) (WI1 to WI6):** the random runs are removed. Kept as the record of Stage R.
+
 Recorded as they are made; the rest of this design and the brief are amended once the list is complete. Stage R reverses [Alternative C](#alternative-c-random-returns-and-stress-paths) in part: the fixed-return plan stays the main result.
 
 | # | Decision | Source |
@@ -430,7 +432,19 @@ The author approved all nine as drawn in the phone mockup [Phone.html](mockups/P
 | RA3 | **Spend more or less: the retirement living costs a month,** in today's dollars (the active years). Moving it multiplies every category, group amount and later-years amount, or the one total, by the same factor, rounded to the dollar, scaling from the amounts as they were when the drag began. The slower and later years keep their percentages. Living costs while working, care and asset costs stay. With no spending entered the slider is off. | Author, 2026-12-14 |
 | RA4 | **Increase or shrink the legacy goal:** sets the Legacy goal on Estate, with the plan's projected after-tax legacy beside it. It changes only the goal check and warnings. The spending and legacy sliders reach twice their value when last let go, and the legacy slider also 25% past the projected legacy, so a slider's range never moves during a drag. | Author, 2026-12-14 |
 | RA5 | **Plain red messages:** under a field, a problem reads in a few words in the field's own units ("Use an age of 70 or less", "Use 5% or less", "Use 0 or more", "Use a whole number", "Not entered yet"), without the field's name, which the label already shows. The Results list of what is missing keeps "Name: problem". Settings drops the rule's key and gives a rate's range in percent ("Use 0% to 100%"). | Author, 2026-12-14 |
-### Components and data flow
+
+#### Decisions for What if (WI, from 2026-12-14)
+
+These replace the random outcomes of Stage R (R1 to R10), which are removed.
+
+| # | Decision | Source |
+|---|---|---|
+| WI1 | **Five named scenarios replace the 500 random runs.** The random-run code and its tests are removed. The plan runs once as entered and once per scenario, after the main results and the tips, as the Worker's third message; any edit cancels them. The five config entries only the random runs used (`planning.random.volatility`, `planning.random.correlation`, `planning.mortality.cpm2014.male` and `.female`, `planning.mortality.cpm_b`) stay in config, unused, until the author decides to remove them. | Author, 2026-12-14 |
+| WI2 | **The five scenarios,** in this order: returns 1% lower (every asset class, every year); a 20% market fall at retirement; inflation at 3.5%; both people living 5 years longer than their life expectancy targets (the target may go past 105); retirement spending 15% higher (the spending slider's rule, RA3: every retirement amount times 1.15; costs while working, care and asset costs stay). Everything else stays as entered. | Author, 2026-12-14 |
+| WI3 | **The 20% fall:** every investment in every account, bonds and cash included, returns −20% (after fees) in the year the first person retires, or in the first year if everyone has retired at the start; every other year earns the usual returns. The home, other property and pensions don't fall. | Author, 2026-12-14 |
+| WI4 | **Inflation at 3.5% for the whole plan,** as a `market.inflation` rule override: spending in today's dollars, benefits, tax brackets and indexed pensions rise at 3.5%, and today's dollars for that run are worked out at 3.5%. Returns stay as entered, so they are lower after inflation. | Author, 2026-12-14 |
+| WI5 | **Shown as a table and a chart** in a "What if" section on Results, where the range of outcomes was: one row for the plan and one per scenario, with whether spending is covered every year (or the first short year), the total shortfall, the after-tax legacy and its difference from the plan; under it, total savings by year in today's dollars, one line per run, with "View as table". A note says what each scenario changes. | Author, 2026-12-14 |
+| WI6 | **Checked by unit tests:** the plan's row matches the main result; the inflation and spending runs match the plan run with that override or those amounts; the longevity run ends 5 years later; the fall lands in the first retirement year. | Author, 2026-12-14 |### Components and data flow
 
 ```text
 +---------------------------- Browser (app page) ------------------------------+
@@ -905,18 +919,13 @@ Decisions [C1 to C7](#decisions-for-the-long-term-care-stage-c-from-2026-12-04).
 *   **Results:** `YearRow.careNom` and `SpouseYear.medicalExpensesNom` (what that return claimed). The year breakdown gains "Long-term care" as money out; the audit workbook a care column and each spouse's medical expenses.
 *   **Checks (C7):** worked unit tests (the care years, the survivor share, the sale year, the claimant), `tests/fixtures/tax-cases-care.json` against `personalTax`, and two property tests over `randomPlan`: removing every `care` gives the rows of the plan file before this stage; adding medical expenses to a return never raises its tax.
 
-### Range of outcomes (Stage R)
+### What if (WI)
 
-Decisions [R1 to R10](#decisions-for-the-random-outcomes-stage-r-from-2026-12-05).
+Decisions [WI1 to WI6](#decisions-for-what-if-wi-from-2026-12-14). It replaces the range of outcomes (Stage R).
 
-*   **What varies:** each class's yearly return and each spouse's death age. Inflation, tax rules, spending, the withdrawal strategy, the glide path and every other input stay as in the main plan.
-*   **Returns (R2, R9, R10):** each year, a vector of six standard normal draws is correlated with the Cholesky factor of `planning.random.correlation`; class *c*'s gross return is `exp(ln(1 + g_c) + σ_c · z_c) − 1`, where `g_c` is the class's gross return in the main plan (FP Canada's `market.<c>.geometric_return` or the user's override) and `σ_c = sqrt(ln(1 + (v_c / (1 + g_c))²))` turns the yearly volatility `v_c` (`planning.random.volatility`) into a log-scale one. The log return has mean `ln(1 + g_c)`, so the compound mean over many years is `g_c` (R10). The plan's fee comes off as in the main plan (`total = gross − fee`). The draws replace `classReturns` for that year only (`YearContext.returns`).
-*   **Death ages (R3, R4):** `q(x, y)`, the chance of dying within year *y* at age *x*, is CPM2014's rate for the sex at age *x* (`planning.mortality.cpm2014.male` and `.female`, base year 2014) × ∏ over the years 2015 to *y* of (1 − the CPM-B rate for that age, sex and year), the 2030 rates applying to every later year (`planning.mortality.cpm_b`). Age 115 has q = 1. From the plan start, each year a uniform draw below `q(age, year)` ends that spouse's life in that year; the drawn death age replaces `lifeExpectancyTarget` for that run, and the inputs are normalized again, so the care period, the first-death sale and the care sale follow it. Ages below 18 are not in the table (the plan's youngest age is 20).
-*   **Seed and order (R5):** one seeded generator (`RANDOM_SEED`, a 32-bit seed in `constants.ts`) per range; run *k* draws its death ages first, then its returns year by year, so a run's draws don't depend on the plan's length. `RANDOM_RUNS` = 500.
-*   **Each run** is the user's variant with summary detail; per year it keeps the total of every account's end balance in today's dollars (the next year's deflator, AR2-R1), and per run whether every year was covered (R6), its first shortfall year and its after-tax legacy in today's dollars. Runs whose second death comes earlier stop earlier; a year after a run's end is not counted in that year's percentiles.
-*   **Results (R7):** `RangeResult { runs, covered, successPct, savingsByYear: { year, runs, p10, p25, p50, p75, p90 }[], legacy: { p10, p50, p90 }, typicalShortfallYear? }`; percentiles are the nearest-rank values of the runs alive in that year; `typicalShortfallYear` is the median first shortfall year of the runs that fall short.
-*   **Worker (R5):** a third message, `{ type: 'range', revision, range }`, after the tips; a failed range is logged and posted empty, so the results stay on screen.
-*   **Checks (R8):** see [Stage R verification](#stage-r-verification).
+*   **Runs (WI1, WI2):** `runScenarios(inputs)` (`src/engine/scenarios/`) runs the user's variant with summary detail six times: the plan as entered, then `lower_return`, `market_decline`, `inflation`, `longevity` and `spending`. `lower_return` and `market_decline` pass each year's class returns to the year solver (`runPath`'s `returnsFor`): every class's usual return less 0.01, or −0.20 for every class in the decline year (WI3). `inflation` adds the rule override `market.inflation` = 0.035 (WI4). `longevity` adds 5 to each `lifeExpectancyTarget`. `spending` multiplies every retirement amount by 1.15.
+*   **Each run's outcome:** `ScenarioOutcome { id, covered, firstShortfallYear?, totalShortfallToday, legacyToday, savings: { year, savingsToday }[] }`, in that run's today's dollars: total savings at each year's end with the next year's deflator (AR2-R1), the after-tax legacy with the estate factor. `covered` counts a year paid for by borrowing as covered (D11).
+*   **Worker (WI1):** a third message, `{ type: 'scenarios', revision, scenarios }`, after the tips; failed scenarios are logged and posted as null, so the results stay on screen.
 
 ### Results and comparisons (O13)
 
@@ -1638,7 +1647,7 @@ The sections, in this order; there is no year-by-year table.
 *   **Warnings,** each with its computed tips and links to the related input.
 *   **Charts,** one at a time, chosen with buttons: **Balances** (stacked areas by account type: RRSP/RRIF, LIRA/LIF, workplace DC pension, non-registered, and TFSA (no property: author, 2026-12-02); LIRA and LIF have their own band so money locked until a LIRA becomes a LIF shows apart, AR2-R3; a DC pension, held as a LIRA, has its own band, and a band with no money in any year is left out, AR2-R4; an account's band is its type in that year, not the id it was made with, so a LIRA, LIF or DC pension that passed to the survivor as an RRSP or RRIF moves to the RRSP/RRIF band (finding E13 of the 2026-12-09 audit review); a DB pension has no balance and shows only as income), **Income by source** (the Withdrawals chart, account bars and breakdown for the chosen strategy, one shared view (A18): the spending need, where the rest went and any shortfall, sale markers (A15), and under it the chosen year's account bars with Play and Pause (A16)), **Tax by spouse** (a stacked bar per year for each spouse, income tax including any clawback, after splitting), and **Estate** (a waterfall from balances and the home at the second death, less final-return tax as one bar, with the deemed registered income and deemed gains as notes on it, less probate, to the after-tax legacy, with the legacy goal marked). The yearly charts mark the first death. Balances and Income by source have a year slider under the x axis and a line with that year's values (AR-R1; Income by source shows the year's breakdown instead, A18); the Estate chart shows each bar's value on the bar (AR-R2) and has no tooltip (AR2-R2). Each chart has a "View as table" option with the same data, for screen readers.
 
-*   **Range of outcomes (Stage R, R7),** after the charts: "Spending covered to the end in N of 100 runs"; a chart of total savings in today's dollars by year with the 10th–90th and 25th–75th percentile bands and the median; the legacy at the 10th, 50th and 90th percentiles; for runs that fall short, "In the runs that fall short, the typical first short year is YYYY"; and a note: "Each run draws a return for each asset class every year and a death age for each of you from Canadian pensioner mortality (CPM2014). Inflation, tax rules and your spending stay as entered. The plan above uses your death ages and the same return every year." Until the runs finish it shows "Working out the range…". A "View as table" option gives the percentiles by year.
+*   **What if (WI5),** after the charts: a table with a row for "Your plan" and one for each scenario ("Returns 1% lower", "20% fall at retirement", "Inflation 3.5%", "5 years longer", "Spending 15% higher"): whether spending is covered every year or "Short from YYYY", the total shortfall, the after-tax legacy and the difference from the plan; then "Total savings, today's dollars", one line per run with a colour key and "View as table"; and "What each scenario changes", folded on a phone. Until the runs finish it shows "Working out the scenarios…". (The range of outcomes of Stage R, R7, was here until 2026-12-14.)
 
 A status line reads "Up to date · updates as you edit", "Updating…", or, for a plan that is not ready to run, "Enter the missing details to see results" above the list of what is missing. The badge on the tab label shows the warning count, "Incomplete", "Updating", "Short from <year>" or "Error".
 
@@ -2100,7 +2109,7 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 ## Future Improvements
 
-*   **Named stress paths:** a set bad sequence (a crash in the first retirement year, a lost decade). Random returns and lifespans are in scope since Stage R.
+*   **Other stress paths:** a lost decade, random returns or lifespans. The five named scenarios of What if (WI2) are in scope since 2026-12-14; the random runs of Stage R were removed then.
 *   **Other provinces:** new jurisdiction modules and config files; Quebec needs separate pension and tax handling.
 *   **A general "other income" stream:** not needed by the test group (O16); for a public release. (One-person plans were added in Stage S.)
 *   **Per-category survivor percentages:** survivor spending by category instead of one percentage.
@@ -2169,6 +2178,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | 7 | Saving, export/import, sample plan ([decisions P1 to P4](#decisions-for-stage-7-from-2026-12-08)). Autosave, the sample plan, the frozen plan files and CUJ 1 and 5 built 2026-12-08 | `stage-r` tagged (done 2026-12-08) |
 | PH | Phone layout for every tab ([decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08), [Phone.html](mockups/Phone.html)). Built 2026-12-08: `src/ui/phone.tsx`, `results/ResultsBar.tsx`, the phone blocks of `styles.css`; checked by `tests/unit/phone.test.tsx` and `tests/e2e/phone.spec.ts` | `stage-7` tagged (done 2026-12-08); the phone mockup approved (done 2026-12-08) |
 | G | GIS and Ontario GAINS ([decisions GS1 to GS5](#decisions-for-the-gis-stage-gs-from-2026-12-13), [GIS and GAINS](#gis-and-gains-stage-g)) | The GIS and GAINS config values fetched twice and validated by the author; the reference fixtures rebuilt independently |
+| WI | What if: five named stress scenarios replace the range of outcomes ([decisions WI1 to WI6](#decisions-for-what-if-wi-from-2026-12-14), [What if](#what-if-wi)). Built 2026-12-14 | The author's go-ahead |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.

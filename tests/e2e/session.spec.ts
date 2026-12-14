@@ -14,10 +14,10 @@ async function headline(page: Page) {
   await waitForResults(page);
   // The warnings' tips arrive in their own message after the result; wait for them.
   await expect(page.getByText('Finding tips…')).toHaveCount(0);
-  // The range of outcomes arrives later in its own message (Stage R); leave it out.
+  // What if arrives later in its own message (WI1); leave it out.
   const text = await page.locator('main').evaluate((main) => {
     const copy = main.cloneNode(true) as HTMLElement;
-    copy.querySelector('[aria-label="Range of outcomes"]')?.remove();
+    copy.querySelector('[aria-label="What if"]')?.remove();
     document.body.append(copy);
     const t = copy.innerText;
     copy.remove();

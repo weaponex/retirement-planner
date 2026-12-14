@@ -2054,19 +2054,58 @@ fieldset:disabled .choice-card {
   }
 }
 
-/* Range of outcomes (Stage R, R7) */
-.range-headline {
-  font-size: 18px;
-  margin: 4px 0 8px;
+/* What if (WI5) */
+.what-if-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  margin-top: 8px;
 }
-.range-headline strong {
-  font-size: 28px;
+.what-if-table td,
+.what-if-table th {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 4px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.range-legacy {
+.what-if-table th:first-child {
+  text-align: left;
+}
+.what-if-table th[scope='row'] {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.what-if-table .what-if-covered,
+.what-if-table .what-if-short {
+  text-align: left;
+  white-space: nowrap;
+}
+.what-if-table .what-if-short {
+  color: var(--bad-ink);
+}
+.what-if-plan th[scope='row'],
+.what-if-plan td {
+  font-weight: 600;
+}
+/* On a phone the table keeps the scenario, whether spending is covered and the legacy (WI5). */
+@media (max-width: 760px) {
+  .what-if-table .what-if-extra {
+    display: none;
+  }
+  .what-if-table th[scope='row'] {
+    white-space: normal;
+  }
+  .what-if-table td,
+  .what-if-table th {
+    padding: 4px;
+  }
+}
+.what-if-notes {
+  margin: 4px 0 0;
+  padding-left: 18px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-bottom: 8px;
+  flex-direction: column;
+  gap: 4px;
 }
 .range-sub {
   font-size: 14px;
@@ -2505,9 +2544,6 @@ fieldset:disabled .choice-card {
     z-index: 1;
     background: var(--card);
     box-shadow: 1px 0 0 var(--line);
-  }
-  .range-legacy {
-    flex-direction: column;
   }
   .chart-and-breakdown {
     grid-template-columns: minmax(0, 1fr);

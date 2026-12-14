@@ -1,6 +1,6 @@
 // Results (design: Screens, Results tab; mockups Results, States): the goals,
 // warnings and four charts, one at a time, each with a legend, a caption and a
-// table view; then the range of outcomes (Stage R).
+// table view; then What if (WI1 to WI6).
 import { Adjusters } from '../results/Adjusters';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
@@ -42,7 +42,7 @@ import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
 import { Goals } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
-import { RangeOfOutcomes } from '../results/RangeOfOutcomes';
+import { WhatIf } from '../results/WhatIf';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
 import { WarningsList } from '../results/WarningsList';
 
@@ -177,7 +177,7 @@ function Charts({ result }: { result: Result }) {
     { label: 'Not covered', value: (r: IncomeRow) => money(r.shortfall) },
   ];
   return (
-    <section className="card">
+    <section className="card" aria-label="Charts">
       <div className="row" style={{ gap: 12 }}>
         <h2 className="card-title">Charts</h2>
         <span className="note">Today’s dollars · “{STRATEGIES[strategyId].title}”</span>
@@ -341,7 +341,7 @@ function ResultsBody({ result }: { result: Result }) {
       <Adjusters result={result} />
       <WarningsList />
       <Charts result={result} />
-      <RangeOfOutcomes />
+      <WhatIf />
       <AuditDownload result={result} />
     </UpdatingState>
   );

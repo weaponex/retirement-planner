@@ -850,28 +850,20 @@ export interface IncomeBySourceNom {
   sales: number;
 }
 
-/** One year of the range of outcomes (Stage R, R7): savings in today's dollars across the runs alive that year. */
-export interface RangeYear {
-  year: number;
-  runs: number;
-  p10: number;
-  p25: number;
-  p50: number;
-  p75: number;
-  p90: number;
-}
+/** What if (design: What if): the plan as entered, then the five scenarios (WI2). */
+export type ScenarioId =
+  'plan' | 'lower_return' | 'market_decline' | 'inflation' | 'longevity' | 'spending';
 
-/** The range of outcomes (Stage R; design: Range of outcomes). */
-export interface RangeResult {
-  runs: number;
-  /** Runs with spending covered every year to the end (R6). */
-  covered: number;
-  successPct: number;
-  savingsByYear: RangeYear[];
-  /** The after-tax legacy in today's dollars. */
-  legacy: { p10: number; p50: number; p90: number };
-  /** The median first shortfall year of the runs that fall short. */
-  typicalShortfallYear?: number;
+/** One run of What if, in that run's today's dollars (WI3). */
+export interface ScenarioOutcome {
+  id: ScenarioId;
+  /** Spending covered every year to the end; borrowing against property counts (D11). */
+  covered: boolean;
+  firstShortfallYear?: number;
+  totalShortfallToday: number;
+  legacyToday: number;
+  /** Total savings at each year's end. */
+  savings: { year: number; savingsToday: number }[];
 }
 
 export interface StrategyResult {
