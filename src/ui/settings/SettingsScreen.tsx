@@ -403,6 +403,7 @@ const OAS_AMOUNT = [
 ];
 const OAS_RESIDENCE = pick('federal.oas.residence.');
 const OAS_CLAWBACK = pick('federal.oas.recovery.');
+const GIS = [...pick('federal.gis.'), ...pick('ontario.gains.')];
 const CONVERSION = [
   'federal.rrif.latest_conversion_age',
   'federal.rrif.min_factor_base_age',
@@ -423,7 +424,7 @@ const ESTATE = [...PROBATE, ...CARE];
 export const HIDDEN = ['planning.presets', ...UNUSED_MARKET];
 
 type SectionId =
-  'tax' | 'payroll' | 'cpp' | 'oas' | 'registered' | 'investments' | 'estate' | 'planner';
+  'tax' | 'payroll' | 'cpp' | 'oas' | 'gis' | 'registered' | 'investments' | 'estate' | 'planner';
 
 interface SectionDef {
   id: SectionId;
@@ -441,6 +442,7 @@ const PLACED = [
   ...OAS_AMOUNT,
   ...OAS_RESIDENCE,
   ...OAS_CLAWBACK,
+  ...GIS,
   ...CONVERSION,
   'federal.rrif.min_factor',
   'ontario.lif.max_factor',
@@ -480,6 +482,13 @@ export const SECTIONS: SectionDef[] = [
     title: 'Old Age Security',
     intro: 'The amount, delaying it, years in Canada, and the clawback.',
     keys: [...OAS_AMOUNT, ...OAS_RESIDENCE, ...OAS_CLAWBACK],
+  },
+  {
+    id: 'gis',
+    title: 'GIS and GAINS',
+    intro:
+      'The Guaranteed Income Supplement and Ontario’s GAINS top-up for low incomes, paid with OAS.',
+    keys: GIS,
   },
   {
     id: 'registered',

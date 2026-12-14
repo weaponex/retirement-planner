@@ -392,5 +392,53 @@
       "by": "weaponex",
       "on": "2026-12-05"
     }
+  },
+  "ontario.gains.max": {
+    "value": 92,
+    "unit": "CAD_per_month",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://www.ontario.ca/page/guaranteed-annual-income-system-payments-seniors",
+      "locator": "Section \"Payments\": \"up to $92 per month through GAINS for the 2026 benefit year, which runs from July 1, 2026 to June 30, 2027\". Read in a browser 2026-12-13 (automated fetch returns 403); the page states no indexing. Page updated July 2, 2026. The official rate tables give the same maximum for ages 65 to 74 and 75 and over."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "ontario.gains.cutoff.single": {
+    "value": 4416,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://www.ontario.ca/page/guaranteed-annual-income-system-payments-seniors",
+      "locator": "Section \"Eligibility\": \"annual private income of up to $4,416 if you are a single senior\". The rate table \"For ages 65 to 74 - Single pensioner\" (October 1, 2026) falls by $0.50 a month for each $24 of yearly income, reaching 0 at this income."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "ontario.gains.cutoff.couple": {
+    "value": 8832,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://www.ontario.ca/page/guaranteed-annual-income-system-payments-seniors",
+      "locator": "Section \"Eligibility\": \"up to $8,832 if you are a senior couple\". For a spouse whose partner gets no OAS, the rate table \"Married, one pensioner\" first takes about half a full OAS pension off the combined income, as GIS does (OAS Act s. 12(6)(b))."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
   }
 }

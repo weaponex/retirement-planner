@@ -116,7 +116,7 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Fetching rule values while running.** Default values are fetched at build time and bundled with the app; the user can change them in Settings.
 *   **Colour themes, PDF export.** A responsive phone layout for every tab, Assets included, is its own stage, PH (BD10, [decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08)); until then the tabs are built for desktop.
 *   **Commuted value of DB pensions** (taking a lump sum instead of the pension).
-*   **Tax features:** alternative minimum tax, GIS, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
+*   **Tax features:** alternative minimum tax, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
 *   **Employment income detail.** Payroll deductions are modelled from gross pay (item AR-H5 of the stage 5 review), and working years have a cash flow (G14). RRSP and DC pension contributions from pay are deducted, and pay earns the Canada employment amount (amended 2026-12-11, goldfish review E12); RRSP room is not checked against the pension adjustment.
 *   **Other life events:** annuity purchases, random lifespans, the odds of needing long-term care, an inheritance. (Selling and buying a home or other asset is in scope since Stage A; a planned care period since Stage C.)
 
@@ -146,7 +146,7 @@ Separately, the headline results and the withdrawal-strategy comparison update w
 
 O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose while drafting; O24–O31 arose from the screen mockups of 2026-11-19; OA1–OA7 arose with the Assets amendment (Stage A, 2026-11-26). A "mechanical default" is a choice the design made without asking the author, because the design's other rules left little room; the author may override it. "Needed before stage N" refers to the build stages in the [stage order](#detailed-implementation-plan).
 
-**Ids in this design.** O1–O31 and OA1–OA7 are open questions. G1–G15 are goals and CUJ 1–7 user journeys. Alternatives are lettered A–Y, then Z–BF for Stage A. **A1–A12** are the design decisions for the Assets stage ([Decisions for the Assets stage](#decisions-for-the-assets-stage-2026-11-26)). **BD1–BD23** are the numbered Assets decisions in the brief ([concepts_brief.md](../../concepts_brief.md), "Assets tab (amendment, 2026-11-26)", Key Decisions), and **BR1–BR9** the brief's Assets recommendations, carried into this design; wherever one is cited, the text beside it states the rule. **BA-1 to BA-9** are the Assets rows of [Known gaps](#known-gaps-from-review). Ids with a hyphen after "AR" or "AR2" (for example AR-S3, AR2-S1) are items of the author's stage 5 reviews in [docs/reviews/2026-11-25/](../reviews/2026-11-25/).
+**Ids in this design.** O1–O31 and OA1–OA7 are open questions. G1–G15 are goals and CUJ 1–7 user journeys. Alternatives are lettered A–Y, then Z–BF for Stage A. **A1–A12** are the design decisions for the Assets stage ([Decisions for the Assets stage](#decisions-for-the-assets-stage-2026-11-26)). **BD1–BD23** are the numbered Assets decisions in the brief ([concepts_brief.md](../../concepts_brief.md), "Assets tab (amendment, 2026-11-26)", Key Decisions), and **BR1–BR9** the brief's Assets recommendations, carried into this design; wherever one is cited, the text beside it states the rule. **BA-1 to BA-9** are the Assets rows of [Known gaps](#known-gaps-from-review). **GS1–GS5** are the GIS decisions ([Decisions for the GIS stage](#decisions-for-the-gis-stage-gs-from-2026-12-13)), not goals. Ids with a hyphen after "AR" or "AR2" (for example AR-S3, AR2-S1) are items of the author's stage 5 reviews in [docs/reviews/2026-11-25/](../reviews/2026-11-25/).
 
 | ID | Topic | Status |
 |---|---|---|
@@ -411,6 +411,16 @@ The author approved all nine as drawn in the phone mockup [Phone.html](mockups/P
 | PH8 | **Dialogs become bottom sheets** with full-width buttons: the disclaimer, import, replacing with the sample, and the other-tab notice. The failed-save alert gains an Export link. | Author, 2026-12-08 |
 | PH9 | **Touch sizes:** buttons and fields at least 40 pixels tall; inputs use 15-pixel text or larger so the phone does not zoom in; number fields bring up the number keypad. | Author, 2026-12-08 |
 
+#### Decisions for the GIS stage (GS, from 2026-12-13)
+
+| # | Decision | Source |
+|---|---|---|
+| GS1 | **GIS is modelled** for a single person, a spouse whose partner also gets OAS, and a spouse whose partner gets no OAS that year (under 65 or deferring). The Allowance (a spouse aged 60 to 64) and the Allowance for the Survivor stay out. | Author, 2026-12-13, after a Gemini forecast for a low-income single person counted GIS and the planner did not |
+| GS2 | **Ontario GAINS is added** on top of GIS, for anyone who gets GIS. | Author, 2026-12-13 |
+| GS3 | **Config holds only published values:** each case's GIS maximum and the income at which its top-up runs out, as canada.ca prints them, and the Act's fixed figures (reduction rates and exemptions). The engine works out the top-up from them ([GIS and GAINS](#gis-and-gains-stage-g)). | Author, 2026-12-13 |
+| GS4 | **GIS and GAINS use last year's income** (OAS Act s.10, "base calendar year"). The plan's first year has no earlier year, so it uses that year's income other than account withdrawals and realised gains. | Author, 2026-12-13 |
+| GS5 | **A warning when deferring OAS gives up GIS** (`gis_lost_to_oas_deferral`, [Warnings](#warnings-o14)). | Author, 2026-12-13 |
+
 ### Components and data flow
 
 ```text
@@ -530,8 +540,8 @@ The screens are described in [Screens](#screens).
     *   `value` is one of: a number; a bracket table `[{ from, rate, indexed? }]` (a row's `indexed` overrides the entry flag for that threshold, because Ontario's top two thresholds are not indexed); an age-keyed table `{ "71": 0.0528, … }`; a phase-in schedule `[{ from, rate, cap }]`, where within a band the amount is the previous row's `cap`, or 0 for the first row, plus `rate` × (income − `from`), up to this row's `cap`; a list of numbers `[n, …]` (the Ontario surtax thresholds and rates, in matching order); or, for planning choices only, a structured object (presets, shapes, weights, warning triggers).
     *   `unit` is one of `CAD` (a one-time amount, such as the probate threshold), `CAD_per_year`, `CAD_per_month`, `rate`, `age`, `years`, `count`, `none`.
 *   **Keys:** dotted names, grouped by file:
-    *   `federal.*`: federal tax brackets and credits (including the medical expense credit, Stage C), dividends and capital gains, OAS, CPP, RRIF, TFSA and pension splitting;
-    *   `ontario.*`: Ontario tax brackets and credits (including the medical expense credit), surtax, Health Premium, Tax Reduction, probate, the LIF maximum table and unlock share, and the long-term care basic-room co-payment (Stage C, C5);
+    *   `federal.*`: federal tax brackets and credits (including the medical expense credit, Stage C), dividends and capital gains, OAS, GIS (Stage G), CPP, RRIF, TFSA and pension splitting;
+    *   `ontario.*`: Ontario tax brackets and credits (including the medical expense credit), surtax, Health Premium, Tax Reduction, probate, the LIF maximum table and unlock share, the long-term care basic-room co-payment (Stage C, C5), and GAINS (Stage G);
     *   `market.*`: `market.<class>.geometric_return` and `market.<class>.yield` for each of the six asset-class ids below, `market.inflation` and `market.foreign_withholding_rate`;
     *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`, and since Stage R `planning.random.volatility` and `planning.random.correlation`), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`, and the CIA's CPM2014 mortality tables and improvement scale (`planning.mortality.*`, Stage R);
     *   `warnings.*`: `warnings.triggers` and `warnings.nudge_steps`.
@@ -564,7 +574,7 @@ The screens are described in [Screens](#screens).
 *   **Engine settings** (solver tolerance and step cap, split-search step and passes, invariant tolerance) are not config. They live in `src/engine/constants.ts`, along with `MONTHS_PER_YEAR` and `BENEFIT_REFERENCE_AGE` (65, the age the CPP estimate and the OAS base refer to). It is the one engine file exempt from the no-magic-numbers lint rule.
 *   **Loading:** config files are JSON, imported directly. `config/CURRENT_YEAR` names the tax year; a generated module, `src/engine/config/bundle.ts`, imports every file for that year. The Worker, the Vitest tests and the `tsx` tools all import that one module. Config is never fetched at run time.
 *   **Status:** `configStatus(config, overrides, today)` returns the tax year, the lists of unfetched and unvalidated keys, the lists of overridden keys and of stale overrides (`staleOverrideKeys`, set against an older tax year), and `outOfDate = today's year > taxYear`. The header chip shows the tax year and "default values" or "N values changed". A notice appears when a default is unvalidated; when the defaults are out of date, the notice says which year they come from and points to Settings, rather than asking for an admin update.
-*   **Monthly amounts:** amounts the sources publish monthly (OAS, the CPP maximum, the CPP survivor flat rate and combined maximum, and the long-term care co-payment) are stored as `CAD_per_month` exactly as published, using the January figure (the co-payment, which Ontario sets each July 1, uses that year's July figure), and updated once a year. The loader converts them to `CAD_per_year` (× 12; an unfetched null stays null). OAS changes each quarter, so January × 12 slightly understates a full year; this is an accepted approximation.
+*   **Monthly amounts:** amounts the sources publish monthly (OAS, the GIS maximums, GAINS, the CPP maximum, the CPP survivor flat rate and combined maximum, and the long-term care co-payment) are stored as `CAD_per_month` exactly as published, using the January figure (the co-payment, which Ontario sets each July 1, uses that year's July figure), and updated once a year. The loader converts them to `CAD_per_year` (× 12; an unfetched null stays null). OAS changes each quarter, so January × 12 slightly understates a full year; this is an accepted approximation.
 *   **Fetch checks:** tax and benefit rules (`federal.json`, `ontario.json`) are fetched twice, independently, and compared, because an error there gives a wrong tax or benefit amount in every plan. Market assumptions (`market.json`) and the FP Canada life-expectancy tables are estimates, so one fetch and a spot-check by the admin are enough.
 *   **Market yields** are author decisions (O30): sourced "author decision, <date>", validated by the author, not fetched or refreshed. They keep their `market.<class>.yield` keys, which no longer affect results (A29).
 *   The engine never contains a rule value as a number in code.
@@ -587,7 +597,7 @@ The engine calls a jurisdiction module for provincial tax and credits, the Ontar
     *   Ontario Tax Reduction, basic amount only (no dependants are modelled);
     *   OAS recovery tax (clawback), calculated inside the tax function from actual net income.
 *   **Foreign withholding tax (unused since A29, which pays no dividends):** one config rate applies to the foreign-dividend yield of U.S., international and emerging-market stocks held in the TFSA and in RRSP/RRIF/LIRA/LIF, where it can't be recovered. In non-registered accounts it is treated as recovered through the foreign tax credit, which is not modelled in detail. The rate assumes Canadian-listed funds.
-*   **Out:** non-eligible dividends, alternative minimum tax, GIS, the CPP death benefit, other credits. Foreign dividends in non-registered accounts are taxed as ordinary income.
+*   **Out:** non-eligible dividends, alternative minimum tax, the CPP death benefit, other credits. Foreign dividends in non-registered accounts are taxed as ordinary income.
 *   **Income, net income and the clawback (follows the T1 return).** Total income is the sum of the `TaxableIncome` fields, with eligible dividends grossed up by `federal.dividend.eligible.gross_up` and capital gains multiplied by `federal.capital_gains.inclusion_rate`. The OAS recovery tax = min(OAS received, `federal.oas.recovery.rate` × max(0, total income − `federal.oas.recovery.threshold`)). It is also a deduction (line 23500): net income and taxable income are total income minus the recovery tax. The age amount's reduction and the Health Premium use that net or taxable income.
 *   **Order of the Ontario calculation (follows Form ON428 Part C, checked against the 2025 form).** All amounts are for one person's return, after any pension split.
     1.  **Bracket tax:** `ontario.tax.brackets` applied to taxable income.
@@ -630,6 +640,38 @@ CPP and OAS: the user enters each spouse's CPP estimate at 65 and start age, and
 *   **CPP:** the estimate at 65, adjusted per month before or after 65 (start between the earliest and latest ages).
 *   **OAS:** zero below the minimum residence years; otherwise `min(years, full_years) / full_years` × base × (1 + per-month deferral rate × deferral months, capped at the maximum), plus the 75+ increase.
 *   **CPP survivor benefit:** for a survivor 65 or older, a percentage of the deceased's pension; for a survivor under 65, a flat amount plus a percentage. The deceased's pension is their pension at 65, without their early or late start adjustment (CPP s. 58(3) and s. 57(2)(c)). **While the survivor's own CPP is paid,** the percentage part (not the flat amount) is reduced by the lesser of `federal.cpp.survivor.own_pension_offset` (40%) of it and the same share of the survivor's own pension at 65, for the months the own pension is paid (CPP s. 58(2)(a) and (c); author, 2026-12-09, after the second goldfish review of the audit workbook found the survivor's pension $108k too high in a plan where the cap did not bind). The base and enhanced parts of CPP are not split, so the reduction applies to the whole pension. The 65-or-older rate applies to the whole year the survivor turns 65. In both cases the survivor's own pension plus the survivor benefit is capped at `federal.cpp.survivor.max_combined`, the published maximum for a combined survivor's and retirement pension, read from Service Canada's payment-amounts table. (The survivor page's wording, "the maximum retirement pension", would use `federal.cpp.max_at_65` instead; the author chose the published combined maximum.)
+
+### GIS and GAINS (Stage G)
+
+Sources: the Old Age Security Act, ss. 2 (income), 10 to 12.1 (read 2026-12-13 on laws-lois.justice.gc.ca, current to 2026-11-29); canada.ca's GIS, OAS "When to start" and quarterly amounts pages; CRA's line 14600 and 25000 pages; ontario.ca's GAINS page. Decisions GS1 to GS5.
+
+*   **Who gets GIS:** a spouse, for the months their OAS is paid (s. 11(7)(b)). No GIS is paid while OAS is deferred, and deferring OAS doesn't raise GIS later (canada.ca, "When to start"). GIS is worked out as for a full OAS pensioner: s. 12(5)'s guaranteed minimum for partial pensioners is not modelled (Known gaps GS-1).
+*   **The case for a year,** for each spouse who gets OAS:
+    *   **single:** no living spouse (a one-person plan, or a survivor from the year after the first death);
+    *   **both get OAS:** the spouse is alive and their OAS is paid in some month of the year;
+    *   **spouse gets no OAS:** the spouse is alive and their OAS is not paid in any month of the year.
+
+    The year of the first death uses the couple case for the whole year.
+*   **Income for GIS (s. 2, "income"),** for each spouse, from last year's row (GS4): total income for tax (after the pension split, and after the E12 contribution deductions), less
+    *   the OAS received, and any GIS and GAINS (s. 2(c)(i));
+    *   the employee CPP and EI contributions on pay not already deducted (s. 2(a)(ii), (iii));
+    *   the employment exemption on the pay left after those (s. 2(b.1)): min(pay, `federal.gis.employment_exemption.first`) + min(`federal.gis.employment_exemption.next_cap`, `federal.gis.employment_exemption.next_rate` × max(0, pay − `federal.gis.employment_exemption.first`));
+
+    and never below 0. "Combined income" is the sum over both spouses (only the spouse's own income in the single case).
+*   **The amount (monthly, for one spouse).** With M = the case's maximum (`federal.gis.max.single`, `.both_oas` or `.spouse_no_oas`, top-up included), K = the case's top-up cut-off (`federal.gis.topup_cutoff.*`, same cases), X = `federal.gis.topup.exemption.single` in the single case and `.couple` otherwise, r = `federal.gis.reduction_rate`, t = `federal.gis.topup.reduction_rate`, and n = 1 in the single case and 2 otherwise:
+    *   **monthly base income D** (s. 12(6)): single: income ÷ 12; both get OAS: combined ÷ 24; spouse gets no OAS: max(0, combined ÷ 24 − `federal.oas.base_at_65` ÷ 2) (s. 12(6)(b): the full pension, without the deferral or age-75 increase);
+    *   **the top-up at its highest** (s. 12.1, worked out from the published cut-off, G3): A = t × (K − X) ÷ (12 n). With the October 2026 figures: single 0.25 × 8,496 ÷ 12 = $177; both get OAS 0.25 × 4,800 ÷ 24 = $50; spouse gets no OAS 0.25 × 16,992 ÷ 24 = $177;
+    *   **top-up paid** = max(0, A − t × max(0, combined − X) ÷ (12 n));
+    *   **base paid** = max(0, (M − A) − r × D) (s. 12(2): $1 less for each $2 of monthly base income);
+    *   **GIS** = base paid + top-up paid, for each month OAS is paid that year.
+
+    The Act rounds D to multiples of $2 and $4; the planner does not. Checked 2026-12-13 against Ontario's official GAINS rate tables for October to December 2026 (data.ontario.ca), which list GIS and GAINS for every $24 to $48 of yearly income in each case and age band: these formulas are within $1.63 a month of every row. A test checks the formula against rows of those tables and that GIS reaches 0 within $100 a year of each published income cut-off ($23,112 single, $30,528 both get OAS, $55,392 spouse gets no OAS).
+*   **Indexing:** M and K are `indexed: true` and grow with inflation each year, like OAS. The Act indexes them each quarter and never lowers them; yearly indexing is the same approximation as for OAS. The reduction rates, exemptions and employment exemption are fixed in the Act (`indexed: false`).
+*   **GAINS** (Ontario module): paid for the same months to a spouse who gets GIS that year. With G = `ontario.gains.max` (monthly) and L = `ontario.gains.cutoff.single` in the single case, `ontario.gains.cutoff.couple` otherwise: yearly GAINS = max(0, 12 G − 12 G × I ÷ L), where I = 12 D in the single case and 24 D otherwise (D as for GIS). So in the spouse-gets-no-OAS case half a full OAS pension is taken off the combined income first, as Ontario's rate table for that case shows. Each spouse who gets GIS gets this amount. The rate tables give the same GAINS for ages 65 to 74 and 75 and over. ontario.ca states no indexing, so `ontario.gains.*` are `indexed: false` (the author decides at validation). Ontario sets GAINS for a benefit year starting each July; the July 2026 figure is used.
+*   **Tax:** GIS is reported on line 14600 and deducted on line 25000 (CRA): it is in total and net income (so the age amount's reduction and the medical expense threshold see it) but not in taxable income. GAINS is "a monthly, non-taxable payment" (ontario.ca) and is left out of income for tax. Neither is taxed.
+*   **In the year solver:** GIS and GAINS depend only on last year's row and on who gets OAS this year, so they are fixed before the year is solved, like OAS, and cover spending like any other income. Withdrawals this year change next year's GIS, not this year's.
+*   **Year rows and screens:** `gisNom` and `gainsNom` sit beside `oasNom` for each spouse. They appear in the year breakdown under government benefits, in the income chart's government benefits band, in the Results table and on the audit workbook's income sheet, with a check column that recomputes GIS from last year's row.
+*   **Strategies:** unchanged. Their results include GIS, so a strategy that keeps taxable income low shows more of it; none aims at GIS.
 
 ### Asset classes and returns (O3)
 
@@ -905,7 +947,7 @@ This closes Known gap M1: the `Warning` type, `warningFacts` and, for each warni
 WarningCode = 'money_runs_out' | 'oas_clawback' | 'rrif_forced_income'
   | 'large_registered_at_second_death' | 'legacy_missed' | 'bridge_years'
   | 'survivor_tax_jump' | 'money_locked_in_lira' | 'borrows_against_property'
-  | 'optimistic_returns'
+  | 'optimistic_returns' | 'gis_lost_to_oas_deferral'
 
 Warning {
   code: WarningCode,
@@ -923,7 +965,7 @@ PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warn
 
 *   **Where they are worked out:** `evaluate(result, inputs, cfg)` in `src/engine/warnings/evaluate.ts` runs every definition on the user's plan and fills `Result.warnings`, ordered as in the table below. `warningFacts(rows, inputs, cfg)` fills each `PlanSummary.warningFacts` (the plan, every strategy and the placement baseline) with the measure of each plan warning that fires, so the change summary and the tips compare warnings without re-reading rows. Dollar amounts are compared in today's dollars (÷ the year's deflator); thresholds that are rule values (the OAS recovery threshold) are read for each year from the config, never typed in.
 *   **Collapsed years (`when`):** one year: "in 2041"; several: "first in 2041, for 6 years" (years counted, not a span). A spouse warning adds that spouse's age in the first year: "first in 2041 (age 72), for 6 years".
-*   **The ten warnings** (triggers from `warnings.triggers`, in today's dollars):
+*   **The eleven warnings** (triggers from `warnings.triggers`, in today's dollars):
 
 | Code | Fires when | Scope | Years | Measure (unit) | Related inputs |
 |---|---|---|---|---|---|
@@ -937,9 +979,11 @@ PlanSummary.warningFacts: { [code in WarningCode]?: number }   // each plan warn
 | `money_locked_in_lira` | A shortfall in a year after the first retirement while a LIRA (or a DC pension held as one) still holds money because its owner is below its conversion age; one warning per such account | That account's owner | Each such year | Years (years) | That account's conversion age |
 | `borrows_against_property` | Some year draws on a HELOC or reverse mortgage (`goals.spending.met` still holds, D11); no trigger value, so `warnings.triggers` is unchanged | Household | Each year with a draw | What is owed on property loans at the end of the plan (dollars_today) | Active-years spending, retirement years, CPP and OAS start ages, each borrowing asset's `borrowing` |
 | `optimistic_returns` | Any return override is above its limit (FP Canada + `planning.override_margin`); one warning lists every such class | Household | — (inputs) | — | `investing.returnOverride` |
+| `gis_lost_to_oas_deferral` | The spouse's OAS starts after 65 and the plan pays them GIS in the first year their OAS is paid; the engine reruns the plan once with that spouse's OAS at 65, and the warning fires when their OAS + GIS + GAINS over the plan, in today's dollars, is higher in that run (GS5; no trigger value) | That spouse | From the year they turn 65 to the year before their OAS starts | The difference (dollars_today) | That spouse's OAS start age |
 
 *   **Texts** (examples; every text is conditional): "Under these assumptions, savings fall below 3 years of spending, first in 2058, for 4 years." "Alex's income is within $5,000 of the OAS clawback threshold or above it, first in 2042 (age 70), for 6 years." "The LIRA lira-0-1 holds $210,000 until Alex turns 71 while spending is short, first in 2033 (age 60), for 3 years."
-*   **Tips (`runTips`):** only plan warnings get tips; `optimistic_returns` has none (it links to the returns on the Savings tab).
+*   **GIS and OAS deferral text:** "Sam would get GIS once OAS starts. GIS isn't paid while OAS is deferred, and deferring doesn't raise it. Under these assumptions, starting OAS at 65 pays about $41,000 more in OAS, GIS and GAINS over the plan." Its measure already comes from a rerun, so it gets no tips.
+*   **Tips (`runTips`):** only plan warnings get tips; `optimistic_returns` and `gis_lost_to_oas_deferral` have none (it links to the returns on the Savings tab).
     *   **Nudges:** each related input is moved once up and once down by its step in `warnings.nudge_steps`: active-years spending × (1 ± `spending_active_pct`), every category or the one total; each spouse's CPP start age, OAS start age and retirement year ± 1 year (`cpp_oas_start_years`, `retirement_year`); the survivor percentage ± `survivor_pct_points`; the bracket level to the other level. A nudge outside the input's range in the plan schema (CPP 60–70, OAS 65–70, a retirement year in the plan's years, survivor 0–100%) is skipped.
     *   **One run per nudge:** every distinct nudge is run once (the user's strategy and preset, summary detail), and every warning is read from that run's `warningFacts`; about 20 runs for a couple.
     *   **Effect and ranking:** effect = the warning's measure in the plan − its measure in the nudged run (0 if it no longer fires). A nudge that makes spending not covered when it was covered is dropped. Each warning shows at most three tips, the largest effects first, effects above 0 only; ties keep the order of the nudge list. Text: "Under these assumptions, delaying Alex's OAS by 1 year removes 4 of 6 clawback years."
@@ -2065,7 +2109,8 @@ Findings from the design reviews that are still open. Each id's prefix names its
 *   `SR1-`: the focused review of the screen revision ([2026-11-19/focused_review_report.md](../reviews/2026-11-19/focused_review_report.md));
 *   `SR-`: items raised by the screen revision itself (2026-11-19);
 *   `B5-`: found while building stage 5 (2026-11-24);
-*   `BA-`: the Assets amendment (2026-11-26) and its review ([2026-11-26/](../reviews/2026-11-26/)).
+*   `BA-`: the Assets amendment (2026-11-26) and its review ([2026-11-26/](../reviews/2026-11-26/));
+*   `GS-`: the GIS amendment (2026-12-13).
 
 The second full review (2026-11-19) was triaged with the author on 2026-11-24; its decisions are in [build-decisions.md](../history/build-decisions.md). Closed and withdrawn rows are in [closed-known-gaps.md](../reviews/2026-11-24/closed-known-gaps.md).
 
@@ -2084,6 +2129,7 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | BA-5 | Joint ownership is 50/50 only; no owners outside the couple | Future improvement |
 | BA-6 | Mortgages keep their payment to the end: no renewals, HELOCs, reverse mortgages or refinancing; a vehicle loan only if held today (A14) | Stage D (during; D1 to D17) |
 | BA-7 | Closed 2026-11-30: the rules without numbers were read from their source pages and recorded in `config/SOURCES.md`, "Rules without numbers". The design was corrected where they differ: non-capital losses expire after 20 years | Done |
+| GS-1 | GIS is worked out as for a full OAS pensioner: the guaranteed minimum of OAS Act s. 12(5), which raises GIS for someone with a partial OAS pension, is not modelled, so GIS is understated for a spouse with fewer than 40 years of residence | Future improvement |
 | BA-8 | A plan exported before Stage A can't be loaded after it (A7) | After the production release |
 | BA-9 | A vehicle's gain is taken as 0 (personal-use property almost always sells for less than its cost) | Future improvement |
 | BD-1 | Vehicles and "other" assets are hidden, not removed (D9, D10): the engine, plan schema, audit workbook and the protected assets reference plan still carry the `vehicle` and `other` kinds (A10, A14, BA-9, `otherUse`). A later clean-up may remove them fully; it needs a new assets reference plan without them, built by a separate session and reviewed by the author, who alone retires the old fixture folder | Later clean-up (author, 2026-12-04) |
@@ -2109,6 +2155,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | R | Random lifespans and returns: a range of outcomes from 500 random runs beside the fixed-return plan ([Stage R files](#stage-r-random-outcomes-files); R1 to R10, A31) | `stage-c` tagged (done 2026-12-05); the brief and this design amended (done 2026-12-05) |
 | 7 | Saving, export/import, sample plan ([decisions P1 to P4](#decisions-for-stage-7-from-2026-12-08)). Autosave, the sample plan, the frozen plan files and CUJ 1 and 5 built 2026-12-08 | `stage-r` tagged (done 2026-12-08) |
 | PH | Phone layout for every tab ([decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08), [Phone.html](mockups/Phone.html)). Built 2026-12-08: `src/ui/phone.tsx`, `results/ResultsBar.tsx`, the phone blocks of `styles.css`; checked by `tests/unit/phone.test.tsx` and `tests/e2e/phone.spec.ts` | `stage-7` tagged (done 2026-12-08); the phone mockup approved (done 2026-12-08) |
+| G | GIS and Ontario GAINS ([decisions GS1 to GS5](#decisions-for-the-gis-stage-gs-from-2026-12-13), [GIS and GAINS](#gis-and-gains-stage-g)) | The GIS and GAINS config values fetched twice and validated by the author; the reference fixtures rebuilt independently |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.

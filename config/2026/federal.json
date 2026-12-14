@@ -372,6 +372,214 @@
       "on": "2026-11-19"
     }
   },
+  "federal.gis.max.single": {
+    "value": 1138.9,
+    "unit": "CAD_per_month",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/payments.html",
+      "locator": "Section \"Maximum payments and income thresholds - October to December 2026\", table \"Guaranteed Income Supplement (65+ years old)\", row \"I am single, widowed or divorced\": up to $1,138.90. Same in Table 5 of the October-December 2026 quarterly report (https://www.canada.ca/en/employment-social-development/programs/pensions/pension/statistics/2026-quarterly-october-december.html); footnote 5: the maximum includes the top-up."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.max.both_oas": {
+    "value": 685.56,
+    "unit": "CAD_per_month",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/payments.html",
+      "locator": "Same table, row \"I have a spouse/common-law partner who receives a full OAS pension\": up to $685.56. Same in Table 5 of the quarterly report."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.max.spouse_no_oas": {
+    "value": 1138.9,
+    "unit": "CAD_per_month",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/payments.html",
+      "locator": "Same table, row \"I have a spouse/common-law partner who does not receive an OAS pension or Allowance\": up to $1,138.90. Same in Table 5 of the quarterly report."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.topup_cutoff.single": {
+    "value": 10496,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/employment-social-development/programs/pensions/pension/statistics/2026-quarterly-october-december.html",
+      "locator": "Table 5 \"OAS amounts - October to December 2026\", GIS row for a single person, column \"Annual income level cut-off for top-ups\": $10,496. Checked 2026-12-13 against Ontario's official GAINS rate tables for October to December 2026 (data.ontario.ca, which list GIS at each income): the design's formula with these values is within $1.63 a month in every row."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.topup_cutoff.both_oas": {
+    "value": 8800,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/employment-social-development/programs/pensions/pension/statistics/2026-quarterly-october-december.html",
+      "locator": "Table 5, GIS row for a spouse of a pensioner who receives an OAS pension, column \"Annual income level cut-off for top-ups\": $8,800 (combined income)."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.topup_cutoff.spouse_no_oas": {
+    "value": 20992,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": true,
+    "source": {
+      "url": "https://www.canada.ca/en/employment-social-development/programs/pensions/pension/statistics/2026-quarterly-october-december.html",
+      "locator": "Table 5, GIS row for a spouse who does not receive an OAS pension or Allowance, column \"Annual income level cut-off for top-ups\": $20,992 (combined income)."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.reduction_rate": {
+    "value": 0.5,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-3.html",
+      "locator": "Old Age Security Act s. 12(2): \"minus one dollar for each full two dollars of the pensioner's monthly base income\". Read in a browser 2026-12-13 (Act current to 2026-11-29). Checked 2026-12-13 against Ontario's official GAINS rate tables for October to December 2026 (data.ontario.ca, which list GIS at each income): the design's formula with these values is within $1.63 a month in every row."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.topup.reduction_rate": {
+    "value": 0.25,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-3.html",
+      "locator": "Old Age Security Act s. 12.1(1) and (2), formula \"A x B - C/4\": the top-up falls by a quarter of monthly income above the exemption."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.topup.exemption.single": {
+    "value": 2000,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-3.html",
+      "locator": "Old Age Security Act s. 12.1(1)(a) of C: \"1/12 of the pensioner's income for the base calendar year in excess of $2,000\"."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.topup.exemption.couple": {
+    "value": 4000,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-3.html",
+      "locator": "Old Age Security Act s. 12.1(1)(b) and 12.1(2) of C: \"1/24 of the aggregate of the income ... in excess of $4,000\"."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.employment_exemption.first": {
+    "value": 5000,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-1.html",
+      "locator": "Old Age Security Act s. 2, \"income\", para. (b.1)(i): \"the lesser of $5,000 and the combined amount\" of employment and self-employment income. Also Table 5 footnote 6 of the quarterly report: \"the first $5,000 of employment or self-employment income\"."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.employment_exemption.next_rate": {
+    "value": 0.5,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-1.html",
+      "locator": "Old Age Security Act s. 2, \"income\", para. (b.1)(ii): \"half of the amount by which the combined amount exceeds $5,000\". Table 5 footnote 6: \"50% of employment or self-employment income between $5,000 and $15,000\"."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
+  "federal.gis.employment_exemption.next_cap": {
+    "value": 5000,
+    "unit": "CAD_per_year",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://laws-lois.justice.gc.ca/eng/acts/O-9/page-1.html",
+      "locator": "Old Age Security Act s. 2, \"income\", para. (b.1)(ii): \"the lesser of $5,000 and half of the amount by which the combined amount exceeds $5,000\"."
+    },
+    "fetchedOn": "2026-12-13",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-13"
+    }
+  },
   "federal.cpp.start.earliest": {
     "value": 60,
     "unit": "age",

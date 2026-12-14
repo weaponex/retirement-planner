@@ -250,7 +250,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Personal advice, automatic optimizers, or executing trades.
   * Accounts, sync, or sharing a plan between devices other than by file.
   * Colour themes, PDF export. (A responsive phone layout for every tab is now one of the last stages, by the amendment of 2026-11-26.)
-  * Alternative minimum tax, GIS, tax-loss harvesting.
+  * Alternative minimum tax, tax-loss harvesting. (GIS and Ontario GAINS are in scope since the amendment of 2026-12-13.)
   * Annuities, spousal RRSP attribution rules, CPP pension sharing. Businesses and collectibles with their own tax rules (the Assets tab has only a generic "other asset").
   * Capital cost allowance and recapture on rentals; default growth rates for assets from the config.
   * Named stress paths, the odds of needing long-term care, an inheritance. (Random lifespans and returns are in scope since the amendment of 2026-12-05.) (A planned care period is in scope since the amendment of 2026-12-04.) (Selling or buying a home or other asset is in scope since the amendment of 2026-11-26.)
