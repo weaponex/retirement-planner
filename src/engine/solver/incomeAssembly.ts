@@ -9,6 +9,12 @@ import type { Draw, TaxableIncome } from '../types';
 export interface FixedIncome {
   cpp: number;
   oas: number;
+  /** GIS (Stage G): reported, then deducted, so not taxed. */
+  gis: number;
+  /** Ontario GAINS (Stage G): not income for tax. */
+  gains: number;
+  /** The income for GIS that `gis` and `gains` used. */
+  gisIncome: number;
   /** DB lifetime and bridge payments. */
   db: number;
   /** CPP survivor benefit. */
@@ -22,6 +28,9 @@ export interface FixedIncome {
 export const noFixedIncome = (): FixedIncome => ({
   cpp: 0,
   oas: 0,
+  gis: 0,
+  gains: 0,
+  gisIncome: 0,
   db: 0,
   survivorCpp: 0,
   survivorDb: 0,
@@ -53,6 +62,7 @@ export function assembleIncome(
   return {
     pensionEligible,
     oas: fixed.oas,
+    gis: fixed.gis,
     cpp: fixed.cpp + fixed.survivorCpp,
     otherOrdinary,
     eligibleDividends: 0,

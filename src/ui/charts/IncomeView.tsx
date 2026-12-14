@@ -4,6 +4,7 @@
 // went, and what was not covered, with two bars drawn in the chart's colours so
 // the year can be checked by eye.
 import { useMemo, type ReactNode } from 'react';
+import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
 import { SOURCE_COLOURS } from '../common';
 import { AccountBars, accountsFit } from './AccountBars';
@@ -40,6 +41,7 @@ export const IN_LINES: Line[] = [
   { key: 'db', label: 'Workplace pension (DB)', swatch: SOURCE_COLOURS.db },
   { key: 'cpp', label: 'CPP', swatch: SOURCE_COLOURS.cpp },
   { key: 'oas', label: 'OAS', swatch: SOURCE_COLOURS.oas },
+  { key: 'gis', label: 'GIS and GAINS', swatch: SOURCE_COLOURS.gis, optional: true },
   { key: 'registered', label: 'RRSP / RRIF / LIF', swatch: SOURCE_COLOURS.registered },
   { key: 'nonreg', label: 'Non-registered', swatch: SOURCE_COLOURS.nonreg },
   { key: 'tfsa', label: 'TFSA', swatch: SOURCE_COLOURS.tfsa },
@@ -77,6 +79,15 @@ function Amount({ v, strong }: { v: number; strong?: boolean }) {
       {zero ? '—' : strong ? <b>{money(v)}</b> : money(v)}
     </td>
   );
+}
+
+/**
+ * Money in for a result: the GIS line only when some strategy pays GIS in some
+ * year, so the breakdown keeps its rows when the strategy changes (Stage G).
+ */
+export function inLinesFor(result: Result | undefined): Line[] {
+  const gis = result?.strategies.some((s) => s.rows.some((r) => r.incomeBySourceNom.gis > 0));
+  return IN_LINES.filter((l) => l.key !== 'gis' || gis === true);
 }
 
 /** The lines for a plan: an optional line only when some year has it, so the rows stay fixed across years. */
@@ -161,11 +172,13 @@ function InOutBars({ row }: { row: IncomeRow }) {
 export function Breakdown({
   row,
   ages,
+  inLines = IN_LINES,
   outLines = OUT_LINES,
 }: {
   row: IncomeRow | undefined;
   ages: string;
   /** The plan's lines (`planLines`): optional ones only when the plan has them. */
+  inLines?: Line[];
   outLines?: Line[];
 }) {
   const totalIn = row ? moneyIn(row) : 0;
@@ -184,7 +197,7 @@ export function Breakdown({
               Money in
             </th>
           </tr>
-          {IN_LINES.map((l) => (
+          {inLines.map((l) => (
             <LineRow key={l.key} line={l} row={row} />
           ))}
           <tr className="breakdown-total">
@@ -242,6 +255,8 @@ export interface IncomeViewProps {
   sliderId: string;
   /** Above the chart: a title and help. */
   head?: ReactNode;
+  /** Money-in lines for the breakdown (`inLinesFor`); by default the ones these rows have. */
+  inLines?: Line[] | undefined;
 }
 
 export function IncomeView({
@@ -255,6 +270,7 @@ export function IncomeView({
   ages,
   sliderId,
   head,
+  inLines,
 }: IncomeViewProps) {
   const row = rows.find((r) => r.year === year);
   const phone = usePhone();
@@ -297,7 +313,12 @@ export function IncomeView({
           <AccountBars rows={drawdown} year={year} onChange={onYear} max={accountsTop} />
         )}
       </div>
-      <Breakdown row={row} ages={ages} outLines={planLines(OUT_LINES, rows)} />
+      <Breakdown
+        row={row}
+        ages={ages}
+        inLines={inLines ?? planLines(IN_LINES, rows)}
+        outLines={planLines(OUT_LINES, rows)}
+      />
     </div>
   );
 }

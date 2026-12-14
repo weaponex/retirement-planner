@@ -11,7 +11,7 @@ const DIR = join(import.meta.dirname, '..', 'fixtures', 'reference-plan-borrowin
 
 describe('borrowing reference plan', () => {
   it('matches every cell of expected-rows.csv (money within $1)', () => {
-    const diffs = differences(DIR, { loans: true });
+    const diffs = differences(DIR, { loans: true, gis: true });
     expect(diffs.slice(0, 40)).toEqual([]);
   });
 });

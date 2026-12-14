@@ -54,9 +54,13 @@ const LOAN_FIELDS = [
   'loanEndNom',
 ];
 
-/** Options for a reference file. `loans`: the file has Stage D's property loan columns. */
+/**
+ * Options for a reference file. `loans`: the file has Stage D's property loan columns.
+ * `gis`: it has Stage G's `gisNom`, `gainsNom` and `gisIncomeNom` after each `oasNom`.
+ */
 export interface ReferenceOptions {
   loans?: boolean;
+  gis?: boolean;
 }
 
 /**
@@ -65,6 +69,10 @@ export interface ReferenceOptions {
  * estate fields, each asset's loan fields after its Stage A fields, and the row's
  * `borrowedNom`, `loanRepaidNom` and `loanExtraInterestNom` at the end.
  */
+// Stage G's GIS fields, after `oasNom`: only in the reference files of plans that get GIS
+// (`gis`); for the others `differences` checks GIS and GAINS are 0.
+const GIS_FIELDS = new Set(['gisNom', 'gainsNom', 'gisIncomeNom']);
+
 export function flatten(
   rows: YearRow[],
   options: ReferenceOptions = {},
@@ -74,7 +82,9 @@ export function flatten(
   ].sort();
   const header: string[] = ['year'];
   // Stage C's medical expenses are in no reference file; `differences` checks they are 0.
-  const spouseFields = Object.keys(rows[0]!.spouse[0]).filter((f) => f !== 'medicalExpensesNom');
+  const spouseFields = Object.keys(rows[0]!.spouse[0]).filter(
+    (f) => f !== 'medicalExpensesNom' && (options.gis || !GIS_FIELDS.has(f)),
+  );
   // E13's type, owner and January 1 move describe the account; they are in no reference file.
   const accountFields = Object.keys(Object.values(rows[0]!.accounts)[0]!).filter(
     (f) => f !== 'type' && f !== 'owner' && f !== 'movedInNom',
@@ -167,6 +177,12 @@ export function differences(
       });
     }
   }
+  // A plan whose reference file has no GIS columns gets none (Stage G).
+  for (const r of options.gis ? [] : rows) {
+    if (r.spouse.some((sp) => sp.gisNom !== 0 || sp.gainsNom !== 0)) {
+      out.push({ column: '(GIS)', year: String(r.year), expected: '0', engine: 'not 0' });
+    }
+  }
   // No reference plan has long-term care (Stage C), so its amounts are 0.
   for (const r of rows) {
     if (r.careNom !== 0 || r.spouse.some((sp) => sp.medicalExpensesNom !== 0)) {
@@ -207,7 +223,7 @@ export function differences(
 
 describe('reference plan', () => {
   it('matches every cell of expected-rows.csv (money within $1)', () => {
-    const diffs = differences();
+    const diffs = differences(DIR, { gis: true });
     expect(diffs.slice(0, 20)).toEqual([]);
   });
 });

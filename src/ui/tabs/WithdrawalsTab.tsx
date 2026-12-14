@@ -15,7 +15,7 @@ import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
 import { drawdownRows, firstDeathYear, hasPay, incomeRows } from '../charts/data';
-import { IncomeView } from '../charts/IncomeView';
+import { IncomeView, inLinesFor } from '../charts/IncomeView';
 import { useIncomeTop } from '../charts/heldScale';
 import { MissingSections } from '../results/MissingSections';
 import { OPPOSITE_DIRECTIONS, STRATEGIES } from '../content/explanations';
@@ -518,6 +518,7 @@ export function WithdrawalsTab() {
             label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
             ages={ages}
             sliderId="year-slider"
+            inLines={inLinesFor(result)}
             head={
               <>
                 <div className="chart-head">

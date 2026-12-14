@@ -212,7 +212,10 @@ function attempt<T>(label: string, f: () => T): T | undefined {
 export function computeTips(inputs: PlanInputs, result: Result, cfg: Config): Tips {
   const byWarning: Tips['byWarning'] = {};
   const notes: Tips['notes'] = {};
-  const planWarnings = result.warnings.filter((w) => w.basis === 'plan');
+  const planWarnings = result.warnings.filter(
+    // The GIS warning's measure already comes from a rerun: no tips (GS5).
+    (w) => w.basis === 'plan' && w.code !== 'gis_lost_to_oas_deferral',
+  );
   if (planWarnings.length === 0) return { revision: result.revision, byWarning, notes };
   const steps = planObject<Steps>(cfg, 'warnings.nudge_steps');
   const covered = result.plan.summary.spendingCovered;

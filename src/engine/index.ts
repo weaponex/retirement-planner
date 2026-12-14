@@ -21,6 +21,7 @@ import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
 import type { EngineError, PlanInputs, RangeResult, Result, Tips } from './types';
 import { makeDeflator, normalizeInputs, toDisplay } from './units';
+import { gisDeferralFindings } from './warnings/gisDeferral';
 import { evaluate } from './warnings/evaluate';
 import { computeTips } from './warnings/tips';
 
@@ -109,6 +110,7 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
       inputs.investing,
       [0, 1].map((o) => inputs.spouses[o]?.name?.trim() || `Spouse ${o + 1}`) as [string, string],
       cfg,
+      gisDeferralFindings(sim.plan.rows, plan, cfg, ontario),
     ),
   };
 }

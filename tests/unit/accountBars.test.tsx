@@ -17,6 +17,7 @@ function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
     db: 0,
     cpp: 20_000,
     oas: 8_000,
+    gis: 0,
     registered: 30_000,
     nonreg: 0,
     tfsa: 0,

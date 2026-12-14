@@ -34,6 +34,7 @@ export function auditSource(
     strategyTitle: STRATEGIES[inputs.withdrawal.strategyId].title,
     inflation: Number(ruleValue('market.inflation', overrides)),
     rules,
+    cfg,
     appVersion: meta.appVersion,
     now: meta.now,
   };

@@ -50,7 +50,11 @@ export function workingBudget(inputs: NormalizedInputs, cfg: Config): WorkingBud
   for (const a of Object.values(amounts.perAsset)) rent += a.rentNom;
   const payToday = fixed[0].pay + fixed[1].pay;
   const otherIncomeToday =
-    rent + fixed.reduce((s, f) => s + f.cpp + f.oas + f.db + f.survivorCpp + f.survivorDb, 0);
+    rent +
+    fixed.reduce(
+      (s, f) => s + f.cpp + f.oas + f.gis + f.gains + f.db + f.survivorCpp + f.survivorDb,
+      0,
+    );
   const livingToday = inputs.spending.workingMonthlyNom * MONTHS_PER_YEAR;
   // Purchases are left out: savings or a new mortgage may pay for them.
   const assetCostsToday = amounts.cashOutNom - amounts.purchaseCashNom;

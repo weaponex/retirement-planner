@@ -43,6 +43,7 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       db: 0,
       cpp: 0,
       oas: 0,
+      gis: 0,
       registered: 0,
       nonreg: 0,
       tfsa: 0,
@@ -70,6 +71,7 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       income.db += sp.dbNom;
       income.cpp += sp.cppNom;
       income.oas += sp.oasNom;
+      income.gis += sp.gisNom + sp.gainsNom;
       for (const [id, amount] of Object.entries(sp.withdrawals)) income[sourceOf(id)] += amount;
       taxNom += sp.taxNom;
       clawbackNom += sp.clawbackNom;

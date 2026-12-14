@@ -11,6 +11,9 @@ export const ZERO_INCOME = Object.freeze({
   eligibleDividends: 0,
   foreignDividends: 0,
   capitalGains: 0,
+  // Stage G (2026-12-14) [G1]: GIS, reported on line 14600 and deducted on line 25000: in total
+  // and net income (so in the clawback base and the age amount's reduction), not in taxable income.
+  gis: 0,
 });
 
 export function addIncome(a, b) {
@@ -29,7 +32,8 @@ export function totalIncome(inc, ctx) {
     inc.otherOrdinary +
     grossDiv +
     inc.foreignDividends +
-    inc.capitalGains * ctx.plain('federal.capital_gains.inclusion_rate');
+    inc.capitalGains * ctx.plain('federal.capital_gains.inclusion_rate') +
+    (inc.gis ?? 0);
   return { total, grossDiv };
 }
 
@@ -46,7 +50,8 @@ export function incomeTotals(inc, ctx, opts = {}) {
       Math.max(0, base - ctx.num('federal.oas.recovery.threshold')),
   );
   const net = base - clawback;
-  const taxable = net - (opts.lossDeduction ?? 0);
+  // Line 25000 (Stage G: GIS) comes before line 25200 (the loss) [G1].
+  const taxable = net - (inc.gis ?? 0) - (opts.lossDeduction ?? 0);
   return { total, grossDiv, clawback, net, taxable };
 }
 
@@ -149,6 +154,7 @@ export function personalTax(inc, age, ctx, opts = {}) {
     total: f.tax + provincial + f.clawback,
     taxableIncome: f.totals.taxable,
     netIncome: f.totals.net,
+    totalIncome: f.totals.total, // line 15000 (Stage G: the base of the income for GIS)
   };
 }
 

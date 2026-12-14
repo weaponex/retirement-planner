@@ -15,7 +15,7 @@ export interface IncomeTotals {
   clawback: number;
   /** Line 23600: total income minus the clawback. */
   netIncome: number;
-  /** Line 26000: net income less the non-capital loss used. */
+  /** Line 26000: net income less GIS (line 25000) and the non-capital loss used. */
   taxableIncome: number;
   /** The carried non-capital loss deducted this year (line 25200). */
   lossUsed: number;
@@ -31,6 +31,7 @@ export function incomeTotals(income: TaxableIncome, ctx: YearContext): IncomeTot
   const rawTotal =
     income.pensionEligible +
     income.oas +
+    (income.gis ?? 0) +
     income.cpp +
     income.otherOrdinary +
     income.foreignDividends +
@@ -45,15 +46,17 @@ export function incomeTotals(income: TaxableIncome, ctx: YearContext): IncomeTot
       Math.max(0, totalIncome - amount(ctx, 'federal.oas.recovery.threshold')),
   );
   const netIncome = totalIncome - clawback;
+  // GIS is in net income but deducted on line 25000 (Stage G).
+  const gisDeducted = Math.min(Math.max(0, income.gis ?? 0), netIncome);
   // A carried non-capital loss is deducted after net income (line 25200).
-  const lossUsed = Math.min(Math.max(0, income.lossDeductionNom ?? 0), netIncome);
+  const lossUsed = Math.min(Math.max(0, income.lossDeductionNom ?? 0), netIncome - gisDeducted);
   return {
     grossedUpDividends,
     includedGains,
     totalIncome,
     clawback,
     netIncome,
-    taxableIncome: netIncome - lossUsed,
+    taxableIncome: netIncome - gisDeducted - lossUsed,
     lossUsed,
     newNonCapitalLoss: Math.max(0, -rawTotal),
   };

@@ -2,7 +2,15 @@
 // (docs/designs/retirement-planner.md) without reading any engine code. Every reading of
 // an unclear rule is listed in ../NOTES.md; the comments here point to those notes as [Nxx].
 import { makeCtx } from './config.mjs';
-import { ZERO_INCOME, addIncome, personalTax, incomeTax, payrollContributions } from './tax.mjs';
+import {
+  ZERO_INCOME,
+  addIncome,
+  incomeTotals,
+  personalTax,
+  incomeTax,
+  payrollContributions,
+} from './tax.mjs';
+import { incomeForGis, gisCase, gisAndGains } from './gis.mjs';
 import {
   initAssets,
   startOfYear as startOfYearAssets,
@@ -241,6 +249,12 @@ function oasPaid(sp, age, ctx) {
   return base * startF * (1 + ctx.plain('federal.oas.increase_rate') * f75);
 }
 
+// The months of the year OAS is paid (Stage G: GIS and GAINS are paid for the same months).
+function oasMonths(sp, age, ctx) {
+  if (oasPaid(sp, age, ctx) <= 0) return 0;
+  return age === sp.oasStartAge ? MONTHS * monthsFactorFirstYear(sp.birthMonth) : MONTHS;
+}
+
 function dbIndexFactor(db, memberAge, ctx) {
   if (db.indexing === 'full') return ctx.deflator;
   if (db.indexing === 'fixed')
@@ -381,6 +395,8 @@ export function runPlan(inputs, cfgEntries) {
     tfsaWithdrawnLastYear: 0,
   }));
   let split = { from: 0, share: 0 };
+  // Stage G: each spouse's income for GIS from last year's row, carried to the next year (GS4).
+  let gisIncomePrev = null;
   const rows = [];
   // Owned assets (Stage A): plan-start values at factor 1. No purchases here, so the purchase
   // debt stays 0.
@@ -513,6 +529,9 @@ export function runPlan(inputs, cfgEntries) {
       alive: alive[i],
       cppNom: 0,
       oasNom: 0,
+      gisNom: 0,
+      gainsNom: 0,
+      gisIncomeNom: 0,
       dbNom: 0,
       payNom: 0,
       withdrawals: {},
@@ -525,7 +544,7 @@ export function runPlan(inputs, cfgEntries) {
     }));
 
     // ---- step 3: fixed income
-    const fixed = [0, 1].map(() => ({ cpp: 0, oas: 0, db: 0, pay: 0 }));
+    const fixed = [0, 1].map(() => ({ cpp: 0, oas: 0, db: 0, pay: 0, gis: 0, gains: 0 }));
     for (const i of [0, 1]) {
       if (!alive[i]) continue;
       fixed[i].cpp = cppPaid(sp[i], age[i], ctx);
@@ -563,6 +582,33 @@ export function runPlan(inputs, cfgEntries) {
         if (db.owner === firstDead) fixed[s].db += dbSurvivorShare(db, sp[firstDead], year, ctx);
     }
 
+    // ---- Stage G: GIS and GAINS, fixed before the solve from last year's income (GS4) [N67-N69].
+    // The plan's first year uses this year's income other than account withdrawals and realized
+    // gains: CPP, DB, pay, rent and the cash yield, with no pension split [N68].
+    if (gisIncomePrev === null) {
+      gisIncomePrev = [0, 1].map((i) => {
+        if (!alive[i]) return 0;
+        const inc = addIncome(cashYield[i], {
+          cpp: fixed[i].cpp,
+          oas: fixed[i].oas, // in total income, then taken off by incomeForGis
+          pensionEligible: fixed[i].db,
+          otherOrdinary: assetAmounts.bySpouse[i].operatingIncomeNom + grossPay[i],
+        });
+        return gisIncomeOf(i, incomeTotals(inc, ctx).total, 0);
+      });
+    }
+    const oasMo = [0, 1].map((i) => (alive[i] ? oasMonths(sp[i], age[i], ctx) : 0));
+    for (const i of [0, 1]) {
+      if (!alive[i]) continue;
+      const o = 1 - i;
+      const kase = gisCase(alive[o], oasMo[o] > 0);
+      const own = gisIncomePrev[i];
+      const combined = own + (alive[o] ? gisIncomePrev[o] : 0);
+      const g = gisAndGains(kase, oasMo[i], own, combined, ctx);
+      fixed[i].gis = g.gis;
+      fixed[i].gains = g.gains;
+    }
+
     // ---- step 4: RRIF and LIF minimums (taken in working years too)
     const minDraw = new Map();
     const lifMax = new Map();
@@ -582,9 +628,38 @@ export function runPlan(inputs, cfgEntries) {
     }
 
     const fixedTotal = [0, 1].reduce(
-      (s, i) => s + fixed[i].cpp + fixed[i].oas + fixed[i].db + fixed[i].pay,
+      (s, i) =>
+        s +
+        fixed[i].cpp +
+        fixed[i].oas +
+        fixed[i].db +
+        fixed[i].pay +
+        fixed[i].gis +
+        fixed[i].gains,
       0,
     );
+    // Income for GIS (s. 2) of spouse i from a return with this total income [N67].
+    function gisIncomeOf(i, totalIncome, gis) {
+      let payDed = 0;
+      let payrollTotal = 0;
+      if (grossPay[i] > 0 || working[i]) {
+        const pc = payrollContributions(grossPay[i], ctx);
+        payrollTotal = pc.total;
+        // the E12 deduction as incomeTax takes it: capped at total income after line 22215
+        payDed = Math.min(Math.max(0, payDeduction[i]), Math.max(0, totalIncome - pc.deduction));
+      }
+      return incomeForGis(
+        {
+          totalIncome,
+          payDeduction: payDed,
+          payrollTotal,
+          oas: fixed[i].oas,
+          gis,
+          grossPay: grossPay[i],
+        },
+        ctx,
+      );
+    }
     let diag = {};
     const row = solveYear(); // every year, working or retired, runs through one solve (A5)
     rows.push(row);
@@ -711,6 +786,7 @@ export function runPlan(inputs, cfgEntries) {
           return addIncome(cashYield[i], {
             cpp: fixed[i].cpp,
             oas: fixed[i].oas,
+            gis: fixed[i].gis, // line 14600; GAINS is not income [N67]
             pensionEligible: fixed[i].db + regDraws[i].elig,
             otherOrdinary: regDraws[i].other + assetAmounts.bySpouse[i].operatingIncomeNom,
             capitalGains: ng.taxable,
@@ -737,6 +813,7 @@ export function runPlan(inputs, cfgEntries) {
                 total: withOther.total - payTax[i].total,
                 clawback: withOther.clawback - payTax[i].clawback,
                 taxableIncome: withOther.taxableIncome,
+                totalIncome: withOther.totalIncome,
               };
             }
             return personalTax(incs[i], age[i], ctx);
@@ -862,6 +939,9 @@ export function runPlan(inputs, cfgEntries) {
         spouses[i].carriedLoss = ng.carried;
         spouseRow[i].cppNom = fixed[i].cpp;
         spouseRow[i].oasNom = fixed[i].oas;
+        spouseRow[i].gisNom = fixed[i].gis;
+        spouseRow[i].gainsNom = fixed[i].gains;
+        spouseRow[i].gisIncomeNom = gisIncomePrev[i];
         spouseRow[i].dbNom = fixed[i].db;
         spouseRow[i].payNom = fixed[i].pay;
         spouseRow[i].realizedGainsNom = ev.realized[i];
@@ -871,6 +951,11 @@ export function runPlan(inputs, cfgEntries) {
         spouseRow[i].splitShare = ev.canSplit && current.from === i ? current.share : 0;
         spouseRow[i].incomeSplit = ev.incSplit[i];
       }
+
+      // Stage G: this year's income for GIS, used next year (after the split) [N67].
+      gisIncomePrev = [0, 1].map((i) =>
+        alive[i] ? gisIncomeOf(i, ev.taxes[i].totalIncome, fixed[i].gis) : 0,
+      );
 
       reinvestShelteredYields();
 

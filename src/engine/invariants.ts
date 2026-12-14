@@ -69,7 +69,10 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   }
 
   // The household.
-  const fixed = row.spouse.reduce((s, p) => s + p.cppNom + p.oasNom + p.dbNom, 0);
+  const fixed = row.spouse.reduce(
+    (s, p) => s + p.cppNom + p.oasNom + p.gisNom + p.gainsNom + p.dbNom,
+    0,
+  );
   const pay = row.spouse.reduce((s, p) => s + p.payNom, 0);
   const tax = row.spouse.reduce((s, p) => s + p.taxNom, 0);
   const deposits = Object.values(row.accounts).reduce((s, a) => s + a.depositsNom, 0);

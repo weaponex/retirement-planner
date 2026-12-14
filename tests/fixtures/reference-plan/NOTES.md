@@ -16,7 +16,7 @@ This folder holds the stage 3 reference plan (design file 53), rebuilt for Stage
   - `assets.mjs` is the owned-asset step (Stage A): only what this plan exercises; anything else throws.
   - `plan.mjs` checks the account, asset and household identities from the design's Verification
     section every year, to $0.05, and throws if one fails. They all pass.
-- `expected-rows.csv`: one row per year, 2026 to 2059 (34 rows, 139 columns).
+- `expected-rows.csv`: one row per year, 2026 to 2059 (34 rows, 145 columns since Stage G).
 
 Where the design was unclear I took the most literal reading I could find and recorded it below.
 Each note gives the reading used and, where it matters, the alternative. Code comments in
@@ -580,3 +580,67 @@ that deduction (`payDeductionFor`) and passes it to both `incomeTax` calls.
 
 - **Estate (2059):** final-return tax $156,746.98 (was $153,428.59), probate $22,324.89 (was
   $22,143.49), after-tax legacy $3,784,395.32 (was $3,756,421.25).
+
+## GIS (Stage G) (2026-12-14)
+
+Design amended 2026-12-13: "GIS and GAINS (Stage G)", decisions GS1 to GS5, the `YearRow` contract
+(`gisNom`, `gainsNom`, `gisIncomeNom` after `oasNom`) and "Reference file". Built by a separate
+session from those sections and `config/2026/federal.json` / `ontario.json` (`federal.gis.*`,
+`ontario.gains.*`, `federal.oas.base_at_65`) only; no engine code, engine tests or git history.
+No rule value is typed in. `inputs.json` is unchanged; the CSV now has 145 columns (three more per
+spouse). `check-tax.mjs` still passes 21/21 and every account, asset and household identity
+still holds to $0.05.
+
+**What changed in the calculator.** A new `gis.mjs` holds the rules (`incomeForGis`, `gisCase`,
+`gisAndGains`). `tax.mjs` has a `gis` income field: in total and net income, taken off again to
+reach taxable income. `plan.mjs` works out GIS and GAINS before the solve from the income carried
+from last year, adds both to the year's cash (and to the household identity's fixed income) and,
+after the solve, works out the income for GIS that next year uses.
+
+- **N67. The rule as built.**
+  - **Case:** for a spouse whose OAS is paid this year: single if the other spouse is not alive
+    this year; both get OAS if the other's OAS is paid in some month; otherwise spouse gets no OAS.
+    So the first-death year uses the couple case (both are alive that year).
+  - **Months:** the months OAS is paid: 12, or `12 − birthMonth` in the OAS start year (the same
+    pro-rating as OAS). GIS = (base paid + top-up paid) × months; GAINS × months ÷ 12.
+  - **Income for GIS** of a spouse, from a return: line 15000 total income (after the pension
+    split; grossed-up dividends and taxable gains as the return has them), less the E12 deduction
+    as `incomeTax` takes it, OAS (gross, before the clawback), GIS, all employee CPP, CPP2 and EI
+    contributions, and the employment exemption on pay less those contributions; never below 0.
+  - **Tax:** GIS is in total and net income (so in the clawback base, the age amount's reduction)
+    and taken off on line 25000, so not in `taxableIncomeNom`, the brackets, the basic amount's
+    phase-out or the Health Premium. GAINS is not income.
+  - **Cash:** GIS and GAINS are in the year's fixed income for the solve, so they cover spending.
+- **N68. Readings taken.**
+  - **GAINS is not subtracted** from total income for GIS: s. 2(c)(i) lists it, but it was never
+    in total income for tax, so there is nothing to take off.
+  - **The line 22215 part of CPP is taken off too.** The design's base is total income "after the
+    E12 contribution deductions" only, so all CPP and EI contributions are "not already deducted"
+    and come off; the employment exemption is then on pay minus all of them. No spouse here works
+    in a year whose income feeds GIS, so this changes no cell.
+  - **The plan's first year** (GS4) uses CPP, OAS (then taken off), DB, gross pay, rent and the
+    cash yield of that year, worked out before the solve: no withdrawal, minimum, realized gain or
+    pension split (the split is only known after the solve). No one gets OAS in 2026 here, so it
+    only shows in `gisIncomeNom` for 2026.
+  - **`gisIncomeNom` is written for every living spouse every year:** the spouse's own income from
+    last year (from the first-year rule in 2026), whether or not their OAS is paid, since it is
+    their part of the combined income; 0 for a dead spouse.
+  - **The surplus split** stays as the design words it: CPP, OAS, DB and pay; GIS and GAINS are
+    not counted. No surplus year here has GIS, so this changes no cell.
+  - **Partial OAS:** GIS as for a full pensioner (Known gaps GS-1); Jordan's partial OAS does not
+    change his GIS.
+- **N69. What the rows exercise.** One GIS year: **2031**, Avery, the spouse-gets-no-OAS case
+  (Jordan's OAS starts in 2032), 10 months (born February, OAS from 67).
+
+| 2031 | Avery (0) | Jordan (1) |
+|---|---:|---:|
+| `gisIncomeNom` (2030 income) | 39,566.42 | 15,865.47 |
+| `gisNom` | 1,193.37 | 0.00 (no OAS yet) |
+| `gainsNom` | 0.00 (combined income less half an OAS is above the cut-off) | 0.00 |
+
+GIS in 2031 lowers the draws that year, so 986 cells change, in every year from 2031 to 2059.
+Estate (2059): final-return tax $157,172.49 (was $156,746.98), probate $22,348.15 (was
+$22,324.89), after-tax legacy $3,787,978.12 (was $3,784,395.32).
+
+**Result against the engine:** `npx vitest run tests/reference` passes: every cell of this file
+matches within $1.

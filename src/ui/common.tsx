@@ -113,6 +113,7 @@ export const SOURCE_COLOURS: Record<string, string> = {
   db: '#7C3AED',
   cpp: '#0F766E',
   oas: '#5EBFB3',
+  gis: '#99D8CF',
   registered: '#1E40AF',
   nonreg: '#D97706',
   tfsa: '#16A34A',

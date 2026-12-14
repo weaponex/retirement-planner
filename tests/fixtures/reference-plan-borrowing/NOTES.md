@@ -16,7 +16,7 @@ This folder holds the fourth protected reference plan (design: decision D12, ent
   - `assets.mjs`: Stage D adds renewals (`monthsLeft`, `renewedPayment`), each loan's limit, a
     HELOC's interest on the January 1 balance, the loan payoff at a sale, `loanMonths` and the
     loan identity checks.
-  - `tax.mjs`, `config.mjs`, `check-tax.mjs`: unchanged copies (`check-tax.mjs`: 21/21 within $1).
+  - `tax.mjs`, `config.mjs`, `check-tax.mjs`: unchanged copies until Stage G (see [GIS (Stage G)](#gis-stage-g-2026-12-14)) (`check-tax.mjs`: 21/21 within $1).
   - Checks that throw if they fail, every year, to $0.05: each account's identity; each asset's
     value and mortgage identities; **each loan's identity** (start + interest − interest paid +
     drawn − repaid − payoff = end, never below 0); **a draw never leaves a loan above its
@@ -27,7 +27,7 @@ This folder holds the fourth protected reference plan (design: decision D12, ent
   - Before the household was written, the modified calculator was run on the assets reference
     plan's inputs: every one of that file's 212 columns came out identical, and the 44 new loan
     columns were all 0.
-- `expected-rows.csv`: one row per year, 2026 to 2052 (27 rows, 169 columns).
+- `expected-rows.csv`: one row per year, 2026 to 2052 (27 rows, 175 columns since Stage G).
 
 Notes are numbered `[Dxx]` and referred to from the code. `[Axx]` and `[Nxx]` are carried over
 from `tests/fixtures/reference-plan-assets/NOTES.md` unchanged.
@@ -168,3 +168,60 @@ design differently. The engine was matched (see the end): every reading below ag
 engine within $1; the largest difference is $0.12, in the reverse mortgage's balance in 2052
 (`home-1.loanEndNom` and `estate.propertyLoansNom`), from the solver's $0.01 precision carried
 through four years of compounding.
+
+## GIS (Stage G) (2026-12-14)
+
+Design amended 2026-12-13: "GIS and GAINS (Stage G)", decisions GS1 to GS5, the `YearRow` contract
+(`gisNom`, `gainsNom`, `gisIncomeNom` after `oasNom`) and "Reference file". Built by a separate
+session from those sections and `config/2026/federal.json` / `ontario.json` (`federal.gis.*`,
+`ontario.gains.*`, `federal.oas.base_at_65`) only; no file under `src/` was opened. No rule value
+is typed in. `inputs.json` is unchanged; the CSV now has 175 columns (three more per spouse).
+`check-tax.mjs` still passes 21/21 and every account, asset, loan and household identity still
+holds to $0.05. The same rules were built into `tests/fixtures/reference-plan/calculator/` (notes
+N67 to N69 there); `gis.mjs` is the same file in both.
+
+**What changed in the calculator.** New `gis.mjs` (`incomeForGis`, `gisCase`, `gisAndGains`).
+`tax.mjs`: a `gis` income field, in total and net income, and taxable income = net − GIS − the
+line 25200 loss. `plan.mjs`: GIS and GAINS before the solve, from the income carried from last
+year; both in the fixed income of the solve and of the household identity; after the solve, the
+income for GIS that next year uses.
+
+- **G1. The rule as built.** As N67 in the couple plan's notes: the case from who is alive and
+  whose OAS is paid this year (couple case in the first-death year, single from the next); GIS for
+  the months OAS is paid (`12 − birthMonth` in the start year), GAINS for the same months; income
+  for GIS = line 15000 total income after the split, less OAS (gross), GIS, all employee CPP, CPP2
+  and EI and the employment exemption, never below 0; GIS in total and net income but deducted
+  on line 25000, before line 25200: **the non-capital loss used is capped at net income − GIS**
+  (also in the final return), so taxable income is never below 0. GAINS is not income.
+- **G2. Readings taken.**
+  - **(high impact) The first year** (GS4) uses that year's CPP, OAS (then taken off), DB, pay,
+    rental operating income and cash yield, worked out before the solve: no RRIF minimum (an
+    account withdrawal), no realized gain, no split. Morgan already gets OAS in 2026, so this sets
+    2026's GIS: income for GIS $16,800.00 (CPP only), GIS $10,154.30, GAINS $147.75. Counting the
+    RRIF minimum, or the solved year's whole income, would give much less.
+  - GAINS is not subtracted from total income (never in it); the surplus split stays CPP, OAS, DB
+    and pay (as worded); `gisIncomeNom` is written for every living spouse every year (their own
+    last-year income), 0 for a dead spouse. As N68.
+- **G3. What the rows exercise.** All three cases:
+  - **spouse gets no OAS:** Morgan 2026, 2027 and 2029 (Robin's OAS starts in 2030);
+  - **both get OAS:** 2030 (Morgan and Robin), Robin's first year 11 months (born January);
+  - **single:** Robin from 2035 (Morgan dies at the end of 2034), every year to 2052 except 2039
+    (2038's income is high: a large draw that year).
+
+| Spouse, year | `gisIncomeNom` | `gisNom` | `gainsNom` |
+|---|---:|---:|---:|
+| Morgan 2026 (first GIS year) | 16,800.00 | 10,154.30 | 147.75 |
+| Robin 2026 | 0.00 | 0.00 (no OAS until 2030) | 0.00 |
+| Robin 2030 (her first GIS year) | 0.00 | 3,459.77 | 0.00 |
+
+GIS years: Morgan 2026, 2027, 2029, 2030; Robin 2030, 2035–2038, 2040–2052. No GIS for Morgan in
+2028 (2027's combined income, $30,967.77 + $27,687.75, is above the spouse-gets-no-OAS cut-off)
+or 2031–2034 (both-get-OAS case: combined income above its cut-off). GAINS is paid only in 2026.
+
+319 cells change, from 2026 to 2052. Estate (2052): probate $22,910.77 (was $22,268.20),
+after-tax legacy $1,664,367.21 (was $1,512,278.64).
+
+**Result against the engine:** `npx vitest run tests/reference` passes: every cell of this file
+matches within $1. (An early run differed in 2026 only: the first-year income left OAS out of
+total income but still took it off, giving $7,650; fixed in the calculator, not to match the
+engine: the design takes OAS off a total that includes it.)

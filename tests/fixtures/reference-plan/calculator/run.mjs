@@ -18,7 +18,18 @@ if (inputs.ruleOverrides && Object.keys(inputs.ruleOverrides).length > 0)
 const cfg = rebaseConfig(loadConfig(root), inputs.planStartYear);
 const rows = runPlan(inputs, cfg);
 
-const SPOUSE_FIELDS = ['age', 'alive', 'cppNom', 'oasNom', 'dbNom', 'payNom'];
+// Stage G: gisNom, gainsNom and gisIncomeNom after oasNom (this plan gets GIS).
+const SPOUSE_FIELDS = [
+  'age',
+  'alive',
+  'cppNom',
+  'oasNom',
+  'gisNom',
+  'gainsNom',
+  'gisIncomeNom',
+  'dbNom',
+  'payNom',
+];
 const SPOUSE_FIELDS_AFTER = [
   'forcedDrawsNom',
   'realizedGainsNom',

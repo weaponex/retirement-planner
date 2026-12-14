@@ -38,6 +38,11 @@ export interface YearContext {
 export interface TaxableIncome {
   pensionEligible: number;
   oas: number;
+  /**
+   * GIS received (line 14600, Stage G): in total and net income, deducted on
+   * line 25000, so not in taxable income. 0 or absent when none.
+   */
+  gis?: number;
   cpp: number;
   otherOrdinary: number;
   eligibleDividends: number;
@@ -524,6 +529,8 @@ export interface SpouseYearState {
   tfsaWithdrawnThisYearNom: number;
   /** Carried rental operating losses (A8), oldest first; kept 20 years. */
   nonCapitalLosses: { year: number; amountNom: number }[];
+  /** Last year's income for GIS (Stage G, GS4); absent in the plan's first year. */
+  gisIncomeNom?: number;
 }
 
 export interface OwnedAssetState {
@@ -708,6 +715,12 @@ export interface SpouseYear {
   alive: boolean;
   cppNom: number;
   oasNom: number;
+  /** Guaranteed Income Supplement (Stage G): not taxed. */
+  gisNom: number;
+  /** Ontario GAINS (Stage G): not taxed. */
+  gainsNom: number;
+  /** Last year's income for GIS that this year's GIS used. */
+  gisIncomeNom: number;
   dbNom: number;
   payNom: number;
   /** Gross draws by account id. */
@@ -826,6 +839,8 @@ export interface IncomeBySourceNom {
   db: number;
   cpp: number;
   oas: number;
+  /** GIS and Ontario GAINS (Stage G). */
+  gis: number;
   registered: number;
   nonreg: number;
   tfsa: number;
@@ -912,7 +927,8 @@ export type WarningCode =
   | 'survivor_tax_jump'
   | 'money_locked_in_lira'
   | 'borrows_against_property'
-  | 'optimistic_returns';
+  | 'optimistic_returns'
+  | 'gis_lost_to_oas_deferral';
 
 export type WarningUnit = 'years' | 'dollars_today' | 'points';
 

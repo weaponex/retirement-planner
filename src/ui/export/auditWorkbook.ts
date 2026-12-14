@@ -2,7 +2,12 @@
 // with live formulas wherever a number follows from others on the sheet, so
 // each screen figure can be traced and re-added by hand. Built in the browser
 // from the run's result; nothing is sent anywhere.
-import type { ConfigDefault } from '../../engine/config/load';
+import type { Config, ConfigDefault } from '../../engine/config/load';
+import { yearShare } from '../../engine/benefits/cpp';
+import { gisAndGains, type GisCase } from '../../engine/benefits/gis';
+import { amount } from '../../engine/config/read';
+import { ontario } from '../../engine/jurisdiction/ontario';
+import { makeDeflator } from '../../engine/units';
 import { assetCash } from '../../engine/assets/step';
 import { deaths } from '../../engine/project/death';
 import { firstRetirementYear } from '../../engine/solver/startOfYear';
@@ -32,6 +37,8 @@ export interface AuditSource {
   inflation: number;
   /** Every rule the run used: its value, unit and source, and whether the plan overrides it. */
   rules: Record<string, ConfigDefault & { overridden: boolean }>;
+  /** The rule values the engine ran with, rebased to the plan start (for the GIS sheet's yearly amounts). */
+  cfg: Config;
   appVersion: string;
   now: Date;
 }
@@ -44,6 +51,7 @@ export const SHEETS = {
   accounts: 'Accounts',
   bars: 'Account bars',
   tax: 'Tax',
+  gis: 'GIS',
   assets: 'Assets',
   estate: 'Estate',
   inputs: 'Inputs',
@@ -82,6 +90,8 @@ interface YearMoney {
   db: number;
   cpp: number;
   oas: number;
+  /** GIS and Ontario GAINS (Stage G). */
+  gis: number;
   registered: number;
   nonregDraws: number;
   tfsa: number;
@@ -113,6 +123,7 @@ export function yearMoney(r: YearRow): YearMoney {
     db: sum(r.spouse.map((s) => s.dbNom)),
     cpp: sum(r.spouse.map((s) => s.cppNom)),
     oas: sum(r.spouse.map((s) => s.oasNom)),
+    gis: sum(r.spouse.map((s) => s.gisNom + s.gainsNom)),
     registered: draws((t) => t !== 'tfsa' && t !== 'nonreg'),
     nonregDraws: draws((t) => t === 'nonreg'),
     tfsa: draws((t) => t === 'tfsa'),
@@ -138,6 +149,7 @@ const IN_KEYS = [
   'db',
   'cpp',
   'oas',
+  'gis',
   'registered',
   'nonregDraws',
   'tfsa',
@@ -160,6 +172,7 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   db: 'Workplace pension (DB)',
   cpp: 'CPP',
   oas: 'OAS',
+  gis: 'GIS and GAINS',
   registered: 'RRSP / RRIF / LIF draws',
   nonregDraws: 'Non-registered draws',
   tfsa: 'TFSA draws',
@@ -327,6 +340,7 @@ const TODAY_IN: { name: string; cols: (keyof YearMoney)[] }[] = [
   { name: 'Workplace pension (DB)', cols: ['db'] },
   { name: 'CPP', cols: ['cpp'] },
   { name: 'OAS', cols: ['oas'] },
+  { name: 'GIS and GAINS', cols: ['gis'] },
   { name: 'RRSP / RRIF / LIF', cols: ['registered'] },
   { name: 'Non-registered', cols: ['nonregDraws'] },
   { name: 'TFSA', cols: ['tfsa'] },
@@ -587,6 +601,97 @@ function taxSheet(src: AuditSource, factors: number[]): Sheet {
     name: SHEETS.tax,
     rows,
     widths: [7, ...Array(people * width + people + 2).fill(13)],
+    freeze: { rows: 1, cols: 1 },
+  };
+}
+
+const GIS_CASE_NAMES: Record<GisCase, string> = {
+  single: 'single',
+  both_oas: 'both get OAS',
+  spouse_no_oas: 'spouse gets no OAS',
+};
+
+/** A rule's value on the Rules sheet (its rows are the keys, sorted). */
+function ruleRef(src: AuditSource, key: string): string {
+  const row = Object.keys(src.rules).sort().indexOf(key) + 2;
+  return `${sheetRef(SHEETS.rules)}$B${row}`;
+}
+
+/**
+ * GIS and GAINS (Stage G): one row per person per year their OAS is paid, with
+ * each amount worked out again from last year's income for GIS and the rules.
+ */
+function gisSheet(src: AuditSource): Sheet {
+  const people = src.names.length;
+  const deflator = makeDeflator(src.cfg);
+  const R = (key: string) => ruleRef(src, key);
+  const r = R('federal.gis.reduction_rate');
+  const t = R('federal.gis.topup.reduction_rate');
+  const rows: Cell[][] = [
+    [
+      H('Year'),
+      H('Person'),
+      H('Case'),
+      H('Share of the year OAS is paid'),
+      H("Last year's income for GIS"),
+      H('Both spouses’ income for GIS'),
+      H('Most GIS this year (yearly)'),
+      H('Top-up ends at income (this year)'),
+      H('Half a full OAS (this year)'),
+      H('GIS (engine)'),
+      H('GIS, worked out here'),
+      H('Difference (0)'),
+      H('GAINS (engine)'),
+      H('GAINS, worked out here'),
+      H('Difference (0)'),
+    ],
+  ];
+  src.result.plan.rows.forEach((row) => {
+    const yearIndex = row.year - src.inputs.planStartYear;
+    const ctx = { yearIndex, deflator, cfg: src.cfg, jurisdiction: ontario };
+    for (let o = 0; o < people; o++) {
+      const sp = row.spouse[o]!;
+      if (!sp.alive || sp.oasNom <= 0) continue;
+      const d = row.spouse[o === 0 ? 1 : 0]!;
+      const gisCase: GisCase = !d.alive ? 'single' : d.oasNom > 0 ? 'both_oas' : 'spouse_no_oas';
+      const input = src.normalized.spouses[o]!;
+      const share = yearShare(input.oasStartAge, sp.age, input.birthMonth);
+      const combined = row.spouse[0].gisIncomeNom + row.spouse[1].gisIncomeNom;
+      const expect = gisAndGains(gisCase, sp.gisIncomeNom, combined, share, ctx);
+      const x = rows.length + 1;
+      const S = `C${x}="single"`;
+      const X = `IF(${S},${R('federal.gis.topup.exemption.single')},${R('federal.gis.topup.exemption.couple')})`;
+      const n = `IF(${S},1,2)`;
+      const comb = `IF(${S},E${x},F${x})`;
+      const D = `IF(${S},E${x},IF(C${x}="both get OAS",F${x}/2,MAX(0,F${x}/2-I${x})))`;
+      const A = `MAX(0,${t}*(H${x}-${X})/${n})`;
+      const gis = `(MAX(0,G${x}-${A}-${r}*${D})+MAX(0,${A}-${t}*MAX(0,${comb}-${X})/${n}))*D${x}`;
+      const G = `12*${R('ontario.gains.max')}`;
+      const L = `IF(${S},${R('ontario.gains.cutoff.single')},${R('ontario.gains.cutoff.couple')})`;
+      const gains = `IF(K${x}>0,MAX(0,${G}-${G}*IF(${S},1,2)*${D}/${L})*D${x},0)`;
+      rows.push([
+        row.year,
+        src.names[o]!,
+        GIS_CASE_NAMES[gisCase],
+        { v: share, s: STYLE.percent },
+        M(sp.gisIncomeNom),
+        M(combined),
+        M(amount(ctx, `federal.gis.max.${gisCase}`)),
+        M(amount(ctx, `federal.gis.topup_cutoff.${gisCase}`)),
+        M(amount(ctx, 'federal.oas.base_at_65') / 2),
+        M(sp.gisNom),
+        F(gis, expect.gis),
+        F(`ROUND(K${x}-J${x},2)`, 0),
+        M(sp.gainsNom),
+        F(gains, expect.gains),
+        F(`ROUND(N${x}-M${x},2)`, 0),
+      ]);
+    }
+  });
+  return {
+    name: SHEETS.gis,
+    rows,
+    widths: [7, 12, 18, ...Array(12).fill(14)],
     freeze: { rows: 1, cols: 1 },
   };
 }
@@ -901,6 +1006,10 @@ function readMeSheet(src: AuditSource): Sheet {
       'Each spouse’s taxable income and tax, and the tax in today’s dollars (the Tax by spouse chart).',
     ],
     [
+      `${SHEETS.gis}`,
+      'The Guaranteed Income Supplement and Ontario GAINS: one row per person per year their OAS is paid. Each is worked out again from last year’s income for GIS (total income less OAS, GIS, base CPP and EI contributions and the employment exemption), the case (single, both get OAS, or the spouse gets no OAS) and the rules, and the difference with the engine is 0. Neither is taxed.',
+    ],
+    [
       `${SHEETS.assets}`,
       'Each owned asset and its mortgage or loan, year by year, with both identities worked out again.',
     ],
@@ -922,7 +1031,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       '3',
-      'Fixed income: CPP, OAS, a DB pension, survivor benefits, and a working spouse’s pay after the tax on that pay.',
+      'Fixed income: CPP, OAS, GIS and GAINS (from last year’s income), a DB pension, survivor benefits, and a working spouse’s pay after the tax on that pay.',
     ],
     [
       '4',
@@ -968,6 +1077,7 @@ export function auditSheets(src: AuditSource): Sheet[] {
     accountsSheet(src, pensionIds),
     barsSheet(src, factors, pensionIds),
     taxSheet(src, factors),
+    gisSheet(src),
     assetsSheet(src),
     estateSheet(src),
     inputsSheet(src),

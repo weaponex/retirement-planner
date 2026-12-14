@@ -33,7 +33,7 @@ import {
   TaxChart,
 } from '../charts/charts';
 import { ChartTable } from '../charts/ChartTable';
-import { IN_LINES, IncomeView, OUT_LINES, planLines } from '../charts/IncomeView';
+import { IncomeView, inLinesFor, OUT_LINES, planLines } from '../charts/IncomeView';
 import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
@@ -163,7 +163,10 @@ function Charts({ result }: { result: Result }) {
   // The table view: the breakdown's lines, one column each (A18).
   const incomeColumns = [
     { label: 'Year', value: (r: IncomeRow) => r.year },
-    ...IN_LINES.map((l) => ({ label: l.label, value: (r: IncomeRow) => money(r[l.key]) })),
+    ...inLinesFor(result).map((l) => ({
+      label: l.label,
+      value: (r: IncomeRow) => money(r[l.key]),
+    })),
     { label: 'Total in', value: (r: IncomeRow) => money(moneyIn(r)) },
     ...planLines(OUT_LINES, data.income).map((l) => ({
       label: l.key === 'tax' && paid ? `Tax, ${TAX_NOT_ON_PAY}` : l.label,
@@ -254,6 +257,7 @@ function Charts({ result }: { result: Result }) {
                 label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
                 ages={ages}
                 sliderId="income-year"
+                inLines={inLinesFor(result)}
               />
               <p className="note">
                 Before tax. The same chart and table as on the Withdrawals tab, for the strategy you

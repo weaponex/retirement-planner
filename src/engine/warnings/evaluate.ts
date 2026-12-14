@@ -339,10 +339,12 @@ export function evaluate(
   investing: InvestingInputs,
   names: [string, string],
   cfg: Config,
+  /** Findings worked out from reruns (the GIS and OAS deferral warning, GS5). */
+  rerunFindings: Finding[] = [],
 ): Warning[] {
   const scan = new WarningScan(inputs, cfg);
   for (const r of rows) scan.add(r);
-  const findings = scan.finish(spendingCovered);
+  const findings = [...scan.finish(spendingCovered), ...rerunFindings];
   const opt = optimistic(investing, cfg);
   if (opt) findings.push(opt);
   findings.sort((a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code));

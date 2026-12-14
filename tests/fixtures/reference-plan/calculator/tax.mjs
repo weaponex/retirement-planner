@@ -10,6 +10,9 @@ export const ZERO_INCOME = Object.freeze({
   eligibleDividends: 0,
   foreignDividends: 0,
   capitalGains: 0,
+  // Stage G (2026-12-14) [N67]: GIS, reported on line 14600 and deducted on line 25000: in total
+  // and net income (so in the clawback base and the age amount's reduction), not in taxable income.
+  gis: 0,
 });
 
 const NO_PAYROLL = Object.freeze({ deduction: 0, payrollCredit: 0, employmentAmount: 0 });
@@ -32,14 +35,17 @@ export function incomeTotals(inc, ctx, deduction = 0) {
     inc.otherOrdinary +
     grossDiv +
     inc.foreignDividends +
-    inc.capitalGains * ctx.plain('federal.capital_gains.inclusion_rate');
+    inc.capitalGains * ctx.plain('federal.capital_gains.inclusion_rate') +
+    (inc.gis ?? 0);
   const netBefore = total - deduction;
   const clawback = Math.min(
     inc.oas,
     ctx.plain('federal.oas.recovery.rate') *
       Math.max(0, netBefore - ctx.num('federal.oas.recovery.threshold')),
   );
-  return { total, grossDiv, clawback, net: netBefore - clawback };
+  const net = netBefore - clawback;
+  // Line 25000 (Stage G): GIS is deducted from net income to reach taxable income [N67].
+  return { total, grossDiv, clawback, net, taxable: net - (inc.gis ?? 0) };
 }
 
 function bracketTax(rows, x) {
@@ -63,7 +69,7 @@ function ageAmount(age, net, amountKey, thresholdKey, rateKey, ctx) {
 export function federalTax(inc, age, ctx, payroll = NO_PAYROLL) {
   const t = incomeTotals(inc, ctx, payroll.deduction);
   const rows = ctx.brackets('federal.tax.brackets');
-  const taxable = t.net;
+  const taxable = t.taxable;
   const basic = ctx.num('federal.credits.basic');
   const basicMin = ctx.num('federal.credits.basic_min');
   const b4 = rows[3].from;
@@ -93,7 +99,7 @@ export function federalTax(inc, age, ctx, payroll = NO_PAYROLL) {
 
 export function ontarioTax(inc, age, ctx, payroll = NO_PAYROLL) {
   const t = incomeTotals(inc, ctx, payroll.deduction);
-  const taxable = t.net;
+  const taxable = t.taxable;
   const rows = ctx.brackets('ontario.tax.brackets');
   const bt = bracketTax(rows, taxable);
   const ageAmt = ageAmount(
@@ -143,7 +149,8 @@ export function personalTax(inc, age, ctx, payroll = NO_PAYROLL) {
     provincial,
     clawback: f.clawback,
     total: f.tax + provincial + f.clawback,
-    taxableIncome: f.totals.net,
+    taxableIncome: f.totals.taxable,
+    totalIncome: f.totals.total, // line 15000 (Stage G: the base of the income for GIS)
   };
 }
 

@@ -1,4 +1,4 @@
-// The ten warnings (design: Warnings, Warning contract M1). Each definition
+// The eleven warnings (design: Warnings, Warning contract M1). Each definition
 // holds what its warning is about, its unit, its title and text (conditional
 // wording) and the inputs it links to. The checks themselves run over the
 // year rows in `evaluate.ts`; the numeric triggers come from
@@ -35,6 +35,9 @@ const money = (n: number) =>
     currency: 'CAD',
     maximumFractionDigits: 0,
   }).format(Math.round(n));
+
+/** The GIS warning's amount is shown to the nearest thousand dollars. */
+const ROUND_TO = 1000;
 
 const spouseInputs = (o: 0 | 1, fields: string[]) => fields.map((f) => `spouses.${o}.${f}`);
 const bothSpouses = (fields: string[]) => [...spouseInputs(0, fields), ...spouseInputs(1, fields)];
@@ -168,9 +171,18 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
       `${f.facts.list}: more than half a point above FP Canada's guideline. Results under these returns may be better than the guideline suggests.`,
     inputPaths: () => ['investing.returnOverride'],
   },
+  gis_lost_to_oas_deferral: {
+    code: 'gis_lost_to_oas_deferral',
+    basis: 'plan',
+    unit: 'dollars_today',
+    title: (f) => `GIS lost while OAS is deferred · ${f.facts.name}`,
+    text: (f) =>
+      `${f.facts.name} would get GIS once OAS starts. GIS isn't paid while OAS is deferred, and deferring doesn't raise it. Under these assumptions, starting OAS at 65 pays about ${money(Math.round(f.measure / ROUND_TO) * ROUND_TO)} more in OAS, GIS and GAINS over the plan.`,
+    inputPaths: (f) => spouseInputs(f.about as 0 | 1, ['oasStartAge']),
+  },
 };
 
-/** The order warnings are listed in (design: the ten warnings). */
+/** The order warnings are listed in (design: the eleven warnings). */
 export const ORDER: WarningCode[] = [
   'money_runs_out',
   'oas_clawback',
@@ -182,6 +194,7 @@ export const ORDER: WarningCode[] = [
   'money_locked_in_lira',
   'borrows_against_property',
   'optimistic_returns',
+  'gis_lost_to_oas_deferral',
 ];
 
 export { money };

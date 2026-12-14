@@ -12,6 +12,7 @@ import { incomeTotals } from '../jurisdiction/federal';
 import { NO_INCOME, withPay, workingTax } from '../tax/payroll';
 import { cppAt, cppFullYear, yearShare } from '../benefits/cpp';
 import { dbPayment, dbSurvivorBase } from '../benefits/db';
+import { gisAndGains, incomeForGis, type GisCase } from '../benefits/gis';
 import { oasAt } from '../benefits/oas';
 import { paidSurvivorIncome, survivorBenefits } from '../benefits/survivor';
 import { ASSET_CLASSES } from '../config/keys';
@@ -189,11 +190,16 @@ export function payDeductionFor(
     .reduce((t, c) => t + c.amount, 0);
 }
 
-/** Step 3: CPP, OAS, DB, survivor benefits and a working spouse's after-tax pay. */
+/**
+ * Step 3: CPP, OAS, GIS and GAINS, DB, survivor benefits and a working
+ * spouse's after-tax pay. `operating` is each spouse's rental operating income,
+ * used only for the first year's income for GIS (GS4).
+ */
 export function fixedIncome(
   state: PlanState,
   inputs: NormalizedInputs,
   ctx: YearContext,
+  operating: [number, number] = [0, 0],
 ): [FixedIncome, FixedIncome] {
   const out: [FixedIncome, FixedIncome] = [noFixedIncome(), noFixedIncome()];
   for (const o of OWNERS) {
@@ -247,11 +253,67 @@ export function fixedIncome(
       f.survivorDb = b.db;
     }
   }
+  addGis(out, state, inputs, ctx, operating);
   return out;
 }
 
+/**
+ * The first year's income for GIS (GS4): that year's income other than account
+ * withdrawals and realized gains, without a pension split.
+ */
+function firstYearGisIncome(
+  f: FixedIncome,
+  state: PlanState,
+  inputs: NormalizedInputs,
+  o: Owner,
+  ctx: YearContext,
+  operating: number,
+): number {
+  const other: TaxableIncome = {
+    ...NO_INCOME,
+    pensionEligible: f.db + f.survivorDb,
+    cpp: f.cpp + f.survivorCpp,
+    otherOrdinary: operating,
+  };
+  const gross = grossPayFor(state, inputs, o, ctx);
+  const income =
+    gross === undefined
+      ? other
+      : withPay(gross, other, ctx, payDeductionFor(state, inputs, o, ctx));
+  return incomeForGis(income, ctx);
+}
+
+/** GIS and GAINS for each spouse whose OAS is paid this year (Stage G). */
+function addGis(
+  out: [FixedIncome, FixedIncome],
+  state: PlanState,
+  inputs: NormalizedInputs,
+  ctx: YearContext,
+  operating: [number, number],
+): void {
+  const alive = OWNERS.map((o) => inputs.spouses[o].present && state.spouses[o].alive);
+  const income = OWNERS.map((o) =>
+    alive[o]
+      ? (state.spouses[o].gisIncomeNom ??
+        firstYearGisIncome(out[o], state, inputs, o, ctx, operating[o]))
+      : 0,
+  );
+  for (const o of OWNERS) {
+    const f = out[o];
+    f.gisIncome = income[o]!;
+    if (!alive[o] || f.oas <= 0) continue;
+    const input = inputs.spouses[o];
+    const d = other(o);
+    const gisCase: GisCase = !alive[d] ? 'single' : out[d].oas > 0 ? 'both_oas' : 'spouse_no_oas';
+    const share = yearShare(input.oasStartAge, state.spouses[o].age, input.birthMonth);
+    const g = gisAndGains(gisCase, income[o]!, income[0]! + income[1]!, share, ctx);
+    f.gis = g.gis;
+    f.gains = g.gains;
+  }
+}
+
 export const fixedTotal = (f: FixedIncome) =>
-  f.cpp + f.oas + f.db + f.survivorCpp + f.survivorDb + f.pay;
+  f.cpp + f.oas + f.gis + f.gains + f.db + f.survivorCpp + f.survivorDb + f.pay;
 
 // ------------------------------------------------------------- the solve
 
@@ -607,22 +669,23 @@ export function solveYear(
   const s = p.state;
   const am = p.assets;
   const careNom = careCostNom(inputs, s, ctx);
+  // Interest on money borrowed to invest is deducted like a rental loss (D20).
+  const operating: [number, number] = [
+    am.bySpouse[0].operatingIncomeNom - am.bySpouse[0].interestDeductionNom,
+    am.bySpouse[1].operatingIncomeNom - am.bySpouse[1].interestDeductionNom,
+  ];
 
   const setup: YearSetup = {
     state: s,
     inputs,
     ctx,
-    fixed: fixedIncome(s, inputs, ctx),
+    fixed: fixedIncome(s, inputs, ctx, operating),
     // Asset gains are taxed in their own year and net with the carried loss (step 2).
     rebalanceGains: [
       p.rebalanceGains[0] + am.bySpouse[0].gainsNom,
       p.rebalanceGains[1] + am.bySpouse[1].gainsNom,
     ],
-    // Interest on money borrowed to invest is deducted like a rental loss (D20).
-    operating: [
-      am.bySpouse[0].operatingIncomeNom - am.bySpouse[0].interestDeductionNom,
-      am.bySpouse[1].operatingIncomeNom - am.bySpouse[1].interestDeductionNom,
-    ],
+    operating,
     assetCashIn: am.cashInNom,
     rentBy: rentByOwner(s, am),
     saleProceedsByOwner: am.saleProceedsByOwner,
@@ -761,6 +824,8 @@ export function solveYear(
     nonCapitalLosses: sp.alive
       ? updateLosses(sp.nonCapitalLosses, incomeTotals(returnIncome[o]!, ctx), s.year)
       : sp.nonCapitalLosses,
+    // Next year's GIS uses this year's return (GS4).
+    gisIncomeNom: sp.alive ? incomeForGis(returnIncome[o]!, ctx) : 0,
   })) as PlanState['spouses'];
   const endState: PlanState = assets.endOfYear(
     {
@@ -798,6 +863,9 @@ export function solveYear(
       alive: s.spouses[o].alive,
       cppNom: f.cpp + f.survivorCpp,
       oasNom: f.oas,
+      gisNom: f.gis,
+      gainsNom: f.gains,
+      gisIncomeNom: f.gisIncome,
       dbNom: f.db + f.survivorDb,
       payNom: f.pay,
       withdrawals: Object.fromEntries(

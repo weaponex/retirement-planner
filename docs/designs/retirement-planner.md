@@ -670,7 +670,7 @@ Sources: the Old Age Security Act, ss. 2 (income), 10 to 12.1 (read 2026-12-13 o
 *   **GAINS** (Ontario module): paid for the same months to a spouse who gets GIS that year. With G = `ontario.gains.max` (monthly) and L = `ontario.gains.cutoff.single` in the single case, `ontario.gains.cutoff.couple` otherwise: yearly GAINS = max(0, 12 G − 12 G × I ÷ L), where I = 12 D in the single case and 24 D otherwise (D as for GIS). So in the spouse-gets-no-OAS case half a full OAS pension is taken off the combined income first, as Ontario's rate table for that case shows. Each spouse who gets GIS gets this amount. The rate tables give the same GAINS for ages 65 to 74 and 75 and over. ontario.ca states no indexing, so `ontario.gains.*` are `indexed: false` (the author decides at validation). Ontario sets GAINS for a benefit year starting each July; the July 2026 figure is used.
 *   **Tax:** GIS is reported on line 14600 and deducted on line 25000 (CRA): it is in total and net income (so the age amount's reduction and the medical expense threshold see it) but not in taxable income. GAINS is "a monthly, non-taxable payment" (ontario.ca) and is left out of income for tax. Neither is taxed.
 *   **In the year solver:** GIS and GAINS depend only on last year's row and on who gets OAS this year, so they are fixed before the year is solved, like OAS, and cover spending like any other income. Withdrawals this year change next year's GIS, not this year's.
-*   **Year rows and screens:** `gisNom` and `gainsNom` sit beside `oasNom` for each spouse. They appear in the year breakdown under government benefits, in the income chart's government benefits band, in the Results table and on the audit workbook's income sheet, with a check column that recomputes GIS from last year's row.
+*   **Year rows and screens:** `gisNom`, `gainsNom` and `gisIncomeNom` (the income for GIS that year's amounts used) sit after `oasNom` for each spouse; the spouse's state carries `gisIncomeNom` to the next year. GIS and GAINS together are one money-in line and income source, "GIS and GAINS", after OAS: in the year breakdown, the income chart and its legend, the Results table and the audit workbook's Year by year and Today dollars sheets. Like the borrowing lines, the line appears only in a plan that pays GIS in some year. The workbook's **GIS** sheet has one row per person per year their OAS is paid: the case, the share of the year OAS is paid, last year's income for GIS (own and both spouses'), the year's maximum, top-up cut-off and half a full OAS, then GIS and GAINS from the engine, each worked out again by formula from those and the Rules sheet, and the difference (0).
 *   **Strategies:** unchanged. Their results include GIS, so a strategy that keeps taxable income low shows more of it; none aims at GIS.
 
 ### Asset classes and returns (O3)
@@ -1136,7 +1136,9 @@ DbPensionInput {
   indexing: 'full' | 'fixed' | 'none', indexRate?, survivorPct [0..100]
 }
 YearRow {
-  year, spouse[0..1]: { age, alive, cppNom, oasNom, dbNom, payNom,
+  year, spouse[0..1]: { age, alive, cppNom, oasNom,
+    gisNom, gainsNom, gisIncomeNom,          // Stage G: GIS, GAINS and the income for GIS they used
+    dbNom, payNom,
     withdrawals: { [accountId]: Nom }, forcedDrawsNom, realizedGainsNom,
     taxableIncomeNom, taxNom, clawbackNom, splitShare },
   accounts: { [accountId]: { startNom, contributionsNom, depositsNom,
@@ -1248,6 +1250,7 @@ Death { spouse: 0 | 1, year }
 *   **Reference file:** `expected-rows.csv` has one row per `YearRow`, and its header is the `YearRow` fields flattened in the order above, with dotted names:
     *   `year`; then `spouse.0.<field>` for every `SpouseYear` field, then `spouse.1.<field>`;
     *   a record keyed by account id becomes one column per account id, sorted by id: `spouse.0.withdrawals.<id>`, `accounts.<id>.<field>` (each `AccountYear` field in order up to `endNom`, all fields of one account before the next account; E13's `type`, `owner` and `movedInNom` are in no reference file) and `balancesEndNom.<id>`;
+    *   Stage G's `gisNom`, `gainsNom` and `gisIncomeNom` are only in the reference files of plans that get GIS (the couple and borrowing plans); the shared check leaves them out of the others' columns and checks that GIS and GAINS are 0 there;
     *   the account ids are every id that appears in any row; a cell for an account with no entry that year is 0;
     *   then `cashYieldNom`, `spendNeedNom`, `afterTaxCashNom`, `surplusNom`, `shortfallNom` and `estate.<field>`;
     *   booleans are `true` or `false`; numbers are plain decimals with at least 2 places, no thousands separators. A test matches each money cell within $1, and every other cell exactly.
