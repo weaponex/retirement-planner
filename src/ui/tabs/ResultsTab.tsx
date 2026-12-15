@@ -1,6 +1,6 @@
 // Results (design: Screens, Results tab; mockups Results, States): the goals,
 // warnings and four charts, one at a time, each with a legend, a caption and a
-// table view; then What if (WI1 to WI6).
+// table view, the last tab What if (WI8).
 import { Adjusters } from '../results/Adjusters';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
@@ -42,16 +42,17 @@ import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
 import { Goals } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
-import { WhatIf } from '../results/WhatIf';
+import { WhatIfPanel } from '../results/WhatIf';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
 import { WarningsList } from '../results/WarningsList';
 
-type ChartId = 'balances' | 'income' | 'tax' | 'estate';
+type ChartId = 'balances' | 'income' | 'tax' | 'estate' | 'what_if';
 const CHARTS: { id: ChartId; label: string }[] = [
   { id: 'balances', label: 'Balances' },
   { id: 'income', label: 'Income by source' },
   { id: 'tax', label: 'Tax by spouse' },
   { id: 'estate', label: 'Estate' },
+  { id: 'what_if', label: 'What if' },
 ];
 
 /** The tab an input path is on. */
@@ -122,14 +123,21 @@ function useShortfallBanner(result: Result): string | undefined {
   return `Money runs out at ${names[i]}’s age ${age}, in ${year}, before the second death.`;
 }
 
-function Charts({ result }: { result: Result }) {
+function Charts({
+  result,
+  chart,
+  setChart,
+}: {
+  result: Result;
+  chart: ChartId;
+  setChart: (c: ChartId) => void;
+}) {
   const strategyId = usePlan((s) => s.inputs.withdrawal.strategyId);
   const spouses = usePlan((s) => s.inputs.spouses);
   const both: [string, string] = [useSpouseName(0), useSpouseName(1)];
   const single = spouses.length === 1;
   const names: [string] | [string, string] = single ? [both[0]] : both;
   const toToday = useToday();
-  const [chart, setChart] = useState<ChartId>('balances');
   const [table, setTable] = useState(false);
   const [year, setYear] = useState<number | undefined>();
   const death = firstDeathYear(result.plan.rows);
@@ -323,6 +331,9 @@ function Charts({ result }: { result: Result }) {
               </p>
             </>
           ))}
+        {chart === 'what_if' && (
+          <WhatIfPanel table={table} goalToday={result.goals.legacy.goalToday} />
+        )}
         <label className="check">
           <input type="checkbox" checked={table} onChange={(e) => setTable(e.target.checked)} />
           View as table
@@ -334,14 +345,19 @@ function Charts({ result }: { result: Result }) {
 
 function ResultsBody({ result }: { result: Result }) {
   const banner = useShortfallBanner(result);
+  const [chart, setChart] = useState<ChartId>('balances');
+  // Goal 3's link opens the Charts card's What if tab (WI8).
+  const showWhatIf = () => {
+    setChart('what_if');
+    document.querySelector('[aria-label="Charts"]')?.scrollIntoView({ block: 'start' });
+  };
   return (
     <UpdatingState>
       {banner && <div className="banner-bad">{banner}</div>}
-      <Goals result={result} />
+      <Goals result={result} onShowWhatIf={showWhatIf} />
       <Adjusters result={result} />
       <WarningsList />
-      <Charts result={result} />
-      <WhatIf />
+      <Charts result={result} chart={chart} setChart={setChart} />
       <AuditDownload result={result} />
     </UpdatingState>
   );

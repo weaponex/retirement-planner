@@ -8,6 +8,7 @@ import {
   SPENDING_FACTOR,
 } from '../../src/engine/scenarios/scenarios';
 import type { PlanInputs, ScenarioId, ScenarioOutcome } from '../../src/engine/types';
+import { whatIfFailures } from '../../src/ui/results/WhatIf';
 import { couplePlan } from './helpers/couplePlan';
 
 const TODAY = new Date(2026, 10, 24);
@@ -110,5 +111,27 @@ describe('scaleRetirementSpending', () => {
     });
     expect(sp.groupsMonthlyToday).toEqual({ home: 1500 });
     expect(sp.workingMonthlyToday).toBe(5000);
+  });
+});
+
+describe('whatIfFailures (WI7)', () => {
+  const o = (covered: boolean, legacyToday: number) =>
+    ({
+      id: 'spending',
+      covered,
+      legacyToday,
+      totalShortfallToday: 0,
+      savings: [],
+      ...(covered ? {} : { firstShortfallYear: 2041 }),
+    }) as ScenarioOutcome;
+  it('passes when spending is covered and the legacy meets the goal', () => {
+    expect(whatIfFailures(o(true, 300_000), 250_000)).toEqual([]);
+    expect(whatIfFailures(o(true, 0), 0)).toEqual([]);
+  });
+  it('names each reason it fails', () => {
+    expect(whatIfFailures(o(false, 200_000), 250_000)).toEqual([
+      'short from 2041',
+      'legacy $50k below goal',
+    ]);
   });
 });

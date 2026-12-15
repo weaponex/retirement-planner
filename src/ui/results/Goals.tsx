@@ -6,6 +6,7 @@ import { usePlan } from '../../state/react';
 import { hasPay, TAX_NOT_ON_PAY } from '../charts/data';
 import { useSpouseName } from '../common';
 import { ChangeSummaryLine } from './ChangeSummary';
+import { WhatIfGoal } from './WhatIf';
 
 const THOUSAND = 1000;
 
@@ -145,7 +146,7 @@ export function LegacyGoal({ result }: { result: Result }) {
   );
 }
 
-export function Goals({ result }: { result: Result }) {
+export function Goals({ result, onShowWhatIf }: { result: Result; onShowWhatIf: () => void }) {
   const s = result.plan.summary;
   return (
     <section
@@ -158,6 +159,7 @@ export function Goals({ result }: { result: Result }) {
       <div className="goal-cards">
         <SpendingGoal result={result} />
         <LegacyGoal result={result} />
+        <WhatIfGoal goalToday={result.goals.legacy.goalToday} onShow={onShowWhatIf} />
       </div>
       {result.estate.purchaseDebtToday > 0 && (
         <p className="strip" role="note">

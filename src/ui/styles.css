@@ -2100,6 +2100,34 @@ fieldset:disabled .choice-card {
     padding: 4px;
   }
 }
+/* Goal 3's list and the table's marks (WI7) */
+.what-if-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.what-if-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: baseline;
+}
+.what-if-why {
+  color: var(--bad-ink);
+}
+.what-if-mark {
+  font-weight: 700;
+}
+.what-if-mark.pass {
+  color: #2f9a56;
+}
+.what-if-mark.fail {
+  color: var(--bad-ink);
+}
 .what-if-notes {
   margin: 4px 0 0;
   padding-left: 18px;

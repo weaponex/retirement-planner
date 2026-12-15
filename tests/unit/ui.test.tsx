@@ -439,20 +439,27 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
   });
 });
 
-describe('What if (WI1 to WI6)', () => {
-  it('waits for the scenarios', () => {
+describe('What if (WI1 to WI8)', () => {
+  it('waits for the what-ifs in Goal 3', () => {
     renderApp(completePlan());
     nav('Results');
-    const section = within(screen.getByRole('region', { name: 'What if' }));
-    expect(section.getByText('Working out the scenarios…')).toBeTruthy();
+    expect(screen.getByText('Pass every what-if')).toBeTruthy();
+    expect(screen.getAllByText('Working out the what-ifs…').length).toBeGreaterThan(0);
   });
 
-  it('shows a row for the plan and each scenario, a chart and its table', () => {
+  it('shows Goal 3 and opens the What if chart tab with a row per run', () => {
     renderApp(completePlan(), { scenarios: true });
     nav('Results');
-    const section = within(screen.getByRole('region', { name: 'What if' }));
-    const rows = within(section.getByRole('table', { name: /What if/ })).getAllByRole('row');
-    expect(rows.slice(1).map((r) => r.querySelector('th')!.textContent!.trim())).toEqual([
+    const list = within(screen.getByRole('list', { name: 'What-ifs' }));
+    expect(list.getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'See the what-ifs' }));
+    expect(screen.getByRole('tab', { name: 'What if' }).getAttribute('aria-selected')).toBe('true');
+    const rows = within(screen.getByRole('table', { name: /What if: each scenario/ })).getAllByRole(
+      'row',
+    );
+    expect(
+      rows.slice(1).map((r) => r.querySelector('th')!.textContent!.replace(/[✓✗]/g, '').trim()),
+    ).toEqual([
       'Your plan',
       'Returns 1% lower',
       '20% fall at retirement',
@@ -460,11 +467,21 @@ describe('What if (WI1 to WI6)', () => {
       '5 years longer',
       'Spending 15% higher',
     ]);
-    // The plan's legacy matches the Estate goal card's (the same run).
-    expect(rows[1]!.textContent).toContain('—');
-    fireEvent.click(section.getByLabelText('View as table'));
-    const byYear = section.getByRole('table', { name: /Total savings by year/ });
+    fireEvent.click(screen.getByLabelText('View as table'));
+    const byYear = screen.getByRole('table', { name: /Total savings by year/ });
     expect(within(byYear).getAllByRole('row').length).toBeGreaterThan(10);
+  });
+
+  it('misses Goal 3 when a what-if leaves less than the legacy goal', () => {
+    const { store } = renderApp(setAt(completePlan(), 'estate.legacyGoalToday', 100_000_000), {
+      scenarios: true,
+    });
+    nav('Results');
+    const goal = screen.getByText('Pass every what-if').closest('article')!;
+    expect(goal.className).toContain('missed');
+    expect(goal.textContent).toContain('0 of 5');
+    expect(goal.textContent).toMatch(/below goal/);
+    expect(store.getState().scenarios).toHaveLength(6);
   });
 });
 
