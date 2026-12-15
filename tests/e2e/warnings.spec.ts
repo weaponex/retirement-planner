@@ -1,11 +1,11 @@
 // Warnings and tips on Results (design: Warnings, Warning contract M1; stage
 // 6): a missed legacy goal shows as a warning with tips that link to their
-// inputs, the badge counts the warnings, and clearing the goal says so in the
-// change summary.
+// inputs, the badge counts the warnings, and clearing the goal clears the
+// warning (the change summary line was removed, RA8).
 import { expect, test } from '@playwright/test';
 import { enterCouple, openApp, tab, waitForResults } from './helpers';
 
-test('a warning lists its tips, links to an input, and clears in the change summary', async ({
+test('a warning lists its tips, links to an input, and clears when the goal is lowered', async ({
   page,
 }) => {
   await openApp(page);
@@ -35,5 +35,5 @@ test('a warning lists its tips, links to an input, and clears in the change summ
   await goal.fill('0');
   await expect(goal).toHaveValue('0');
   await waitForResults(page);
-  await expect(page.getByText(/warning cleared: Legacy goal missed/)).toBeVisible();
+  await expect(card.locator('[data-warning="legacy_missed"]')).toHaveCount(0);
 });

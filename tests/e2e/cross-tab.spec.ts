@@ -28,7 +28,8 @@ test('strategy cards stay in place and the change summary follows', async ({ pag
   await expect(breakdown.locator('tr')).toHaveCount(26);
 
   await waitForResults(page);
-  await expect(page.getByText(/Last change: Withdrawal strategy/)).toBeVisible();
-  await expect(page.getByText(/Lifetime tax \$/)).toBeVisible();
-  await expect(page.locator('.summary-row')).toContainText('OAS clawback years');
+  // Each strategy card shows its lifetime tax and clawback years (RA8).
+  await tab(page, 'Withdrawals');
+  await expect(page.getByText(/Lifetime tax \$/).first()).toBeVisible();
+  await expect(page.getByText(/Clawback years \d+/).first()).toBeVisible();
 });

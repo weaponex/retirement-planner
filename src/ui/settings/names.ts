@@ -113,6 +113,11 @@ export const RULE_NAMES: Record<string, string> = {
   'planning.spending_phases': 'Spending phase defaults',
   'planning.survivor_spending': 'Survivor spending default',
   'planning.override_margin': 'Optimistic-return margin',
+  'planning.stress.lower_return': 'Returns lower by',
+  'planning.stress.market_fall': 'Market fall at retirement',
+  'planning.stress.inflation': 'Inflation',
+  'planning.stress.extra_years': 'Years longer',
+  'planning.stress.spending_increase': 'Spending higher by',
   'warnings.triggers': 'Warning triggers',
   'warnings.nudge_steps': 'Tip nudge steps',
 };

@@ -1,11 +1,9 @@
-// The two goal cards and the summary row under them (design file 47; mockup
-// Results).
+// The three goal cards (design file 47; mockup Results; Goal 3, WI7). The
+// summary row that sat under them was removed on 2026-12-15 (RA8).
 import type { Result } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
-import { hasPay, TAX_NOT_ON_PAY } from '../charts/data';
 import { useSpouseName } from '../common';
-import { ChangeSummaryLine } from './ChangeSummary';
 import { WhatIfGoal } from './WhatIf';
 
 const THOUSAND = 1000;
@@ -147,7 +145,6 @@ export function LegacyGoal({ result }: { result: Result }) {
 }
 
 export function Goals({ result, onShowWhatIf }: { result: Result; onShowWhatIf: () => void }) {
-  const s = result.plan.summary;
   return (
     <section
       aria-labelledby="goals-h"
@@ -167,16 +164,6 @@ export function Goals({ result, onShowWhatIf }: { result: Result; onShowWhatIf: 
           Estate chart.
         </p>
       )}
-      <div className="summary-row">
-        <span>
-          Lifetime tax{hasPay(result.plan.rows) && `, ${TAX_NOT_ON_PAY},`}{' '}
-          <b>{money(s.lifetimeTaxToday)}</b>
-        </span>
-        <span>
-          OAS clawback years <b>{s.clawbackYears}</b>
-        </span>
-        <ChangeSummaryLine />
-      </div>
     </section>
   );
 }

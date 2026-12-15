@@ -4161,5 +4161,85 @@
       "by": "weaponex",
       "on": "2026-12-05"
     }
+  },
+  "planning.stress.lower_return": {
+    "value": 0.01,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "author decision, 2026-12-15",
+      "locator": "docs/designs/retirement-planner.md#decisions-for-what-if-wi-from-2026-12-14 (WI2 to WI4, WI9): how much lower every asset class returns, every year (WI2: 1 point)"
+    },
+    "fetchedOn": "2026-12-15",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-15"
+    }
+  },
+  "planning.stress.market_fall": {
+    "value": 0.2,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "author decision, 2026-12-15",
+      "locator": "docs/designs/retirement-planner.md#decisions-for-what-if-wi-from-2026-12-14 (WI2 to WI4, WI9): how much everything invested falls in the year of the first retirement (WI3: 20%)"
+    },
+    "fetchedOn": "2026-12-15",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-15"
+    }
+  },
+  "planning.stress.inflation": {
+    "value": 0.035,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "author decision, 2026-12-15",
+      "locator": "docs/designs/retirement-planner.md#decisions-for-what-if-wi-from-2026-12-14 (WI2 to WI4, WI9): inflation every year of the plan (WI4: 3.5%)"
+    },
+    "fetchedOn": "2026-12-15",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-15"
+    }
+  },
+  "planning.stress.extra_years": {
+    "value": 5,
+    "unit": "years",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "author decision, 2026-12-15",
+      "locator": "docs/designs/retirement-planner.md#decisions-for-what-if-wi-from-2026-12-14 (WI2 to WI4, WI9): years added to each person's life expectancy target (WI2: 5)"
+    },
+    "fetchedOn": "2026-12-15",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-15"
+    }
+  },
+  "planning.stress.spending_increase": {
+    "value": 0.15,
+    "unit": "rate",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "author decision, 2026-12-15",
+      "locator": "docs/designs/retirement-planner.md#decisions-for-what-if-wi-from-2026-12-14 (WI2 to WI4, WI9): how much higher retirement living costs are (WI2: 15%)"
+    },
+    "fetchedOn": "2026-12-15",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-15"
+    }
   }
 }

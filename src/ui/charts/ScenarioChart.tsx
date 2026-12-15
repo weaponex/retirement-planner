@@ -9,21 +9,44 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useMemo } from 'react';
+import { stressSizes, type StressSizes } from '../../engine/scenarios/scenarios';
 import type { ScenarioId, ScenarioOutcome } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
+import { usePlan } from '../../state/react';
+import { planConfig } from '../config';
 
 const HEIGHT = 280;
 const GRID = '#EFEDE8';
 const AXIS = { fontSize: 11, fill: '#6B6964' };
 
-export const SCENARIO_NAMES: Record<ScenarioId, string> = {
-  plan: 'Your plan',
-  lower_return: 'Returns 1% lower',
-  market_decline: '20% fall at retirement',
-  inflation: 'Inflation 3.5%',
-  longevity: '5 years longer',
-  spending: 'Spending 15% higher',
-};
+export type ScenarioNames = Record<ScenarioId, string>;
+
+/** "1%", "3.5%": a share as a percent, without trailing zeros. */
+const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
+
+/** Each run's name, with the stress test's sizes in it (WI9). */
+export function scenarioNames(size: StressSizes): ScenarioNames {
+  return {
+    plan: 'Your plan',
+    lower_return: `Returns ${pct(size.lowerReturn)} lower`,
+    market_decline: `${pct(size.marketFall)} fall at retirement`,
+    inflation: `Inflation ${pct(size.inflation)}`,
+    longevity: `${size.extraYears} year${size.extraYears === 1 ? '' : 's'} longer`,
+    spending: `Spending ${pct(size.spendingIncrease)} higher`,
+  };
+}
+
+/** The stress test's sizes the plan runs with, Settings changes included. */
+export function useStressSizes(): StressSizes {
+  const overrides = usePlan((s) => s.inputs.ruleOverrides);
+  return useMemo(() => stressSizes(planConfig(overrides)), [overrides]);
+}
+
+export function useScenarioNames(): ScenarioNames {
+  const size = useStressSizes();
+  return useMemo(() => scenarioNames(size), [size]);
+}
 
 export const SCENARIO_COLOURS: Record<ScenarioId, string> = {
   plan: '#1F1E1C',
@@ -50,6 +73,7 @@ export function scenarioRows(outcomes: ScenarioOutcome[]): ScenarioRow[] {
 }
 
 export function ScenarioChart({ outcomes }: { outcomes: ScenarioOutcome[] }) {
+  const names = useScenarioNames();
   return (
     <ResponsiveContainer width="100%" height={HEIGHT}>
       <LineChart data={scenarioRows(outcomes)} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
@@ -63,10 +87,7 @@ export function ScenarioChart({ outcomes }: { outcomes: ScenarioOutcome[] }) {
           axisLine={false}
         />
         <Tooltip
-          formatter={(v: number, name: string) => [
-            money(v),
-            SCENARIO_NAMES[name as ScenarioId] ?? name,
-          ]}
+          formatter={(v: number, name: string) => [money(v), names[name as ScenarioId] ?? name]}
         />
         {/* The plan is drawn last, on top of any scenario that matches it. */}
         {[

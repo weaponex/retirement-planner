@@ -12,8 +12,7 @@ Stage R on 2026-12-14.
   `ScenarioOutcome`s in `SCENARIO_IDS` order after `plan`; `outcome(id, plan, cfg, jurisdiction,
   returnsFor?)` runs one; `declineYearIndex(plan)` (the first retirement, or year 0);
   `scaleRetirementSpending(plan, k)` (RA3's rule on `PlanInputs`); `withInflation(plan, rate,
-  defaultTaxYear)`; the scenario constants `LOWER_RETURN`, `MARKET_DECLINE`, `SHOCK_INFLATION`,
-  `EXTRA_YEARS` and `SPENDING_FACTOR`.
+  defaultTaxYear)`; `stressSizes(cfg)`, the sizes from `planning.stress.*` (WI9, editable in Settings).
 
 ## Invariants
 

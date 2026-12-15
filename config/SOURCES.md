@@ -29,6 +29,9 @@ described. Author decisions, including the market yields (O30), are not fetched.
   `warnings.nudge_steps`) were re-read against these sources on 2026-11-26 and validated by
   weaponex. All 86 entries are now validated. The author then set `federal.oas.base_at_65` to the
   October–December 2026 amount ($762.50, was the January–March $742.31) and validated it.
+- **Validated 2026-12-15 (What if, WI9):** the five stress-test entries (`planning.stress.lower_return`,
+  `.market_fall`, `.inflation`, `.extra_years` and `.spending_increase`) were validated by weaponex.
+  All 119 entries are now validated.
 - **Validated 2026-12-13 (Stage G):** the sixteen new GIS and GAINS entries (`federal.gis.*` and
   `ontario.gains.*`) were validated by weaponex. All 114 entries are now validated.
 - **Validated 2026-12-05 (Stage R):** the five new entries (`planning.random.volatility`,
@@ -194,6 +197,11 @@ described. Author decisions, including the market yields (O30), are not fetched.
 | `planning.spending_phases` | none | author decision, 2026-11-24 (O27) | Design values (version 1) |
 | `planning.survivor_spending` | rate | author decision | Design values (version 1) |
 | `planning.override_margin` | rate | author decision | Design values (version 1) |
+| `planning.stress.lower_return` | rate | author decision (WI9, 2026-12-15) | What if: how much lower every asset class returns, every year (WI2: 1 point) |
+| `planning.stress.market_fall` | rate | author decision (WI9, 2026-12-15) | What if: how much everything invested falls in the year of the first retirement (WI3: 20%) |
+| `planning.stress.inflation` | rate | author decision (WI9, 2026-12-15) | What if: inflation every year of the plan (WI4: 3.5%) |
+| `planning.stress.extra_years` | years | author decision (WI9, 2026-12-15) | What if: years added to each person's life expectancy target (WI2: 5) |
+| `planning.stress.spending_increase` | rate | author decision (WI9, 2026-12-15) | What if: how much higher retirement living costs are (WI2: 15%) |
 
 ## Warnings
 

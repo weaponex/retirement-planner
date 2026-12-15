@@ -28,7 +28,6 @@ test('a changed rule value is marked, counted and can be reset', async ({ page }
   await page.getByRole('button', { name: 'Back to plan' }).click();
   await expect(page.getByRole('button', { name: /Tax year \d+ · 1 value changed/ })).toBeVisible();
   await waitForResults(page);
-  await expect(page.getByText(/Last change: A rule value in Settings/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page

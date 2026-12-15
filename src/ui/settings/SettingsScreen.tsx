@@ -436,11 +436,22 @@ const INVESTMENT_FIELDS = ['planning.override_margin'];
 const PROBATE = ['ontario.probate.threshold', 'ontario.probate.rate'];
 const CARE = ['ontario.ltc.basic_copayment'];
 const ESTATE = [...PROBATE, ...CARE];
+/** What if's stress test sizes (WI9). */
+const STRESS = pick('planning.stress.');
 /** Not shown: the placement presets left the screens with AR-S3; yields and withholding with A29. */
 export const HIDDEN = ['planning.presets', ...UNUSED_MARKET];
 
 type SectionId =
-  'tax' | 'payroll' | 'cpp' | 'oas' | 'gis' | 'registered' | 'investments' | 'estate' | 'planner';
+  | 'tax'
+  | 'payroll'
+  | 'cpp'
+  | 'oas'
+  | 'gis'
+  | 'registered'
+  | 'investments'
+  | 'estate'
+  | 'stress'
+  | 'planner';
 
 interface SectionDef {
   id: SectionId;
@@ -468,6 +479,7 @@ const PLACED = [
   ...INVESTMENT_FIELDS,
   'planning.fee_levels',
   ...ESTATE,
+  ...STRESS,
   ...HIDDEN,
 ];
 /** Everything not placed in another section: the planner's own design values. */
@@ -529,6 +541,13 @@ export const SECTIONS: SectionDef[] = [
     title: 'Estate',
     intro: 'Ontario probate (the estate administration tax) and the long-term care co-payment.',
     keys: ESTATE,
+  },
+  {
+    id: 'stress',
+    title: 'Stress test',
+    intro:
+      'The size of each what-if in Goal 3: lower returns, a market fall, inflation, a longer life and higher spending.',
+    keys: STRESS,
   },
   {
     id: 'planner',
@@ -674,6 +693,16 @@ function SectionBody({ id }: { id: SectionId }) {
         <>
           <Group title="Probate">{rows(PROBATE)}</Group>
           <Group title="Long-term care">{rows(CARE)}</Group>
+        </>
+      );
+    case 'stress':
+      return (
+        <>
+          <p className="note">
+            Each what-if runs your plan with one of these changed. A what-if passes when spending is
+            covered every year and the legacy goal is met.
+          </p>
+          <Group title="What-ifs">{rows(STRESS)}</Group>
         </>
       );
     default:

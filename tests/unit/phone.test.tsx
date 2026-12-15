@@ -79,8 +79,11 @@ describe('the results bar (PH3)', () => {
     const bar = screen.getByRole('button', { name: /Open Results$/ });
     expect(bar.textContent).toContain(g.spending.met ? 'Spending covered' : 'Short from');
     expect(bar.textContent).toContain(`legacy ${moneyCompact(g.legacy.afterTaxLegacyToday)}`);
+    // Withdrawals has it too (RA7); Results doesn't.
     nav('Withdrawals');
-    expect(screen.queryByRole('button', { name: /Open Results$/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Open Results$/ })).toBeTruthy();
+    // The disclaimer is no longer in the footer (RA7).
+    expect(document.querySelector('.app-footer')!.textContent).not.toContain('legal advice');
     nav('Estate');
     fireEvent.click(screen.getByRole('button', { name: /Open Results$/ }));
     expect(store.getState().view).toBe('results');

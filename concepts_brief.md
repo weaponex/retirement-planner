@@ -69,7 +69,7 @@ The value for the user: single, divorced and widowed people, who were shut out e
 
 - **The scenarios:** returns 1% lower every year; everything invested falls 20% in the year of the first retirement; inflation at 3.5% for the whole plan; both people live 5 years past their targets; retirement spending 15% higher.
 - **Results:** a table with the plan and each scenario (spending covered or the first short year, the total shortfall, the after-tax legacy and its difference from the plan) and a chart of total savings by year, one line per run.
-- **A third goal (2026-12-15):** "Pass every what-if" sits beside the spending and legacy goals. A scenario passes when spending is covered every year and its legacy meets the legacy goal. The table and chart are the Charts card's "What if" tab.
+- **A third goal (2026-12-15):** "Pass the stress test" sits beside the spending and legacy goals; each scenario's size (1%, 20%, 3.5%, 5 years, 15%) can be changed in Settings. A scenario passes when spending is covered every year and its legacy meets the legacy goal. The table and chart are the Charts card's "What if" tab.
 
 **Amended 2026-12-04: long-term care.** A plan can include a period of care at the end of each person's life (design decisions C1 to C7).
 

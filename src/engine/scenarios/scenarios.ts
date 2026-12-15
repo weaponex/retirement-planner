@@ -4,6 +4,7 @@
 // after-tax legacy and total savings by year, in that run's today's dollars.
 import { ASSET_CLASSES } from '../config/keys';
 import type { Config } from '../config/load';
+import { planValue } from '../config/read';
 import { classReturns, type ClassReturns } from '../invest/returns';
 import type { Jurisdiction } from '../jurisdiction/types';
 import { runPath } from '../project/runPath';
@@ -21,16 +22,29 @@ export const SCENARIO_IDS: readonly Exclude<ScenarioId, 'plan'>[] = [
   'spending',
 ];
 
-/** One point off every asset class's return, every year. */
-export const LOWER_RETURN = 0.01;
-/** Every investment falls this much in the year of the first retirement. */
-export const MARKET_DECLINE = -0.2;
-/** Inflation every year of the plan. */
-export const SHOCK_INFLATION = 0.035;
-/** Years added to each person's life expectancy target. */
-export const EXTRA_YEARS = 5;
-/** Retirement living costs multiplied by this. */
-export const SPENDING_FACTOR = 1.15;
+/** The stress test's sizes (WI9), from `planning.stress.*`, editable in Settings. */
+export interface StressSizes {
+  /** Taken off every asset class's return, every year. */
+  lowerReturn: number;
+  /** How much everything invested falls in the year of the first retirement. */
+  marketFall: number;
+  /** Inflation every year of the plan. */
+  inflation: number;
+  /** Years added to each person's life expectancy target. */
+  extraYears: number;
+  /** How much higher retirement living costs are. */
+  spendingIncrease: number;
+}
+
+export function stressSizes(cfg: Config): StressSizes {
+  return {
+    lowerReturn: planValue(cfg, 'planning.stress.lower_return'),
+    marketFall: planValue(cfg, 'planning.stress.market_fall'),
+    inflation: planValue(cfg, 'planning.stress.inflation'),
+    extraYears: Math.round(planValue(cfg, 'planning.stress.extra_years')),
+    spendingIncrease: planValue(cfg, 'planning.stress.spending_increase'),
+  };
+}
 
 /** Builds the plan's config, with its rule overrides, for a set of inputs. */
 export type ConfigFor = (plan: PlanInputs) => Config;
@@ -133,23 +147,29 @@ export function runScenarios(
   inflationYear: number,
 ): ScenarioOutcome[] {
   const cfg = configFor(plan);
+  const size = stressSizes(cfg);
   const decline = declineYearIndex(plan);
   const longer = {
     ...plan,
     spouses: plan.spouses.map((s) => ({
       ...s,
-      lifeExpectancyTarget: s.lifeExpectancyTarget + EXTRA_YEARS,
+      lifeExpectancyTarget: s.lifeExpectancyTarget + size.extraYears,
     })),
   } as PlanInputs;
-  const shock = withInflation(plan, SHOCK_INFLATION, inflationYear);
+  const shock = withInflation(plan, size.inflation, inflationYear);
   return [
     outcome('plan', plan, cfg, jurisdiction),
-    outcome('lower_return', plan, cfg, jurisdiction, (b) => shifted(b, -LOWER_RETURN)),
+    outcome('lower_return', plan, cfg, jurisdiction, (b) => shifted(b, -size.lowerReturn)),
     outcome('market_decline', plan, cfg, jurisdiction, (b, i) =>
-      i === decline ? flat(MARKET_DECLINE) : b,
+      i === decline ? flat(-size.marketFall) : b,
     ),
     outcome('inflation', shock, configFor(shock), jurisdiction),
     outcome('longevity', longer, cfg, jurisdiction),
-    outcome('spending', scaleRetirementSpending(plan, SPENDING_FACTOR), cfg, jurisdiction),
+    outcome(
+      'spending',
+      scaleRetirementSpending(plan, 1 + size.spendingIncrease),
+      cfg,
+      jurisdiction,
+    ),
   ];
 }

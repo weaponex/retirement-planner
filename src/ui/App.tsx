@@ -35,8 +35,15 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'results', label: 'Results' },
 ];
 
-/** The tabs that show the results bar on a phone (PH3); Withdrawals has its own chart. */
-const BAR_TABS = new Set<string>(['household', 'savings', 'assets', 'spending', 'estate']);
+/** The tabs that show the results bar (PH3, RA6, RA7): every tab but Results. */
+const BAR_TABS = new Set<string>([
+  'household',
+  'savings',
+  'assets',
+  'spending',
+  'withdrawals',
+  'estate',
+]);
 
 const SEEN_KEY = 'rp.disclaimer.seen';
 
@@ -587,7 +594,6 @@ export function App() {
       <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
       {!welcome && BAR_TABS.has(view) && <ResultsBar />}
       <footer className="app-footer">
-        {DISCLAIMER}
         <NotKeptNote />
         <span className="app-version">Version {__APP_VERSION__}</span>
       </footer>

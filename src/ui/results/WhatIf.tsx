@@ -9,9 +9,10 @@ import { usePlan } from '../../state/react';
 import { ChartTable } from '../charts/ChartTable';
 import {
   SCENARIO_COLOURS,
-  SCENARIO_NAMES,
   scenarioRows,
   ScenarioChart,
+  useScenarioNames,
+  useStressSizes,
 } from '../charts/ScenarioChart';
 import { PhoneFold } from '../phone';
 
@@ -51,9 +52,10 @@ function Mark({ pass }: { pass: boolean }) {
   );
 }
 
-/** Goal 3 (WI7): every what-if passes. */
+/** Goal 3 (WI7, WI10): pass the stress test, every what-if. */
 export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: () => void }) {
   const scenarios = usePlan((s) => s.scenarios);
+  const names = useScenarioNames();
   const runs = scenarios ? scenariosOnly(scenarios) : undefined;
   const failed = runs?.filter((o) => whatIfFailures(o, goalToday).length > 0) ?? [];
   const met = runs !== undefined && failed.length === 0;
@@ -69,7 +71,7 @@ export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: (
           </span>
         )}
       </div>
-      <p className="goal-title">Pass every what-if</p>
+      <p className="goal-title">Pass the stress test</p>
       {scenarios === undefined ? (
         <p className="note">Working out the what-ifs…</p>
       ) : scenarios === null ? (
@@ -78,10 +80,11 @@ export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: (
         <>
           <p>
             <b>
-              {runs!.length - failed.length} of {runs!.length}
+              {runs!.length - failed.length} of {runs!.length}.
             </b>{' '}
-            pass: spending covered every year
-            {goalToday > 0 ? ' and the legacy goal met' : ''}.
+            {met
+              ? 'This plan was able to cover your retirement spending and legacy goal under stress.'
+              : 'This plan failed the stress test.'}
           </p>
           <ul className="what-if-list" aria-label="What-ifs">
             {runs!.map((o) => {
@@ -89,7 +92,7 @@ export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: (
               return (
                 <li key={o.id}>
                   <Mark pass={why.length === 0} />
-                  <span>{SCENARIO_NAMES[o.id]}</span>
+                  <span>{names[o.id]}</span>
                   {why.length > 0 && <span className="what-if-why">{why.join(', ')}</span>}
                 </li>
               );
@@ -98,9 +101,8 @@ export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: (
         </>
       )}
       <p className="note">
-        Your plan run again with one thing changed at a time.{' '}
         <button type="button" className="link" onClick={onShow}>
-          See the what-ifs
+          Details
         </button>
       </p>
     </article>
@@ -115,6 +117,7 @@ function ScenarioTable({
   goalToday: number;
 }) {
   const plan = outcomes.find((o) => o.id === 'plan')!;
+  const names = useScenarioNames();
   return (
     <div className="scroll-x">
       <table
@@ -140,7 +143,7 @@ function ScenarioTable({
           {outcomes.map((o) => (
             <tr key={o.id} className={o.id === 'plan' ? 'what-if-plan' : undefined}>
               <th scope="row">
-                <Swatch o={o} /> {SCENARIO_NAMES[o.id]}
+                <Swatch o={o} /> {names[o.id]}
                 {o.id !== 'plan' && (
                   <>
                     {' '}
@@ -167,6 +170,9 @@ function ScenarioTable({
 /** The "What if" tab of the Charts card (WI8): the table, then savings by year. */
 export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: number }) {
   const scenarios = usePlan((s) => s.scenarios);
+  const names = useScenarioNames();
+  const size = useStressSizes();
+  const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
   if (scenarios === undefined) return <p className="note">Working out the what-ifs…</p>;
   if (scenarios === null) {
     return <p className="note">The what-ifs could not be worked out for this plan.</p>;
@@ -179,7 +185,7 @@ export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: n
         {scenarios.map((o) => (
           <span key={o.id}>
             <Swatch o={o} />
-            {SCENARIO_NAMES[o.id]}
+            {names[o.id]}
           </span>
         ))}
       </div>
@@ -190,7 +196,7 @@ export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: n
           columns={[
             { label: 'Year', value: (r) => r.year },
             ...scenarios.map((o) => ({
-              label: SCENARIO_NAMES[o.id],
+              label: names[o.id],
               value: (r: ReturnType<typeof scenarioRows>[number]) =>
                 r[o.id] === undefined ? '—' : money(r[o.id]!),
             })),
@@ -202,29 +208,30 @@ export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: n
       <PhoneFold summary="What each scenario changes">
         <ul className="note what-if-notes">
           <li>
-            <strong>Returns 1% lower:</strong> every asset class earns 1 point less, every year.
+            <strong>{names.lower_return}:</strong> every asset class earns {pct(size.lowerReturn)}{' '}
+            less, every year.
           </li>
           <li>
-            <strong>20% fall at retirement:</strong> everything invested falls 20% in the year the
-            first of you retires (the first year, if you have both retired); after that, the usual
-            returns. The home and pensions don’t fall.
+            <strong>{names.market_decline}:</strong> everything invested falls{' '}
+            {pct(size.marketFall)} in the year the first of you retires (the first year, if you have
+            both retired); after that, the usual returns. The home and pensions don’t fall.
           </li>
           <li>
-            <strong>Inflation 3.5%:</strong> prices rise 3.5% a year instead of the plan’s rate,
-            with spending, benefits, tax brackets and indexed pensions rising with them; returns
-            stay as they are. Its amounts are in today’s dollars at 3.5%.
+            <strong>{names.inflation}:</strong> prices rise {pct(size.inflation)} a year instead of
+            the plan’s rate, with spending, benefits, tax brackets and indexed pensions rising with
+            them; returns stay as they are. Its amounts are in today’s dollars at that rate.
           </li>
           <li>
-            <strong>5 years longer:</strong> each of you lives 5 years past your life expectancy
-            target.
+            <strong>{names.longevity}:</strong> each of you lives {size.extraYears} more years past
+            your life expectancy target.
           </li>
           <li>
-            <strong>Spending 15% higher:</strong> living costs in retirement are 15% higher; costs
-            while working, care and asset costs stay.
+            <strong>{names.spending}:</strong> living costs in retirement are{' '}
+            {pct(size.spendingIncrease)} higher; costs while working, care and asset costs stay.
           </li>
           <li>
             A what-if passes when spending is covered every year and its after-tax legacy meets your
-            legacy goal.
+            legacy goal. Change these sizes in Settings, under Stress test.
           </li>
         </ul>
       </PhoneFold>

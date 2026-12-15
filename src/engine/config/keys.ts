@@ -161,6 +161,14 @@ export const KEY_SPECS: readonly KeySpec[] = [
   // Stage R: the random runs' volatility and correlations (author decisions, R2, R9), and
   // the CIA's CPM2014 pensioner mortality with its improvement scale B (R3), sourced.
   ...author('planning', 'object', ['planning.random.volatility', 'planning.random.correlation']),
+  // What if's stress test (WI9): each scenario's size, editable in Settings.
+  ...author('planning', 'number', [
+    'planning.stress.lower_return',
+    'planning.stress.market_fall',
+    'planning.stress.inflation',
+    'planning.stress.extra_years',
+    'planning.stress.spending_increase',
+  ]),
   ...rule('planning', 'ageTable', [
     'planning.mortality.cpm2014.male',
     'planning.mortality.cpm2014.female',

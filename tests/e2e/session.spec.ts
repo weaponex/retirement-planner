@@ -23,10 +23,7 @@ async function headline(page: Page) {
     copy.remove();
     return t;
   });
-  return text
-    .split('\n')
-    .filter((l) => !l.startsWith('Last change:'))
-    .join('\n');
+  return text;
 }
 
 test('a session: short plan, fast edits, export, reload, import, audit, keyboard', async ({

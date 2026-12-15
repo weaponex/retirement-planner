@@ -1,12 +1,12 @@
 // What if (WI1 to WI6): the plan and five stress scenarios, each one run.
 import { describe, expect, it } from 'vitest';
 import { runPlan, runScenarios } from '../../src/engine/index';
-import {
-  declineYearIndex,
-  EXTRA_YEARS,
-  scaleRetirementSpending,
-  SPENDING_FACTOR,
-} from '../../src/engine/scenarios/scenarios';
+import { declineYearIndex, scaleRetirementSpending } from '../../src/engine/scenarios/scenarios';
+import { scenarioNames } from '../../src/ui/charts/ScenarioChart';
+
+/** The bundled stress test sizes (WI9). */
+const EXTRA_YEARS = 5;
+const SPENDING_FACTOR = 1.15;
 import type { PlanInputs, ScenarioId, ScenarioOutcome } from '../../src/engine/types';
 import { whatIfFailures } from '../../src/ui/results/WhatIf';
 import { couplePlan } from './helpers/couplePlan';
@@ -73,6 +73,40 @@ describe('runScenarios', () => {
     // Both retired at the start: the decline falls in the first year.
     expect(declineYearIndex(plan)).toBe(0);
     expect(s.market_decline.savings[0]!.savingsToday).toBeLessThan(s.plan.savings[0]!.savingsToday);
+  });
+});
+
+describe('stress test sizes from Settings (WI9)', () => {
+  it('runs with a rule override, and the names follow it', () => {
+    const plan = couplePlan();
+    const harder: PlanInputs = {
+      ...plan,
+      ruleOverrides: {
+        'planning.stress.lower_return': { value: 0.02, defaultTaxYear: 2026 },
+        'planning.stress.extra_years': { value: 7, defaultTaxYear: 2026 },
+      },
+    };
+    const a = byId(runScenarios(plan));
+    const b = byId(runScenarios(harder));
+    expect(b.lower_return.legacyToday).toBeLessThan(a.lower_return.legacyToday);
+    expect(b.longevity.savings.at(-1)!.year).toBe(a.plan.savings.at(-1)!.year + 7);
+    // The other runs don't change.
+    expect(b.spending.legacyToday).toBeCloseTo(a.spending.legacyToday, 6);
+    expect(
+      scenarioNames({
+        lowerReturn: 0.02,
+        marketFall: 0.25,
+        inflation: 0.04,
+        extraYears: 1,
+        spendingIncrease: 0.1,
+      }),
+    ).toMatchObject({
+      lower_return: 'Returns 2% lower',
+      market_decline: '25% fall at retirement',
+      inflation: 'Inflation 4%',
+      longevity: '1 year longer',
+      spending: 'Spending 10% higher',
+    });
   });
 });
 

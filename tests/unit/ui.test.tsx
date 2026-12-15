@@ -443,7 +443,7 @@ describe('What if (WI1 to WI8)', () => {
   it('waits for the what-ifs in Goal 3', () => {
     renderApp(completePlan());
     nav('Results');
-    expect(screen.getByText('Pass every what-if')).toBeTruthy();
+    expect(screen.getByText('Pass the stress test')).toBeTruthy();
     expect(screen.getAllByText('Working out the what-ifs…').length).toBeGreaterThan(0);
   });
 
@@ -452,7 +452,13 @@ describe('What if (WI1 to WI8)', () => {
     nav('Results');
     const list = within(screen.getByRole('list', { name: 'What-ifs' }));
     expect(list.getAllByRole('listitem')).toHaveLength(5);
-    fireEvent.click(screen.getByRole('button', { name: 'See the what-ifs' }));
+    const goal = screen.getByText('Pass the stress test').closest('article')!;
+    expect(goal.textContent).toMatch(
+      goal.className.includes('missed')
+        ? /\d of 5\. This plan failed the stress test\./
+        : /5 of 5\. This plan was able to cover your retirement spending and legacy goal under stress\./,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.getByRole('tab', { name: 'What if' }).getAttribute('aria-selected')).toBe('true');
     const rows = within(screen.getByRole('table', { name: /What if: each scenario/ })).getAllByRole(
       'row',
@@ -477,9 +483,9 @@ describe('What if (WI1 to WI8)', () => {
       scenarios: true,
     });
     nav('Results');
-    const goal = screen.getByText('Pass every what-if').closest('article')!;
+    const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.className).toContain('missed');
-    expect(goal.textContent).toContain('0 of 5');
+    expect(goal.textContent).toContain('0 of 5. This plan failed the stress test.');
     expect(goal.textContent).toMatch(/below goal/);
     expect(store.getState().scenarios).toHaveLength(6);
   });
@@ -604,7 +610,7 @@ describe('Results', () => {
     expect(screen.getByText('Leave $50,000 after tax')).toBeTruthy();
     act(() => store.getState().setInput('estate.survivorPct', 80));
     settle();
-    expect(screen.getByText(/Last change: Survivor spending/)).toBeTruthy();
+    expect(store.getState().summary?.edit).toMatch(/Survivor spending/);
     for (const chart of ['Balances', 'Income by source', 'Tax by spouse', 'Estate']) {
       fireEvent.click(screen.getByRole('tab', { name: chart }));
       fireEvent.click(screen.getByLabelText('View as table'));

@@ -34,7 +34,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Try a change": the retirement age,
   spending and legacy goal sliders, which edit the plan itself, RA1–RA4), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
-  `StatusLine`, `ResultsBadge`, `ChangeSummaryLine`,
+  `StatusLine`, `ResultsBadge`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and
   "Finding tips…" until the tips arrive), `ConfigNotice` and `TaxYearChip`, `IntegrityError`,
   `AuditDownload` (the audit workbook button, A17), `ResultsBar` (stage PH, PH3: the bar at the
