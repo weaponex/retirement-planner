@@ -32,7 +32,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - `results/`: `WhatIf` (`WhatIfGoal`, Goal 3, WI7; `WhatIfPanel`, the Charts card's What if tab, WI8: a row for the plan and each scenario, and total savings by year from
   `charts/ScenarioChart.tsx` with a table view),
   `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Try a change": the retirement age,
-  spending and legacy goal sliders, which edit the plan itself, RA1–RA4), `Goals` (with the purchase
+  spending and legacy goal sliders, held until "Update" edits the plan itself, RA1–RA4, RA9), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and

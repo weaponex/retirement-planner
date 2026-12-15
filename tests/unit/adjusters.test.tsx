@@ -41,7 +41,7 @@ function workingPlan(): PlanDraft {
 }
 
 describe('Try a change on Results', () => {
-  it('moves the plan itself, so the other tabs show the same values', () => {
+  it('changes nothing until Update, then moves the plan itself (RA9)', () => {
     const { store } = renderApp(workingPlan());
     nav('Results');
     expect(screen.getByRole('heading', { name: 'Try a change' })).toBeTruthy();
@@ -49,20 +49,31 @@ describe('Try a change on Results', () => {
     expect(
       screen.queryByLabelText(/Retire sooner or later · Spouse 1|Retire sooner or later · Alex/),
     ).toBeNull();
+    const update = screen.getByRole('button', { name: 'Update' }) as HTMLButtonElement;
+    expect(update.disabled).toBe(true);
+    const revision = store.getState().inputsRevision;
+
     const retire = screen.getByLabelText(/^Retire sooner or later · /);
     expect((retire as HTMLInputElement).value).toBe('66');
     fireEvent.change(retire, { target: { value: '68' } });
-    expect(store.getState().inputs.spouses[1]!.retirementYear).toBe(2031);
-
     fireEvent.change(screen.getByLabelText('Spend more or less, a month in retirement'), {
       target: { value: '6000' },
     });
+    fireEvent.change(screen.getByLabelText('Legacy goal'), { target: { value: '200000' } });
+    // Moving the sliders changes nothing in the plan, so nothing recalculates.
+    expect(store.getState().inputsRevision).toBe(revision);
+    expect(store.getState().inputs.spouses[1]!.retirementYear).toBe(2029);
+    expect((retire as HTMLInputElement).value).toBe('68');
+    expect(screen.getByText(/was 66/)).toBeTruthy();
+    expect(update.disabled).toBe(false);
+
+    fireEvent.click(update);
+    expect(store.getState().inputs.spouses[1]!.retirementYear).toBe(2031);
     expect(activeMonthly(store.getState().inputs.spending)).toBe(6000);
     // Living costs while working stay (RA3).
     expect(store.getState().inputs.spending.workingMonthlyToday).toBe(3000);
-
-    fireEvent.change(screen.getByLabelText('Legacy goal'), { target: { value: '200000' } });
     expect(store.getState().inputs.estate.legacyGoalToday).toBe(200_000);
+    expect(update.disabled).toBe(true);
     settle();
     expect(screen.getByText('Leave $200,000 after tax')).toBeTruthy();
 
@@ -72,15 +83,16 @@ describe('Try a change on Results', () => {
     expect((age as HTMLInputElement).value).toBe('68');
   });
 
-  it('scales from where the drag began, so rounding never builds up', () => {
+  it('puts the sliders back on Cancel, changing nothing', () => {
     const { store } = renderApp(workingPlan());
     nav('Results');
+    const before = store.getState().inputs;
     const slider = screen.getByLabelText('Spend more or less, a month in retirement');
-    for (const v of ['5050', '5100', '4950', '5000']) {
-      fireEvent.change(slider, { target: { value: v } });
-    }
-    fireEvent.pointerUp(slider);
-    expect(store.getState().inputs.spending.monthlyTotalToday).toBe(5000);
+    fireEvent.change(slider, { target: { value: '7000' } });
+    expect((slider as HTMLInputElement).value).toBe('7000');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect((slider as HTMLInputElement).value).toBe('5000');
+    expect(store.getState().inputs).toBe(before);
   });
 });
 

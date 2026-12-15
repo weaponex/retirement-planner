@@ -1,10 +1,10 @@
-// "Try a change" on the Results tab (design: Results tab, RA1–RA4): sliders for
-// the retirement age, the retirement living costs and the legacy goal. Each one
-// changes the plan itself, the same inputs the other tabs show, so Household,
-// Spending and Estate always agree with what the sliders say.
-import { useRef, useState } from 'react';
+// "Try a change" on the Results tab (design: Results tab, RA1–RA4, RA9):
+// sliders for the retirement age, the retirement living costs and the legacy
+// goal. Moving a slider changes nothing yet; "Update" applies every moved
+// slider to the plan at once (one recalculation), the same inputs the other
+// tabs show, and "Cancel" puts the sliders back.
+import { useState } from 'react';
 import type { Result } from '../../engine/types';
-import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
@@ -23,27 +23,43 @@ const LEGACY_HEADROOM = 1.25;
 
 const roundUp = (x: number, to: number) => Math.ceil(x / to) * to;
 
-/** The range a slider spans: up to twice the value it had when last let go. */
-function useTop(value: number, minTop: number, round: number, extra = 0) {
-  const [anchor, setAnchor] = useState(value);
-  const top = roundUp(Math.max(anchor * 2, minTop, extra, value), round);
-  return { top, release: () => setAnchor(value) };
+/**
+ * A slider's top: twice the value the plan has (or more), so the range only
+ * moves when an update changes the plan, never during a drag (RA4).
+ */
+const topFor = (applied: number, minTop: number, round: number, extra = 0) =>
+  roundUp(Math.max(applied * 2, minTop, extra), round);
+
+/** Slider moves not yet applied (RA9); an empty object when there are none. */
+interface Pending {
+  retire?: Partial<Record<0 | 1, number>>;
+  spending?: number;
+  legacy?: number;
 }
 
-/** Events that end a drag or a key press on a slider. */
-function releaseProps(release: () => void) {
-  return { onPointerUp: release, onKeyUp: release, onBlur: release, onTouchEnd: release };
+function Was({ text }: { text: string }) {
+  return <small className="adjuster-was"> · was {text}</small>;
 }
 
 /** One person's retirement age (RA2); none for someone retired at the plan start. */
-function RetireSlider({ i, single }: { i: 0 | 1; single: boolean }) {
+function RetireSlider({
+  i,
+  single,
+  pending,
+  onMove,
+}: {
+  i: 0 | 1;
+  single: boolean;
+  pending: number | undefined;
+  onMove: (age: number) => void;
+}) {
   const s = usePlan((st) => st.inputs.spouses[i]!);
   const start = usePlan((st) => st.inputs.planStartYear);
-  const setInput = usePlan((st) => st.setInput);
   const name = useSpouseName(i);
   if (s.birthYear === null || s.retirementYear === null || start === null) return null;
   if (s.retirementYear <= start) return null;
-  const age = s.retirementYear - s.birthYear;
+  const applied = s.retirementYear - s.birthYear;
+  const age = pending ?? applied;
   const min = Math.max(MIN_RETIREMENT_AGE, start - s.birthYear + 1);
   const target = s.lifeExpectancyTarget ?? MAX_RETIREMENT_AGE + 1;
   const max = Math.max(min, Math.min(MAX_RETIREMENT_AGE, target - 1));
@@ -53,7 +69,8 @@ function RetireSlider({ i, single }: { i: 0 | 1; single: boolean }) {
       <span className="adjuster-head">
         <span className="label">{label}</span>
         <span className="num">
-          Age {age} <small>({s.retirementYear})</small>
+          Age {age} <small>({s.birthYear + age})</small>
+          {age !== applied && <Was text={String(applied)} />}
         </span>
       </span>
       <input
@@ -63,9 +80,7 @@ function RetireSlider({ i, single }: { i: 0 | 1; single: boolean }) {
         step={1}
         value={Math.min(Math.max(age, min), max)}
         aria-label={label}
-        onChange={(e) =>
-          setInput(`spouses.${i}.retirementYear`, s.birthYear! + Number(e.target.value))
-        }
+        onChange={(e) => onMove(Number(e.target.value))}
       />
       <span className="range-scale">
         <span>{min}</span>
@@ -75,28 +90,25 @@ function RetireSlider({ i, single }: { i: 0 | 1; single: boolean }) {
   );
 }
 
-/** The retirement living costs a month (RA3), scaled as one. */
-function SpendingSlider() {
+/** The retirement living costs a month (RA3), scaled as one when applied. */
+function SpendingSlider({
+  pending,
+  onMove,
+}: {
+  pending: number | undefined;
+  onMove: (monthly: number) => void;
+}) {
   const sp = usePlan((st) => st.inputs.spending);
-  const scaleSpending = usePlan((st) => st.scaleSpending);
   const total = activeMonthly(sp);
-  // The spending when the drag began, so each step scales from it, not from
-  // the last step's rounded amounts.
-  const base = useRef<{ sp: PlanDraft['spending']; total: number } | null>(null);
-  const [dragged, setDragged] = useState<number | null>(null);
-  const { top, release } = useTop(total, SPENDING_MIN_TOP, SPENDING_TOP_ROUND);
-  const end = () => {
-    base.current = null;
-    setDragged(null);
-    release();
-  };
-  const shown = dragged ?? total;
+  const shown = pending ?? total;
+  const top = topFor(total, SPENDING_MIN_TOP, SPENDING_TOP_ROUND);
   return (
     <label className="adjuster">
       <span className="adjuster-head">
         <span className="label">Spend more or less</span>
         <span className="num">
           {money(shown)} <small>/mo</small>
+          {pending !== undefined && pending !== total && <Was text={money(total)} />}
         </span>
       </span>
       <input
@@ -107,13 +119,7 @@ function SpendingSlider() {
         value={Math.min(shown, top)}
         disabled={total <= 0}
         aria-label="Spend more or less, a month in retirement"
-        onChange={(e) => {
-          const want = Number(e.target.value);
-          base.current ??= { sp, total };
-          setDragged(want);
-          scaleSpending(base.current.sp, want / base.current.total);
-        }}
-        {...releaseProps(end)}
+        onChange={(e) => onMove(Number(e.target.value))}
       />
       <span className="note">
         {total <= 0
@@ -125,31 +131,36 @@ function SpendingSlider() {
 }
 
 /** The legacy goal (RA4), set against the projected after-tax legacy. */
-function LegacySlider({ result }: { result: Result }) {
+function LegacySlider({
+  result,
+  pending,
+  onMove,
+}: {
+  result: Result;
+  pending: number | undefined;
+  onMove: (goal: number) => void;
+}) {
   const goal = usePlan((st) => st.inputs.estate.legacyGoalToday) ?? 0;
-  const setInput = usePlan((st) => st.setInput);
   const projected = Math.max(0, result.goals.legacy.afterTaxLegacyToday);
-  const { top, release } = useTop(
-    goal,
-    LEGACY_MIN_TOP,
-    LEGACY_TOP_ROUND,
-    projected * LEGACY_HEADROOM,
-  );
+  const shown = pending ?? goal;
+  const top = topFor(goal, LEGACY_MIN_TOP, LEGACY_TOP_ROUND, projected * LEGACY_HEADROOM);
   return (
     <label className="adjuster">
       <span className="adjuster-head">
         <span className="label">Increase or shrink the legacy goal</span>
-        <span className="num">{money(goal)}</span>
+        <span className="num">
+          {money(shown)}
+          {pending !== undefined && pending !== goal && <Was text={money(goal)} />}
+        </span>
       </span>
       <input
         type="range"
         min={0}
         max={top}
         step={LEGACY_STEP}
-        value={Math.min(goal, top)}
+        value={Math.min(shown, top)}
         aria-label="Legacy goal"
-        onChange={(e) => setInput('estate.legacyGoalToday', Number(e.target.value))}
-        {...releaseProps(release)}
+        onChange={(e) => onMove(Number(e.target.value))}
       />
       <span className="note">
         The plan leaves {money(projected)} after tax, in today’s dollars.
@@ -159,17 +170,68 @@ function LegacySlider({ result }: { result: Result }) {
 }
 
 export function Adjusters({ result }: { result: Result }) {
-  const count = usePlan((st) => st.inputs.spouses.length);
-  const single = count === 1;
+  const inputs = usePlan((st) => st.inputs);
+  const setInput = usePlan((st) => st.setInput);
+  const scaleSpending = usePlan((st) => st.scaleSpending);
+  const [pending, setPending] = useState<Pending>({});
+  const single = inputs.spouses.length === 1;
+  const total = activeMonthly(inputs.spending);
+  const goal = inputs.estate.legacyGoalToday ?? 0;
+
+  // Only moves away from the plan's own values count as changes.
+  const retireChanges = ([0, 1] as const).filter((i) => {
+    const s = inputs.spouses[i];
+    const age = pending.retire?.[i];
+    return s && age !== undefined && s.birthYear !== null && s.birthYear + age !== s.retirementYear;
+  });
+  const spendingChange = pending.spending !== undefined && pending.spending !== total;
+  const legacyChange = pending.legacy !== undefined && pending.legacy !== goal;
+  const changed = retireChanges.length > 0 || spendingChange || legacyChange;
+
+  const update = () => {
+    for (const i of retireChanges) {
+      const s = inputs.spouses[i]!;
+      setInput(`spouses.${i}.retirementYear`, s.birthYear! + pending.retire![i]!);
+    }
+    if (spendingChange && total > 0) scaleSpending(inputs.spending, pending.spending! / total);
+    if (legacyChange) setInput('estate.legacyGoalToday', pending.legacy!);
+    setPending({});
+  };
+
   return (
-    <section className="card adjusters">
+    <section className="card adjusters" aria-label="Try a change">
       <h2 className="card-title">Try a change</h2>
-      <p className="note">Each slider changes your plan, and the other tabs show the new values.</p>
+      <p className="note">
+        Move the sliders, then Update to change your plan; the other tabs show the new values.
+      </p>
       <div className="adjuster-grid">
-        <RetireSlider i={0} single={single} />
-        {!single && <RetireSlider i={1} single={false} />}
-        <SpendingSlider />
-        <LegacySlider result={result} />
+        {([0, 1] as const).slice(0, single ? 1 : 2).map((i) => (
+          <RetireSlider
+            key={i}
+            i={i}
+            single={single}
+            pending={pending.retire?.[i]}
+            onMove={(age) => setPending((p) => ({ ...p, retire: { ...p.retire, [i]: age } }))}
+          />
+        ))}
+        <SpendingSlider
+          pending={pending.spending}
+          onMove={(spending) => setPending((p) => ({ ...p, spending }))}
+        />
+        <LegacySlider
+          result={result}
+          pending={pending.legacy}
+          onMove={(legacy) => setPending((p) => ({ ...p, legacy }))}
+        />
+      </div>
+      <div className="adjuster-actions">
+        <button type="button" className="btn-primary" disabled={!changed} onClick={update}>
+          Update
+        </button>
+        <button type="button" className="btn" disabled={!changed} onClick={() => setPending({})}>
+          Cancel
+        </button>
+        {changed && <span className="note">Not applied yet.</span>}
       </div>
     </section>
   );
