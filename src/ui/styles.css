@@ -2092,9 +2092,6 @@ fieldset:disabled .choice-card {
   .what-if-table .what-if-extra {
     display: none;
   }
-  .what-if-table th[scope='row'] {
-    white-space: normal;
-  }
   .what-if-table td,
   .what-if-table th {
     padding: 4px;
