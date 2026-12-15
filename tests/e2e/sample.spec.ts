@@ -17,6 +17,15 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   await tab(page, 'Assets');
   await expect(page.getByText('Home', { exact: true }).first()).toBeVisible();
 
+  // The results bar shows on a desktop too (RA6).
+  const bar = page.getByRole('button', { name: /Open Results$/ });
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText('Spending covered');
+  // On a long tab it stays at the bottom of the window while the page scrolls.
+  await tab(page, 'Household');
+  const box = (await bar.boundingBox())!;
+  expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+
   // A rule value changed in Settings is part of the saved plan.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page

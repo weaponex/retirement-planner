@@ -2262,54 +2262,60 @@ fieldset:disabled .choice-card {
   }
 }
 
-/* PH3: the results bar, a phone only */
+/* PH3: the results bar at the bottom of an input tab; on a desktop too since 2026-12-15 (RA6).
+   On a wide screen its contents line up with the page's content column. */
 .results-bar {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px max(24px, calc((100% - 1280px) / 2 + 24px));
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  border: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 5%);
+  cursor: pointer;
+}
+.results-bar:hover .results-bar-go {
+  text-decoration: underline;
+}
+.results-bar.updating .results-bar-text {
+  color: var(--note);
+}
+.results-bar-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: none;
+  background: #b8b4ab;
+}
+.results-bar-dot.good {
+  background: #2f9a56;
+}
+.results-bar-dot.bad {
+  background: var(--bad-ink);
+}
+.results-bar-text {
+  flex: 1;
+  min-width: 0;
+}
+.results-bar-go {
+  color: var(--link);
+  white-space: nowrap;
 }
 @media (max-width: 760px) {
   .results-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    position: sticky;
-    bottom: 0;
-    z-index: 15;
-    width: 100%;
-    min-height: 48px;
     padding: 8px 14px;
-    font: inherit;
     font-size: 13px;
-    text-align: left;
-    color: var(--ink);
-    background: var(--card);
-    border: 0;
-    border-top: 1px solid var(--line);
-    box-shadow: 0 -2px 8px rgb(0 0 0 / 5%);
-    cursor: pointer;
-  }
-  .results-bar.updating .results-bar-text {
-    color: var(--note);
-  }
-  .results-bar-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 999px;
-    flex: none;
-    background: #b8b4ab;
-  }
-  .results-bar-dot.good {
-    background: #2f9a56;
-  }
-  .results-bar-dot.bad {
-    background: var(--bad-ink);
-  }
-  .results-bar-text {
-    flex: 1;
-    min-width: 0;
-  }
-  .results-bar-go {
-    color: var(--link);
-    white-space: nowrap;
   }
 }
 

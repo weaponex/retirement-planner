@@ -1,6 +1,6 @@
-// The results bar at the bottom of an input tab on a phone (stage PH, PH3):
-// whether spending is covered and the after-tax legacy, so an edit's effect
-// is in sight; tapping it opens Results. Hidden on a desktop by the styles.
+// The results bar at the bottom of an input tab (stage PH, PH3; on a desktop
+// too, RA6): whether spending is covered and the after-tax legacy, so an
+// edit's effect is in sight; clicking it opens Results.
 import { moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useStatus } from '../hooks';
