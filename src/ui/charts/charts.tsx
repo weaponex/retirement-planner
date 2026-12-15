@@ -16,6 +16,7 @@ import {
   LabelList,
 } from 'recharts';
 import { money, moneyShort } from '../../state/format';
+import { usePhone } from '../phone';
 import {
   BALANCE_GROUPS,
   type BalanceGroup,
@@ -147,20 +148,58 @@ export function TaxChart({
 
 const STEP_COLOURS = { total: '#1E40AF', add: '#16A34A', less: '#DC2626' };
 
+/** The Estate chart's amounts: millions as "$3.42M" so labels fit a phone, else "$400k". */
+export function estateMoney(v: number): string {
+  if (Math.abs(v) < 1_000_000) return moneyShort(v);
+  const m = (Math.abs(v) / 1_000_000).toFixed(2).replace(/\.?0+$/, '');
+  return `${v < 0 ? '−' : ''}$${m}M`;
+}
+
+/** Each Estate step's name on a phone, short enough that every bar keeps its own label. */
+const ESTATE_SHORT: Record<string, string> = {
+  Balances: 'Savings',
+  Property: 'Property',
+  Mortgages: 'Mortgage',
+  'HELOC and reverse mortgage': 'HELOC',
+  'Purchase debt': 'Debt',
+  'Final-return tax': 'Tax',
+  Probate: 'Probate',
+  'After-tax legacy': 'Legacy',
+};
+
 export function EstateWaterfall({ steps, goal }: { steps: WaterfallStep[]; goal: number }) {
-  // Each bar's value on the chart (AR-R2); deductions with a minus sign.
-  const labelled = steps.map((s) => ({
-    ...s,
-    label: `${s.kind === 'less' ? '−' : ''}${moneyShort(s.value)}`,
-  }));
+  const phone = usePhone();
+  // Each bar's value on the chart (AR-R2); deductions with a minus sign. A
+  // deduction of $0 is left off the chart (the table keeps it), so the other
+  // labels have room on a phone.
+  const labelled = steps
+    .filter((s) => s.kind !== 'less' || Math.abs(s.value) >= 0.5)
+    .map((s) => ({
+      ...s,
+      label: `${s.kind === 'less' ? '−' : ''}${estateMoney(s.value)}`,
+      short: ESTATE_SHORT[s.name] ?? s.name,
+    }));
+  // On a phone every bar gets its label, under it; with many bars they slant.
+  const slant = phone && labelled.length > 5;
   return (
     <ResponsiveContainer width="100%" height={HEIGHT}>
-      <BarChart data={labelled} margin={{ ...MARGIN, top: 28 }}>
+      <BarChart
+        data={labelled}
+        margin={{ ...MARGIN, top: 28, right: goal > 0 ? 36 : MARGIN.right }}
+      >
         <CartesianGrid stroke={GRID} vertical={false} />
-        <XAxis dataKey="name" tick={AXIS} tickLine={false} axisLine={{ stroke: '#CFCCC5' }} />
+        <XAxis
+          dataKey={phone ? 'short' : 'name'}
+          interval={phone ? 0 : 'preserveEnd'}
+          angle={slant ? -35 : 0}
+          tick={slant ? { ...AXIS, textAnchor: 'end' } : AXIS}
+          height={slant ? 48 : 30}
+          tickLine={false}
+          axisLine={{ stroke: '#CFCCC5' }}
+        />
         <YAxis
-          tickFormatter={axisMoney}
-          width={Y_AXIS_WIDTH}
+          tickFormatter={estateMoney}
+          width={phone ? 48 : Y_AXIS_WIDTH}
           tick={AXIS}
           tickLine={false}
           axisLine={false}
@@ -174,13 +213,13 @@ export function EstateWaterfall({ steps, goal }: { steps: WaterfallStep[]; goal:
           legendType="none"
         />
         <Bar isAnimationActive={false} dataKey="value" name="Amount" stackId="w">
-          {steps.map((s) => (
+          {labelled.map((s) => (
             <Cell key={s.name} fill={STEP_COLOURS[s.kind]} />
           ))}
           <LabelList
             dataKey="label"
             position="top"
-            style={{ fontSize: 12, fontWeight: 600, fill: '#1C1C1A' }}
+            style={{ fontSize: phone ? 11 : 12, fontWeight: 600, fill: '#1C1C1A' }}
           />
         </Bar>
         {goal > 0 && (
@@ -188,7 +227,7 @@ export function EstateWaterfall({ steps, goal }: { steps: WaterfallStep[]; goal:
             y={goal}
             stroke="#1C1C1A"
             strokeDasharray="4 3"
-            label={{ value: 'Legacy goal', fontSize: 11, position: 'right', fill: '#3F3D39' }}
+            label={{ value: 'Goal', fontSize: 11, position: 'right', fill: '#3F3D39' }}
           />
         )}
       </BarChart>

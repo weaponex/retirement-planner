@@ -125,3 +125,13 @@ describe('estateSteps (Stage D, D16)', () => {
     expect(names).not.toContain('HELOC and reverse mortgage');
   });
 });
+
+describe('estateMoney (RA12)', () => {
+  it('shows millions as $M so the Estate labels fit a phone', async () => {
+    const { estateMoney } = await import('../../src/ui/charts/charts');
+    expect(estateMoney(3_422_000)).toBe('$3.42M');
+    expect(estateMoney(6_000_000)).toBe('$6M');
+    expect(estateMoney(4_500_000)).toBe('$4.5M');
+    expect(estateMoney(400_000)).toBe('$400k');
+  });
+});
