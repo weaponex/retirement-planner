@@ -626,11 +626,20 @@ describe('Results', () => {
       screen.getByRole('row', { name: /After-tax legacy/ }).textContent ?? '';
     fireEvent.click(screen.getByLabelText('View as table'));
     expect(legacyCell()).toContain(money(estate.afterTaxLegacyToday));
-    fireEvent.click(screen.getByLabelText(`${estate.year} dollars`));
+    const charts = within(screen.getByRole('region', { name: 'Charts' }));
+    fireEvent.click(charts.getByLabelText(`${estate.year} dollars`));
     expect(legacyCell()).toContain(money(estate.afterTaxLegacyToday * estate.toFuture));
     fireEvent.click(screen.getByLabelText('View as table'));
     expect(screen.getByText(/the amounts as they will be then/)).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('Today’s dollars'));
+    // Goal 2 shares the choice (RA11): it now shows the legacy in the same dollars.
+    const goal = within(screen.getByText('GOAL 2').closest('article')!);
+    const future = money(estate.afterTaxLegacyToday * estate.toFuture);
+    expect(goal.getByText(future)).toBeTruthy();
+    expect(goal.getByText(/dollars, as the amounts will be then/)).toBeTruthy();
+    // Switching back on the goal card switches the chart too.
+    fireEvent.click(goal.getByLabelText('Today’s dollars'));
+    expect(goal.getByText(money(estate.afterTaxLegacyToday))).toBeTruthy();
+    expect((charts.getByLabelText('Today’s dollars') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Change spending' }));
     expect(store.getState().view).toBe('spending');
   });

@@ -4,9 +4,12 @@ import type { Result } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
+import { DollarsChoice, type Dollars } from './DollarsChoice';
 import { WhatIfGoal } from './WhatIf';
 
 const THOUSAND = 1000;
+/** A goal mark this close to the left has its label start at the mark, with no $0. */
+const NEAR_LEFT = 0.25;
 
 function GoalPill({ met }: { met: boolean }) {
   return (
@@ -78,11 +81,28 @@ export function SpendingGoal({ result }: { result: Result }) {
   );
 }
 
-export function LegacyGoal({ result }: { result: Result }) {
+export function LegacyGoal({
+  result,
+  dollars = 'today',
+  setDollars,
+}: {
+  result: Result;
+  dollars?: Dollars | undefined;
+  setDollars?: ((d: Dollars) => void) | undefined;
+}) {
   const setView = usePlan((s) => s.setView);
-  const g = result.goals.legacy;
+  // Today's dollars or the second death year's (RA11): the ratio is the same.
+  const k = dollars === 'future' ? result.estate.toFuture : 1;
+  const today = result.goals.legacy;
+  const g = {
+    ...today,
+    afterTaxLegacyToday: today.afterTaxLegacyToday * k,
+    goalToday: today.goalToday * k,
+    differenceToday: today.differenceToday * k,
+  };
   const noGoal = g.status === 'no_goal';
   const max = Math.max(g.afterTaxLegacyToday, g.goalToday, 1);
+  const goalAt = g.goalToday / max;
   const at = (v: number) => `${(Math.max(0, v) / max) * 100}%`;
   return (
     <article
@@ -108,6 +128,14 @@ export function LegacyGoal({ result }: { result: Result }) {
           </>
         )}
       </p>
+      {setDollars && (
+        <DollarsChoice
+          legend="Show the legacy in"
+          year={result.estate.year}
+          value={dollars}
+          onChange={setDollars}
+        />
+      )}
       <div
         className="legacy-bar"
         role="img"
@@ -117,12 +145,13 @@ export function LegacyGoal({ result }: { result: Result }) {
         {!noGoal && <span className="goal-mark" style={{ left: at(g.goalToday) }} />}
       </div>
       <div className="legacy-labels">
-        <span style={{ left: 0 }}>$0</span>
-        {!noGoal && g.goalToday / max < 0.85 && g.goalToday / max > 0.1 && (
+        {/* A goal near the left starts at its mark and takes the $0 label's place. */}
+        {(noGoal || goalAt >= NEAR_LEFT) && <span style={{ left: 0 }}>$0</span>}
+        {!noGoal && goalAt < 0.85 && (
           <span
             style={{
               left: at(g.goalToday),
-              transform: 'translateX(-50%)',
+              transform: goalAt < NEAR_LEFT ? undefined : 'translateX(-50%)',
               fontWeight: 600,
               color: '#1C1C1A',
             }}
@@ -135,7 +164,10 @@ export function LegacyGoal({ result }: { result: Result }) {
         >{`$${Math.round(g.afterTaxLegacyToday / THOUSAND).toLocaleString('en-CA')}k`}</span>
       </div>
       <p className="note">
-        In today’s dollars, including the home, after final-return tax and probate.{' '}
+        {dollars === 'today'
+          ? 'In today’s dollars'
+          : `In ${result.estate.year} dollars, as the amounts will be then`}
+        , including the home, after final-return tax and probate.{' '}
         <button type="button" className="link" onClick={() => setView('estate')}>
           Change goal
         </button>
@@ -144,7 +176,17 @@ export function LegacyGoal({ result }: { result: Result }) {
   );
 }
 
-export function Goals({ result, onShowWhatIf }: { result: Result; onShowWhatIf: () => void }) {
+export function Goals({
+  result,
+  onShowWhatIf,
+  dollars,
+  setDollars,
+}: {
+  result: Result;
+  onShowWhatIf: () => void;
+  dollars?: Dollars | undefined;
+  setDollars?: ((d: Dollars) => void) | undefined;
+}) {
   return (
     <section
       aria-labelledby="goals-h"
@@ -155,7 +197,7 @@ export function Goals({ result, onShowWhatIf }: { result: Result; onShowWhatIf: 
       </h2>
       <div className="goal-cards">
         <SpendingGoal result={result} />
-        <LegacyGoal result={result} />
+        <LegacyGoal result={result} dollars={dollars} setDollars={setDollars} />
         <WhatIfGoal goalToday={result.goals.legacy.goalToday} onShow={onShowWhatIf} />
       </div>
       {result.estate.purchaseDebtToday > 0 && (

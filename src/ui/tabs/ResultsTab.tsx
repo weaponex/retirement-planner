@@ -37,10 +37,10 @@ import { ChartTable } from '../charts/ChartTable';
 import { IncomeView, inLinesFor, OUT_LINES, planLines } from '../charts/IncomeView';
 import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
-import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
+import { DollarsChoice, type Dollars } from '../results/DollarsChoice';
 import { Goals } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
 import { WhatIfPanel } from '../results/WhatIf';
@@ -128,10 +128,14 @@ function Charts({
   result,
   chart,
   setChart,
+  dollars,
+  setDollars,
 }: {
   result: Result;
   chart: ChartId;
   setChart: (c: ChartId) => void;
+  dollars: Dollars;
+  setDollars: (d: Dollars) => void;
 }) {
   const strategyId = usePlan((s) => s.inputs.withdrawal.strategyId);
   const spouses = usePlan((s) => s.inputs.spouses);
@@ -142,7 +146,6 @@ function Charts({
   const [table, setTable] = useState(false);
   const [year, setYear] = useState<number | undefined>();
   // The Estate chart in today's dollars or the estate's own (RA10).
-  const [dollars, setDollars] = useState<'today' | 'future'>('today');
   const k = dollars === 'future' ? result.estate.toFuture : 1;
   const death = firstDeathYear(result.plan.rows);
   const incomeTop = useIncomeTop(result);
@@ -315,13 +318,9 @@ function Charts({
             </>
           ))}
         {chart === 'estate' && (
-          <SegmentedChoice<'today' | 'future'>
+          <DollarsChoice
             legend="Show the estate in"
-            hideLegend
-            options={[
-              { value: 'today', label: 'Today’s dollars' },
-              { value: 'future', label: `${result.estate.year} dollars` },
-            ]}
+            year={result.estate.year}
             value={dollars}
             onChange={setDollars}
           />
@@ -371,6 +370,8 @@ function Charts({
 function ResultsBody({ result }: { result: Result }) {
   const banner = useShortfallBanner(result);
   const [chart, setChart] = useState<ChartId>('balances');
+  // One dollars choice for Goal 2 and the Estate chart (RA11).
+  const [dollars, setDollars] = useState<Dollars>('today');
   // Goal 3's link opens the Charts card's What if tab (WI8).
   const showWhatIf = () => {
     setChart('what_if');
@@ -379,10 +380,16 @@ function ResultsBody({ result }: { result: Result }) {
   return (
     <UpdatingState>
       {banner && <div className="banner-bad">{banner}</div>}
-      <Goals result={result} onShowWhatIf={showWhatIf} />
+      <Goals result={result} onShowWhatIf={showWhatIf} dollars={dollars} setDollars={setDollars} />
       <Adjusters result={result} />
       <WarningsList />
-      <Charts result={result} chart={chart} setChart={setChart} />
+      <Charts
+        result={result}
+        chart={chart}
+        setChart={setChart}
+        dollars={dollars}
+        setDollars={setDollars}
+      />
       <AuditDownload result={result} />
     </UpdatingState>
   );
