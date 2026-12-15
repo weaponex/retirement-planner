@@ -1,5 +1,6 @@
-// What if (design: What if, WI1 to WI6): the user's plan run once as entered
-// and once for each of five stress scenarios, each summed up as whether
+// What if (design: What if, WI1 to WI6, WI11): the plan run once as entered
+// and once for each of three stress tests, each combining two of the five
+// stresses, each summed up as whether
 // spending is covered, the first short year, the total shortfall, the
 // after-tax legacy and total savings by year, in that run's today's dollars.
 import { ASSET_CLASSES } from '../config/keys';
@@ -13,13 +14,11 @@ import { variants } from '../simulate/variants';
 import type { PlanInputs, ScenarioId, ScenarioOutcome } from '../types';
 import { makeDeflator, normalizeInputs } from '../units';
 
-/** The five scenarios, in the order shown (WI2). */
+/** The three stress tests, in the order shown (WI11). */
 export const SCENARIO_IDS: readonly Exclude<ScenarioId, 'plan'>[] = [
-  'lower_return',
-  'market_decline',
-  'inflation',
-  'longevity',
-  'spending',
+  'stagflation',
+  'bad_timing',
+  'lifestyle_creep',
 ];
 
 /** The stress test's sizes (WI9), from `planning.stress.*`, editable in Settings. */
@@ -138,7 +137,12 @@ const shifted = (base: ClassReturns, by: number): ClassReturns =>
 const flat = (total: number): ClassReturns =>
   Object.fromEntries(ASSET_CLASSES.map((c) => [c, { total }])) as ClassReturns;
 
-/** The plan as entered and the five scenarios (WI1, WI2). */
+/**
+ * The plan as entered and the three stress tests (WI1, WI11):
+ * stagflation, lower returns with higher inflation; bad timing, a market
+ * fall at retirement with a longer life; lifestyle creep, higher spending
+ * with a longer life.
+ */
 export function runScenarios(
   plan: PlanInputs,
   configFor: ConfigFor,
@@ -159,15 +163,15 @@ export function runScenarios(
   const shock = withInflation(plan, size.inflation, inflationYear);
   return [
     outcome('plan', plan, cfg, jurisdiction),
-    outcome('lower_return', plan, cfg, jurisdiction, (b) => shifted(b, -size.lowerReturn)),
-    outcome('market_decline', plan, cfg, jurisdiction, (b, i) =>
+    outcome('stagflation', shock, configFor(shock), jurisdiction, (b) =>
+      shifted(b, -size.lowerReturn),
+    ),
+    outcome('bad_timing', longer, cfg, jurisdiction, (b, i) =>
       i === decline ? flat(-size.marketFall) : b,
     ),
-    outcome('inflation', shock, configFor(shock), jurisdiction),
-    outcome('longevity', longer, cfg, jurisdiction),
     outcome(
-      'spending',
-      scaleRetirementSpending(plan, 1 + size.spendingIncrease),
+      'lifestyle_creep',
+      scaleRetirementSpending(longer, 1 + size.spendingIncrease),
       cfg,
       jurisdiction,
     ),

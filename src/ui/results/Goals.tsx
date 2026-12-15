@@ -5,7 +5,7 @@ import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import { DollarsChoice, type Dollars } from './DollarsChoice';
-import { WhatIfGoal } from './WhatIf';
+import { type TestId, WhatIfGoal } from './WhatIf';
 
 const THOUSAND = 1000;
 /** A goal mark this close to the left has its label start at the mark, with no $0. */
@@ -183,7 +183,7 @@ export function Goals({
   setDollars,
 }: {
   result: Result;
-  onShowWhatIf: () => void;
+  onShowWhatIf: (test: TestId) => void;
   dollars?: Dollars | undefined;
   setDollars?: ((d: Dollars) => void) | undefined;
 }) {

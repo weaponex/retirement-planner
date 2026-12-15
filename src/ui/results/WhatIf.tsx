@@ -1,9 +1,9 @@
-// What if on the Results tab (design: Results tab, WI1 to WI8): the plan as
-// entered and five stress scenarios, each run once at fixed returns. Goal 3
-// is met when every scenario passes: spending covered every year and the
-// legacy goal met (WI7). The detail, a table and total savings by year, is
-// the "What if" tab of the Charts card (WI8).
-import type { ScenarioOutcome } from '../../engine/types';
+// What if on the Results tab (design: Results tab, WI1 to WI11): the plan as
+// entered and three stress tests, each combining two stresses and run once at
+// fixed returns. Goal 3 is met when every test passes: spending covered every
+// year and the legacy goal met (WI7). Each test's detail, a table and total
+// savings by year, is its own tab of the Charts card (WI8, WI11).
+import type { ScenarioId, ScenarioOutcome } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { ChartTable } from '../charts/ChartTable';
@@ -11,6 +11,7 @@ import {
   SCENARIO_COLOURS,
   scenarioRows,
   ScenarioChart,
+  useScenarioCombos,
   useScenarioNames,
   useStressSizes,
 } from '../charts/ScenarioChart';
@@ -26,7 +27,17 @@ export function whatIfFailures(o: ScenarioOutcome, goalToday: number): string[] 
   return out;
 }
 
-/** The five scenarios, without the plan as entered. */
+export type TestId = Exclude<ScenarioId, 'plan'>;
+
+/** What each stress test checks (WI11). */
+export const TEST_PURPOSE: Record<TestId, string> = {
+  stagflation: 'Does your buying power survive a sluggish, expensive economy?',
+  bad_timing:
+    'Can your savings recover from a crash just as you retire and still last a longer life?',
+  lifestyle_creep: 'Is your budget too tight for a long, active retirement?',
+};
+
+/** The stress tests, without the plan as entered. */
 const scenariosOnly = (all: ScenarioOutcome[]) => all.filter((o) => o.id !== 'plan');
 
 /** A difference from the plan, signed, or "—" for the plan itself. */
@@ -53,9 +64,16 @@ function Mark({ pass }: { pass: boolean }) {
 }
 
 /** Goal 3 (WI7, WI10): pass the stress test, every what-if. */
-export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: () => void }) {
+export function WhatIfGoal({
+  goalToday,
+  onShow,
+}: {
+  goalToday: number;
+  onShow: (test: TestId) => void;
+}) {
   const scenarios = usePlan((s) => s.scenarios);
   const names = useScenarioNames();
+  const combos = useScenarioCombos();
   const runs = scenarios ? scenariosOnly(scenarios) : undefined;
   const failed = runs?.filter((o) => whatIfFailures(o, goalToday).length > 0) ?? [];
   const met = runs !== undefined && failed.length === 0;
@@ -86,13 +104,15 @@ export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: (
               ? 'This plan was able to cover your retirement spending and legacy goal under stress.'
               : 'This plan failed the stress test.'}
           </p>
-          <ul className="what-if-list" aria-label="What-ifs">
+          <ul className="what-if-list" aria-label="Stress tests">
             {runs!.map((o) => {
               const why = whatIfFailures(o, goalToday);
               return (
                 <li key={o.id}>
                   <Mark pass={why.length === 0} />
-                  <span>{names[o.id]}</span>
+                  <span>
+                    <b>{names[o.id]}:</b> {combos[o.id as TestId]}
+                  </span>
                   {why.length > 0 && <span className="what-if-why">{why.join(', ')}</span>}
                 </li>
               );
@@ -101,7 +121,11 @@ export function WhatIfGoal({ goalToday, onShow }: { goalToday: number; onShow: (
         </>
       )}
       <p className="note">
-        <button type="button" className="link" onClick={onShow}>
+        <button
+          type="button"
+          className="link"
+          onClick={() => onShow((failed[0]?.id ?? 'stagflation') as TestId)}
+        >
           Details
         </button>
       </p>
@@ -167,22 +191,45 @@ function ScenarioTable({
   );
 }
 
-/** The "What if" tab of the Charts card (WI8): the table, then savings by year. */
-export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: number }) {
+/** One stress test's tab of the Charts card (WI8, WI11): the table, then savings by year. */
+export function WhatIfPanel({
+  test,
+  table,
+  goalToday,
+}: {
+  test: TestId;
+  table: boolean;
+  goalToday: number;
+}) {
   const scenarios = usePlan((s) => s.scenarios);
   const names = useScenarioNames();
+  const combos = useScenarioCombos();
   const size = useStressSizes();
   const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
-  if (scenarios === undefined) return <p className="note">Working out the what-ifs…</p>;
+  if (scenarios === undefined) return <p className="note">Working out the stress tests…</p>;
   if (scenarios === null) {
-    return <p className="note">The what-ifs could not be worked out for this plan.</p>;
+    return <p className="note">The stress tests could not be worked out for this plan.</p>;
   }
+  const runs = scenarios.filter((o) => o.id === 'plan' || o.id === test);
+  const run = runs.find((o) => o.id === test);
+  if (!run) return null;
+  const why = whatIfFailures(run, goalToday);
+  const longer = (
+    <li>
+      <strong>{size.extraYears} years longer:</strong> each of you lives {size.extraYears} more
+      years past your life expectancy target.
+    </li>
+  );
   return (
     <>
-      <ScenarioTable outcomes={scenarios} goalToday={goalToday} />
+      <p className="what-if-intro">
+        <Mark pass={why.length === 0} /> <strong>{combos[test]}.</strong> {TEST_PURPOSE[test]}{' '}
+        {why.length === 0 ? 'Passes.' : `Fails: ${why.join(', ')}.`}
+      </p>
+      <ScenarioTable outcomes={runs} goalToday={goalToday} />
       <h3 className="range-sub">Total savings, today’s dollars</h3>
       <div className="legend">
-        {scenarios.map((o) => (
+        {runs.map((o) => (
           <span key={o.id}>
             <Swatch o={o} />
             {names[o.id]}
@@ -191,11 +238,11 @@ export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: n
       </div>
       {table ? (
         <ChartTable
-          caption="Total savings by year, today’s dollars, for each scenario"
-          rows={scenarioRows(scenarios)}
+          caption={`Total savings by year, today’s dollars, for your plan and ${names[test]}`}
+          rows={scenarioRows(runs)}
           columns={[
             { label: 'Year', value: (r) => r.year },
-            ...scenarios.map((o) => ({
+            ...runs.map((o) => ({
               label: names[o.id],
               value: (r: ReturnType<typeof scenarioRows>[number]) =>
                 r[o.id] === undefined ? '—' : money(r[o.id]!),
@@ -203,34 +250,46 @@ export function WhatIfPanel({ table, goalToday }: { table: boolean; goalToday: n
           ]}
         />
       ) : (
-        <ScenarioChart outcomes={scenarios} />
+        <ScenarioChart outcomes={runs} />
       )}
-      <PhoneFold summary="What each scenario changes">
+      <PhoneFold summary="What this test changes">
         <ul className="note what-if-notes">
+          {test === 'stagflation' && (
+            <>
+              <li>
+                <strong>Returns {pct(size.lowerReturn)} lower:</strong> every asset class earns{' '}
+                {pct(size.lowerReturn)} less, every year.
+              </li>
+              <li>
+                <strong>Inflation {pct(size.inflation)}:</strong> prices rise {pct(size.inflation)}{' '}
+                a year instead of the plan’s rate, with spending, benefits, tax brackets and indexed
+                pensions rising with them. Its amounts are in today’s dollars at that rate.
+              </li>
+            </>
+          )}
+          {test === 'bad_timing' && (
+            <>
+              <li>
+                <strong>{pct(size.marketFall)} fall at retirement:</strong> everything invested
+                falls {pct(size.marketFall)} in the year the first of you retires (the first year,
+                if you have both retired); after that, the usual returns. The home and pensions
+                don’t fall.
+              </li>
+              {longer}
+            </>
+          )}
+          {test === 'lifestyle_creep' && (
+            <>
+              <li>
+                <strong>Spending {pct(size.spendingIncrease)} higher:</strong> living costs in
+                retirement are {pct(size.spendingIncrease)} higher; costs while working, care and
+                asset costs stay.
+              </li>
+              {longer}
+            </>
+          )}
           <li>
-            <strong>{names.lower_return}:</strong> every asset class earns {pct(size.lowerReturn)}{' '}
-            less, every year.
-          </li>
-          <li>
-            <strong>{names.market_decline}:</strong> everything invested falls{' '}
-            {pct(size.marketFall)} in the year the first of you retires (the first year, if you have
-            both retired); after that, the usual returns. The home and pensions don’t fall.
-          </li>
-          <li>
-            <strong>{names.inflation}:</strong> prices rise {pct(size.inflation)} a year instead of
-            the plan’s rate, with spending, benefits, tax brackets and indexed pensions rising with
-            them; returns stay as they are. Its amounts are in today’s dollars at that rate.
-          </li>
-          <li>
-            <strong>{names.longevity}:</strong> each of you lives {size.extraYears} more years past
-            your life expectancy target.
-          </li>
-          <li>
-            <strong>{names.spending}:</strong> living costs in retirement are{' '}
-            {pct(size.spendingIncrease)} higher; costs while working, care and asset costs stay.
-          </li>
-          <li>
-            A what-if passes when spending is covered every year and its after-tax legacy meets your
+            A test passes when spending is covered every year and its after-tax legacy meets your
             legacy goal. Change these sizes in Settings, under Stress test.
           </li>
         </ul>

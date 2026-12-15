@@ -1,6 +1,6 @@
 // Results (design: Screens, Results tab; mockups Results, States): the goals,
 // warnings and four charts, one at a time, each with a legend, a caption and a
-// table view, the last tab What if (WI8).
+// table view, the last three tabs the stress tests (WI8, WI11).
 import { Adjusters } from '../results/Adjusters';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
@@ -43,17 +43,20 @@ import { AuditDownload } from '../results/AuditDownload';
 import { DollarsChoice, type Dollars } from '../results/DollarsChoice';
 import { Goals } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
-import { WhatIfPanel } from '../results/WhatIf';
+import { type TestId, WhatIfPanel } from '../results/WhatIf';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
 import { WarningsList } from '../results/WarningsList';
 
-type ChartId = 'balances' | 'income' | 'tax' | 'estate' | 'what_if';
+type ChartId = 'balances' | 'income' | 'tax' | 'estate' | TestId;
 const CHARTS: { id: ChartId; label: string }[] = [
   { id: 'balances', label: 'Balances' },
   { id: 'income', label: 'Income by source' },
   { id: 'tax', label: 'Tax by spouse' },
   { id: 'estate', label: 'Estate' },
-  { id: 'what_if', label: 'What if' },
+  // One tab per stress test (WI11).
+  { id: 'stagflation', label: 'Stagflation' },
+  { id: 'bad_timing', label: 'Bad timing' },
+  { id: 'lifestyle_creep', label: 'Lifestyle creep' },
 ];
 
 /** The tab an input path is on. */
@@ -355,8 +358,8 @@ function Charts({
               </p>
             </>
           ))}
-        {chart === 'what_if' && (
-          <WhatIfPanel table={table} goalToday={result.goals.legacy.goalToday} />
+        {(chart === 'stagflation' || chart === 'bad_timing' || chart === 'lifestyle_creep') && (
+          <WhatIfPanel test={chart} table={table} goalToday={result.goals.legacy.goalToday} />
         )}
         <label className="check">
           <input type="checkbox" checked={table} onChange={(e) => setTable(e.target.checked)} />
@@ -372,9 +375,9 @@ function ResultsBody({ result }: { result: Result }) {
   const [chart, setChart] = useState<ChartId>('balances');
   // One dollars choice for Goal 2 and the Estate chart (RA11).
   const [dollars, setDollars] = useState<Dollars>('today');
-  // Goal 3's link opens the Charts card's What if tab (WI8).
-  const showWhatIf = () => {
-    setChart('what_if');
+  // Goal 3's link opens the first failing stress test's tab, else the first (WI8, WI11).
+  const showWhatIf = (test: TestId) => {
+    setChart(test);
     document.querySelector('[aria-label="Charts"]')?.scrollIntoView({ block: 'start' });
   };
   return (

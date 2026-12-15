@@ -1,8 +1,8 @@
-// What if (WI1 to WI6): the plan and five stress scenarios, each one run.
+// What if (WI1 to WI6, WI11): the plan and three stress tests, each one run.
 import { describe, expect, it } from 'vitest';
 import { runPlan, runScenarios } from '../../src/engine/index';
 import { declineYearIndex, scaleRetirementSpending } from '../../src/engine/scenarios/scenarios';
-import { scenarioNames } from '../../src/ui/charts/ScenarioChart';
+import { scenarioCombos } from '../../src/ui/charts/ScenarioChart';
 
 /** The bundled stress test sizes (WI9). */
 const EXTRA_YEARS = 5;
@@ -21,16 +21,18 @@ describe('runScenarios', () => {
   const plan = couplePlan();
   const out = runScenarios(plan);
   const s = byId(out);
+  const longer = (p: PlanInputs) =>
+    ({
+      ...p,
+      spouses: p.spouses.map((x) => ({
+        ...x,
+        lifeExpectancyTarget: x.lifeExpectancyTarget + EXTRA_YEARS,
+      })),
+    }) as PlanInputs;
+  const lastYear = (o: ScenarioOutcome) => o.savings.at(-1)!.year;
 
-  it('runs the plan first, then the five scenarios in order (WI2)', () => {
-    expect(out.map((o) => o.id)).toEqual([
-      'plan',
-      'lower_return',
-      'market_decline',
-      'inflation',
-      'longevity',
-      'spending',
-    ]);
+  it('runs the plan first, then the three stress tests in order (WI11)', () => {
+    expect(out.map((o) => o.id)).toEqual(['plan', 'stagflation', 'bad_timing', 'lifestyle_creep']);
   });
 
   it('gives the plan the same outcome as the main result', () => {
@@ -41,43 +43,33 @@ describe('runScenarios', () => {
     expect(s.plan.savings.map((p) => p.year)).toEqual(r.plan.rows.map((x) => x.year));
   });
 
-  it('leaves less with each stress than with the plan', () => {
-    // Longevity is left out: a plan whose income is above its spending keeps saving
-    // in the extra years, so it can leave more.
-    for (const id of ['lower_return', 'market_decline', 'inflation', 'spending'] as const) {
-      expect(s[id].legacyToday).toBeLessThan(s.plan.legacyToday);
-    }
-  });
-
-  it('runs the inflation shock as the plan with inflation set to 3.5%', () => {
+  it('runs stagflation at 3.5% inflation with lower returns: less than inflation alone', () => {
     const shocked: PlanInputs = {
       ...plan,
       ruleOverrides: { 'market.inflation': { value: 0.035, defaultTaxYear: 2026 } },
     };
-    expect(s.inflation.legacyToday).toBeCloseTo(legacyOf(shocked), 6);
+    expect(s.stagflation.legacyToday).toBeLessThan(legacyOf(shocked));
+    expect(lastYear(s.stagflation)).toBe(lastYear(s.plan));
   });
 
-  it('adds five years to each person (longevity)', () => {
-    const lastYear = (o: ScenarioOutcome) => o.savings.at(-1)!.year;
-    expect(lastYear(s.longevity)).toBe(lastYear(s.plan) + EXTRA_YEARS);
-  });
-
-  it('scales retirement spending by 15%, as a plan with those amounts', () => {
-    expect(s.spending.legacyToday).toBeCloseTo(
-      legacyOf(scaleRetirementSpending(plan, SPENDING_FACTOR)),
-      6,
-    );
-  });
-
-  it('cuts savings in the decline year only', () => {
+  it('runs bad timing five years longer, with savings cut in the decline year', () => {
     // Both retired at the start: the decline falls in the first year.
     expect(declineYearIndex(plan)).toBe(0);
-    expect(s.market_decline.savings[0]!.savingsToday).toBeLessThan(s.plan.savings[0]!.savingsToday);
+    expect(lastYear(s.bad_timing)).toBe(lastYear(s.plan) + EXTRA_YEARS);
+    expect(s.bad_timing.savings[0]!.savingsToday).toBeLessThan(s.plan.savings[0]!.savingsToday);
+  });
+
+  it('runs lifestyle creep as a longer plan with 15% higher retirement spending', () => {
+    expect(lastYear(s.lifestyle_creep)).toBe(lastYear(s.plan) + EXTRA_YEARS);
+    expect(s.lifestyle_creep.legacyToday).toBeCloseTo(
+      legacyOf(scaleRetirementSpending(longer(plan), SPENDING_FACTOR)),
+      6,
+    );
   });
 });
 
 describe('stress test sizes from Settings (WI9)', () => {
-  it('runs with a rule override, and the names follow it', () => {
+  it('runs with a rule override, and the combinations name it', () => {
     const plan = couplePlan();
     const harder: PlanInputs = {
       ...plan,
@@ -88,24 +80,21 @@ describe('stress test sizes from Settings (WI9)', () => {
     };
     const a = byId(runScenarios(plan));
     const b = byId(runScenarios(harder));
-    expect(b.lower_return.legacyToday).toBeLessThan(a.lower_return.legacyToday);
-    expect(b.longevity.savings.at(-1)!.year).toBe(a.plan.savings.at(-1)!.year + 7);
-    // The other runs don't change.
-    expect(b.spending.legacyToday).toBeCloseTo(a.spending.legacyToday, 6);
+    expect(b.stagflation.legacyToday).toBeLessThan(a.stagflation.legacyToday);
+    expect(b.bad_timing.savings.at(-1)!.year).toBe(a.plan.savings.at(-1)!.year + 7);
+    expect(b.lifestyle_creep.savings.at(-1)!.year).toBe(a.plan.savings.at(-1)!.year + 7);
     expect(
-      scenarioNames({
+      scenarioCombos({
         lowerReturn: 0.02,
         marketFall: 0.25,
         inflation: 0.04,
         extraYears: 1,
         spendingIncrease: 0.1,
       }),
-    ).toMatchObject({
-      lower_return: 'Returns 2% lower',
-      market_decline: '25% fall at retirement',
-      inflation: 'Inflation 4%',
-      longevity: '1 year longer',
-      spending: 'Spending 10% higher',
+    ).toEqual({
+      stagflation: 'Returns 2% lower and inflation 4%',
+      bad_timing: '25% fall at retirement and 1 year longer',
+      lifestyle_creep: 'Spending 10% higher and 1 year longer',
     });
   });
 });
@@ -151,7 +140,7 @@ describe('scaleRetirementSpending', () => {
 describe('whatIfFailures (WI7)', () => {
   const o = (covered: boolean, legacyToday: number) =>
     ({
-      id: 'spending',
+      id: 'lifestyle_creep',
       covered,
       legacyToday,
       totalShortfallToday: 0,

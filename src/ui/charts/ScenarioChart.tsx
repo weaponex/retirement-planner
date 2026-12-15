@@ -1,5 +1,5 @@
-// What if's chart (WI4): total savings in today's dollars by year, one line for
-// the plan as entered and one for each scenario. Animation is off.
+// What if's chart (WI4, WI11): total savings in today's dollars by year, one
+// line for the plan as entered and one for the stress test. Animation is off.
 import {
   CartesianGrid,
   Line,
@@ -25,15 +25,23 @@ export type ScenarioNames = Record<ScenarioId, string>;
 /** "1%", "3.5%": a share as a percent, without trailing zeros. */
 const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
 
-/** Each run's name, with the stress test's sizes in it (WI9). */
-export function scenarioNames(size: StressSizes): ScenarioNames {
+/** Each run's name (WI11). */
+export function scenarioNames(): ScenarioNames {
   return {
     plan: 'Your plan',
-    lower_return: `Returns ${pct(size.lowerReturn)} lower`,
-    market_decline: `${pct(size.marketFall)} fall at retirement`,
-    inflation: `Inflation ${pct(size.inflation)}`,
-    longevity: `${size.extraYears} year${size.extraYears === 1 ? '' : 's'} longer`,
-    spending: `Spending ${pct(size.spendingIncrease)} higher`,
+    stagflation: 'Stagflation',
+    bad_timing: 'Bad timing',
+    lifestyle_creep: 'Lifestyle creep',
+  };
+}
+
+/** What each stress test combines, with the stress test's sizes in it (WI9, WI11). */
+export function scenarioCombos(size: StressSizes): Record<Exclude<ScenarioId, 'plan'>, string> {
+  const longer = `${size.extraYears} year${size.extraYears === 1 ? '' : 's'} longer`;
+  return {
+    stagflation: `Returns ${pct(size.lowerReturn)} lower and inflation ${pct(size.inflation)}`,
+    bad_timing: `${pct(size.marketFall)} fall at retirement and ${longer}`,
+    lifestyle_creep: `Spending ${pct(size.spendingIncrease)} higher and ${longer}`,
   };
 }
 
@@ -44,17 +52,19 @@ export function useStressSizes(): StressSizes {
 }
 
 export function useScenarioNames(): ScenarioNames {
+  return useMemo(() => scenarioNames(), []);
+}
+
+export function useScenarioCombos(): Record<Exclude<ScenarioId, 'plan'>, string> {
   const size = useStressSizes();
-  return useMemo(() => scenarioNames(size), [size]);
+  return useMemo(() => scenarioCombos(size), [size]);
 }
 
 export const SCENARIO_COLOURS: Record<ScenarioId, string> = {
   plan: '#1F1E1C',
-  lower_return: '#2563EB',
-  market_decline: '#DC2626',
-  inflation: '#D97706',
-  longevity: '#7C3AED',
-  spending: '#059669',
+  stagflation: '#D97706',
+  bad_timing: '#DC2626',
+  lifestyle_creep: '#7C3AED',
 };
 
 export type ScenarioRow = { year: number } & Partial<Record<ScenarioId, number>>;

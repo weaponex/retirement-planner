@@ -556,7 +556,7 @@ export const SECTIONS: SectionDef[] = [
     id: 'stress',
     title: 'Stress test',
     intro:
-      'The size of each what-if in Goal 3, “Pass the stress test”: lower returns, a market fall at retirement, inflation, a longer life and higher spending.',
+      'The size of each stress in Goal 3, “Pass the stress test”: lower returns, a market fall at retirement, inflation, a longer life and higher spending. The three tests pair them up.',
     keys: STRESS,
   },
   {
@@ -718,10 +718,12 @@ function SectionBody({ id }: { id: SectionId }) {
       return (
         <>
           <p className="note">
-            Each what-if runs your plan with one of these changed. A what-if passes when spending is
-            covered every year and the legacy goal is met.
+            The stress test runs your plan three times, with two of these changed each time:
+            Stagflation (lower returns and inflation), Bad timing (a market fall at retirement and a
+            longer life) and Lifestyle creep (higher spending and a longer life). A test passes when
+            spending is covered every year and the legacy goal is met.
           </p>
-          <Group title="What-ifs">{rows(STRESS)}</Group>
+          <Group title="Stresses">{rows(STRESS)}</Group>
         </>
       );
     default:

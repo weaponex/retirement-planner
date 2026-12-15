@@ -850,9 +850,8 @@ export interface IncomeBySourceNom {
   sales: number;
 }
 
-/** What if (design: What if): the plan as entered, then the five scenarios (WI2). */
-export type ScenarioId =
-  'plan' | 'lower_return' | 'market_decline' | 'inflation' | 'longevity' | 'spending';
+/** What if (design: What if): the plan as entered, then the three stress tests (WI11). */
+export type ScenarioId = 'plan' | 'stagflation' | 'bad_timing' | 'lifestyle_creep';
 
 /** One run of What if, in that run's today's dollars (WI3). */
 export interface ScenarioOutcome {

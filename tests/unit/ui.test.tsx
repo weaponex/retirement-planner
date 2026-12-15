@@ -441,7 +441,7 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
   });
 });
 
-describe('What if (WI1 to WI8)', () => {
+describe('What if (WI1 to WI11)', () => {
   it('waits for the what-ifs in Goal 3', () => {
     renderApp(completePlan());
     nav('Results');
@@ -449,32 +449,36 @@ describe('What if (WI1 to WI8)', () => {
     expect(screen.getAllByText('Working out the what-ifs…').length).toBeGreaterThan(0);
   });
 
-  it('shows Goal 3 and opens the What if chart tab with a row per run', () => {
+  it('shows Goal 3 and opens a stress test tab with the plan and that test', () => {
     renderApp(completePlan(), { scenarios: true });
     nav('Results');
-    const list = within(screen.getByRole('list', { name: 'What-ifs' }));
-    expect(list.getAllByRole('listitem')).toHaveLength(5);
+    const list = within(screen.getByRole('list', { name: 'Stress tests' }));
+    expect(list.getAllByRole('listitem').map((li) => li.textContent!.replace(/[✓✗]/g, ''))).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Stagflation: Returns 1% lower and inflation 3.5%'),
+        expect.stringContaining('Bad timing: 20% fall at retirement and 5 years longer'),
+        expect.stringContaining('Lifestyle creep: Spending 15% higher and 5 years longer'),
+      ]),
+    );
     const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.textContent).toMatch(
       goal.className.includes('missed')
-        ? /\d of 5\. This plan failed the stress test\./
-        : /5 of 5\. This plan was able to cover your retirement spending and legacy goal under stress\./,
+        ? /\d of 3\. This plan failed the stress test\./
+        : /3 of 3\. This plan was able to cover your retirement spending and legacy goal under stress\./,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-    expect(screen.getByRole('tab', { name: 'What if' }).getAttribute('aria-selected')).toBe('true');
+    const open = ['Stagflation', 'Bad timing', 'Lifestyle creep'].find(
+      (n) => screen.getByRole('tab', { name: n }).getAttribute('aria-selected') === 'true',
+    );
+    expect(open).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Bad timing' }));
     const rows = within(screen.getByRole('table', { name: /What if: each scenario/ })).getAllByRole(
       'row',
     );
     expect(
       rows.slice(1).map((r) => r.querySelector('th')!.textContent!.replace(/[✓✗]/g, '').trim()),
-    ).toEqual([
-      'Your plan',
-      'Returns 1% lower',
-      '20% fall at retirement',
-      'Inflation 3.5%',
-      '5 years longer',
-      'Spending 15% higher',
-    ]);
+    ).toEqual(['Your plan', 'Bad timing']);
+    expect(screen.getByText(/Can your savings recover from a crash/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('View as table'));
     const byYear = screen.getByRole('table', { name: /Total savings by year/ });
     expect(within(byYear).getAllByRole('row').length).toBeGreaterThan(10);
@@ -487,9 +491,9 @@ describe('What if (WI1 to WI8)', () => {
     nav('Results');
     const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.className).toContain('missed');
-    expect(goal.textContent).toContain('0 of 5. This plan failed the stress test.');
+    expect(goal.textContent).toContain('0 of 3. This plan failed the stress test.');
     expect(goal.textContent).toMatch(/below goal/);
-    expect(store.getState().scenarios).toHaveLength(6);
+    expect(store.getState().scenarios).toHaveLength(4);
   });
 });
 
