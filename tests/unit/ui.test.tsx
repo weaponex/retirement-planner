@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAt } from '../../src/state/draft';
+import { money } from '../../src/state/format';
 import { RUN_DELAY_MS } from '../../src/state/store';
 import { bundledConfig } from '../../src/ui/config';
 import { SECTIONS } from '../../src/ui/settings/SettingsScreen';
@@ -619,6 +620,17 @@ describe('Results', () => {
       fireEvent.click(screen.getByLabelText('View as table'));
     }
     expect(screen.getByText(/The final return’s tax covers/)).toBeTruthy();
+    // The Estate chart switches between today's dollars and the estate's own (RA10).
+    const estate = store.getState().result!.estate;
+    const legacyCell = () =>
+      screen.getByRole('row', { name: /After-tax legacy/ }).textContent ?? '';
+    fireEvent.click(screen.getByLabelText('View as table'));
+    expect(legacyCell()).toContain(money(estate.afterTaxLegacyToday));
+    fireEvent.click(screen.getByLabelText(`${estate.year} dollars`));
+    expect(legacyCell()).toContain(money(estate.afterTaxLegacyToday * estate.toFuture));
+    fireEvent.click(screen.getByLabelText('View as table'));
+    expect(screen.getByText(/the amounts as they will be then/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Today’s dollars'));
     fireEvent.click(screen.getByRole('button', { name: 'Change spending' }));
     expect(store.getState().view).toBe('spending');
   });

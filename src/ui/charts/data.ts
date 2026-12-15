@@ -206,7 +206,22 @@ export interface WaterfallStep {
   kind: 'total' | 'add' | 'less';
 }
 
-export function estateSteps(estate: Result['estate']): WaterfallStep[] {
+/**
+ * The Estate chart's steps, in today's dollars or, with `k` = the estate's
+ * `toFuture`, in the dollars of the second death year (RA10).
+ */
+export function estateSteps(today: Result['estate'], k = 1): WaterfallStep[] {
+  const estate = {
+    ...today,
+    balancesToday: today.balancesToday * k,
+    propertyToday: today.propertyToday * k,
+    mortgagesToday: today.mortgagesToday * k,
+    propertyLoansToday: today.propertyLoansToday * k,
+    purchaseDebtToday: today.purchaseDebtToday * k,
+    finalReturnTaxToday: today.finalReturnTaxToday * k,
+    probateToday: today.probateToday * k,
+    afterTaxLegacyToday: today.afterTaxLegacyToday * k,
+  };
   const start = estate.balancesToday;
   const withProperty = start + estate.propertyToday;
   const afterMortgages = withProperty - estate.mortgagesToday;

@@ -37,6 +37,7 @@ import { ChartTable } from '../charts/ChartTable';
 import { IncomeView, inLinesFor, OUT_LINES, planLines } from '../charts/IncomeView';
 import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
+import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
@@ -140,6 +141,9 @@ function Charts({
   const toToday = useToday();
   const [table, setTable] = useState(false);
   const [year, setYear] = useState<number | undefined>();
+  // The Estate chart in today's dollars or the estate's own (RA10).
+  const [dollars, setDollars] = useState<'today' | 'future'>('today');
+  const k = dollars === 'future' ? result.estate.toFuture : 1;
   const death = firstDeathYear(result.plan.rows);
   const incomeTop = useIncomeTop(result);
   const accounts = usePlan((s) => s.inputs.accounts);
@@ -154,10 +158,10 @@ function Charts({
       balances: balanceRows(result.plan.rows, toToday, pensionIds),
       income: incomeRows(strategy.rows, toToday),
       tax: taxRows(result.plan.rows, toToday),
-      estate: estateSteps(result.estate),
+      estate: estateSteps(result.estate, k),
       drawdown: drawdownRows(result.plan.rows, toToday, pensionIds),
     };
-  }, [result, strategyId, toToday, pensionIds]);
+  }, [result, strategyId, toToday, pensionIds, k]);
   const total = balanceTotal;
   const groups = usedGroups(data.balances);
   const incomeTax = data.tax.reduce((s, r) => s + r.spouse0 + r.spouse1, 0);
@@ -188,7 +192,12 @@ function Charts({
     <section className="card" aria-label="Charts">
       <div className="row" style={{ gap: 12 }}>
         <h2 className="card-title">Charts</h2>
-        <span className="note">Today’s dollars · “{STRATEGIES[strategyId].title}”</span>
+        <span className="note">
+          {chart === 'estate' && dollars === 'future'
+            ? `${result.estate.year} dollars`
+            : 'Today’s dollars'}{' '}
+          · “{STRATEGIES[strategyId].title}”
+        </span>
         <span className="spacer" />
         <div className="chart-tabs" role="tablist" aria-label="Chart">
           {CHARTS.map((c) => (
@@ -305,6 +314,18 @@ function Charts({
               </p>
             </>
           ))}
+        {chart === 'estate' && (
+          <SegmentedChoice<'today' | 'future'>
+            legend="Show the estate in"
+            hideLegend
+            options={[
+              { value: 'today', label: 'Today’s dollars' },
+              { value: 'future', label: `${result.estate.year} dollars` },
+            ]}
+            value={dollars}
+            onChange={setDollars}
+          />
+        )}
         {chart === 'estate' &&
           (table ? (
             <ChartTable
@@ -320,14 +341,18 @@ function Charts({
             />
           ) : (
             <>
-              <EstateWaterfall steps={data.estate} goal={result.goals.legacy.goalToday} />
+              <EstateWaterfall steps={data.estate} goal={result.goals.legacy.goalToday * k} />
               <p className="note">
                 At {lastSurvivor === 'You' ? 'your' : `${lastSurvivor}’s`} death in{' '}
-                {result.estate.year}, in today’s dollars. The final return’s tax covers{' '}
-                {money(result.estate.deemedRegisteredToday)} of registered balances and{' '}
-                {money(result.estate.deemedGainsToday)} of deemed gains. Registered accounts and the
-                TFSA name a beneficiary, so they skip probate; non-registered savings and the home
-                pass through the estate. The home is exempt from capital gains tax.
+                {result.estate.year},{' '}
+                {dollars === 'today'
+                  ? 'in today’s dollars: each amount is divided by the inflation from now until then.'
+                  : `in ${result.estate.year} dollars: the amounts as they will be then. Debts such as a HELOC don’t grow with inflation, so they look smaller in today’s dollars.`}{' '}
+                The final return’s tax covers {money(result.estate.deemedRegisteredToday * k)} of
+                registered balances and {money(result.estate.deemedGainsToday * k)} of deemed gains.
+                Registered accounts and the TFSA name a beneficiary, so they skip probate;
+                non-registered savings and the home pass through the estate. The home is exempt from
+                capital gains tax.
               </p>
             </>
           ))}

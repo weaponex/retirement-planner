@@ -67,6 +67,11 @@ describe('runPlan', () => {
   it('matches the goals and the estate to the plan rows', () => {
     expect(r.goals.legacy.afterTaxLegacyToday).toBeCloseTo(r.estate.afterTaxLegacyToday, 6);
     expect(r.estate.year).toBe(r.plan.rows.at(-1)!.year);
+    // The future-dollar view gives back the legacy in the estate's own dollars (RA10).
+    expect(r.estate.afterTaxLegacyToday * r.estate.toFuture).toBeCloseTo(
+      r.plan.rows.at(-1)!.estate.afterTaxLegacyNom,
+      4,
+    );
     expect(r.goals.spending.yearsTotal).toBe(r.plan.rows.length);
   });
 

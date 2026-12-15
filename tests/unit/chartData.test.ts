@@ -110,6 +110,16 @@ describe('estateSteps (Stage D, D16)', () => {
     expect(probate.base).toBe(estate.afterTaxLegacyToday);
   });
 
+  it('shows every step in the estate’s own dollars when asked (RA10)', () => {
+    const today = estateSteps(estate);
+    const future = estateSteps(estate, 2.5);
+    expect(future.map((s) => s.name)).toEqual(today.map((s) => s.name));
+    future.forEach((s, i) => {
+      expect(s.value).toBeCloseTo(today[i]!.value * 2.5, 6);
+      expect(s.base).toBeCloseTo(today[i]!.base * 2.5, 6);
+    });
+  });
+
   it('has no loan step when nothing is owed', () => {
     const names = estateSteps({ ...estate, propertyLoansToday: 0 }).map((s) => s.name);
     expect(names).not.toContain('HELOC and reverse mortgage');

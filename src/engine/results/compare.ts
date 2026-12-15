@@ -135,6 +135,7 @@ export function estateSummary(
   const balancesNom = Object.values(last.balancesEndNom).reduce((a, b) => a + b, 0);
   return {
     year: last.year,
+    toFuture: f,
     balancesToday: balancesNom / f,
     propertyToday: last.estate.propertyNom / f,
     mortgagesToday: last.estate.mortgagesNom / f,

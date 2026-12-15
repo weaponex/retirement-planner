@@ -979,6 +979,12 @@ export interface Result {
   /** The Estate chart, at the end of the second death year. */
   estate: {
     year: number;
+    /**
+     * Today's dollars × this = the estate's own dollars, those of December 31
+     * of the second death year (AR2-R1). The Estate chart's future-dollar view
+     * (RA10).
+     */
+    toFuture: number;
     balancesToday: number;
     propertyToday: number;
     mortgagesToday: number;
