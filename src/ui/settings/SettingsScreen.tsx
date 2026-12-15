@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ALL_KEYS } from '../../engine/config/keys';
 import { isOverridable, validateOverride } from '../../engine/config/overrides';
+import { SPEC_BY_KEY } from '../../engine/config/schema';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { bundledConfig, defaultsByKey } from '../config';
@@ -438,8 +439,13 @@ const CARE = ['ontario.ltc.basic_copayment'];
 const ESTATE = [...PROBATE, ...CARE];
 /** What if's stress test sizes (WI9). */
 const STRESS = pick('planning.stress.');
-/** Not shown: the placement presets left the screens with AR-S3; yields and withholding with A29. */
-export const HIDDEN = ['planning.presets', ...UNUSED_MARKET];
+/** Kept in config but used by nothing since What if replaced the random runs (WI1). */
+const UNUSED_RANDOM = [...pick('planning.random.'), ...pick('planning.mortality.')];
+/**
+ * Not shown: the placement presets left the screens with AR-S3; yields and
+ * withholding with A29; the random runs' tables with WI1.
+ */
+export const HIDDEN = ['planning.presets', ...UNUSED_MARKET, ...UNUSED_RANDOM];
 
 type SectionId =
   | 'tax'
@@ -490,7 +496,8 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'tax',
     title: 'Income tax',
-    intro: 'Federal and Ontario brackets, credits, the Ontario surtax and health premium.',
+    intro:
+      'Federal and Ontario brackets and credits, the dividend and capital gains rules, the Ontario surtax and the Health Premium.',
     keys: INCOME_TAX,
   },
   {
@@ -521,7 +528,8 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'registered',
     title: 'RRSP, RRIF, LIRA and LIF',
-    intro: 'Conversion, minimum and maximum withdrawals, pension splitting and the TFSA limit.',
+    intro:
+      'When an RRSP becomes a RRIF and a LIRA a LIF, the RRIF minimum and LIF maximum withdrawals, pension income splitting and new TFSA room.',
     keys: [
       ...CONVERSION,
       'federal.rrif.min_factor',
@@ -533,26 +541,29 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'investments',
     title: 'Investments',
-    intro: 'Starting returns by asset class, inflation and fee levels.',
+    intro:
+      'Expected returns by asset class and inflation (FP Canada), the optimistic-return margin and the fee levels.',
     keys: [...MARKET_TABLE, ...INVESTMENT_FIELDS, 'planning.fee_levels'],
   },
   {
     id: 'estate',
     title: 'Estate',
-    intro: 'Ontario probate (the estate administration tax) and the long-term care co-payment.',
+    intro:
+      'Ontario probate (the estate administration tax) and the cost of a basic long-term care room.',
     keys: ESTATE,
   },
   {
     id: 'stress',
     title: 'Stress test',
     intro:
-      'The size of each what-if in Goal 3: lower returns, a market fall, inflation, a longer life and higher spending.',
+      'The size of each what-if in Goal 3, “Pass the stress test”: lower returns, a market fall at retirement, inflation, a longer life and higher spending.',
     keys: STRESS,
   },
   {
     id: 'planner',
     title: 'Planner defaults',
-    intro: 'The planner’s own starting choices, shown for reference; they cannot be changed here.',
+    intro:
+      'The planner’s own starting choices and FP Canada’s life expectancy tables. Survivor spending can be changed here; the tables are shown for reference.',
     keys: PLANNER.filter((k) => !HIDDEN.includes(k)),
   },
 ];
@@ -651,6 +662,13 @@ function SectionBody({ id }: { id: SectionId }) {
           <Group title="Clawback">{rows(OAS_CLAWBACK)}</Group>
         </>
       );
+    case 'gis':
+      return (
+        <>
+          <Group title="Guaranteed Income Supplement">{rows(pick('federal.gis.'))}</Group>
+          <Group title="Ontario GAINS">{rows(pick('ontario.gains.'))}</Group>
+        </>
+      );
     case 'registered':
       return (
         <>
@@ -675,8 +693,9 @@ function SectionBody({ id }: { id: SectionId }) {
       return (
         <>
           <p className="note">
-            Starting values for the Savings tab (FP Canada {bundledConfig().taxYear}). Changing them
-            here changes the default; your own entries on the Savings tab still win.{' '}
+            The returns are the starting values on the Savings tab (FP Canada{' '}
+            {bundledConfig().taxYear}); changing one here changes the default, and your own returns
+            on the Savings tab still win. Inflation applies to the whole plan.{' '}
             <button type="button" className="link" onClick={() => setView('savings')}>
               Change returns on the Savings tab
             </button>
@@ -718,7 +737,9 @@ function SectionBody({ id }: { id: SectionId }) {
                 text={
                   typeof defaultsByKey()[k]?.value === 'number'
                     ? formatRule(defaultsByKey()[k]!.value, defaultsByKey()[k]!.unit)
-                    : 'A table of the planner’s design values'
+                    : SPEC_BY_KEY.get(k)?.authorDecision
+                      ? 'A table of the planner’s design values'
+                      : 'A published table, shown for reference'
                 }
               />
             ),
@@ -801,11 +822,13 @@ export function SettingsScreen() {
     <div className="content settings">
       <div className="settings-head">
         <div style={{ flex: '1 1 480px' }}>
-          <h1 className="display">Tax and benefit rules</h1>
+          <h1 className="display">Rules and assumptions</h1>
           <p className="intro" style={{ marginTop: 6 }}>
-            These start at {year} values from CRA, Service Canada and Ontario. Change any of them to
-            try a different assumption; your changes are saved with your plan. In later years,
-            amounts marked “Grows with inflation” rise at your inflation rate.
+            The {year} tax and benefit rules from CRA, Service Canada and Ontario, FP Canada’s
+            returns, inflation and life expectancy, and the planner’s own choices, including the
+            stress test. Change any value in a box to try a different assumption; your changes are
+            saved with your plan. In later years, amounts marked “Grows with inflation” rise at your
+            inflation rate.
           </p>
         </div>
         <button

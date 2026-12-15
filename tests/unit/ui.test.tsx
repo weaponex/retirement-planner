@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAt } from '../../src/state/draft';
 import { RUN_DELAY_MS } from '../../src/state/store';
 import { bundledConfig } from '../../src/ui/config';
+import { SECTIONS } from '../../src/ui/settings/SettingsScreen';
 import { completePlan, singlePlan } from './helpers/draftPlan';
 import { renderApp } from './helpers/renderApp';
 
@@ -951,6 +952,24 @@ describe('the Settings layout (AR2-T1)', () => {
     expect(screen.queryByText('Placement presets')).toBeNull();
     fireEvent.change(within(nav).getByLabelText('Section'), { target: { value: 'cpp' } });
     expect(screen.getByRole('heading', { name: 'Canada Pension Plan' })).toBeTruthy();
+  });
+
+  it('shows each section with its own values only', () => {
+    renderApp(completePlan());
+    open();
+    for (const sec of SECTIONS) {
+      section(sec.title);
+      const shown = [...document.querySelectorAll('.settings-main [data-key]')].map((e) =>
+        e.getAttribute('data-key')!,
+      );
+      expect(shown.length, sec.title).toBeGreaterThan(0);
+      expect(
+        shown.filter((k) => !sec.keys.includes(k)),
+        sec.title,
+      ).toEqual([]);
+    }
+    // The random runs' tables are no longer listed (WI1).
+    expect(screen.queryByText(/Range of outcomes/)).toBeNull();
   });
 
   it('filters by changed and unchecked values and searches across sections', () => {
