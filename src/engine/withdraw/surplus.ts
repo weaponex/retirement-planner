@@ -5,6 +5,9 @@
 import { firstTfsa, fitsInRoom } from '../accounts/tfsa';
 import type { Owner, YearInProgress } from '../types';
 
+/** Below this, a forced draw is rounding, not money (the solver works to the cent). */
+const HALF_CENT = 0.005;
+
 export interface Deposit {
   accountId: string;
   amountNom: number;
@@ -37,7 +40,12 @@ export function surplusShares(
   };
   const equal: [number, number] = [0, 0];
   for (const o of alive) equal[o] = 1 / alive.length;
-  return pick(forcedByOwner) ?? pick(fallbackWeights) ?? equal;
+  // Forced draws under half a cent are rounding left in an emptied account
+  // (for example 1e-12 of a LIRA), not money forced out: without this guard
+  // they would send the whole surplus to that spouse.
+  const forcedTotal = alive.reduce<number>((t, o) => t + forcedByOwner[o], 0);
+  const forced = forcedTotal < HALF_CENT ? undefined : pick(forcedByOwner);
+  return forced ?? pick(fallbackWeights) ?? equal;
 }
 
 /**

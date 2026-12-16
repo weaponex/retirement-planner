@@ -19,6 +19,8 @@ describe('surplus (C3)', () => {
     const year = yearInProgress(accounts());
     expect(surplusShares(year, [0, 0], [10_000, 30_000])).toEqual([0.25, 0.75]);
     expect(surplusShares(year, [0, 0], [0, 0])).toEqual([0.5, 0.5]);
+    // Rounding left in an emptied account isn't a forced draw.
+    expect(surplusShares(year, [9.3e-13, 0], [10_000, 30_000])).toEqual([0.25, 0.75]);
     const widowed = yearInProgress(accounts(), [{ alive: false }, {}]);
     expect(surplusShares(widowed, [5_000, 0], [0, 0])).toEqual([0, 1]);
   });
