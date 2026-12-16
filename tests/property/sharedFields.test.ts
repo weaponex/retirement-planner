@@ -23,21 +23,35 @@ const act: fc.Arbitrary<Act> = fc.oneof(
   fc.constant<Act>({ do: 'new' }),
   fc.nat(5).map<Act>((pick) => ({ do: 'open', pick })),
   fc.nat(5).map<Act>((pick) => ({ do: 'delete', pick })),
-  fc.record({
-    do: fc.constant('set' as const),
-    path: fc.constantFrom(
-      'spouses.0.name',
-      'spouses.1.name',
-      'spouses.0.birthYear',
-      'spouses.1.birthYear',
-      'spouses.0.birthMonth',
-      'spouses.0.sexAtBirth',
-      'spouses.1.arrivedInCanadaYear',
-      'spouses.0.retirementYear',
-      'estate.legacyGoalToday',
-    ),
-    value: fc.oneof(fc.integer({ min: 1940, max: 2000 }), fc.constantFrom('Robin', 'Jo', 'F', 'M')),
-  }),
+  // Each field gets a value of its own type, as its input would give it.
+  fc.oneof(
+    fc
+      .tuple(
+        fc.constantFrom('spouses.0.name', 'spouses.1.name'),
+        fc.constantFrom('Robin', 'Jo', ''),
+      )
+      .map<Act>(([path, value]) => ({ do: 'set', path, value })),
+    fc
+      .tuple(
+        fc.constantFrom(
+          'spouses.0.birthYear',
+          'spouses.1.birthYear',
+          'spouses.1.arrivedInCanadaYear',
+          'spouses.0.retirementYear',
+        ),
+        fc.integer({ min: 1940, max: 2040 }),
+      )
+      .map<Act>(([path, value]) => ({ do: 'set', path, value })),
+    fc
+      .integer({ min: 1, max: 12 })
+      .map<Act>((value) => ({ do: 'set', path: 'spouses.0.birthMonth', value })),
+    fc
+      .constantFrom('F', 'M')
+      .map<Act>((value) => ({ do: 'set', path: 'spouses.0.sexAtBirth', value })),
+    fc
+      .integer({ min: 0, max: 900_000 })
+      .map<Act>((value) => ({ do: 'set', path: 'estate.legacyGoalToday', value })),
+  ),
   fc.integer({ min: 5000, max: 9000 }).map<Act>((value) => ({ do: 'rule', value })),
   fc.constantFrom<Act>({ do: 'household', to: 'single' }, { do: 'household', to: 'couple' }),
 );
@@ -72,7 +86,7 @@ describe('shared fields across scenarios (G-SC2)', () => {
           ).toBeUndefined();
         }
       }),
-      { numRuns: 60 },
+      { numRuns: 200 },
     );
   });
 
