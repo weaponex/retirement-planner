@@ -2,7 +2,7 @@
 
 * **Author:** weaponex
 * **Date:** 2026-11-17
-* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care); 2026-12-05 (a range of outcomes)
+* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care); 2026-12-05 (a range of outcomes); 2026-12-15 (saved scenarios, proposed)
 
 ## Overview
 
@@ -71,6 +71,7 @@ The value for the user: single, divorced and widowed people, who were shut out e
 - **Results:** a table with the plan and each scenario (spending covered or the first short year, the total shortfall, the after-tax legacy and its difference from the plan) and a chart of total savings by year, one line per run.
 - **A third goal (2026-12-15):** "Pass the stress test" sits beside the spending and legacy goals; each scenario's size (1%, 20%, 3.5%, 5 years, 15%) can be changed in Settings. A scenario passes when spending is covered every year and its legacy meets the legacy goal. The table and chart are the Charts card's "What if" tab.
 - **Combined stress tests (2026-12-15):** the five stresses are paired into three realistic tests, and Goal 3 passes when all three do: **Stagflation** (lower returns and higher inflation), **Bad timing** (a market fall at retirement and a longer life) and **Lifestyle creep** (higher spending and a longer life). Each test has its own tab in the Charts card (design decision WI11).
+- **Saved scenarios (proposed, 2026-12-15; designed as Stage SC, not built):** one plan holds up to 3 named scenarios of the same household, so a user can compare life choices such as selling an asset or keeping it. Each scenario is a full copy of the plan apart from the household details they share. The app always shows which scenario is open, and Results compares the open one with the others on the three goals and lists the inputs that differ. See "Saved scenarios" under Analysis.
 
 **Amended 2026-12-04: long-term care.** A plan can include a period of care at the end of each person's life (design decisions C1 to C7).
 
@@ -226,6 +227,42 @@ Seven review lenses read the idea, the design and the code with no knowledge of 
 
 The tab is a thin list of presets over one general asset model with a few tax flags: whether it's a principal residence, whether it's for personal use, whether it earns income, and whether it loses value. One function turns every asset into yearly amounts: extra money needed, money coming in per owner, taxable income per spouse, and estate value, probate base and gain at death. The year solver reads those amounts through the paths it already has and never learns what a cottage is. A version 1 plan loads with identical results. A plan with no assets keeps every test file identical. Every simplification is listed in Known gaps instead of hidden.
 
+### Saved scenarios (amendment, 2026-12-15)
+
+**The problem.** The planner holds one plan. To compare "sell the cottage" with "keep it", the author exported each version, imported them one at a time and wrote the inputs and results on paper. Two browser tabs are not a safe workaround: both save to the same place in the browser, so the last tab edited overwrites the other's plan.
+
+**The idea as the author framed it.**
+- A plan holds at most 3 named scenarios of one household (one person or a couple).
+- Names, sex and birth dates are shared; everything else is a full copy in each scenario. A shared base with per-scenario overrides was rejected as too hard to manage when the base and a scenario disagree.
+- Editing works as it does today. The open scenario's name is always visible.
+- A **Manage scenarios** button creates, opens and deletes scenarios.
+- Each input tab has a **Copy to other scenarios** button. It lists that tab's fields that differ from the other scenarios, with the user's recent edits already ticked, and the user picks which scenarios receive them. Copying the whole tab was rejected because it would overwrite the very choice a scenario tests (for example, "sell in 2030").
+- Results gains a section comparing the open scenario with the others on the three goals, with the inputs that differ.
+- Constraint: as few inputs as possible, but the user must always know what is the same and what differs between scenarios.
+
+Seven review lenses read the idea and the code with no knowledge of this conversation ([full report](docs/reviews/2026-12-15/scenarios-brainstorm.md)). None found it unworkable. The points below were checked against the code.
+
+#### Problems that block building as stated
+
+1. **"Scenario" already means something.** The stress-test runs are called scenarios in the code (`PlanState.scenarios`, `ScenarioId`, `ScenarioOutcome`) and the design (WI1–WI11). Settled by the author: the saved versions keep the name "scenario", and the stress-test runs are renamed in the code and design.
+2. **More must be shared than names, sex and birth dates.** Whether the plan is for one person or a couple, the plan's start year and the Settings values (including the stress-test sizes) have to be the same in every scenario, or Goal 3 compares different tests. A birth-year edit also moves other fields: it changes the retirement year and fills the life expectancy default, in every scenario.
+3. **Accounts, assets and pensions can't yet be matched across scenarios.** Account and asset ids are reused after a delete (`nextAccountId` and `addOwnedAsset` pick the lowest free number), and DB pensions have no id; they are found by position. Comparing or copying needs ids that are never reused and survive copying a scenario.
+4. **"Differs" isn't defined.** How deep nested fields are compared, which fields only make sense copied together (an account's mix and the account it follows; the spending mode and its amounts), and which tab each field belongs to.
+5. **"Recent edits" has nothing behind it.** The store's edit list is cleared about half a second after typing stops, when the plan recalculates. Pre-ticking needs its own record of edit times, and a careless rule could pre-tick the very difference a scenario exists for.
+
+#### Problems to settle in the design
+
+- **Saving and files.** The saved layout, the storage key and old files are undecided. The reviewers suggest loading an old single-plan file or saved plan as one scenario.
+- **Copying can break the target.** It can exceed the item caps, or leave a target pointing at an account or asset it doesn't have. Copy whole items, and check the target afterwards.
+- **The comparison needs its own runs.** The engine client stops a run in progress when a new one starts, so runs for the other scenarios would keep being stopped while the user types. They need their own queue or worker, with results kept per scenario. Only the stress-test call is needed for each other scenario.
+- **Two tabs get worse.** With every scenario under one storage key, "keep this version" in one tab would overwrite all of them. This stays a known gap; the feature does not fix it.
+- **Cues.** The open scenario's name must stay visible on a phone. Fixing a typo in one scenario leaves the others wrong unless copied. The comparison needs plain pass or fail words, cards on a phone, and a grouped, folded list of differences.
+- **The brief and the design need rewording** where they describe one plan: the overview, saving, export file names and the risks. Done in the design on 2026-12-15 (its overview, Persistence, Results tab and Risks).
+
+#### The ideal final result (inventive lens)
+
+What is shared is worked out by comparing the scenarios, not stored, so nothing can conflict. A difference can't be missed, and keeping a fact the same everywhere costs one action, not one per scenario.
+
 ## Goals vs. Non-Goals
 
 * **In-Scope Goals:**
@@ -266,6 +303,10 @@ The tab is a thin list of presets over one general asset model with a few tax fl
   * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.
   * Proposed for the Assets tab, not yet decided: land transfer tax and HST worked out from the rules (since 2026-12-03 the user enters selling and buying costs as a share of the price), property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50. (A HELOC and a reverse mortgage were added on 2026-12-04.)
 
+* **Saved scenarios (2026-12-15, proposed):**
+  * **In scope:** up to 3 named scenarios of one household; create, open and delete; the open one always named; a Results comparison of the three goals and the inputs that differ; old single-plan saves and files load as one scenario.
+  * **Out of scope:** scenarios of different households; more than 3; a shared base with per-scenario overrides; making two browser tabs safe.
+
 ## Alternatives Weighed
 
 **Rejected during ideation:**
@@ -303,6 +344,15 @@ The tab is a thin list of presets over one general asset model with a few tax fl
 - **Config defaults for growth rates.** Rejected by author: the user enters each rate, with "with inflation" as one of three modes.
 - **Pay covers asset costs while working** (no cash flow before retirement). Rejected by author: working years get a full cash flow.
 - **Vehicles as value only, or no vehicles.** Rejected by author: vehicles are replaced every N years.
+
+Saved scenarios (2026-12-15):
+
+- **Shared base with per-scenario overrides.** Rejected by author: too complicated to manage when the base and a scenario disagree.
+- **A switch that sends every edit to all scenarios.** Rejected by author in favour of an explicit copy button on each tab; a mode the user forgets is easy to get wrong.
+- **Copy a whole tab to other scenarios.** Rejected by author: it would overwrite the choice a scenario tests.
+- **Copy and compare only, with no copy button** (zoom-out and design lenses). Adopted by author for the first release; the copy button follows only if it proves needed. It removes most open questions (recent edits, choosing targets, half the item matching); with at most 3 scenarios, typing a new shared fact into each is cheap.
+- **Edits go to all scenarios by default, with "keep different here"** (inventive lens). Not yet decided: fewest inputs, but it can surprise the user.
+- **Extending What if or the sliders; a frozen snapshot beside the live plan; several plans under separate storage keys.** Rejected by the reviewers: the first can't express "sell the cottage in 2032", the second is no smaller and can't be refined, and the third doesn't share the household.
 
 ## Key Decisions & Staging for Next Steps
 
@@ -477,3 +527,13 @@ Added after the author's review of the results, 2026-12-02:
 - **Results can be checked by hand:** an audit workbook (.xlsx) on Results holds every year's money in and out, each account's balance and the tax, with formulas that add them up again, the rules used and how the engine works out a year (design decision A17).
 - **Sliders on Results adjust the plan in place:** "Retire sooner or later" for each person still working, "Spend more or less" for the retirement living costs, and the legacy goal. They change the same inputs as the other tabs, so every tab agrees (design decisions RA1–RA4). Red field messages are short and in the field's own units (RA5).
 - **The income chart and its table show where the money went:** spending, asset costs, contributions, tax, savings, and any shortfall, the same on Results and Withdrawals (A18). A vehicle can only lose value (A19).
+
+Saved scenarios, decisions before drafting (2026-12-15):
+
+1. **Settled:** the saved versions are called "scenarios" on screen and in the code. The stress-test runs' internal name changes instead (for example to "stress runs"), so "scenario" has one meaning.
+2. **Settled:** every scenario shares the names, sex and birth dates, whether the plan is for one person or a couple, the plan start year and Settings (including the stress-test sizes). A change to any of them applies to every scenario, and the app says so. A birth-year change keeps each scenario's retirement age, so its retirement year moves.
+3. **Settled:** copy-and-compare ships first, with no copy button.
+4. Deferred with the button: what "recent edits" means, what happens to items that exist in only one scenario, and whether there's a confirmation or an undo.
+5. **Settled:** one file holds every scenario. Export saves the whole plan; import replaces all of it after a warning. A file or saved plan from before scenarios opens as a single scenario.
+6. **Prerequisite:** accounts, assets and DB pensions get ids that are never reused and are kept when a scenario is copied.
+7. **Settled:** the comparison is a table with one column per scenario, the open one first. Rows: spending covered (or the first short year), after-tax legacy against the goal, stress tests passed (x of 3) and lifetime tax. Under it, the inputs that differ, grouped by tab and folded on a phone. A scenario still calculating says "Working out…"; one with missing inputs says "Incomplete" and names what is missing.
