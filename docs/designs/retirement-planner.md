@@ -1,21 +1,22 @@
 # Canadian Retirement Planner (Ontario, Version 1)
 
 *   **Author:** weaponex
-*   **Status:** Proposed
+*   **Status:** Built through stages 0 to 7, A, S, D, C, PH, G, WI and RA (Stage R was built, then removed by WI1); Stage SC (saved scenarios) is proposed, not built.
 *   **Date:** 2026-11-17
 *   **Last revised:** 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
 *   **Reviews:** one folder per date under [docs/reviews/](../reviews/). Findings still open are in [Known gaps from review](#known-gaps-from-review), which explains their id prefixes. Decisions the author made while the engine was built are recorded in [docs/history/build-decisions.md](../history/build-decisions.md); this document states the rules that resulted.
+*   **Reading rule:** when a later dated decision and older text disagree, the later decision wins; superseded passages are marked with the decision that replaced them ("replaced by A29", "removed by RA8").
 *   **Brief:** [concepts_brief.md](../../concepts_brief.md). Open questions O1–O21 come from it; [Open Questions](#open-questions) lists the rest.
 
 ## Overview
 
-A free retirement planner that runs entirely in a desktop web browser. It helps a Canadian couple see how three groups of decisions affect each other:
+A free retirement planner that runs entirely in a web browser, on a desktop or a phone (phones supported since 2026-12-15). It helps a Canadian couple see how three groups of decisions affect each other:
 
 1.  **Spending:** what the couple plans to spend each month, after tax, by category, in three phases of retirement (active years, slower years, later years). What the survivor spends after the first death and how much the couple wants to leave to their children after tax are set on the Estate tab.
 2.  **Savings and investing with taxes in mind:** the couple's accounts and workplace pensions, their overall investment mix, which kinds of investments to hold in which accounts (RRSP/RRIF, TFSA, non-registered, workplace pension accounts), and whether to shift toward safer investments as retirement goes on.
 3.  **Withdrawals:** which accounts to draw from and in what order, when each spouse starts CPP and OAS, RRIF minimum withdrawals, pension income splitting, the OAS clawback, and the tax due at each death.
 
-The app has six input tabs (Household, Savings, Assets, Spending, Withdrawals, Estate) and a Results tab, all over one shared plan, plus a Settings screen where every tax and benefit rule value can be changed from its default. The user can change anything on any tab, and the whole plan recalculates as they edit. Each asset class earns the same compound return every year (FP Canada's long-run estimates by default, editable), so every result can be traced and repeated. The app warns when something is at or near a known threshold and says which inputs affect it. For two choices, account placement and the withdrawal strategy, it shows what the choice is worth: lifetime tax paired with the after-tax legacy, against a same-mix-everywhere baseline for placement, and for all three strategies side by side.
+The app has six input tabs (Household, Savings, Assets, Spending, Withdrawals, Estate) and a Results tab, all over one shared plan (one scenario of it at a time, Stage SC), plus a Settings screen where every tax and benefit rule value can be changed from its default. The user can change anything on any tab, and the whole plan recalculates as they edit. Each asset class earns the same compound return every year (FP Canada's long-run estimates by default, editable), so every result can be traced and repeated. The app warns when something is at or near a known threshold and says which inputs affect it. For the withdrawal strategy it shows what the choice is worth: lifetime tax paired with the after-tax legacy for all three strategies side by side. (A placement comparison against a same-mix-everywhere baseline was shown until the author's stage 5 review replaced placement presets with each account's own mix, AR-S3; the engine keeps the baseline run, which is the plan itself in that mode.)
 
 The tool shows the effect of choices the user makes and explains why they differ. It does not give personal advice and never moves money. The app's security policy blocks it from sending network requests, so what the user enters stays in their browser; [Hosting](#hosting-and-repository-author) states the limits of that protection.
 
@@ -23,7 +24,7 @@ Version 1 is for the author and two friends, modelled as Ontario couples. The lo
 
 **One-person plans (Stage S, 2026-12-03).** A plan can be for one person who never married, is divorced or is widowed. Everything below that says "the couple" or "each spouse" applies to that one person as it already does to a survivor after the first death; [One-person plans](#one-person-plans-stage-s) lists what differs.
 
-**Saved scenarios (Stage SC, 2026-12-15; proposed).** A plan can hold up to 3 named scenarios of the same household, each a full copy of the inputs apart from the household details, start year and Settings they share, and Results compares them on the three goals and lifetime tax. Everything below that says "the plan" applies to the open scenario. See [Saved scenarios](#saved-scenarios-sc).
+**Saved scenarios (Stage SC, 2026-12-15; proposed).** A plan can hold up to 3 named scenarios of the same household, each a full copy of the inputs apart from the fields they share (SC3; retirement years and life expectancy targets are not among them), and Results compares them on the three goals and lifetime tax. Everything below that says "the plan" applies to the open scenario. See [Saved scenarios](#saved-scenarios-sc).
 
 **Assets (Stage A, 2026-11-26).** A sixth input tab, **Assets**, holds what the couple owns besides savings accounts and workplace pensions: the home, cottages or second homes, rental properties, vehicles, and a generic "other asset". Each asset changes in value every year, may cost money to keep, may carry a mortgage, may earn rent, and may be bought or sold in a chosen year. The plan counts all of that in each year's cash, in each spouse's tax, and in the estate at the second death.
 
@@ -68,9 +69,9 @@ Its tax constants were also wrong or out of date (the lowest federal rate entere
 *   every rule value (tax rates, benefit amounts, RRIF tables) stored in a versioned config file with its source, never written into code or supplied from an AI agent's memory;
 *   tests that run automatically against answers from outside sources, plus accounting checks the engine runs on every recalculation and refuses to show a result that fails them.
 
-### What the plan leaves out today (Assets, Stage A)
+### What the plan left out before Stage A (Assets)
 
-For many Ontario couples, the largest things they own are not in an RRSP or a TFSA. The plan currently ignores them, or handles them wrongly:
+For many Ontario couples, the largest things they own are not in an RRSP or a TFSA. Before Stage A the plan ignored them, or handled them wrongly (Stage A built what follows; the present tense below is kept from the amendment):
 
 *   **Property tied up in the estate.** The home is one value counted at the second death. A cottage, a rental or anything else the couple owns can't be entered at all, so the after-tax legacy leaves it out. A cottage bought for $120,000 and worth $800,000 at the second death carries a capital gains tax bill of roughly $150,000, which the plan never shows.
 *   **Downsizing, the most common late-life money move.** Selling the family home at 75 and buying a smaller one frees hundreds of thousands of dollars for spending or the TFSA. The design lists "selling a home" as a non-goal, so the plan can't show it.
@@ -80,6 +81,10 @@ For many Ontario couples, the largest things they own are not in an RRSP or a TF
 
 The effect: for a couple with a cottage, a rental or a mortgage, both headline results are wrong. Their spending-covered result and their after-tax legacy can't be trusted, which is exactly what the tool is meant to get right.
 
+### Comparing life choices (Saved scenarios, Stage SC)
+
+The planner holds one plan, but users want to compare life choices for the same household: selling the cottage or keeping it, retiring at 62 or at 65. Before Stage SC that took exporting the plan, changing it, exporting again, then importing each file in turn and writing its inputs and goals on paper. Opening the plan in two browser tabs looks like a shortcut but isn't safe: both tabs save to the same place, so the last one edited overwrites the other. The stress tests and the Results sliders can't stand in for this: they change only returns, inflation, lifespan, retirement age, spending and the legacy goal, not a choice like "sell the cottage in 2032" (SC-E).
+
 ## Goals
 
 ### Product goals
@@ -88,11 +93,11 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **G2. Tax-aware results for an Ontario couple.** Each year of the plan computes federal and Ontario tax for each spouse separately, including credits, the OAS clawback, and pension income splitting, based on actual taxable income by account type.
 *   **G3. Both deaths modelled.** Each spouse has an editable life expectancy target. The plan handles the first death (rollovers, survivor benefits, single-filer tax, survivor spending) and the second death (final-return tax on the RRIF, investments taxed as if sold, Ontario probate) and reports the after-tax legacy.
 *   **G4. Steady, traceable returns.** Each asset class earns one fixed compound return every year, from FP Canada's guidelines by default, and the user can override it. The same inputs and config always give the same results. Year-to-year market swings are not modelled in version 1 (see [Risks](#risks--mitigations)).
-*   **G5. Show what placement and the withdrawal strategy are worth.** For placement, the app shows lifetime tax paired with the after-tax legacy against a same-mix-everywhere baseline at the same returns. For withdrawals, it shows those two numbers for all three strategies side by side, and a year-by-year chart of where the money comes from under the selected one (see [Result definitions](#result-definitions)).
-*   **G6. Threshold warnings.** On every result, the app shows warnings when a defined threshold is near or crossed, each with the inputs that affect it. The list starts with 8 warnings; the author adds more after tester sessions.
+*   **G5. Show what the withdrawal strategy is worth.** (Placement was part of this goal until AR-S3 removed the placement comparison from the screens.) The app shows lifetime tax and the after-tax legacy for all three strategies side by side, and a year-by-year chart of where the money comes from under the selected one (see [Result definitions](#result-definitions)).
+*   **G6. Threshold warnings.** On every result, the app shows warnings when a defined threshold is near or crossed, each with the inputs that affect it. The list started with 8 warnings and has 11 since the later stages; the author adds more after tester sessions.
 *   **G7. Private, with a file to keep.** The app's page cannot send network requests, so plan data is not sent anywhere (limits in [Hosting](#hosting-and-repository-author)). The plan saves automatically in the browser, but browsers can clear that storage, so the export file is the copy to keep. Exports can be imported again, including into a newer version of the app. Export files are not encrypted.
 *   **G8. Defined-benefit pensions.** Either spouse can enter a DB pension from their pension statement, and the engine includes it in tax, splitting and survivor calculations.
-*   **G11. Assets in the plan.** The user can enter a home, cottages or second homes, rentals, vehicles and "other assets". Each asset's value, costs, mortgage, rent, purchase and sale flow into the right year's cash, the owner's tax, and the estate.
+*   **G11. Assets in the plan.** The user can enter a home, cottages or second homes and rentals (vehicles and "other assets" were offered until D8–D10 hid them; the engine still runs them from older files). Each asset's value, costs, mortgage, rent, purchase and sale flow into the right year's cash, the owner's tax, and the estate.
 *   **G12. Correct tax on assets.**
     *   A rental's net rent (rent less its costs and mortgage interest) is taxed as the owner's income. A **rental operating loss** (net rent below zero) reduces the owner's other income; any part larger than that income is carried forward to later years.
     *   A sale, and the deemed sale at the second death, are taxed as capital gains on the original cost. The home is exempt as the principal residence. A loss on personal-use property (a cottage, a vehicle, a personal-use "other asset") counts as zero; a **capital loss on selling a rental** or an investment "other asset" carries forward like other capital losses.
@@ -109,6 +114,17 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **G9. Sourced rule values, editable by the user.** Every default rule value lives in a config file, one per tax year, with its unit, inflation indexing, source link, date fetched and validation status. The app shows which tax year its defaults come from and flags any unvalidated default. The user can change any rule value in Settings; a changed value is marked as changed, shows the default next to it, and is saved with the plan. Refreshing the defaults every year is optional, not a required yearly task.
 *   **G10. Verified engine.** Tax results match an outside tax calculator within $1 per return on a fixed set of test cases. The full year-by-year loop matches, within $1 per cell, a reference plan built by a separate AI session from the written design; that session can share the design's misreadings (see [Risks](#risks--mitigations)). Stage A rebuilds that reference plan with its home as an asset and adds a second one with every asset feature (decision A7, OA1). The engine's accounting checks pass on every run in production, and a run that fails them shows an error instead of results.
 
+### Saved scenario goals (Stage SC)
+
+*   **G-SC1.** A user can keep up to 3 named scenarios in one plan and switch between them without exporting or importing.
+*   **G-SC2.** The shared fields (SC3, the one list) are always the same in every scenario; retirement years and life expectancy targets, also on Household, are not shared. An edit to any of them changes every scenario, and each shared field says so before it is edited: "Same in every scenario" under it whenever there are 2 or more scenarios (author, 2026-12-15). A file whose scenarios disagree on them is refused and backed up (SC7, section 1).
+*   **G-SC3.** Results shows, for every scenario: whether spending is covered every year (or the first short year), the after-tax legacy against the legacy goal, stress tests passed (x of 3) and lifetime tax, pay included (SC14), in today's dollars (the same for every scenario, because the start year and inflation are shared).
+*   **G-SC4.** Results lists every input that differs between the scenarios, labelled as on the input tabs and grouped by tab. Accounts, pensions and owned assets are matched by id, so an item present in only one scenario shows as "only in <scenario>".
+*   **G-SC5.** Typing in the open scenario never cancels the other scenarios' runs, and their columns fill in list order, each reading "Working out…" until its scenario is done. It promises the order of the work, not a time (author, 2026-12-15). How the second Worker is scheduled and stopped is in section 4.
+*   **G-SC6.** The open scenario's name is always visible on every tab, on desktop and on a phone, even when it is the only one ("Alex and Sam · Scenario 1"). It is a button that opens Manage scenarios, where any scenario, the first included, can be renamed at any time (author, 2026-12-15).
+*   **G-SC7.** One export file holds every scenario. A file or saved plan from before scenarios opens as one scenario with identical results. The new format is version 2 and saves under a new storage key, `rp.plan.v2`; the version 1 save is read once and left in place. An app from before scenarios refuses a version 2 file with its "newer version" message and doesn't see the new save, so it can never open one scenario and drop the others (author, 2026-12-15).
+*   **G-SC8.** With one scenario, Results has no Compare scenarios section and shared fields show no "Same in every scenario" notice; nothing else differs from several. The header names the scenario, and results and the protected test files are identical to today's: the engine only gains the SC14 summary figure, which no existing test or reference file reads (author, 2026-12-15).
+
 ## Non-Goals
 
 *   **Other provinces and Quebec.** Version 1 is Ontario only. No Ontario-specific values are hard-coded in the engine, so other provinces can be added later; Quebec (QPP, separate tax system) is not part of that promise.
@@ -116,7 +132,7 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Personal advice or open-ended optimization.** The app shows results of choices the user makes and compares them with simple baselines and with each other. It never says "you should", and it does not search for or pick a strategy.
 *   **Accounts, sync, servers.** No sign-in, no cloud storage, no sharing except by exporting a file.
 *   **Fetching rule values while running.** Default values are fetched at build time and bundled with the app; the user can change them in Settings.
-*   **Colour themes, PDF export.** A responsive phone layout for every tab, Assets included, is its own stage, PH (BD10, [decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08)); until then the tabs are built for desktop.
+*   **Colour themes, PDF export.** (Phones are supported since 2026-12-15; see [Non-Functional Requirements](#non-functional-requirements).)
 *   **Commuted value of DB pensions** (taking a lump sum instead of the pension).
 *   **Tax features:** alternative minimum tax, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
 *   **Employment income detail.** Payroll deductions are modelled from gross pay (item AR-H5 of the stage 5 review), and working years have a cash flow (G14). RRSP and DC pension contributions from pay are deducted, and pay earns the Canada employment amount (amended 2026-12-11, goldfish review E12); RRSP room is not checked against the pension adjustment.
@@ -134,13 +150,26 @@ The effect: for a couple with a cottage, a rental or a mortgage, both headline r
 *   **Borrowing against property beyond stage D:** refinancing or a mortgage larger than a purchase's price (D7); a draw the user plans on a HELOC or reverse mortgage, which only covers a shortfall (D1); loans for later vehicles (D8). From stage D a property can carry a HELOC or a reverse mortgage and a mortgage can renew (D1 to D6).
 *   **Plan file compatibility before the production release:** a plan exported before a schema change may not load after it (decision A7, BA-8).
 
+**Added by saved scenarios (Stage SC):**
+
+*   **Copying an edit to other scenarios** (SC4). Deferred; listed in Future Improvements.
+*   **Scenarios of different households,** such as one with a spouse and one without. Household size is shared (SC3).
+*   **More than 3 scenarios.**
+*   **A shared base with per-scenario overrides** (SC2).
+*   **Different Settings per scenario,** including the stress-test sizes (SC3).
+*   **Making two browser tabs safe.** With every scenario under one storage key, "keep this version" in one tab overwrites every scenario; this stays a known gap.
+*   **Importing one scenario into a free slot** or exporting one scenario alone (SC7).
+*   **Comparing a scenario's year-by-year rows or charts.** The comparison shows the goals, lifetime tax and the inputs that differ; each scenario's charts are seen by opening it (author, 2026-12-15).
+*   **Tips for the other scenarios.** Only the open scenario gets warnings' computed tips (SC9; author, 2026-12-15).
+
 ## Success Criteria for Version 1
 
 The author judges each tester. A tester passes when, without help, they:
 
 *   complete a full plan for their household;
 *   change one input and name one effect on another tab;
-*   state one tax-placement idea, with a dollar figure from their own results.
+*   state one tax idea, with a dollar figure from their own results, such as the difference between two strategy cards or a CPP or OAS start age (the placement comparison this criterion first named was removed by AR-S3);
+*   build two scenarios and name a goal that differs between them, without writing anything down (Stage SC).
 
 Separately, the headline results and the withdrawal-strategy comparison update within 1 second, and warning tips within 2 seconds, measured from the end of the 500 ms pause after the last edit, on the reference machine (see [Performance](#performance)).
 
@@ -148,14 +177,14 @@ Separately, the headline results and the withdrawal-strategy comparison update w
 
 O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose while drafting; O24–O31 arose from the screen mockups of 2026-11-19; OA1–OA7 arose with the Assets amendment (Stage A, 2026-11-26). A "mechanical default" is a choice the design made without asking the author, because the design's other rules left little room; the author may override it. "Needed before stage N" refers to the build stages in the [stage order](#detailed-implementation-plan).
 
-**Ids in this design.** O1–O31 and OA1–OA7 are open questions. G1–G15 are goals and CUJ 1–7 user journeys. Alternatives are lettered A–Y, then Z–BF for Stage A. **A1–A12** are the design decisions for the Assets stage ([Decisions for the Assets stage](#decisions-for-the-assets-stage-2026-11-26)). **BD1–BD23** are the numbered Assets decisions in the brief ([concepts_brief.md](../../concepts_brief.md), "Assets tab (amendment, 2026-11-26)", Key Decisions), and **BR1–BR9** the brief's Assets recommendations, carried into this design; wherever one is cited, the text beside it states the rule. **BA-1 to BA-9** are the Assets rows of [Known gaps](#known-gaps-from-review). **GS1–GS5** are the GIS decisions ([Decisions for the GIS stage](#decisions-for-the-gis-stage-gs-from-2026-12-13)), not goals. Ids with a hyphen after "AR" or "AR2" (for example AR-S3, AR2-S1) are items of the author's stage 5 reviews in [docs/reviews/2026-11-25/](../reviews/2026-11-25/).
+**Ids in this design.** O1–O31 and OA1–OA7 are open questions. G1–G15 are goals, G-SC1–G-SC8 the saved-scenario goals (under Goals), and CUJ 1–9 user journeys. Alternatives are lettered A–Y, then Z–BF for Stage A. **A1–A31** are the design decisions for the Assets stage ([Decisions for the Assets stage](#decisions-for-the-assets-stage-2026-11-26)). **BD1–BD23** are the numbered Assets decisions in the brief ([concepts_brief.md](../../concepts_brief.md), "Assets tab (amendment, 2026-11-26)", Key Decisions), and **BR1–BR9** the brief's Assets recommendations, carried into this design; wherever one is cited, the text beside it states the rule. **BA-1 to BA-9** are the Assets rows of [Known gaps](#known-gaps-from-review). **GS1–GS5** are the GIS decisions ([Decisions for the GIS stage](#decisions-for-the-gis-stage-gs-from-2026-12-13)), not goals. **SC1–SC16** are the saved-scenario decisions ([Decisions for saved scenarios](#decisions-for-saved-scenarios-sc-from-2026-12-15)), **G-SC1–G-SC8** their goals, **SC-A–SC-N** their alternatives and **SC-1** their Known gap. In SC entries, "review M7" or "review N11" names a finding of the 2026-12-15 review in [docs/reviews/2026-12-15/](../reviews/2026-12-15/). Other decision families: **S**, **D**, **C**, **R**, **PH**, **GS**, **RA** and **WI**, each in its own Decisions table. Ids like "design-2-4" are findings of the 2026-12-15 review, `<reviewer>-<round>-<n>`, in [docs/reviews/2026-12-15/](../reviews/2026-12-15/). In the Assets decisions table, "finding C5" and the like name findings of the 2026-11-26 review, not the long-term care decisions C1-C7. **SA**, **SS**, **DD**, **DC** and **DR** prefix the file entries of Stages A, S, D, C and R. "Goldfish review" means a review by reviewers given only the document (EGM); "E12" and similar ids are findings of the 2026-12-09 goldfish review of the audit workbook. **BD-1** (a Known gap, with a hyphen) is not **BD1** (a brief decision). **P1–P4** are the stage 7 decisions. Ids with a hyphen after "AR" or "AR2" (for example AR-S3, AR2-S1) are items of the author's stage 5 reviews in [docs/reviews/2026-11-25/](../reviews/2026-11-25/).
 
 | ID | Topic | Status |
 |---|---|---|
 | O1 | Inflation model | Resolved: one fixed rate ([Decisions](#decisions-made-for-this-plan)) |
 | O2 | Calendar conventions | Resolved: [Units and conventions](#units-and-conventions) |
 | O3 | Return method and asset classes | Resolved: six classes, fixed returns ([Asset classes and returns](#asset-classes-and-returns-o3)) |
-| O4 | Placement model and mix counting | Resolved: presets, face value |
+| O4 | Placement model and mix counting | Resolved: presets, face value; replaced on the screens by AR-S3 (each account's own mix) |
 | O5 | Growth-to-safety settings | Resolved: the user sets today's mix; a named shape changes the stock share over time ([Design values](#design-values-version-1)) |
 | O6 | Foreign withholding tax | Resolved: one config rate ([Tax scope](#tax-scope-o11)) |
 | O7 | Withdrawal strategies | Resolved: three strategies ([Withdrawal strategies](#withdrawal-strategies-o7-o8)) |
@@ -170,7 +199,7 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 | O16 | Test friends' situations | Resolved 2026-11-19 (author): all three test households are couples, and none needs a general "other income" stream; scope unchanged |
 | O17 | Spending categories | Resolved 2026-11-19: monthly after-tax amounts by category, or one total ([Spending tab](#spending-tab)) |
 | O18 | Recalculation mode | Resolved 2026-11-19: live, as the user edits ([Components and data flow](#components-and-data-flow)) |
-| O19 | Placement lesson in first release | Resolved: yes, built in stage 4 |
+| O19 | Placement lesson in first release | Resolved: yes, built in stage 4; replaced by AR-S3, which removed the placement comparison from the screens |
 | **O20** | **Disclaimer and FSRA check** | **Open.** Must be resolved before the URL is shared beyond testers ([Hosting](#hosting-and-repository-author)). |
 | O21 | Splitting the context document | Resolved: `docs/history/` ([file 18](#18-docshistorydecision-logmd-and-docshistoryprototype-postmortemmd-exists-stage-0)) |
 | O22 | Volatility and correlation source | Withdrawn on 2026-11-18: version 1 uses fixed returns, so no volatility or correlation is needed ([Asset classes and returns](#asset-classes-and-returns-o3)) |
@@ -197,7 +226,7 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 
 *   **Given**: A couple opens the app for the first time. No plan is saved in the browser.
 *   **When**: They enter, tab by tab: on Household, birth years and months, retirement years and life expectancy targets; on Savings, accounts, balances, DB pension (if any) and their investment mix; on Assets, their home and anything else they own (Stage A); on Spending, monthly spending by category or as one total; on Withdrawals, CPP and OAS start ages and a strategy; on Estate, the survivor spending percentage and legacy goal. Any value they don't enter keeps its default.
-*   **Then**: Results appear as soon as the plan passes the readiness check (every required field set, the mix at 100%, and, while both spouses work, living costs, asset costs and contributions within their income (A26); until then the Results tab lists what is missing), and update as they go. The Results tab shows, in today's dollars, their two goals first (whether spending is covered every year, and the first year it isn't; whether the after-tax legacy meets their goal), then any warnings, then charts of balances, income by source, tax by spouse and the estate. The plan is saved in the browser automatically.
+*   **Then**: Results appear as soon as the plan passes the readiness check (every required field set, the mix at 100%, and, while both spouses work, living costs, asset costs and contributions within their income (A26); until then the Results tab lists what is missing), and update as they go. The Results tab shows, in today's dollars, their three goals first (whether spending is covered every year, and the first year it isn't; whether the after-tax legacy meets their goal; whether the plan passes the stress test), then Compare scenarios when there are two or more, Try a change, any warnings, then charts of balances, income by source, tax by spouse and the estate. The plan is saved in the browser automatically.
 
 ### CUJ 2: Change one tab, see the others
 
@@ -209,7 +238,7 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 
 *   **Given**: A plan with results.
 *   **When**: The user opens an account on the Savings tab and chooses a different mix for it (for example Conservative for an RRSP).
-*   **Then**: The account shows its new mix, and the Results tab says the last change was that account's mix and what it did to lifetime tax and the after-tax legacy. (The author's review, AR-S3, replaced the placement comparison this journey used to cover.)
+*   **Then**: The account shows its new mix, and the results update (the summary of what the last change did is no longer shown since RA8). (The author's review, AR-S3, replaced the placement comparison this journey used to cover.)
 
 ### CUJ 4: First death
 
@@ -241,6 +270,12 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 *   **When**: The user chooses "Just me" on the Household tab, enters their own details and the survivor benefit they receive each month, and adds their accounts.
 *   **Then**: Results show one person's years, taxed as a single filer, with the survivor benefit rising with inflation and capped with their own CPP once it starts; the Estate tab has no survivor section, and the after-tax legacy is at their death.
 
+### CUJ 9: Sell the cottage or keep it (Stage SC)
+
+*   **Given**: A couple's plan with a cottage, in one scenario, "Scenario 1".
+*   **When**: The user renames it "Keep the cottage", makes a new scenario from it named "Sell the cottage", and sets the cottage to sell in 2030 there.
+*   **Then**: The header names the open scenario; Results shows Compare scenarios with both columns (spending covered, after-tax legacy against the goal, stress tests passed and lifetime tax, pay included) and one difference, the cottage's sale, under Assets. Switching between them shows each one's own results at once, and a reload or an export and import keeps both.
+
 ## Technical Plan (Architecture)
 
 ### Decisions made for this plan
@@ -253,7 +288,7 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 | How the overall mix is counted (O4) | Face value (balances as on statements); one sentence in the placement text explains the effect | Author, 2026-11-24 |
 | Asset classes (O3) | Six: Canadian, U.S., international developed and emerging-market stocks, bonds, cash and GICs, each with FP Canada's return | Author, 2026-11-19 |
 | Investment mix | The user sets today's mix across the six classes, starting from a named mix or their own; sliders keep the total at 100% | Author, 2026-11-19 |
-| Fees | One yearly fee for all investments, chosen from named levels (index ETFs, robo-advisor, mutual funds with an advisor) or entered; the levels' values are in Settings (O25) | Author, 2026-11-19 |
+| Fees | One yearly fee for all investments, chosen from named levels (index ETFs, robo-advisor, mutual funds with an advisor) or entered; the levels' values are shown read-only in Settings (P3), and the Custom fee covers other fees (O25) | Author, 2026-11-19 |
 | Withdrawal strategies (O7) | Three: Registered last, Fill lower brackets first, Early RRSP drawdown; all three shown side by side | Author, 2026-11-19 and 2026-11-24 |
 | Growth-to-safety shape (O5) | Three named shapes that change the user's own stock share over time (O26) | Author, 2026-11-19 |
 | Warning tips (O14) | Computed by nudging related inputs and rerunning the plan | Author, 2026-11-17 |
@@ -262,7 +297,7 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 | Screens | Tabs in this order: Household, Savings, Assets (Stage A), Spending, Withdrawals, Estate, Results; Settings from the header | Author, 2026-11-19 and 2026-11-26 |
 | Rule values | Defaults from the config; the user can change single values in Settings, saved with the plan; no required yearly refresh | Author, 2026-11-19 and 2026-11-24 |
 | Spending (O17) | Monthly, after tax, by category or as one total; three phases set as a share of active-years spending | Author, 2026-11-19 |
-| Retirement timing | A retirement year for each spouse; household spending starts at the first; a still-working spouse enters after-tax pay | Author, 2026-11-17 |
+| Retirement timing | A retirement year for each spouse; household spending starts at the first; a still-working spouse enters after-tax pay (replaced by A8: gross pay, with tax and payroll deductions worked out) | Author, 2026-11-17 |
 | Foreign withholding tax | One config rate on foreign dividends in the TFSA and registered accounts; unused since A29 (no dividends) | Author, 2026-11-17 |
 | Fetch checks | Tax and benefit rules fetched twice and compared; market assumptions fetched once and spot-checked | Author, 2026-11-18 |
 | Cash yields | One yield per class, an author decision; replaced by A29: no class pays a yield, every return is growth | Author, 2026-11-19 |
@@ -286,21 +321,21 @@ The design-level decisions for Stage A. "Drafting" means the author chose while 
 | A1 | **Stepped asset module.** Asset state is kept in the yearly plan state, but only `src/engine/assets/` changes it. The year solver calls it three times a year (start of year, income, end of year with the second death) and reads only what it returns. | Author, drafting |
 | A2 | **Two shortcuts:** "downsize in year Y to $X" on the home and "sell at the first death" on any asset. `normalizeInputs` turns them into plain sales and purchases in one ordered event list. | Author, drafting |
 | A3 | **At most 6 assets** per plan. | Author, drafting |
-| A4 | **One overlap notice.** When assets carry costs, Spending shows a notice naming them, in every spending mode; the user lowers the overlapping amounts and chooses "My amounts above already leave these out. Hide this." to hide it (a "Show which categories" link brings it back; it changes no figures). No category is held at $0 automatically (replaces BD14). | Author, review (C5) |
-| A5 | **Living costs while working:** one monthly amount, required while anyone works, rising with inflation. Working years run through the year solver like retired years. At the first retirement the need switches to the retirement spending; a death while working applies the survivor percentage. | Author, drafting; required and solver reuse at review (C1) |
+| A4 | **One overlap notice.** When assets carry costs, Spending shows a notice naming them, in every spending mode; the user lowers the overlapping amounts and chooses "My amounts above already leave these out. Hide this." to hide it (a "Show which categories" link brings it back; it changes no figures). No category is held at $0 automatically (replaces BD14). | Author, review 2026-11-26, finding C5 |
+| A5 | **Living costs while working:** one monthly amount, required while anyone works, rising with inflation. Working years run through the year solver like retired years. At the first retirement the need switches to the retirement spending; a death while working applies the survivor percentage. | Author, drafting; required and solver reuse at review 2026-11-26, finding C1 |
 | A6 | **Goal 1 counts working years** as well as retirement years. A purchase shortfall stays apart from Goal 1. | Author, drafting |
-| A7 | **One home model, no plan file compatibility before release.** The home is always an asset, valued like every other asset. The plan file stays schema version 1 and is changed in place; there is no migration, and a plan exported before Stage A is refused with a message. The protected reference plan is rebuilt in Stage A with its home as an asset, and the author reviews the fixture diff before the `stage-assets` tag. Compatibility is handled after the production release. | Author, review (CB1) |
-| A8 | **Gross pay, and tax on a working spouse's other income.** `grossPayToday` is the only pay input; `workingMarginalRate` and `afterTaxPayToday` are removed. A still-working spouse's other income is taxed as `incomeTax(gross pay + that income) − incomeTax(gross pay)`, using `tax/payroll.ts`'s `incomeTax` (with the payroll deductions and credits) at the spouse's real age; the clawback difference fills `clawbackNom`, and `taxableIncomeNom` includes pay. A rental operating loss larger than the owner's net income is carried forward as a non-capital loss. | Author, review (C2), detailed at the re-check |
-| A9 | **Purchases:** cash out = the price less any new mortgage; a new mortgage is entered in today's dollars and can't exceed the price; prices grow with inflation to the purchase year; money savings can't cover is a purchase shortfall and a debt in the estate; a downsize's new home keeps the old home's owner and costs unless edited. | Author, review (C3) |
-| A10 | **Vehicles:** a vehicle keeps a falling value, which counts in the estate, and its replacement is a yearly cost (the replacement price ÷ the years between replacements, rising with inflation). No vehicle loans, sales or purchases, and no tax on a vehicle. | Author, review (C6) |
-| A11 | **No cottage-designation comparison** on the Estate tab (BA-2). | Author, review (C7) |
+| A7 | **One home model, no plan file compatibility before release.** The home is always an asset, valued like every other asset. The plan file stays schema version 1 and is changed in place; there is no migration, and a plan exported before Stage A is refused with a message. The protected reference plan is rebuilt in Stage A with its home as an asset, and the author reviews the fixture diff before the `stage-assets` tag. Compatibility is handled after the production release. | Author, review 2026-11-26, finding CB1 |
+| A8 | **Gross pay, and tax on a working spouse's other income.** `grossPayToday` is the only pay input; `workingMarginalRate` and `afterTaxPayToday` are removed. A still-working spouse's other income is taxed as `incomeTax(gross pay + that income) − incomeTax(gross pay)`, using `tax/payroll.ts`'s `incomeTax` (with the payroll deductions and credits) at the spouse's real age; the clawback difference fills `clawbackNom`, and `taxableIncomeNom` includes pay. A rental operating loss larger than the owner's net income is carried forward as a non-capital loss. | Author, review 2026-11-26, finding C2, detailed at the re-check |
+| A9 | **Purchases:** cash out = the price less any new mortgage; a new mortgage is entered in today's dollars and can't exceed the price; prices grow with inflation to the purchase year; money savings can't cover is a purchase shortfall and a debt in the estate; a downsize's new home keeps the old home's owner and costs unless edited. | Author, review 2026-11-26, finding C3 |
+| A10 | **Vehicles:** a vehicle keeps a falling value, which counts in the estate, and its replacement is a yearly cost (the replacement price ÷ the years between replacements, rising with inflation). No vehicle loans, sales or purchases, and no tax on a vehicle. (Superseded on screen by D8–D10: vehicles are no longer offered; the engine keeps this rule for older files and the assets reference plan, BD-1.) | Author, review 2026-11-26, finding C6 |
+| A11 | **No cottage-designation comparison** on the Estate tab (BA-2). | Author, review 2026-11-26, finding C7 |
 | A13 | **Single households are their own stage,** built right after Stage A is tagged; the brief and this design are amended for a one-person plan first. Version 1 stays couples-only until then. | Author, 2026-12-02 |
-| A14 | **A vehicle can have a loan today:** balance, rate and monthly payment, like a mortgage held today, but compounded monthly (`rate ÷ 12`), as car loans are usually quoted; it is paid down on the mortgage's yearly schedule and counts in the estate's debts (never against probate, which covers real property only). Replacements stay cash, spread as a yearly cost (A10). | Author, 2026-12-02 |
+| A14 | **A vehicle can have a loan today:** balance, rate and monthly payment, like a mortgage held today, but compounded monthly (`rate ÷ 12`), as car loans are usually quoted; it is paid down on the mortgage's yearly schedule and counts in the estate's debts (never against probate, which covers real property only). Replacements stay cash, spread as a yearly cost (A10). (Superseded on screen by D8–D10: vehicles are no longer offered; the engine keeps this rule for older files and the assets reference plan, BD-1.) | Author, 2026-12-02 |
 | A15 | **Sales are markers on the income chart,** not a stacked band: a sale year's proceeds stretched the axis until the other sources, rent included, were hairlines. Each sale year gets a labelled marker; the year readout and the Withdrawals breakdown still show the amount. | Author, 2026-12-02 |
 | A16 | **The chosen year's drawdown, one bar per account type,** under the income chart on Results and Withdrawals (author, 2026-12-02, replacing a single bar of the year's sources the same day): each bar is the balance on January 1 with its top hatched for what was drawn that year, and a line where the balance ended after growth and deposits; one scale for every year. The bars follow the year slider, and Play and Pause step through the years (no Play or animation under the system's reduced-motion setting). CPP, OAS and a DB pension have no balance, so they have no bar. | Author, 2026-12-02 |
 | A17 | **An audit workbook on Results:** "Download the audit workbook (.xlsx)" builds a spreadsheet in the browser (nothing is sent): Read me (the results, the sheets, the year's steps), Assumptions, Year by year (future dollars: money in, where it went, not covered, with a check that is 0 every year and the spending need worked out again by formula), Today dollars (the same ÷ the inflation factor: the Income by source chart and its table, line for line), Accounts (each account's roll-forward worked out again), Account bars (`SUMIFS` from Accounts), Tax, Assets (value and mortgage identities), Estate, Inputs and Rules (every rule with its source). Tax, benefits, RRIF and LIF limits and the withdrawal solve are given as the engine's amounts, not formulas. Written by a small in-repo writer (`src/ui/export/xlsx.ts`, a stored zip), so no library is added. Named like the plan file, `retirement-plan-audit-<names>-<date>-<time>.xlsx` (author, 2026-12-04). | Author, 2026-12-02 |
 | A18 | **Where the money went, on the chart and in the table** (author, 2026-12-02: the green "saved" band was showing asset costs and contributions as money not needed). Over the stacked sources, from $0: the spending need, then asset costs, mortgage payments and purchases, contributions from pay and tax, up to the dashed line, which is everything the year has to pay ("Everything to pay, after tax"), then what was saved above it, each capped at the stack; a red dashed band between the stack and the line is what was not covered, and the first year not covered is marked "short" in red on the x axis, ahead of any marker it would overlap (amended 2026-12-11: the line was the spending need alone, so a year whose income covered spending but not its costs and tax looked covered). The breakdown lists money in, where it went and not covered, with two bars in the chart's colours and the line "in + not covered = out". Results shows the same chart, account bars and breakdown as Withdrawals (one `IncomeView`). The account bars get a y axis with round gridlines. | Author, 2026-12-02 |
-| A19 | **A vehicle cannot gain value:** its rate is kept as a negative yearly change (A10), so a positive stored rate (a plan saved before "Loses each year", or a negative number typed there) is refused with "Enter how much it loses each year as a positive percent" instead of compounding upward. | Author, 2026-12-02 |
+| A19 | **A vehicle cannot gain value:** its rate is kept as a negative yearly change (A10), so a positive stored rate (a plan saved before "Loses each year", or a negative number typed there) is refused with "Enter how much it loses each year as a positive percent" instead of compounding upward. (Superseded on screen by D8–D10: vehicles are no longer offered; the engine keeps this rule for older files and the assets reference plan, BD-1.) | Author, 2026-12-02 |
 | A20 | **A LIRA or LIF left to the spouse is no longer locked in** (author, 2026-12-02, after the pressure tests found the engine stopped when a LIF passed to a survivor under 41, the LIF table's first age): it passes as an RRSP or RRIF (Reg. 909, Schedule 3 s. 11 and Schedule 1.1 s. 14), so no LIF maximum applies to the survivor at any age. A rule without a number, so no config key. Both reference plans give the same rows. | Author, 2026-12-02 |
 | A21 | **A sale for less than its mortgage is not negative sales** (author, 2026-12-02, from the pressure tests): the sale's proceeds after the payoff count in Sales only down to $0; the rest of the payoff counts in "asset costs and mortgage payments", so the chart and the breakdown never show a negative source and the year still balances. Each asset's own proceeds (Assets sheet) keep the true, negative figure. | Author, 2026-12-02 |
 | A22 | **Sharing the mix of an account with no mix of its own** (author, 2026-12-02, from the pressure tests): such an account uses the plan's mix, so turning on "Use this mix for every account" on it clears the other accounts' own mixes and every account uses the plan's mix. | Author, 2026-12-02 |
@@ -405,13 +440,13 @@ The author approved all nine as drawn in the phone mockup [Phone.html](mockups/P
 
 | # | Decision | Source |
 |---|---|---|
-| PH1 | **A one-line header:** the app's name, the plan's name and a ⋯ menu holding Export, Import, Load sample plan, Settings and the tax-year chip. Export's tooltip becomes a line in the menu. Settings has a "‹ Plan" back link in place of the header. | Author, 2026-12-08 |
+| PH1 | **A one-line header:** the app's name, the plan's name, the open scenario's name as a button (SC11, added 2026-12-15; the household name gives way first) and a ⋯ menu holding Export, Import, Load sample plan, Settings and the tax-year chip. Export's tooltip becomes a line in the menu. Settings has a "‹ Plan" back link in place of the header. | Author, 2026-12-08 |
 | PH2 | **The tabs in one row that scrolls sideways** and stays at the top while the page scrolls; the current tab scrolls into view, and a fade on the right shows more tabs. | Author, 2026-12-08 |
-| PH3 | **A results bar at the bottom of every input tab** (not Results; Withdrawals since RA7): whether spending is covered (or the first short year) and the after-tax legacy, from the plan's run; tapping it opens Results. While a run is in progress it greys and shows the last result. The range of outcomes is not in the bar. Shown on a desktop too since 2026-12-15 (RA6). | Author, 2026-12-08 |
+| PH3 | **A results bar at the bottom of every input tab** (not Results; Withdrawals since RA7): whether spending is covered (or the first short year) and the after-tax legacy, from the plan's run; tapping it opens Results. While a run is in progress it greys and shows the last result. The stress tests are not in the bar. Shown on a desktop too since 2026-12-15 (RA6). | Author, 2026-12-08 |
 | PH4 | **Tables become lists:** accounts (grouped under each spouse's name; the balance still typed in the row), assets and spending categories show as two-line rows with no sideways scroll; a row's arrow opens its editor. | Author, 2026-12-08 |
 | PH5 | **Editors open full screen** with "‹ Back" and Done at the top; groups stack, each heading and note above its fields; Remove sits at the bottom. Edits still save as they are made. Choices of more than three options become radio lists. | Author, 2026-12-08 |
 | PH6 | **The withdrawal strategies become a stacked choice list:** one per row, with lifetime tax, what's left and the difference from the first; "To TFSA" and clawback years move into each one's "Learn more". | Author, 2026-12-08 |
-| PH7 | **Charts fill the width and are taller** (about 220 pixels); the year readout sits below the chart instead of over it; the colour key folds under "Show key"; the chart picker scrolls sideways. Tables ("View as table", Settings) keep their first column fixed while the rest scrolls. Long notes (the CPP estimate paragraph, what happens at the first death, how the random runs are drawn) fold away; the second spouse's card folds to a summary line while the first is open. | Author, 2026-12-08 |
+| PH7 | **Charts fill the width and are taller** (about 220 pixels); the year readout sits below the chart instead of over it; the colour key folds under "Show key"; the chart picker scrolls sideways. Tables ("View as table", Settings) keep their first column fixed while the rest scrolls. Long notes (the CPP estimate paragraph, what happens at the first death) fold away; the second spouse's card folds to a summary line while the first is open. | Author, 2026-12-08 |
 | PH8 | **Dialogs become bottom sheets** with full-width buttons: the disclaimer, import, replacing with the sample, and the other-tab notice. The failed-save alert gains an Export link. | Author, 2026-12-08 |
 | PH9 | **Touch sizes:** buttons and fields at least 40 pixels tall; inputs use 15-pixel text or larger so the phone does not zoom in; number fields bring up the number keypad. | Author, 2026-12-08 |
 
@@ -453,12 +488,12 @@ These replace the random outcomes of Stage R (R1 to R10), which are removed.
 | WI3 | **The 20% fall:** every investment in every account, bonds and cash included, returns −20% (after fees) in the year the first person retires, or in the first year if everyone has retired at the start; every other year earns the usual returns. The home, other property and pensions don't fall. | Author, 2026-12-14 |
 | WI4 | **Inflation at 3.5% for the whole plan,** as a `market.inflation` rule override: spending in today's dollars, benefits, tax brackets and indexed pensions rise at 3.5%, and today's dollars for that run are worked out at 3.5%. Returns stay as entered, so they are lower after inflation. | Author, 2026-12-14 |
 | WI5 | **Shown as a table and a chart** in a "What if" section on Results, where the range of outcomes was: one row for the plan and one per scenario, with whether spending is covered every year (or the first short year), the total shortfall, the after-tax legacy and its difference from the plan; under it, total savings by year in today's dollars, one line per run, with "View as table". A note says what each scenario changes. | Author, 2026-12-14 |
-| WI6 | **Checked by unit tests:** the plan's row matches the main result; the inflation and spending runs match the plan run with that override or those amounts; the longevity run ends 5 years later; the fall lands in the first retirement year. | Author, 2026-12-14 |### Components and data flow
+| WI6 | **Checked by unit tests:** the plan's row matches the main result; the inflation and spending runs match the plan run with that override or those amounts; the longevity run ends 5 years later; the fall lands in the first retirement year. | Author, 2026-12-14 |
 | WI7 | **A third goal, "Pass every what-if":** met when all five scenarios pass. A scenario passes when spending is covered every year and its after-tax legacy meets the legacy goal (with no goal set, only spending counts); the legacy slider (RA4) lowers the goal. The card shows "N of 5 pass", a line per scenario with a tick or a cross and why it fails ("short from 2041", "legacy $50k below goal"), and "See the what-ifs". Until the runs arrive it shows "Working out the what-ifs…" with no badge. | Author, 2026-12-15 |
 | WI8 | **The detail is the "What if" tab of the Charts card,** after Estate, replacing the separate What if section: the table (with each scenario's tick or cross), total savings by year as a chart or, with "View as table", a table, and what each scenario changes. "See the what-ifs" opens that tab. Supersedes WI5's placement. | Author, 2026-12-15 |
 | WI9 | **The stress test's sizes are editable in Settings,** in a "Stress test" section: `planning.stress.lower_return` (0.01), `.market_fall` (0.20), `.inflation` (0.035), `.extra_years` (5) and `.spending_increase` (0.15), author decisions validated like other planning values. A change is a rule override, saved with the plan, and the scenario names and notes follow it ("Returns 2% lower"). | Author, 2026-12-15 |
-| WI10 | **Goal 3 reads "Pass the stress test".** Under the title, "N of 5." then "This plan was able to cover your retirement spending and legacy goal under stress." when all pass, or "This plan failed the stress test." when any fails; the per-scenario lines stay; the link reads "Details"; the sentence "Your plan run again with one thing changed at a time." is removed. | Author, 2026-12-15 |
-| WI11 | **Three combined stress tests replace the five single what-ifs.** The stresses are paired into realistic cases, each run once: **Stagflation** (returns 1% lower and inflation 3.5%: does buying power survive a sluggish, expensive economy?), **Bad timing** (a 20% fall at retirement and 5 years longer: can savings recover from a crash just as you retire and still last?) and **Lifestyle creep** (spending 15% higher and 5 years longer: is the budget too tight for a long, active retirement?). The sizes are still WI9's five Settings values; WI3, WI4 and RA3 still say how each stress works. Goal 3 is met when all three pass (WI7's rule), and reads "N of 3."; each line names the test and what it combines, and "Details" opens the first failing test, else Stagflation. Each test is its own tab of the Charts card after Estate (Stagflation, Bad timing, Lifestyle creep), replacing the What if tab: a line saying what it combines, what it checks and whether it passes; a table with the plan and the test; total savings by year for the two, as a chart or a table; and what the test changes. Supersedes WI2's five runs, WI6's per-scenario checks and WI8's single tab. | Author, 2026-12-15 |
+| WI10 | **Goal 3 reads "Pass the stress test".** Under the title, "N of 5." then "This plan was able to cover your retirement spending and legacy goal under stress." when all pass, or "This plan failed the stress test." when any fails; the per-scenario lines stay; the link reads "Details"; the sentence "Your plan run again with one thing changed at a time." is removed. Changed by the author on 2026-12-15 (Stage 7 review) to conditional wording, kept short, under "N of 3.": "Under these assumptions, spending and the legacy goal hold in every test." when all pass, or "Under these assumptions, N fall short." when any fails (N the number that fail). | Author, 2026-12-15 |
+| WI11 | **Three combined stress tests replace the five single what-ifs.** The stresses are paired as the author chose, each pair run once: **Stagflation** (returns 1% lower and inflation 3.5%), **Bad timing** (a 20% fall at retirement and 5 years longer) and **Lifestyle creep** (spending 15% higher and 5 years longer). Each test's tab shows a question as screen text (quoted under Results tab, Stress tests). The sizes are still WI9's five Settings values; WI3, WI4 and RA3 still say how each stress works. Goal 3 is met when all three pass (WI7's rule), and reads "N of 3."; each line names the test and what it combines, and "Details" opens the first failing test, else Stagflation. Each test is its own tab of the Charts card after Estate (Stagflation, Bad timing, Lifestyle creep), replacing the What if tab: a line saying what it combines, what it checks and whether it passes; a table with the plan and the test; total savings by year for the two, as a chart or a table; and what the test changes. Supersedes WI2's five runs, WI6's per-scenario checks and WI8's single tab. | Author, 2026-12-15 |
 
 #### Decisions for saved scenarios (SC, from 2026-12-15)
 
@@ -468,17 +503,22 @@ The brainstorm and its review are in the [brief](../../concepts_brief.md) ("Save
 |---|---|---|
 | SC1 | **A plan holds 1 to 3 named scenarios of one household,** so a user can compare life choices (selling an asset or keeping it, retiring earlier) side by side instead of exporting, importing and writing results on paper. | Author, 2026-12-15 |
 | SC2 | **Each scenario is a full copy of the plan's inputs,** apart from the shared fields (SC3). A shared base with per-scenario overrides was rejected: too hard to manage when the base and a scenario disagree. | Author, 2026-12-15 |
-| SC3 | **Shared by every scenario:** each spouse's name, sex at birth, birth year and birth month; whether the plan is for one person or a couple; `planStartYear`; and `ruleOverrides` (Settings, including the stress-test sizes, so Goal 3 runs the same tests everywhere). An edit to any of them is written to every scenario. With 2 or more scenarios each shared field shows a fixed line, "Same in every scenario", and Settings "Settings apply to every scenario.", so the user knows before editing (author, 2026-12-15; replaces a notice shown after the edit). A birth-year change keeps each scenario's retirement **age** through the AR-H1 rule, applied to every scenario. | Author, 2026-12-15 |
+| SC3 | **Shared by every scenario.** The rule: facts about the people that no life choice changes, plus the household's size, the start year and Settings. Today that is: each spouse's name, sex at birth, birth year, birth month and years in Canada (`arrivedInCanadaYear`, or `yearsInCanadaAt65` where a plan holds that form instead; added by the author, 2026-12-15, review N11: a fixed fact that drives OAS and GIS); whether the plan is for one person or a couple; `planStartYear`; and `ruleOverrides` (Settings, including the stress-test sizes, so Goal 3 runs the same tests everywhere). An edit to any of them is written to every scenario. With 2 or more scenarios each shared field shows a fixed line, "Same in every scenario", and Settings "Settings apply to every scenario.", so the user knows before editing (author, 2026-12-15; replaces a notice shown after the edit). A birth-year change keeps each scenario's retirement **age** through the AR-H1 rule, applied to every scenario. | Author, 2026-12-15 |
 | SC4 | **First release: create, open, rename, delete and compare.** There is no "Copy to other scenarios" button: a fact that changes later (a new RRSP balance) is typed into each scenario, at most 3 times. The button (a list of the tab's differences with recent edits ticked) is a [Future Improvement](#future-improvements). | Author, 2026-12-15 |
-| SC5 | **The name "scenario" is used on screen and in the code.** The stress-test runs are renamed "stress test" in the code instead: `runScenarios` becomes `runStressTests`, `ScenarioId` `StressTestId`, `ScenarioOutcome` `StressTestOutcome`, `PlanState.scenarios` `stressTests`, `src/engine/scenarios/` `src/engine/stressTests/`, and the Worker's third message `'stressTests'`. Screen text already says "stress test". | Author, 2026-12-15 |
-| SC6 | **Ids are never reused across a plan.** A new account or owned asset takes the number one above the highest of its prefix in **any** scenario of the plan; DB pensions gain an `id` (`db-<owner>-<n>`, numbered the same way), and the store's DB-pension actions address them by id, not position. A new scenario keeps the ids of the one it copies. Items are matched across scenarios by id. | Review, 2026-12-15 (prerequisite); confirmed by the author, 2026-12-15 |
+| SC5 | **The name "scenario" is used on screen and in the code for saved scenarios only.** The stress-test runs are renamed "stress test" instead, by one rule: every `Scenario*` or `scenario*` identifier, file name and message type in the stress-test code becomes `StressTest*` or `stressTest*` (for example `runScenarios` → `runStressTests`, `ScenarioOutcome` → `StressTestOutcome`, `PlanState.scenarios` → `stressTests`, `src/engine/scenarios/` → `src/engine/stressTests/`, the Worker's third message `'stressTests'`). On screen, the stress-test table's "Scenario" column header becomes "Stress test" and its label "What if: each scenario's outcome" becomes "Each stress test's outcome"; a test checks the stress-test components never show the word "scenario". | Author, 2026-12-15 |
+| SC6 | **Account, asset and pension ids are never reused while any scenario holds them.** A new account or owned asset takes the number one above the highest of its prefix in **any** scenario of the plan; DB pensions gain an `id` (`db-<owner>-<n>`, numbered the same way), and the store's DB-pension actions address them by id, not position. A new scenario keeps the ids of the one it copies. Items are matched across scenarios by id. | Review, 2026-12-15 (prerequisite); confirmed by the author, 2026-12-15 |
 | SC7 | **One file holds every scenario,** in a new format, version 2, saved under a new storage key, `rp.plan.v2`. Export saves the whole plan; Import replaces every scenario after a warning. A version 1 file or save opens as one scenario, "Scenario 1", with identical results; `rp.plan.v1` is read once and never written or removed. An app from before scenarios refuses a version 2 file, so it can never open one scenario and drop the others. | Author, 2026-12-15 |
-| SC8 | **Results compares the open scenario with the others** in a "Compare scenarios" section, shown when there are 2 or more: one column per scenario, the open one first; rows for spending covered (or the first short year), the after-tax legacy against the goal, stress tests passed (x of 3) and lifetime tax, each in that scenario's today's dollars. Under it, the inputs that differ, grouped by tab and folded on a phone. A scenario still calculating reads "Working out…"; one that isn't ready reads "Incomplete" and names what is missing. | Author, 2026-12-15 |
-| SC9 | **The other scenarios run on their own Worker,** one at a time, so typing in the open scenario never cancels them: each runs the main pass with summary rows and its stress tests, no tips. Results are kept per scenario and rerun only when that scenario's inputs or a shared field change. | Review, 2026-12-15; confirmed by the author, 2026-12-15 |
+| SC8 | **Results compares the open scenario with the others** in a "Compare scenarios" section, shown when there are 2 or more: one column per scenario, the open one first; rows for spending covered (or the first short year), the after-tax legacy against the goal, stress tests passed (x of 3) and lifetime tax, pay included (SC14), in today's dollars (the same for every scenario, because the start year and inflation are shared). Under it, the inputs that differ, grouped by tab and folded on a phone. A scenario still calculating reads "Working out…"; one that isn't ready reads "Incomplete" and names what is missing. | Author, 2026-12-15 |
+| SC9 | **The other scenarios run on their own Worker,** one at a time, so typing in the open scenario never cancels them (a plan load, opening or deleting the scenario being run, or a shared edit that makes it stale stops that run; section 4): each runs the same full first message as the open scenario and its stress tests, with no tips, so every scenario has one result shape and switching to it is instant. Results are kept per scenario and rerun only when that scenario's inputs change (a shared field included), never because it stopped being the open one. The columns promise an order, not a time (formerly SC13). | Review, 2026-12-15; confirmed by the author, 2026-12-15 |
 | SC10 | **Switching scenarios** saves the open one, opens the other with its own results, and drops any slider moves not yet applied (RA9) and the "what the last change did" summary. The Results sliders always change only the open scenario. | Design, 2026-12-15; confirmed by the author, 2026-12-15 |
-| SC11 | **The open scenario's name always shows** in the header, on every tab and on a phone, even when it is the only one ("Alex and Sam · Scenario 1"), and opens Manage scenarios, where any scenario can be renamed. With one scenario the only difference is that Results has no Compare scenarios section. | Author, 2026-12-15 |
+| SC11 | **The open scenario's name always shows** in the header, on every tab and on a phone, even when it is the only one ("Alex and Sam · Scenario 1"), and opens Manage scenarios, where any scenario can be renamed. With one scenario, Results has no Compare scenarios section and shared fields show no "Same in every scenario" notice. | Author, 2026-12-15 |
 | SC12 | **The comparison has no year-by-year chart,** and the other scenarios get no tips; each scenario's charts and tips are seen by opening it. | Author, 2026-12-15 |
-| SC13 | **The other scenarios' results promise an order, not a time:** each runs the main pass (for lifetime tax) and its stress tests, one at a time, and its column reads "Working out…" until done. | Author, 2026-12-15 |
+| SC13 | **Folded into SC9 and G-SC5** (2026-12-16, Stage 8 review): the order-not-time promise is stated there. | Author, 2026-12-15 |
+| SC14 | **The comparison's tax row includes tax on pay:** "Lifetime tax, pay included", the plan's lifetime tax plus the income tax on each working spouse's pay, so a scenario that retires later doesn't look cheaper on tax because its pay tax is left out. The engine adds `payTaxNom` and `payTaxToday` to the plan summary only, summed the way lifetime tax is; the year's pay tax is passed from the year solver to `runPath` beside the row, not added to `YearRow`, so the reference CSV columns can't change. "Tax on pay" is the federal and Ontario income tax on the pay alone (A8; `workingTax(...).payTax` in `src/engine/tax/payroll.ts` works it out as `incomeTax` on the gross pay), not CPP or EI contributions; lifetime tax itself, and every other screen, are unchanged. | Author, 2026-12-15 (review M7) |
+| SC15 | **Safari export reminder** (phones supported, 2026-12-15): on Safari, when the plan has changed since its last export and that export is more than 7 days old (`meta.lastExportedAt` in the saved plan; never exported counts as old), the save notice under the header reads "Safari may delete this plan if the site isn't visited for 7 days. Export a copy." It goes when the user exports. | Author, 2026-12-15 (review design-2-4) |
+| SC16 | **The legacy goal stays per scenario** (`estate.legacyGoalToday` is not shared): each scenario can aim for a different legacy. In Compare scenarios each column's legacy row names its own goal ("$2.31M · goal $250k"), and when the goals differ, a note under the table says the legacy rows and the stress-test counts are judged against each scenario's own goal. | Author, 2026-12-15 (review design-3-1) |
+
+### Components and data flow
 
 ```text
 +---------------------------- Browser (app page) ------------------------------+
@@ -487,6 +527,7 @@ The brainstorm and its review are in the [brief](../../concepts_brief.md) ("Save
 |  +--------------+  edits --------->  +---------------------------------+     |
 |  | Household    |                    | inputs + ruleOverrides          |     |
 |  | Savings      |  <------ reads --  |   + inputsRevision              |     |
+|  | Assets       |                    |                                 |     |
 |  | Spending     |                    | result (+ revision it came from)|     |
 |  | Withdrawals  |                    | previousResult (for the diff)   |     |
 |  | Estate       |                    +-------+-------------------^-----+     |
@@ -530,7 +571,11 @@ The screens are described in [Screens](#screens).
 *   While a run is in progress, the previous figures stay on screen, faded, with "Updating…", so nothing jumps; the Results tab badge reads "Updating".
 *   Before replacing the result, the store keeps the one it replaces. The store still works out what the last change did (the differences in the headline numbers, naming the edit), but since 2026-12-15 no screen shows it (RA8). The previous result is not saved across browser sessions.
 
-**Worker.** All calculation runs in a Web Worker so the screen stays responsive while the user types. The Worker is created from a `blob:` URL of the bundled Worker code, so it runs under the page's security policy. A run happens in two parts: first the user's plan, the placement baseline and the other two withdrawal strategies (what the screens need), then the warning tips, which follow in a second message. A failure in any of the first part's runs blocks the results and shows the error; a tip rerun that fails is dropped and logged, and the other tips are shown. No shared memory, streamed partial results or cache between runs are used.
+**Worker.** All calculation runs in a Web Worker so the screen stays responsive while the user types. The Worker is created from a `blob:` URL of the bundled Worker code, so it runs under the page's security policy. A run happens in three parts: first the user's plan, the placement baseline and the other two withdrawal strategies (what the screens need), then the warning tips in a second message, then the stress tests in a third (WI1). A failure in any of the first part's runs blocks the results and shows the error; a tip rerun that fails is dropped and logged, and the other tips are shown. No shared memory, streamed partial results or cache between runs are used.
+
+#### Saved scenarios (Stage SC)
+
+The diagram above shows one plan, as built before Stage SC. With saved scenarios the store holds every scenario, `inputs` is the open one, a second Worker runs the other scenarios, and the saved plan holds every scenario; see the diagram and parts 1 to 4 of [Saved scenarios](#saved-scenarios-sc).
 
 #### Assets (Stage A)
 
@@ -586,7 +631,7 @@ The screens are described in [Screens](#screens).
 *   **Rates are fractions** (0.046 for 4.6%), as everywhere in the engine; the screens show percentages.
 *   **Growth modes** turn into one nominal yearly rate in `normalizeInputs`: "with inflation" = `market.inflation` (including a Settings override); "inflation plus or minus X" = (1 + inflation) × (1 + X) − 1; "fixed X" = X. X may be negative; a value never falls below $0.
 *   **Rent and costs** rise with inflation whatever the asset's growth rate; the help text says so (property tax doesn't follow the assessed value). Monthly amounts (rent, living costs while working) count as `MONTHS_PER_YEAR` × the monthly amount.
-*   **Year-end amounts** (an asset's end value, a mortgage's end balance) are converted to today's dollars with the next year's deflator, like account balances (AR2-R1). **The estate too** (author, 2026-12-09, after the goldfish review of the audit workbook found the Estate sheet and the Account bars valuing the same December 31 balances with different factors): it is valued on December 31 of the second death year, so every estate figure in today's dollars, the after-tax legacy and the legacy goal check included, uses the next year's deflator (`estateFactor`). So does the range of outcomes, for each run's legacy and its yearly savings. A home growing with inflation is worth its value today; the legacy is one year's inflation lower than with the death year's deflator. The nominal estate is unchanged, and so are the protected reference fixtures, which hold only nominal values.
+*   **Year-end amounts** (an asset's end value, a mortgage's end balance) are converted to today's dollars with the next year's deflator, like account balances (AR2-R1). **The estate too** (author, 2026-12-09, after the goldfish review of the audit workbook found the Estate sheet and the Account bars valuing the same December 31 balances with different factors): it is valued on December 31 of the second death year, so every estate figure in today's dollars, the after-tax legacy and the legacy goal check included, uses the next year's deflator (`estateFactor`). So do the stress tests (WI), for each run's legacy and its yearly savings. A home growing with inflation is worth its value today; the legacy is one year's inflation lower than with the death year's deflator. The nominal estate is unchanged, and so are the protected reference fixtures, which hold only nominal values.
 
 ### Config contract
 
@@ -600,7 +645,7 @@ The screens are described in [Screens](#screens).
     *   `federal.*`: federal tax brackets and credits (including the medical expense credit, Stage C), dividends and capital gains, OAS, GIS (Stage G), CPP, RRIF, TFSA and pension splitting;
     *   `ontario.*`: Ontario tax brackets and credits (including the medical expense credit), surtax, Health Premium, Tax Reduction, probate, the LIF maximum table and unlock share, the long-term care basic-room co-payment (Stage C, C5), and GAINS (Stage G);
     *   `market.*`: `market.<class>.geometric_return` and `market.<class>.yield` for each of the six asset-class ids below, `market.inflation` and `market.foreign_withholding_rate`;
-    *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`, since Stage R `planning.random.volatility` and `planning.random.correlation`, and since 2026-12-15 the stress test's sizes `planning.stress.lower_return`, `.market_fall`, `.inflation`, `.extra_years` and `.spending_increase` (WI9)), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`, and the CIA's CPM2014 mortality tables and improvement scale (`planning.mortality.*`, Stage R);
+    *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`, `planning.random.volatility` and `planning.random.correlation` (Stage R; unused since WI1, kept in config), and since 2026-12-15 the stress test's sizes `planning.stress.lower_return`, `.market_fall`, `.inflation`, `.extra_years` and `.spending_increase` (WI9)), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`, and the CIA's CPM2014 mortality tables and improvement scale (`planning.mortality.*`, Stage R);
     *   `warnings.*`: `warnings.triggers` and `warnings.nudge_steps`.
 
     `src/engine/config/keys.ts` is the authoritative list of keys. [config/SOURCES.md](../../config/SOURCES.md) gives each key's unit, source page and where on the page the value appears, and `config:check` fails unless the two list exactly the same keys. A new key is added to both together. This document names a key only where a rule uses it.
@@ -609,13 +654,13 @@ The screens are described in [Screens](#screens).
     *   starting mixes: `conservative`, `balanced`, `growth`, `custom`;
     *   fee levels: `index_etf`, `robo`, `advisor`, `custom`;
     *   shapes: `steady`, `gradual_shift`, `safety_first_regrow`;
-    *   presets: `bonds_sheltered_first`, `growth_tax_free_first` (the baseline `same_mix` is internal and never saved);
+    *   presets: `own_mix` (the default since AR-S3), `bonds_sheltered_first`, `growth_tax_free_first` (the baseline `same_mix` is internal and never saved);
     *   strategies: `registered_last`, `fill_brackets`, `early_rrsp`;
     *   bracket levels: `first_bracket`, `oas_threshold`;
     *   spending categories: to be listed on the [Spending tab](#spending-tab) (Known gaps SR1-M8);
     *   account ids: `<type>-<owner>-<n>`, for example `rrsp-0-1`, assigned once when the account is created and never reused.
 *   **User changes to rule values:** a plan may hold `ruleOverrides: RuleOverrides`, where `RuleOverrides = Record<string, { value: unknown; defaultTaxYear: number }>`, keyed by a config key. Overrides are never written to the config files.
-    *   **Which keys:** only single values (`number` keys) that have a Settings row. Tables (brackets, age tables, phase-in, lists), presets, shapes, mixes, the life-expectancy tables, `warnings.*`, `market.<class>.geometric_return` and the CPP and OAS age-limit keys (`federal.cpp.start.earliest`, `federal.cpp.start.latest`, `federal.oas.deferral.max_months`), whose input ranges are fixed in the Data contracts, are shown read-only. The table-structure checks below stay in `overrides.ts` for a later release that may open tables to overrides; until then only the range and cross-key checks can reject a value. Returns are changed only through `investing.returnOverride` on the Savings tab; the Settings row for returns links there. Fee levels stay one planning choice, `planning.fee_levels`, shown read-only in Settings; the plan's `feeLevel` picks which level applies, and the Custom fee on the Savings tab covers any other fee (B5-1, closed 2026-12-08). Yields are overridable.
+    *   **Which keys:** only single values (`number` keys) that have a Settings row. Tables (brackets, age tables, phase-in, lists), presets, shapes, mixes, the life-expectancy tables, `warnings.*`, `market.<class>.geometric_return` and the CPP and OAS age-limit keys (`federal.cpp.start.earliest`, `federal.cpp.start.latest`, `federal.oas.deferral.max_months`), whose input ranges are fixed in the Data contracts, are shown read-only. The table-structure checks below stay in `overrides.ts` for a later release that may open tables to overrides; until then only the range and cross-key checks can reject a value. Returns are changed only through `investing.returnOverride` on the Savings tab; the Settings row for returns links there. Fee levels stay one planning choice, `planning.fee_levels`, shown read-only in Settings; the plan's `feeLevel` picks which level applies, and the Custom fee on the Savings tab covers any other fee (B5-1, closed 2026-12-08). Yields were overridable until A29 made every yield 0; Settings no longer shows them.
     *   **Units:** an override is entered in the key's published unit (OAS per month, like the config) and in the defaults' tax-year dollars. It goes through the same loader conversion and the same indexing as the default. Because a loaded `Config` holds yearly amounts, each loaded entry keeps `publishedUnit` (set by `toAnnual` to `CAD_per_month` for the monthly keys); `applyRuleOverrides` multiplies an override by `MONTHS_PER_YEAR` when its key's `publishedUnit` is `CAD_per_month`.
     *   **Validation:** `validateOverride(key, value, overrides, cfg): string[]` in `src/engine/config/overrides.ts` checks, in order:
         *   the value kind's schema (`checkValue(spec: KeySpec, value): string[]`, exported from `schema.ts`; it uses the kind's schema, or the key's `objectSchemas` entry for an `object` key, like `checkEntry`);
@@ -633,7 +678,7 @@ The screens are described in [Screens](#screens).
 *   **Status:** `configStatus(config, overrides, today)` returns the tax year, the lists of unfetched and unvalidated keys, the lists of overridden keys and of stale overrides (`staleOverrideKeys`, set against an older tax year), and `outOfDate = today's year > taxYear`. The header chip shows the tax year and "default values" or "N values changed". A notice appears when a default is unvalidated; when the defaults are out of date, the notice says which year they come from and points to Settings, rather than asking for an admin update.
 *   **Monthly amounts:** amounts the sources publish monthly (OAS, the GIS maximums, GAINS, the CPP maximum, the CPP survivor flat rate and combined maximum, and the long-term care co-payment) are stored as `CAD_per_month` exactly as published, using the January figure (the co-payment, which Ontario sets each July 1, uses that year's July figure), and updated once a year. The loader converts them to `CAD_per_year` (× 12; an unfetched null stays null). OAS changes each quarter, so January × 12 slightly understates a full year; this is an accepted approximation.
 *   **Fetch checks:** tax and benefit rules (`federal.json`, `ontario.json`) are fetched twice, independently, and compared, because an error there gives a wrong tax or benefit amount in every plan. Market assumptions (`market.json`) and the FP Canada life-expectancy tables are estimates, so one fetch and a spot-check by the admin are enough.
-*   **Market yields** are author decisions (O30): sourced "author decision, <date>", validated by the author, not fetched or refreshed. They keep their `market.<class>.yield` keys, which no longer affect results (A29).
+*   **Market yields (O30):** No class pays a yield (A29); `market.<class>.yield` and `market.foreign_withholding_rate` stay in config, unused, and their sources stay in `config/SOURCES.md`.
 *   The engine never contains a rule value as a number in code.
 
 ### Jurisdiction
@@ -653,7 +698,7 @@ The engine calls a jurisdiction module for provincial tax and credits, the Ontar
     *   Ontario Health Premium, phased in by income band up to each band's cap (`phaseIn` shape);
     *   Ontario Tax Reduction, basic amount only (no dependants are modelled);
     *   OAS recovery tax (clawback), calculated inside the tax function from actual net income.
-*   **Foreign withholding tax (unused since A29, which pays no dividends):** one config rate applies to the foreign-dividend yield of U.S., international and emerging-market stocks held in the TFSA and in RRSP/RRIF/LIRA/LIF, where it can't be recovered. In non-registered accounts it is treated as recovered through the foreign tax credit, which is not modelled in detail. The rate assumes Canadian-listed funds.
+*   **Foreign withholding tax:** No class pays a yield (A29); `market.<class>.yield` and `market.foreign_withholding_rate` stay in config, unused, and their sources stay in `config/SOURCES.md`.
 *   **Out:** non-eligible dividends, alternative minimum tax, the CPP death benefit, other credits. Foreign dividends in non-registered accounts are taxed as ordinary income.
 *   **Income, net income and the clawback (follows the T1 return).** Total income is the sum of the `TaxableIncome` fields, with eligible dividends grossed up by `federal.dividend.eligible.gross_up` and capital gains multiplied by `federal.capital_gains.inclusion_rate`. The OAS recovery tax = min(OAS received, `federal.oas.recovery.rate` × max(0, total income − `federal.oas.recovery.threshold`)). It is also a deduction (line 23500): net income and taxable income are total income minus the recovery tax. The age amount's reduction and the Health Premium use that net or taxable income.
 *   **Order of the Ontario calculation (follows Form ON428 Part C, checked against the 2025 form).** All amounts are for one person's return, after any pension split.
@@ -717,7 +762,7 @@ Sources: the Old Age Security Act, ss. 2 (income), 10 to 12.1 (read 2026-12-13 o
     and never below 0. "Combined income" is the sum over both spouses (only the spouse's own income in the single case).
 *   **The amount (monthly, for one spouse).** With M = the case's maximum (`federal.gis.max.single`, `.both_oas` or `.spouse_no_oas`, top-up included), K = the case's top-up cut-off (`federal.gis.topup_cutoff.*`, same cases), X = `federal.gis.topup.exemption.single` in the single case and `.couple` otherwise, r = `federal.gis.reduction_rate`, t = `federal.gis.topup.reduction_rate`, and n = 1 in the single case and 2 otherwise:
     *   **monthly base income D** (s. 12(6)): single: income ÷ 12; both get OAS: combined ÷ 24; spouse gets no OAS: max(0, combined ÷ 24 − `federal.oas.base_at_65` ÷ 2) (s. 12(6)(b): the full pension, without the deferral or age-75 increase);
-    *   **the top-up at its highest** (s. 12.1, worked out from the published cut-off, G3): A = t × (K − X) ÷ (12 n). With the October 2026 figures: single 0.25 × 8,496 ÷ 12 = $177; both get OAS 0.25 × 4,800 ÷ 24 = $50; spouse gets no OAS 0.25 × 16,992 ÷ 24 = $177;
+    *   **the top-up at its highest** (s. 12.1, worked out from the published cut-off, GS3): A = t × (K − X) ÷ (12 n). With the October 2026 figures: single 0.25 × 8,496 ÷ 12 = $177; both get OAS 0.25 × 4,800 ÷ 24 = $50; spouse gets no OAS 0.25 × 16,992 ÷ 24 = $177;
     *   **top-up paid** = max(0, A − t × max(0, combined − X) ÷ (12 n));
     *   **base paid** = max(0, (M − A) − r × D) (s. 12(2): $1 less for each $2 of monthly base income);
     *   **GIS** = base paid + top-up paid, for each month OAS is paid that year.
@@ -736,14 +781,10 @@ Sources: the Old Age Security Act, ss. 2 (income), 10 to 12.1 (read 2026-12-13 o
     *   expected compound (geometric) return, from FP Canada (cash uses FP Canada's short-term rate);
     *   a fixed yearly cash yield (`market.<class>.yield`), an author decision (below), unused since A29.
 *   **The user's mix:** the Savings tab sets today's share of each class across all accounts. The user starts from a named mix (Conservative, Balanced, Growth; O24) or enters their own ("Custom"). Each class has a slider and a number box. Moving one class's share moves the others in proportion to their current shares, so the total stays at 100%; a class at 0% stays at 0% until the user sets it. The tab shows the mix as a coloured bar, the stock/bond/cash totals, and the expected return before and after fees.
-*   **Fixed returns:** every year, each class earns its fixed compound return (or the user's override), less fees. There are no random markets and no stress paths, so results show the plan with the same return every year. They do not show sequence risk, the damage a bad market early in retirement can do, and a safer growth-to-safety shape shows only its lower return ([Alternative C](#alternative-c-random-returns-and-stress-paths)). Since Stage R a [range of outcomes](#range-of-outcomes-stage-r) beside the plan shows them with random returns and death ages.
+*   **Fixed returns:** every year, each class earns its fixed compound return (or the user's override), less fees. There are no random markets in the plan itself (the stress tests are separate runs), so results show the plan with the same return every year. They do not show sequence risk, the damage a bad market early in retirement can do, and a safer growth-to-safety shape shows only its lower return ([Alternative C](#alternative-c-random-returns-and-stress-paths)). Since WI11 the [stress tests](#what-if-wi) beside the plan show three fixed bad cases instead (the random runs of Stage R were removed).
 *   **Wording:** this document says "fixed compound return". The screens say "the same return every year (FP Canada's long-run estimate)" and never "average", which lay readers take to mean the arithmetic mean.
-*   **Cash yields (O30), replaced by A29:** every return is now growth that stays in the account, so no class pays a yield. Before A29, each class paid one income type. A yield is an assumption like a return, not a tax rule, so the author sets each one rather than fetching it every year. It is shown with the returns under investing assumptions in Settings, where the user can change it. Starting values may be taken once from the factsheets below; after that they are not refreshed.
-    *   Canadian stocks: eligible dividends; reference, the "Distribution Yield" on the factsheet of the iShares Core S&P/TSX Capped Composite Index ETF (XIC).
-    *   U.S., international developed and emerging-market stocks: foreign dividends; reference, the "Div Yld (%)" on MSCI's USA, EAFE and Emerging Markets index factsheets.
-    *   Bonds: interest; reference, the "Weighted Average Coupon" on the factsheet of the iShares Core Canadian Universe Bond Index ETF (XBB). The coupon is used rather than the yield to maturity because the yield here is the cash paid out.
-    *   Cash and GICs: interest; the whole return is paid as interest, so its yield equals its return.
-*   **Fees:** one yearly fee applies to all investments. The user picks a named level, "Index ETFs", "Robo-advisor", "Mutual funds with an advisor", or "Custom" with their own figure. The levels' values are planning choices (`planning.fee_levels`, O25) and can be changed in Settings.
+*   **Cash yields (O30):** No class pays a yield (A29); `market.<class>.yield` and `market.foreign_withholding_rate` stay in config, unused, and their sources stay in `config/SOURCES.md`. Before A29 each class paid one income type, set by the author from fund factsheets.
+*   **Fees:** one yearly fee applies to all investments. The user picks a named level, "Index ETFs", "Robo-advisor", "Mutual funds with an advisor", or "Custom" with their own figure. The levels' values are planning choices (`planning.fee_levels`, O25), shown read-only in Settings (P3); the Custom fee on Savings covers any other fee.
 *   **Each class's yearly return:** `classReturns(cfg, investing)` in `src/engine/invest/returns.ts` is the only place returns are worked out. For each class it returns `{ total, yield, price, incomeType }`:
     *   gross return = `investing.returnOverride[class]` if set, otherwise `market.<class>.geometric_return`; an override is entered before fees, like the FP Canada figure;
     *   total = gross return − the plan's fee (the level's value from `planning.fee_levels`, or `customFee`), a simple subtraction;
@@ -751,8 +792,8 @@ Sources: the Old Age Security Act, ss. 2 (income), 10 to 12.1 (read 2026-12-13 o
     *   `incomeType` is eligible dividends (Canadian stocks), foreign dividends (U.S., international and emerging-market stocks) or interest (bonds, cash).
 
     It is computed once per run; returns are the same every year.
-*   **Income and price:** since A29 there is no cash yield and the whole return is the price return. Before A29: the cash yield was worked out on the January 1 balance. The return can be negative. Before A29, `config:check` also warned when a class's yield was above its gross return; that warning is gone.
-*   **Yields inside sheltered accounts (none since A29):** in RRSP, RRIF, LIRA, LIF and TFSA accounts the yield stays in the account. It is worked out on the January 1 balance but added to the account after the year's withdrawals, in the same class, so it never enlarges the balance the RRIF and LIF limits use. Foreign dividends there lose `market.foreign_withholding_rate` first, because the tax can't be recovered. In non-registered accounts the yield is paid out as taxable cash (step 4 of the year solver) and the withholding is treated as recovered.
+*   **Income and price:** the whole return is the price return (A29), and it can be negative.
+*   **Yields inside sheltered accounts:** No class pays a yield (A29); `market.<class>.yield` and `market.foreign_withholding_rate` stay in config, unused, and their sources stay in `config/SOURCES.md`.
 *   **Capital losses:** a sale in a non-registered account can realize a loss. Net realized losses offset taxable gains in the same year; any remainder carries forward, per spouse, against future gains only, never against other income. At the final return, a carried-forward loss offsets the deemed gains. (Tax law also lets net capital losses reduce other income in the year of death; that is not modelled.)
 *   **Return overrides:** the user can override the expected return for each asset class, in the mix table on the Savings tab. The config default is shown next to each override, and the override is saved in the plan. Since A29 no yield is paid, so Settings no longer shows yields. An override more than `planning.override_margin` (0.5 percentage point) above FP Canada's figure for that class triggers the "optimistic returns" warning. With six classes, each class has its own FP Canada figure, so the limit always has a base. Inflation is shown on the Savings tab with an Edit link to Settings.
 
@@ -827,7 +868,7 @@ Each year, for each variant, in this order:
     and bridge amounts, survivor benefits (first year pro-rated by birth month),
     and after-tax pay for a spouse still working.
 4.  Required draws, in this order: RRIF and LIF minimums; the non-registered
-    cash yield (interest and dividends on the January 1 balance); then the
+    cash yield (none since A29, which makes every yield 0); then the
     "fill lower brackets first" top-up, if that strategy uses it.
 5.  Solve for the extra gross withdrawal W >= 0 so that after-tax cash equals
     the spending need (the phase's yearly amount from Spending x inflation
@@ -852,8 +893,7 @@ Each year, for each variant, in this order:
         (shortfallNom); only the purchase cash W could not raise is a
         purchase shortfall. Required RRIF and LIF minimums are still taken.
 6.  Settle the accounts, in this order: take the draws; add the sheltered
-    accounts' yields (worked out on the January 1 balance, net of foreign
-    withholding); then deposit any surplus, into the TFSA within room, then
+    accounts' yields (none since A29); then deposit any surplus, into the TFSA within room, then
     non-registered. Each deposit is bought at the account's weights at that
     point.
 7.  Apply the year's price returns (the total return after fees; A29 makes
@@ -894,7 +934,7 @@ These additions apply to every year, working or retired (A5):
 *   These defaults were confirmed by the author (O23). Jointly held accounts are not modelled; every account has one owner.
 *   **The final return and the estate.** In the second death year, after step 7, so on end-of-year balances. The spouse who dies last is "the deceased"; if both die in the same year, the first-death rollover moves the other spouse's accounts to them first (spouse 1 counts as dying first on a tie), so the final return covers every account.
     1.  **Deemed income:** every RRSP, RRIF, LIRA and LIF balance, converted or not, as `otherOrdinary` (it gets no pension credit); and the deemed sale of every non-registered position: value − original cost, summed over positions. Deemed gains are reduced by the deceased's carried-forward loss (after this year's update); a net deemed loss is not used. TFSA balances and the home are not income.
-    2.  **One return:** the deceased's income for the year, after that year's pension split, plus the deemed income, taxed once with `personalTax` (the clawback recomputed on the full return). **Final-return tax** = that tax − the tax step 5 already settled for the deceased that year. A deceased spouse who was still working is taxed with `personalTax` on the full return, pay included (Stage A).
+    2.  **One return:** the deceased's income for the year, after that year's pension split, plus the deemed income, taxed once with `personalTax` (the clawback recomputed on the full return). **Final-return tax** = that tax − the tax the year already settled for the deceased. A deceased spouse who was still working is taxed with `personalTax` on the full return, pay included (Stage A), and the tax already settled then includes their tax on pay (the year solver's `taxed`, other-income tax plus `payTax`), so the final-return tax never contains pay tax and SC14 counts it once.
     3.  **Property:** the gross end-of-year value of each asset still held (Stage A); mortgages and purchase debt are subtracted in step 5.
     4.  **Probate:** probate base = non-registered balances + property passing through the estate − mortgages on real property, not below 0. The final-return tax is not deducted: the Act deducts only encumbrances on real property (changed 2026-11-30, decision A12). Probate = 0 if the base is at or below `ontario.probate.threshold`, else `ontario.probate.rate` × (base − threshold). The rounding up to each $1,000 in the Act is not modelled. Registered accounts and TFSAs skip probate (beneficiaries named).
     5.  **After-tax legacy** = all account balances + property − all mortgages − purchase debt − final-return tax − probate.
@@ -955,7 +995,9 @@ Decisions [C1 to C7](#decisions-for-the-long-term-care-stage-c-from-2026-12-04).
 
 ### What if (WI)
 
-Decisions [WI1 to WI6](#decisions-for-what-if-wi-from-2026-12-14). It replaces the range of outcomes (Stage R).
+In this section and in decisions WI1 to WI11, "scenario" means a stress-test run, the code's old name; SC5 renames it "stress test", and elsewhere "scenario" means a saved scenario (SC).
+
+Decisions [WI1 to WI11](#decisions-for-what-if-wi-from-2026-12-14). It replaced the range of outcomes (Stage R, removed 2026-12-14). Since WI11 the stress test is three combined tests.
 
 *   **Runs (WI1, WI2):** `runScenarios(inputs)` (`src/engine/scenarios/`) runs the user's variant with summary detail four times (WI11): the plan as entered, then `stagflation` (the inflation override and lower returns together), `bad_timing` (the decline with the longer life) and `lifestyle_creep` (higher spending with the longer life). The stresses below are how each part works. `lower_return` and `market_decline` pass each year's class returns to the year solver (`runPath`'s `returnsFor`): every class's usual return less 0.01, or −0.20 for every class in the decline year (WI3). `inflation` adds the rule override `market.inflation` = 0.035 (WI4). `longevity` adds 5 to each `lifeExpectancyTarget`. `spending` multiplies every retirement amount by 1.15.
 *   **Each run's outcome:** `ScenarioOutcome { id, covered, firstShortfallYear?, totalShortfallToday, legacyToday, savings: { year, savingsToday }[] }`, in that run's today's dollars: total savings at each year's end with the next year's deflator (AR2-R1), the after-tax legacy with the estate factor. `covered` counts a year paid for by borrowing as covered (D11).
@@ -963,45 +1005,24 @@ Decisions [WI1 to WI6](#decisions-for-what-if-wi-from-2026-12-14). It replaces t
 
 ### Saved scenarios (SC)
 
-Decisions [SC1 to SC13](#decisions-for-saved-scenarios-sc-from-2026-12-15). Drafted and approved by the author on 2026-12-15; not built. The files are in [Stage SC files](#stage-sc-saved-scenarios-files) and the rejected options in [Alternatives Considered](#saved-scenarios-decided-2026-12-15-stage-sc).
+Decisions [SC1 to SC16](#decisions-for-saved-scenarios-sc-from-2026-12-15). Proposed: drafted with the author and reviewed on 2026-12-15; not built. The files are in [Stage SC files](#stage-sc-saved-scenarios-files) and the rejected options in [Alternatives Considered](#saved-scenarios-decided-2026-12-15-stage-sc).
 
-#### Goals
+Its goals are G-SC1 to G-SC8 in [Goals](#saved-scenario-goals-stage-sc) and its non-goals are in [Non-Goals](#non-goals) under "Added by saved scenarios".
 
-*   **G-SC1.** A user can keep up to 3 named scenarios in one plan and switch between them without exporting or importing.
-*   **G-SC2.** The household, start year and Settings are always the same in every scenario. An edit to any of them changes every scenario, and each shared field says so before it is edited: "Same in every scenario" under it whenever there are 2 or more scenarios (author, 2026-12-15). A file whose scenarios disagree on them is refused.
-*   **G-SC3.** Results shows, for every scenario: whether spending is covered every year (or the first short year), the after-tax legacy against the legacy goal, stress tests passed (x of 3) and lifetime tax, each in that scenario's today's dollars.
-*   **G-SC4.** Results lists every input that differs between the scenarios, labelled as on the input tabs and grouped by tab. Accounts, pensions and owned assets are matched by id, so an item present in only one scenario shows as "only in <scenario>".
-*   **G-SC5.** Typing in the open scenario never stops or delays the other scenarios' results beyond one engine run each (SC9). It promises the order of the work, not a time: each column reads "Working out…" until its scenario is done (author, 2026-12-15).
-*   **G-SC6.** The open scenario's name is always visible on every tab, on desktop and on a phone, even when it is the only one ("Alex and Sam · Scenario 1"). It is a button that opens Manage scenarios, where any scenario, the first included, can be renamed at any time (author, 2026-12-15).
-*   **G-SC7.** One export file holds every scenario. A file or saved plan from before scenarios opens as one scenario with identical results. The new format is version 2 and saves under a new storage key, `rp.plan.v2`; the version 1 save is read once and left in place. An app from before scenarios refuses a version 2 file with its "newer version" message and doesn't see the new save, so it can never open one scenario and drop the others (author, 2026-12-15).
-*   **G-SC8.** With one scenario, the only difference from several is that Results has no Compare scenarios section. The header names the scenario, and results and the protected test files are identical to today's (author, 2026-12-15).
-
-#### Non-Goals
-
-*   **Copying an edit to other scenarios** (SC4). Deferred; listed in Future Improvements.
-*   **Scenarios of different households,** such as one with a spouse and one without. Household size is shared (SC3).
-*   **More than 3 scenarios.**
-*   **A shared base with per-scenario overrides** (SC2).
-*   **Different Settings per scenario,** including the stress-test sizes (SC3).
-*   **Making two browser tabs safe.** With every scenario under one storage key, "keep this version" in one tab overwrites every scenario; this stays a known gap.
-*   **Importing one scenario into a free slot** or exporting one scenario alone (SC7).
-*   **Comparing a scenario's year-by-year rows or charts.** The comparison shows the goals, lifetime tax and the inputs that differ; each scenario's charts are seen by opening it (author, 2026-12-15).
-*   **Tips for the other scenarios.** Only the open scenario gets warnings' computed tips (SC9; author, 2026-12-15).
-
-Scenarios live only in the app's state and in the plan file. The engine never sees them: it still runs one `PlanInputs` at a time, so its code, its tests and the protected reference fixtures don't change (G-SC8). The work is in six places: the plan file, the store, the second engine client, the differences, the screens, and the SC5 rename.
+Scenarios live only in the app's state and in the plan file. The engine never sees them: it still runs one `PlanInputs` at a time. The engine gains one summary figure, the lifetime tax on pay (SC14); nothing else in it, its tests or the protected reference fixtures changes (G-SC8). The work is in the eight parts below (the plan file, the shared fields, the store, the second engine client, the ids, the differences, the screens and the SC5 rename), plus that one engine figure, described with SC14 and in Commit 3.
 
 ```text
 +---------------------------------- Browser ----------------------------------+
 |                                                                              |
-|  Screens (unchanged)        Plan store                                       |
+|  Screens (read/write inputs) Plan store                                      |
 |  read state.inputs  ----->  inputs  = the open scenario's draft              |
 |  call actions       ----->  scenarios[] = { id, name, inputs } x 1..3        |
 |                             openScenarioId                                   |
-|  Header: scenario name      others{id: result, stress, status}               |
+|  Header: scenario name      others{id: result, stressTests, error, missing}  |
 |  Manage scenarios dialog          |                         |                |
 |  Results: Compare scenarios       | open scenario           | other scenarios|
 |                                   v                         v                |
-|                       EngineClient #1 (today's)    EngineClient #2 (new)     |
+|                       EngineClient #1 (as built)   EngineClient #2 (new)     |
 |                       cancels on each edit         one at a time, no tips,   |
 |                       result, tips, stress tests   never cancelled by typing |
 |                                   |                         |                |
@@ -1014,88 +1035,94 @@ Scenarios live only in the app's state and in the plan file. The engine never se
 
 #### 1. The plan file and the saved plan (SC7, G-SC7)
 
-*   **Format, version 2:** `{ schemaVersion: 2, scenarios: [{ id, name, inputs }] (1 to 3), openScenarioId, meta }`. Each `inputs` is a plan draft in today's version 1 shape, checked by today's plan schema. There is no top-level `inputs`.
+*   **Format, version 2:** `{ schemaVersion: 2, scenarios: [{ id, name, inputs }] (1 to 3), openScenarioId, meta }`. Each `inputs` is a plan draft (`PlanDraft`) in the version 1 shape, checked by the draft schema: shape only, with no range or readiness rules. There is no top-level `inputs`.
 *   **Reading a version 1 file or save:** it becomes `{ scenarios: [{ id: 's1', name: 'Scenario 1', inputs }], openScenarioId: 's1' }`. Results are identical because the inputs are untouched, apart from DB pension ids (section 5), which the engine ignores.
-*   **Checks on a version 2 file:** 1 to 3 scenarios; unique ids and non-empty names (at most 40 characters); `openScenarioId` names one of them; every scenario passes the plan schema; the shared fields (section 2) are equal in every scenario. A file that fails any check is refused with a message naming what is wrong, as Import does today. A file with `schemaVersion` above 2 is refused with the "newer version" message.
-*   **Storage key:** the app saves to `rp.plan.v2`. On startup it reads `rp.plan.v2`; if there is none, it reads `rp.plan.v1` and converts it. It never writes or deletes `rp.plan.v1`, so an older app version after a rollback still finds the plan as it was before scenarios.
+*   **Checks on a version 2 file:** 1 to 3 scenarios; unique ids; names non-empty, at most 40 characters and unique ignoring case; `openScenarioId` names one of them; every scenario passes the draft schema (shape only); shared fields equal. Load, import, autosave and Export use this one check, so a file autosave writes always loads again. Range and readiness rules stay in each scenario's readiness check. A file that fails any of these is refused with a message naming what is wrong, as Import does before Stage SC. **Shared fields that differ** between scenarios fail the check too: the message names the fields, and a save that fails it on start-up is copied to `rp.plan.v2.backup` like any other unreadable save (author, 2026-12-16; replaces the repair on load). The app never writes such a file. A later stage that makes another field shared supplies its own migration under a new `schemaVersion`.
+*   **Safari reminder (SC15):** the saved plan's `meta` records `lastExportedAt`; on Safari the save notice asks for an export when the plan changed since an export more than 7 days old.
+*   **Never save a bad plan, never overwrite an unreadable one:** autosave and Export check the plan file first, with the check above, so one scenario pushed out of range (for example by a birth-year edit) never blocks saving. Autosave never writes a file that fails the check; the failure is logged and the app shows its save problem notice. Export is never refused: a plan that fails the check is exported as it is, with a warning naming what is wrong. If `rp.plan.v2` can't be read on start-up, it is copied to `rp.plan.v2.backup` before anything is saved, and the app recovers what it can (author, 2026-12-16): it opens every scenario that passes the shape check and shares the open scenario's shared fields, and names any it left out. If no scenario can be kept, the text doesn't parse, or a newer version wrote it, the app starts with an empty plan and says why. It never opens the older `rp.plan.v1` in its place. In every case it offers to export the backup as it is. This replaces P4's "a saved plan that no longer loads is skipped" for version 2. A file with `schemaVersion` above 2 is refused with the "newer version" message.
+*   **Storage key:** the app saves to `rp.plan.v2`. On startup it reads `rp.plan.v2`; if there is none, it reads `rp.plan.v1`, converts it and writes the result to `rp.plan.v2` at once, so `rp.plan.v1` is read only that one time. It never writes or deletes `rp.plan.v1`, so an older app version after a rollback still finds the plan as it was before scenarios.
 *   **Export file name:** unchanged (`retirement-plan-<names>-<date>-<time>.json`); the file holds every scenario.
 *   **Two tabs:** the `storage` event now watches `rp.plan.v2`, and "Reload it, or keep this version" reloads or keeps the whole plan, every scenario. The notice says so when there is more than one scenario.
 
 #### 2. Shared fields (SC3, G-SC2)
 
-The shared fields are, for each spouse, `name`, `sexAtBirth`, `birthYear` and `birthMonth`; the number of spouses; `planStartYear`; and `ruleOverrides` (Settings). Every store action that changes the inputs goes through one function, `change()`, today; Settings changes (`setRule`, `resetRule`, `resetAllRules`) already do too. So the sync is one step inside `change()`: after the open scenario's new inputs are made, `syncShared(before, after, other)` brings each other scenario into line.
+`SHARED_PATHS` in `src/state/scenarios.ts` is the one list of shared fields, used by `syncShared`, the "Same in every scenario" notice and the file check, and a test checks the three agree. A new input field is classed as shared or per scenario when it is added, by the SC3 rule (a rule added to AGENTS.md, Code, in Commit 3). The shared fields are, for each spouse, `name`, `sexAtBirth`, `birthYear`, `birthMonth`, `arrivedInCanadaYear` and `yearsInCanadaAt65`; the number of spouses; `planStartYear`; and `ruleOverrides` (Settings). Every store action that changes the inputs goes through one function, `change()`, as built; Settings changes (`setRule`, `resetRule`, `resetAllRules`) already do too. So the sync is one step inside `change()`: after the open scenario's new inputs are made, `syncShared(before, after, other, cfg)` (`cfg` for the life expectancy default) brings each other scenario into line.
 
-*   **Name, sex, `planStartYear`, Settings:** copied as they are.
-*   **Birth year or birth month:** copied. A birth-year change in another scenario goes through the same rule as in the open one (AR-H1, today's `setInput`): the rule is moved into one function, `keepRetirementAge(inputs, spouse, newBirthYear)`, and applied to every scenario, so all of them keep the retirement **age** exactly as the open one does (SC3). It carries today's limit: a birth year cleared and then retyped doesn't keep the age, in any scenario. A month change alone moves no retirement year. Where the other scenario's life expectancy target is still empty, it is filled the way the open one is (`fillLifeExpectancy`).
-*   **One person or two (`setHousehold`):** to a couple, every scenario gets the same new spouse 2 and the starting accounts; to one person, the switch is refused while spouse 2 owns anything in **any** scenario, and `householdBlocks` lists those items with the scenario's name ("Sam's RRSP, in Keep the cottage").
-*   **The notice (author, 2026-12-15):** with 2 or more scenarios, each shared field shows a fixed line, "Same in every scenario", in its hint slot: Name, Born, Sex at birth and the "Just me / The two of us" choice on Household. `Field` knows from its `path` whether the field is shared (`SHARED_PATHS`), so no input needs its own change. Settings shows one line at the top instead: "Settings apply to every scenario." The line is there before the edit, so the user knows in advance; it needs no timer and no record of edits. `planStartYear` has no input (it is set when a plan is created), so it needs no notice; sharing it is a safeguard.
+*   **Name, sex, year of arrival, `planStartYear`, Settings:** copied as they are.
+*   **Birth year or birth month:** copied. A birth-year change in another scenario goes through the same rule as in the open one (AR-H1, in `setInput` as built): the rule is moved into one function, `keepRetirementAge(inputs, spouse, newBirthYear)`, and applied to every scenario, so all of them keep the retirement **age** exactly as the open one does (SC3). It carries the existing limit: a birth year cleared and then retyped doesn't keep the age, in any scenario. A month change alone moves no retirement year. Where the other scenario's life expectancy target is still empty, it is filled the way the open one is (`fillLifeExpectancy`, the store step that sets an empty target with `defaultLifeExpectancy` once birth year and sex are known; see Design values).
+*   **One person or two (`setHousehold`):** to a couple, every scenario drops spouse 1's survivor income (SS7) and gets the same new spouse 2 and the open scenario's new starting accounts with their ids unchanged (the ids come from `nextId`, which counts across every scenario, so they are free everywhere), so the comparison shows no false differences; to one person, the switch is refused while `householdBlocks` (the S2 check: anything spouse 2 owns or owns jointly, or an asset sold at the first death) finds anything in **any** scenario, and it lists those items with the scenario's name ("Sam's RRSP, in Keep the cottage"); otherwise spouse 2 and their empty accounts are removed in every scenario.
+*   **The notice (author, 2026-12-15):** with 2 or more scenarios, each shared field shows a fixed line, "Same in every scenario", in its hint slot: Name, Born, Sex at birth, Year you arrived in Canada and the "Just me / The two of us" choice on Household. `Field` knows from its `path` whether the field is shared (`SHARED_PATHS`), so no input needs its own change. Settings shows one line at the top instead: "Settings apply to every scenario." The line is there before the edit, so the user knows in advance; it needs no timer and no record of edits. `planStartYear` has no input (it is set when a plan is created), so it needs no notice; sharing it is a safeguard.
 *   A shared edit marks every other scenario for a new run (section 4).
 
 #### 3. The store
 
-`PlanState` keeps `inputs` as the open scenario's draft, so every screen and action reads and writes it exactly as today. It adds:
+The store's state (`PlanState` in `src/state/store.ts`, not the engine's per-year `PlanState` in [Data contracts](#data-contracts)) keeps `inputs` as the open scenario's draft, so every screen and action reads and writes it exactly as before Stage SC. It adds:
 
 *   `scenarios: { id, name, inputs }[]` and `openScenarioId`. `change()` writes the new `inputs` into the open entry and applies `syncShared` to the others.
-*   `others: Record<id, { revision: number; result?: Result; stress?: StressTestOutcome[] | null; error?: EngineError }>` for the comparison.
+*   **One plan-wide revision counter** takes over from the `inputsRevision` counter built before Stage SC (`inputsRevision` stays, as the open scenario's `changedAt`, so the screens that read it don't change): every input change takes the next number, and each scenario records `changedAt`, the number of its own last change (a shared edit changes every scenario, so each gets the new number). A result is current when its `revision` equals its scenario's `changedAt`; `newScenario`, `loadPlan` and a shared edit give the scenarios they make or change the next number; both clients use this one rule, so a reply for a deleted scenario, or for an older change, is always dropped (scenario ids `s1` to `s3` can then be reused safely).
+*   `others: Record<id, { result?: Result; stressTests?: StressTestOutcome[] | null; error?: EngineError; missing?: Missing[] }>` for the comparison.
 *   Actions:
-    *   `newScenario(name)`: copies the open scenario's inputs under a new id (`s1`, `s2`, `s3`, the lowest free) and opens it. Refused at 3.
-    *   `openScenario(id)`: stores the open inputs, sets `inputs` to the chosen scenario's, clears `edits`, `summary`, `previousResult` and unapplied slider moves (SC10), and shows that scenario's last result from `others` at once if it has one, while its full run (with tips) starts.
+    *   `newScenario()`: copies the open scenario's inputs under a new id (`s1`, `s2`, `s3`, the lowest free), names it "Scenario <n>" (the lowest `n` from 2 not in use) and opens it; the dialog then puts it straight into Rename. Refused at 3.
+    *   `openScenario(id)`: stores the open inputs, sets `inputs` to the chosen scenario's, clears `edits`, `summary`, `previousResult` and unapplied slider moves (SC10), and shows that scenario's last result from `others` at once, as up to date when it is current (no "Updating" fade); client #1 then runs it again for its tips, and the result doesn't change. If its result is stale or missing, the screens show "Updating…" as after any edit, and client #1 runs it; if client #2 was running that scenario, opening it stops that run (section 4) (author, 2026-12-16). `summary` is the change summary (`changeSummary`), still worked out but not shown since RA8. Goal 3 shows the scenario's cached stress tests at once while client #1 reruns it.
     *   `renameScenario(id, name)`: names are trimmed, 1 to 40 characters, unique (case ignored).
     *   `deleteScenario(id)`: refused for the last one. Deleting the open one opens the first remaining.
     *   `loadPlan` (sample, Import, Start a new plan) takes a whole plan and replaces every scenario.
-*   The open scenario's result moves into `others` when another is opened, so switching back is instant.
+*   `others` holds every scenario except the open one. When another is opened, the open scenario's result, tips aside, moves into `others`, so switching back is instant.
 
 #### 4. Running the other scenarios (SC9, G-SC5)
 
-*   **A second engine client.** `StoreOptions.connect` is called twice: one client for the open scenario (as today), one for the others. Each has its own Worker, so a run for the open scenario never ends one for another.
-*   **The request** gains `tips: false`, and the Worker then skips `runTips`: it posts the result and the stress tests only.
-*   **The queue.** Each other scenario has a revision, raised when `syncShared` changes it or when it stops being the open one. The second client runs one stale scenario at a time and, when its reply arrives, the next. A reply for an old revision is dropped, as today. A scenario that isn't ready to run (`readyToRun` fails) isn't sent; `others` records what is missing.
+*   **A second engine client.** `StoreOptions.connect` (the function the app passes the store to start an engine client; tests pass a fake) is called twice: one client for the open scenario (as built), one for the others. Each has its own Worker, so a run for the open scenario never ends one for another.
+*   **The request** gains `tips: false`, and the Worker then skips `runTips`: it posts the same full result as the open scenario's first message, then the stress tests.
+*   **Which reply belongs where:** every request and reply carries `scenarioId`. A reply is kept only if its scenario still exists and its `revision` equals that scenario's `changedAt` (a shared edit gives several scenarios the same number, so the revision alone isn't enough). Each client keeps only its latest request; client #1 already terminates a busy run when a new one is sent.
+*   **The queue.** A scenario is stale when it has no result, its result's `revision` is older than its `changedAt`, or its `stressTests` is still `undefined` at its current `changedAt` (for example after the user switched away before its third message arrived; `null`, a failed run, is final). Switching away from a scenario doesn't by itself make it stale. The second client runs one stale scenario at a time and, when that scenario's stress tests (or an error) arrive, the next; its first message doesn't end the run. A reply for an old revision is dropped, as before Stage SC. A scenario that isn't ready to run (`readyToRun` fails) isn't sent; `others` records what is missing.
+*   **When client #2 stops:** its run in progress is terminated on a plan load, when the scenario it is running is opened or deleted, and when a shared edit makes that scenario stale; typing in the open scenario never stops it. So no column waits behind a run whose reply would be thrown away (G-SC5).
+*   **When it starts (SC9, Performance):** after an edit, the second client sends its next stale scenario only once the open scenario's first message for that edit has arrived, so the two Workers don't compete for that first second. The gate applies once per edit: a scenario already running is never stopped, and while the user keeps typing the queue moves on after each first message. The gate also opens, at once, when no first message will come: the open scenario isn't ready to run (nothing is sent), its run ends in an error, or the change is a plan load or the app starting.
 *   **Order:** the scenarios in list order. With 3 scenarios and a Settings change, the comparison fills column by column.
 
 #### 5. Ids that are never reused (SC6)
 
-*   **Accounts and owned assets:** `nextAccountId` and `addOwnedAsset` take the number one above the highest used for that prefix in **any** scenario of the plan.
+*   **Accounts and owned assets:** `nextAccountId` and `addOwnedAsset` take the number one above the highest used for that prefix in **any** scenario of the plan, so an id is never reused while any scenario holds it.
 *   **DB pensions:** each gets `id` (`db-<owner>-<n>`, numbered the same way). The store's DB pension actions and the input paths use the id (`dbPensions.<id>`) instead of the position, as accounts and owned assets already do. A plan or file without DB pension ids gets them in list order on load. The engine's `PlanInputs` gains an optional `id` it ignores, so the reference fixtures, which have none, still pass.
 *   `newScenario` keeps every id, which is what lets the comparison match items.
 
 #### 6. The differences (SC8, G-SC4)
 
-A new function, `scenarioDifferences(scenarios)`, returns a list of `{ tab, label, values: Record<scenarioId, string> }`:
+A new function, `scenarioDifferences(scenarios)`, returns a list of `{ tab, label, path, kind, values: Record<scenarioId, unknown> }`, values raw; the screen formats them (`kind` says how):
 
-*   It walks each scenario's draft, skipping the shared fields. Accounts, DB pensions and owned assets are matched by id; spending categories by key.
+*   It walks each scenario's draft, skipping the shared fields. Accounts, DB pensions and owned assets are matched by id; spending categories by key. Stored fields with no label on screen or no effect on results are skipped: `NOT_COMPARED`, beside `SHARED_PATHS`, lists them (exactly `investing.presetId`, `investing.mixFromAccount`, whose effect on each account's mix is compared, and `spending.assetCostsExcluded`, which is display only), and a test walks every path the plan schema allows (not one plan) and checks each is labelled by `fieldLabel`, shared, or in `NOT_COMPARED`. A list without ids (mortgage renewals, the spending phases, an account's mix) is compared as one value: if any element differs, the list is one difference, shown as the input shows it.
 *   A matched item contributes one entry per field whose value differs. An item in some scenarios only contributes one entry, "only in <names>".
-*   In "one total" spending mode the category amounts aren't compared; in "by category" mode the one total isn't. An account whose mix follows another (`mixFromAccount`) isn't compared on its mix: the setting that drives it is.
-*   Each entry is labelled with `fieldLabel` and placed with `tabFor`, the functions the Results "missing" list and links already use, and its values are formatted the way the input shows them (money, percent, year, choice name).
+*   In "one total" spending mode the category amounts aren't compared; in "by category" mode the one total isn't. Each account's stored mix is always compared, including an account whose mix follows another; `mixFromAccount` itself is in `NOT_COMPARED`, since its effect shows in the mixes.
+*   Each entry is labelled with `fieldLabel` and placed with `tabFor`, the functions the Results "missing" list and links already use, and the screen formats its values the way the input shows them (money, percent, year, age, choice name and so on, by `kind`).
 *   Empty when there is one scenario.
 
 #### 7. Screens
 
 *   **Header:** after the household's name, the open scenario's name as a button ("Alex and Sam · Scenario 1"), always shown (G-SC6), on a phone too, where the household name gives way first if space runs out. It opens Manage scenarios.
-*   **Manage scenarios (a dialog):** one row per scenario with its name, "Open" (not on the open one), "Rename" and "Delete" (not on the last one; asks first, naming the scenario, and says it can't be undone), and "New scenario (a copy of <open one>)" while there are fewer than 3. Keyboard and screen reader use as the app's other dialogs.
-*   **Results, Compare scenarios (2 or more scenarios),** after the goals and before Try a change: a table with a column per scenario, the open one first and marked "open". Rows: Spending covered ("Every year" or "Short from <year>"), After-tax legacy (with "meets goal" or "$x below goal"), Stress tests ("x of 3"), Lifetime tax, all in that scenario's today's dollars. A column reads "Working out…" while it runs and "Incomplete" with a link to open it when inputs are missing. Under the table, "What differs" lists the differences grouped by tab, with a column per scenario; on a phone each tab's group is folded and the table becomes one card per scenario.
+*   **Manage scenarios (a dialog):** one row per scenario with its name, "Open" (not on the open one), "Rename" and "Delete" (not on the last one; asks first, naming the scenario, and says it can't be undone), and "New scenario (a copy of <open one>)" while there are fewer than 3, which opens the copy as "Scenario <n>" and starts renaming it. Keyboard and screen reader use as the app's other dialogs.
+*   **Results, Compare scenarios (2 or more scenarios),** after the goals and before Try a change: a table with a column per scenario, the open one first and marked "open". Rows: Spending covered ("Every year" or "Short from <year>"), After-tax legacy (with that scenario's own goal and "meets goal" or "$x below goal"; a note under the table when the goals differ, SC16), Stress tests ("x of 3"), Lifetime tax, pay included, all in today's dollars (the same for every scenario, because the start year and inflation are shared). Column states: "Working out…" while its run (or, for the open scenario, its stress tests) is still to come; "Incomplete" with a link to open it when inputs are missing; "Couldn't work this out" with a link to open it when its run ended in an error; and, when only its stress tests failed, "—" in the Stress tests row. Under the table, "What differs" lists the differences grouped by tab, with a column per scenario; on a phone each tab's group is folded and the table becomes one card per scenario.
 *   **Start a new plan, sample plan, Import:** when the plan has more than one scenario, the confirmation says every scenario will be replaced.
 
 #### 8. The SC5 rename
 
-The stress-test runs are renamed in the code: `runScenarios` → `runStressTests`, `ScenarioId` → `StressTestId`, `ScenarioOutcome` → `StressTestOutcome`, `PlanState.scenarios` → `stressTests`, `onScenarios` → `onStressTests`, the Worker reply `'scenarios'` → `'stressTests'`, and `src/engine/scenarios/` → `src/engine/stressTests/`. Screen text doesn't change. This is done first, in its own commit, so the word "scenario" is free before the new code uses it.
+The stress-test runs are renamed by the SC5 rule: every `Scenario*` or `scenario*` identifier, file name and message type in the stress-test code becomes `StressTest*` or `stressTest*`. On screen only the stress-test table's "Scenario" header and its label change (to "Stress test" and "Each stress test's outcome"). This is done first, in its own commit, so the word "scenario" is free before the new code uses it.
 
 ### Results and comparisons (O13)
 
 #### Result definitions
 
 *   **Spending covered:** whether after-tax cash meets the spending need in every year of the plan. If not, the result shows the first shortfall year and the total shortfall. It is labelled "assuming deaths at the target ages and the same return every year", followed by one sentence: "Real markets go up and down, and many sequences of returns would leave you with less than this." Whether the legacy goal is met is reported separately. A plan whose spending is covered only narrowly is flagged by the "Money runs out" near-miss warning ([Design values](#design-values-version-1)).
-*   **Lifetime tax:** federal and Ontario income tax, the OAS clawback, final-return tax and probate, summed in today's dollars: each year's amount is divided by that year's display deflator before it is added. `runPath` adds up both sums, `lifetimeTaxNom` and `lifetimeTaxToday`, as plain numbers; this is the one place inside `project/` that uses the deflator, and it does not import the `TodayDollars` type. `totalShortfall` follows the same rule. Tax on pay is not part of it: pay is counted after its income tax and payroll deductions (A8). While anyone in the plan is paid, the screens say so (author, 2026-12-04): Goals reads "Lifetime tax, not counting tax on pay", the Withdrawals cards have a note, the breakdown names the tax line "Tax on other income" in a year with pay, the income chart's legend and table read "Tax, not counting tax on pay", and the Tax chart's note and table caption say tax on pay is not included; the glossary entry says the same.
+*   **Lifetime tax, pay included (SC14, the Compare scenarios table only):** lifetime tax plus `payTaxToday`, the income tax on pay in each working year, summed the same way. **Lifetime tax:** federal and Ontario income tax, the OAS clawback, final-return tax and probate, summed in today's dollars: each year's amount is divided by that year's display deflator before it is added. `runPath` adds up both sums, `lifetimeTaxNom` and `lifetimeTaxToday`, as plain numbers; this is the one place inside `project/` that uses the deflator, and it does not import the `TodayDollars` type. `totalShortfall` follows the same rule. Tax on pay is not part of it: pay is counted after its income tax and payroll deductions (A8). While anyone in the plan is paid, the screens say so (author, 2026-12-04): the Withdrawals cards have a note, the breakdown names the tax line "Tax on other income" in a year with pay, the income chart's legend and table read "Tax, not counting tax on pay", and the Tax chart's note and table caption say tax on pay is not included; the glossary entry says the same.
 *   **After-tax legacy:** what the estate passes on after the second death, after final-return tax and probate (see [Death and estate](#death-and-estate-o12-o23)), in today's dollars: valued on December 31 of the second death year, so with the next year's deflator (AR2-R1). The strategy cards label it "Money left"; this document always calls it the after-tax legacy.
 *   **Clawback years:** household years in which either spouse pays any clawback.
 
 #### Comparisons
 
 *   **Variants:** each run also computes, at the same returns:
-    *   the placement baseline;
+    *   the placement baseline (with each account's own mix, AR-S3, the default and only mode on the screens, it is the plan itself, so it shows nothing; it stays for the engine's presets);
     *   the withdrawal strategies the user did not choose (see [Withdrawal strategies](#withdrawal-strategies-o7-o8)).
 
     A variant identical to the user's choice reuses the user's result. Each comparison reports lifetime tax paired with the after-tax legacy. When the two move in opposite directions, the app says so and explains why. Explanations are fixed templates, not generated text. The strategy comparison is shown on the strategy cards, against "Registered last"; there is no separate comparison box.
-*   **The first year's sale:** the first rebalance sells some of the user's own non-registered positions to reach the preset's holdings. The tax on that year-one sale is shown as a separate line, and the placement comparison leaves it out, so the comparison shows only what the placement is worth from then on.
+*   **The first year's sale** (with each account's own mix, AR-S3, the plan starts from the entered holdings, so this only applies to the engine's presets): the first rebalance sells some of the user's own non-registered positions to reach the preset's holdings. The tax on that year-one sale is shown as a separate line, and the placement comparison leaves it out, so the comparison shows only what the placement is worth from then on.
 *   **No shape comparison:** with steady returns a safer growth-to-safety shape only lowers returns, so a comparison would always favour more stocks. The Savings tab says so instead of showing one.
 *   **Detail:** the user's plan returns every row and every account, for the charts and their table views. The other strategies return summary numbers plus, per year, income by source, tax, amount moved to the TFSA and the spending need, so the Withdrawals chart can switch strategy without a rerun. The placement baseline returns summary numbers only.
 
@@ -1106,7 +1133,7 @@ All result text is conditional and comparative. Strategy, shape and preset names
 ### Warnings (O14)
 
 *   **Definitions:** each warning is one code object in `src/engine/warnings/definitions.ts`, holding its check (a pure function of the result), explanation, basis (the plan's results, or inputs), years covered, scope (per spouse or household), unit and related inputs. `warnings.json` holds only the numeric triggers and nudge steps. Repeated years collapse into one line ("first at 72, for 6 years").
-*   **Starting set (8):** listed with their triggers in [Design values](#design-values-version-1). Not in version 1: "low chance of success" (it needs variable returns), "next tax bracket", "unbalanced incomes" and "contribution room exceeded" (covered by the bracket-filling strategy and the comparisons), and "high early withdrawal rate" (it would fire for intentional bridge-year draw-downs).
+*   **Starting set (8, now 11):** listed with their triggers in [Design values](#design-values-version-1). Not in version 1: "low chance of success" (it needs variable returns), "next tax bracket", "unbalanced incomes" and "contribution room exceeded" (covered by the bracket-filling strategy and the comparisons), and "high early withdrawal rate" (it would fire for intentional bridge-year draw-downs).
 *   **Computed tips:** for a warning measured on the plan's results, the engine reruns the plan once with each related input nudged up and once nudged down by its configured step. It ranks the inputs by how much they move the warning and shows the top three with the size of the effect. Wording is always conditional: "Under these assumptions, delaying OAS by 2 years removes 4 of 6 clawback years."
 
 #### Warning contract (M1, approved by the author 2026-12-03)
@@ -1181,7 +1208,7 @@ The author's planning choices, stored in `planning.json` and `warnings.json`, ea
 | Balanced (`balanced`) | 20/25/10/5/35/5 | 60% |
 | Growth (`growth`) | 27/33/13/7/17/3 | 80% |
 
-**Fee levels (O25).** Yearly fee, as a rate subtracted from each class's gross return: "Index ETFs" 0.20%, "Robo-advisor" 0.60%, "Mutual funds with an advisor" 2.00%. These are rough starting points the author accepted, not sourced figures; the user can pick "Custom" or change a level in Settings.
+**Fee levels (O25).** Yearly fee, as a rate subtracted from each class's gross return: "Index ETFs" 0.20%, "Robo-advisor" 0.60%, "Mutual funds with an advisor" 2.00%. These are rough starting points the author accepted, not sourced figures; the user can pick "Custom"; Settings shows the levels read-only (P3).
 
 **Spending phases (O27).** Slower years from year 15 after the first retirement at 70% of active spending; later years from year 25 at 60%.
 
@@ -1227,6 +1254,8 @@ The author's planning choices, stored in `planning.json` and `warnings.json`, ea
 
 ### Data contracts
 
+**Where each stage's additions are:** Stage A in [Assets (Stage A) data contracts](#assets-stage-a-data-contracts); Stage D in [Stage D (borrowing) data contracts](#stage-d-borrowing-data-contracts); Stage C, GIS and What if in their own sections ([Long-term care](#long-term-care-stage-c), [GIS and GAINS](#gis-and-gains-stage-g), [What if](#what-if-wi)); Stage SC in [Saved scenarios (Stage SC) data contracts](#saved-scenarios-stage-sc-data-contracts).
+
 Definitions in a TypeScript-like notation; `src/engine/types.ts` is the code form. Money fields ending in `Today` are in today's dollars and fields ending in `Nom` are in future dollars. The fields are plain numbers named by that suffix; the branded types `TodayDollars` and `FutureDollars` in `src/engine/units.ts` mark the two sides of the conversions, and the lint rule in [Units and conventions](#units-and-conventions) keeps `TodayDollars` out of the year-by-year code. Validation ranges are in brackets.
 
 ```text
@@ -1252,7 +1281,7 @@ PlanInputs {
   investing: { mixId: 'conservative' | 'balanced' | 'growth' | 'custom',
                mix: { [assetClass]: pct },   // whole numbers summing to 100
                shapeId: 'steady' | 'gradual_shift' | 'safety_first_regrow',
-               presetId: 'bonds_sheltered_first' | 'growth_tax_free_first',
+               presetId: 'own_mix' | 'bonds_sheltered_first' | 'growth_tax_free_first',
                rebalance: boolean,
                returnOverride?: { [assetClass]: rate },
                feeLevel: 'index_etf' | 'robo' | 'advisor' | 'custom',
@@ -1302,6 +1331,7 @@ AccountInput {
   employerContributionToday? // DC pension only: the employer's yearly contribution, not from pay (A27)
 }
 DbPensionInput {
+  id?,                       // 'db-<owner>-<n>', never reused while any scenario holds it (SC6)
   owner, lifetimeAnnualToday, startAge, bridgeAnnualToday?, bridgeEndAge?,
   indexing: 'full' | 'fixed' | 'none', indexRate?, survivorPct [0..100]
 }
@@ -1324,9 +1354,12 @@ YearRow {
 // taxableIncomeNom is always the return's taxable income (line 26000), also for
 // a spouse taxed at the working rate. In a working year, afterTaxCashNom and
 // surplusNom are 0: what is saved appears as deposits.
+// Spouses: "spouse 1" on screen is index 0 (`owner: 0`), "spouse 2" is index 1 (`owner: 1`, "slot 1");
+// a one-person plan has only index 0.
 PlanSummary { spendingCovered, firstShortfallYear?, totalShortfallNom, totalShortfallToday,
-  lifetimeTaxNom, lifetimeTaxToday, afterTaxLegacyNom, legacyIsPreTax, clawbackYears,
-  savedToTfsaNom, warningFacts }             // warningFacts: each plan warning that fires, its measure (M1);
+  lifetimeTaxNom, lifetimeTaxToday, payTaxNom, payTaxToday, afterTaxLegacyNom, legacyIsPreTax,
+  clawbackYears, savedToTfsaNom, warningFacts }  // payTax*: income tax on pay alone, summed like lifetime tax (SC14)
+                                             // warningFacts: each plan warning that fires, its measure (M1);
                                              // legacyIsPreTax is false from stage 3;
                                              // lifetime tax includes final-return tax and probate
 StrategyResult {                             // one per strategy, every run
@@ -1425,6 +1458,24 @@ Death { spouse: 0 | 1, year }
     *   then `cashYieldNom`, `spendNeedNom`, `afterTaxCashNom`, `surplusNom`, `shortfallNom` and `estate.<field>`;
     *   booleans are `true` or `false`; numbers are plain decimals with at least 2 places, no thousands separators. A test matches each money cell within $1, and every other cell exactly.
 
+#### Saved scenarios (Stage SC) data contracts
+
+Described in parts 1 and 3 of [Saved scenarios](#saved-scenarios-sc).
+
+```text
+PlanFile {                   // the saved plan and the export file, version 2 (SC7)
+  schemaVersion: 2,
+  scenarios: ScenarioEntry[1..3],
+  openScenarioId,
+  meta: { savedAt, appVersion, disclaimer, lastExportedAt? }
+}
+ScenarioEntry { id: 's1' | 's2' | 's3', name [1..40 characters, unique ignoring case], inputs: PlanDraft (schemaVersion 1; draft schema, shape only) }
+Store additions (src/state/store.ts, not the engine's PlanState):
+  scenarios: ScenarioEntry[], openScenarioId,
+  revision counter for the whole plan; each scenario's changedAt,
+  others: Record<id, { result?, stressTests?: StressTestOutcome[] | null, error?, missing? }>
+```
+
 #### Assets (Stage A) data contracts
 
 ```text
@@ -1505,7 +1556,37 @@ StrategyResult.rows[] { ...fields above,
 Result.estate { ...fields above, propertyToday, mortgagesToday, purchaseDebtToday }   // replace homeToday
 ```
 
-**Stage D additions** ([Borrowing against property](#borrowing-against-property-stage-d)):
+**Fields by kind** (✓ required, ○ optional, — not shown). The Vehicle and Other columns describe the engine only: since D9 and D10 the Assets tab doesn't offer them (BD-1).
+
+| Field | Home | Cottage | Rental | Vehicle | Other | Range |
+|---|---|---|---|---|---|---|
+| name, owner | ✓ | ✓ | ✓ | ✓ | ✓ | owner default: joint for the home, else spouse 1 |
+| owned now, or purchase year and price | ✓ | ✓ | ✓ | now only | ✓ | purchase year in the plan's years |
+| valueToday (if owned now) | ✓ | ✓ | ✓ | ✓ | ✓ | ≥ 0 |
+| originalCostPaidNom (if owned now) | — | ✓ | ✓ | — | ✓ | ≥ 0 |
+| growth mode and rate | ✓ | ✓ | ✓ | ✓ (fixed, entered as depreciation: "Loses each year") | ✓ | rate −0.5 to 0.5; default "with inflation", except vehicles |
+| costs | ○ | ○ | ○ | — | ○ | each ≥ 0 |
+| mortgage (a loan, for a vehicle) | ○ | ○ | ○ | ○ (loan, A14) | — | rate 0 to 0.25; payment above the first month's interest; a vehicle loan compounds monthly |
+| rent, other expenses | — | — | ✓, ○ | — | — | ≥ 0 |
+| sale (year or at the first death) | ○ | ○ | ○ | — | ○ | after the purchase year; no later than the plan's last year |
+| downsize | ○ | — | — | — | — | one of sale or downsize |
+| replacement price and years | — | — | — | ✓ | — | years 1 to 30 |
+| personal-use or investment | — | — | — | — | ✓ | |
+| selling costs, buying costs (A30) | ○ | ○ | ○ | — | ○ | each 0 to 20% of the price; selling with a sale or downsize, buying with a later purchase or downsize |
+
+**Flags** (`assets/kinds.ts`): home: principal residence; cottage: personal use; rental: income producing; vehicle: personal use, no tax; other: personal use or investment, from `otherUse`.
+
+Further rules, checked by the plan schema: at most one home held in any year (a downsize's sale and purchase share the year); a new mortgage at most its price; at most 6 assets.
+
+*   **A downsize** keeps the home's id: one `OwnedAssetYear` shows the sale and the purchase. The new home's cost is its price; its owner, growth and costs carry over from the old home.
+*   **Empty means "not used"** (readiness removes these when empty, like `fillUnused` today): every cost line, `rent.otherExpensesYearToday`, a blank mortgage, sale, downsize or replacement, `growth.rate` in "with inflation" mode, `valueToday` and `originalCostPaidNom` for a future purchase, and `workingMonthlyToday` when no spouse works after the plan start year.
+*   **Readiness** reports each missing or out-of-range field by asset id (`ownedAssets.<id>.<field>`), linked to the Assets tab; `draft.ts` addresses assets by id, as it does accounts.
+*   **Input paths:** `ownedAssets.<id>.<field>`, for example `ownedAssets.cottage-1.sale.year`.
+*   **Reference file:** after `estate.<field>`, one column per asset field, `ownedAssets.<id>.<field>` (ids sorted, fields in the order of `OwnedAssetYear`), then `assetCashInNom`, `assetCashOutNom`, `purchaseShortfallNom`.
+
+#### Stage D (borrowing) data contracts
+
+From [Borrowing against property](#borrowing-against-property-stage-d):
 
 ```text
 OwnedAssetInput { ...fields above,
@@ -1545,41 +1626,12 @@ StrategyResult.rows[] { ...fields above, propertyLoanNom }    // drawn this year
 Result.estate { ...fields above, propertyLoansToday }
 ```
 
-**Fields by kind** (✓ required, ○ optional, — not shown):
-
-| Field | Home | Cottage | Rental | Vehicle | Other | Range |
-|---|---|---|---|---|---|---|
-| name, owner | ✓ | ✓ | ✓ | ✓ | ✓ | owner default: joint for the home, else spouse 1 |
-| owned now, or purchase year and price | ✓ | ✓ | ✓ | now only | ✓ | purchase year in the plan's years |
-| valueToday (if owned now) | ✓ | ✓ | ✓ | ✓ | ✓ | ≥ 0 |
-| originalCostPaidNom (if owned now) | — | ✓ | ✓ | — | ✓ | ≥ 0 |
-| growth mode and rate | ✓ | ✓ | ✓ | ✓ (fixed, entered as depreciation: "Loses each year") | ✓ | rate −0.5 to 0.5; default "with inflation", except vehicles |
-| costs | ○ | ○ | ○ | — | ○ | each ≥ 0 |
-| mortgage (a loan, for a vehicle) | ○ | ○ | ○ | ○ (loan, A14) | — | rate 0 to 0.25; payment above the first month's interest; a vehicle loan compounds monthly |
-| rent, other expenses | — | — | ✓, ○ | — | — | ≥ 0 |
-| sale (year or at the first death) | ○ | ○ | ○ | — | ○ | after the purchase year; no later than the plan's last year |
-| downsize | ○ | — | — | — | — | one of sale or downsize |
-| replacement price and years | — | — | — | ✓ | — | years 1 to 30 |
-| personal-use or investment | — | — | — | — | ✓ | |
-| selling costs, buying costs (A30) | ○ | ○ | ○ | — | ○ | each 0 to 20% of the price; selling with a sale or downsize, buying with a later purchase or downsize |
-
-**Flags** (`assets/kinds.ts`): home: principal residence; cottage: personal use; rental: income producing; vehicle: personal use, no tax; other: personal use or investment, from `otherUse`.
-
-Further rules, checked by the plan schema: at most one home held in any year (a downsize's sale and purchase share the year); a new mortgage at most its price; at most 6 assets.
-
-*   **A downsize** keeps the home's id: one `OwnedAssetYear` shows the sale and the purchase. The new home's cost is its price; its owner, growth and costs carry over from the old home.
-*   **Empty means "not used"** (readiness removes these when empty, like `fillUnused` today): every cost line, `rent.otherExpensesYearToday`, a blank mortgage, sale, downsize or replacement, `growth.rate` in "with inflation" mode, `valueToday` and `originalCostPaidNom` for a future purchase, and `workingMonthlyToday` when no spouse works after the plan start year.
-*   **Readiness** reports each missing or out-of-range field by asset id (`ownedAssets.<id>.<field>`), linked to the Assets tab; `draft.ts` addresses assets by id, as it does accounts.
-*   **Input paths:** `ownedAssets.<id>.<field>`, for example `ownedAssets.cottage-1.sale.year`.
-*   **Reference file:** after `estate.<field>`, one column per asset field, `ownedAssets.<id>.<field>` (ids sorted, fields in the order of `OwnedAssetYear`), then `assetCashInNom`, `assetCashOutNom`, `purchaseShortfallNom`.
-
 ### Persistence
 
-*   **Saved scenarios (SC7):** the saved plan and the export file hold every scenario, in the envelope described in [Saved scenarios](#saved-scenarios-sc); saved under `rp.plan.v2` (SC7); `rp.plan.v1` is read once and left untouched.
-*   The plan's inputs (never results) autosave to localStorage under the key `rp.plan.v1`, one second after the last edit. Each save holds the schema version, the inputs, and metadata (saved time, app version). On startup the app loads that key if present.
-*   **Two open tabs:** when another tab saves the plan (the browser's `storage` event), the app offers "Reload it, or keep this version". Otherwise the last save wins (see [Risks](#risks--mitigations)). There are no rolling backups: the export file is the lasting copy.
+*   **Saved scenarios (SC7):** the saved plan and the export file hold every scenario, in the envelope and with the check described in [Saved scenarios](#saved-scenarios-sc) (section 1). The plan (every scenario's inputs, never results) autosaves to localStorage under the key `rp.plan.v2`, one second after the last edit. Each save holds the file format version (2), the scenarios, the open scenario's id and metadata (saved time, app version). On startup the app loads `rp.plan.v2`; if there is none, it reads `rp.plan.v1` once as a fallback and converts it (SC7). Only the envelope's version decides the format; each scenario's inputs keep their own `schemaVersion: 1`, checked by the draft schema (shape only), the same check on load as on save.
+*   **Two open tabs:** when another tab saves the plan (the browser's `storage` event), the app offers "Reload it, or keep this version". Otherwise the last save wins (see [Risks](#risks--mitigations)). Apart from the one copy of an unreadable save (`rp.plan.v2.backup`, SC7), there are no backups: the export file is the lasting copy.
 *   The app asks the browser to keep the data (persistent storage). If the browser refuses, or saving fails (storage full, private window), the app says so and prompts an export.
-*   Export and import use the same JSON format, saved as `retirement-plan-<names>-<date>-<time>.json` (for example `retirement-plan-Alex-and-Sam-2026-12-04-143005.json`: the names in the plan, joined by "and", left out while empty or still "Spouse 1", and the local date and time to the second, so exports never overwrite one another; the audit workbook is named the same way; author, 2026-12-04), with the disclaimer in its metadata. On import, the file is checked against the schema. A file with a newer schema version is refused with a message naming the file's version and the app's version.
+*   Export and import use the same JSON format as the save, holding every scenario, saved as `retirement-plan-<names>-<date>-<time>.json` (for example `retirement-plan-Alex-and-Sam-2026-12-04-143005.json`: the names in the plan, joined by "and", left out while empty or still "Spouse 1", and the local date and time to the second, so exports never overwrite one another; the audit workbook is named the same way; author, 2026-12-04), with the disclaimer in its metadata. On import, the file is checked against the schema. A file with a newer schema version is refused with a message naming the file's version and the app's version.
 *   **Stage A changes the plan file in place (A7).** The schema stays version 1: `estate.homeValueToday` is removed and `ownedAssets` and the new spending fields are added. There is no migration: a plan exported before Stage A fails the shape check, and Import says it was saved by an earlier pre-release version and can't be loaded. Compatibility between released versions is handled after the production release (BA-8).
 *   Export and Import exist since 2026-11-26 (built ahead of stage 7 at the author's request, AR2-X1, AR2-X2); stage 7 adds autosave and the sample plan.
 
@@ -1602,8 +1654,10 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
 
 *   **Targets:** on the reference machine (the author's desktop with current Chrome; its CPU, cores and RAM are recorded in `README.md`), measured from the end of the 500 ms pause after the last edit:
     *   **under 1 second** for the first message: the user's plan, the placement baseline, and the two other strategies (4 runs of 30–45 years);
-    *   **under 2 seconds** for the second message: the warning tips (about 100 more runs).
-*   **Typing stays smooth:** a new edit cancels any run still in progress (the client terminates the Worker and starts a new one), so results never lag behind a burst of edits. Measured as: no main-thread task over 50 ms while a run is in progress, checked in the Chrome DevTools Performance panel.
+    *   **under 2 seconds** for the second message: the warning tips (about 100 more runs);
+    *   **under 3 seconds** for the third message: the stress tests behind Goal 3 (WI7, WI11; added 2026-12-15).
+    *   **With saved scenarios (SC9), design intent, checked by timing before the `stage-sc` tag:** the second Worker starts the other scenarios only after the open scenario's first message has arrived, so the targets above are meant to hold for the open scenario; the other columns fill after it. The gate keeps client #2 off the CPU during the open scenario's first message after an edit; a run already in progress can still compete, so the timing check matters most on few cores. The timing table for the tag covers 3 scenarios, a Settings edit and an edit made while the second Worker is mid-run, with Stages G, WI and SC in place (the last timings are from Stage D).
+*   **Typing stays smooth:** a new edit cancels the open scenario's run still in progress (client #1 terminates its Worker and starts a new one; the other scenarios' runs on client #2 are not stopped, SC9), so results never lag behind a burst of edits. Measured as: no main-thread task over 50 ms while a run is in progress, checked in the Chrome DevTools Performance panel.
 *   **Early warning:** `runPath.test.ts` logs the time of one 40-year couple run in CI. Above 45 ms (the budget per run for about 22 runs in 1 second), the log says so; it does not fail the build.
 *   **How it's checked:** timed by hand on the reference machine at the start of stage 4 and again before stage 8. If a target is missed, reduce work inside the year solver first, then run the other strategies with summary detail only. No streamed partial results or per-variant cache are built unless the speed check fails.
 *   **Stage 4 check (2026-11-24),** the stage 3 engine timed in Node on the reference machine, middle value of repeated runs:
@@ -1705,7 +1759,7 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
 
 ### Screens
 
-Seven tabs, in this order, plus Settings: Household, Savings, Assets (Stage A), Spending, Withdrawals, Estate and Results. The brief named three planning areas. Household is added because ages feed all three; accounts and pensions are on Savings, and death and legacy inputs on Estate, because the author expects users to look for them there. There is no results panel on the input tabs: each input tab shows the results that belong to it (the strategy cards and income chart on Withdrawals, the placement comparison on Savings), and the full results are one tab away. The layouts were settled with the author from clickable mockups on 2026-11-19.
+Seven tabs, in this order, plus Settings: Household, Savings, Assets (Stage A), Spending, Withdrawals, Estate and Results. The brief named three planning areas. Household is added because ages feed all three; accounts and pensions are on Savings, and death and legacy inputs on Estate, because the author expects users to look for them there. There is no results panel on the input tabs, apart from the results bar at the bottom (RA6, RA7): each input tab shows the results that belong to it (the strategy cards and income chart on Withdrawals), and the full results are one tab away. The layouts were settled with the author from clickable mockups on 2026-11-19.
 
 **The mockups are part of this design.** The author's canvas "Retirement planner screens" (claude.ai artifact `TFyh6PGvTggAELyaKXqF88`) is copied into [docs/designs/mockups/](mockups/): one `.dc.html` file per screen (Household `Main`, Savings `Investing`, `Spending`, `Withdrawals`, `Estate`, `Results`, `Settings`, `FirstRun`, `States`) and `canvas.json`; the Assets tab is drawn in a plain HTML page, `Assets.html` (Stage A). They are normative for the look (colours, type, spacing, controls) and for each screen's content and wording, except where a later decision in this document overrides them (see [Where the mockups are overridden](#where-the-mockups-are-overridden)). Their numbers are illustrative, not engine output.
 
@@ -1716,7 +1770,7 @@ From the mockups, for every screen:
 *   **Type:** Inter for text (14 px body, 12 px labels and notes), Space Grotesk 600 for the app name and page titles. The fonts are bundled with the app (the security policy blocks font services).
 *   **Colours:** page `#F6F5F2`; cards and bars white with `#E3E1DC` borders; text `#1C1C1A`, labels `#5C5A55`, notes `#6B6964`; input borders `#CFCCC5`; links `#1D4ED8`; rule strips and quiet panels `#F3F2EE`; the tax-year chip `#EAF0FB` on `#1E3A8A`; the Results badge `#FDF3E1` on `#7A4100`; primary buttons `#1C1C1A` with white text.
 *   **Shapes:** cards with 12 px corners and 20–24 px padding; inputs and buttons 8 px corners and at least 40 px tall; pill-shaped segmented choices on `#F3F2EE` with the chosen one white and bold; the chosen strategy card has a 2 px near-black border.
-*   **Layout:** a white header (app name, the household's names, the tax-year chip, then Start a new plan, Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; a white footer with the app version in small grey type (A24; the disclaimer left the footer on 2026-12-15).
+*   **Layout:** a white header (app name, the household's names, the open scenario's name as a button that opens Manage scenarios (SC11), the tax-year chip, then Start a new plan, Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; a white footer with the app version in small grey type (A24; the disclaimer left the footer on 2026-12-15).
 *   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A).
 
 #### Where the mockups are overridden
@@ -1729,7 +1783,7 @@ Later decisions win over the mockups (`Assets.html` was updated for A4 and A10 o
 
 **One person or a couple (Stage S, S2):** a choice at the top, "Just me" or "The two of us"; a new plan starts as a couple. Choosing "Just me" is refused while spouse 2 owns an account, a pension or a share of an asset, or an asset is sold at the first death: the tab lists each one with a link to it, so the user deletes it or changes it. Spouse 2's starting accounts with nothing entered ($0, no contribution) own nothing; they are removed with spouse 2. The new-plan name "Spouse 1" becomes empty, and a person with no name is shown as "You" ("Your RRSP"). Going back to "The two of us" adds a new spouse 2 with its starting accounts and drops the survivor income. For one person, a "Paid to you as a survivor" section holds the CPP survivor benefit (monthly) and a workplace pension survivor share (yearly, with its indexing).
 
-The profile of each spouse only: name, birth year and month, sex at birth, the age they retire at (AR-H1; the plan keeps the year), life expectancy target (with the note that a lower target raises the risk of outliving the plan), the CPP estimate at the start age set on Withdrawals (AR-H2; it starts at Service Canada's average CPP at 65 moved to that age, and the user replaces it with their own), the year they arrived in Canada (AR-H4; empty for someone born here), and gross yearly pay while working (AR-H5), with the marginal rate and take-home pay worked out from it.
+The profile of each spouse only: name, birth year and month, sex at birth, the age they retire at (AR-H1: the user enters an age, the plan stores the year, and a birth-year change moves the year so the age stays), life expectancy target (with the note that a lower target raises the risk of outliving the plan), the CPP estimate at the start age set on Withdrawals (AR-H2; it starts at Service Canada's average CPP at 65 moved to that age, and the user replaces it with their own), the year they arrived in Canada (AR-H4; empty for someone born here), and gross yearly pay while working (AR-H5), with the marginal rate and take-home pay worked out from it.
 
 #### Savings tab
 
@@ -1777,7 +1831,7 @@ The profile of each spouse only: name, birth year and month, sex at birth, the a
 *   **"Which accounts pay for your spending"**, laid out to fit one laptop screen:
     *   three strategy cards in one row; the selected card has a dark border (no radio mark). Each card has the title and a "Learn more" button on its first line, a short description, and at the bottom, in bold, lifetime tax and the after-tax legacy (labelled "Money left"), then the difference from "Registered last" and the amount moved to the TFSA and clawback years. Only the after-tax legacy difference is coloured (green for more, red for less); the tax difference is neutral text. When the two move in opposite directions (lower tax but a smaller legacy, or the reverse), both are neutral text with a short note saying so;
     *   one options row of fixed height under the cards: the bracket level for "Fill lower brackets first", the draw-down years for "Early RRSP drawdown", or "No settings" for "Registered last";
-    *   below, two columns: on the left, a stacked area chart of each year's money by source (before tax, today's dollars), with everything the year has to pay as a dashed line (A18; the band above it is money not needed, saved to the TFSA or non-registered savings, and a red band below it is what was not covered), and, in a legend below, the names of the sources with money in some year ("Workplace pension (DB)" for a defined-benefit pension; a DC pension pays out as a LIF, under "RRSP / RRIF / LIF"); a line of text under the chart explains how to read it. A year slider under the chart spans exactly the chart's x axis, from its first year to its last, so its handle's centre sits on the chart's year line (AR-W5). Until the plan is complete, the chart area lists the missing details by tab, each a link (AR-W4). On the right, that year's breakdown: always the same 15 rows in the same order (listed in [Assets tab and the changes to other tabs](#assets-tab-and-the-changes-to-other-tabs-stage-a)), with a dash for zero, so nothing moves when the strategy or year changes.
+    *   below, two columns: on the left, a stacked area chart of each year's money by source (before tax, today's dollars), with everything the year has to pay as a dashed line (A18; the band above it is money not needed, saved to the TFSA or non-registered savings, and a red band below it is what was not covered), and, in a legend below, the names of the sources with money in some year ("Workplace pension (DB)" for a defined-benefit pension; a DC pension pays out as a LIF, under "RRSP / RRIF / LIF"); a line of text under the chart explains how to read it. A year slider under the chart spans exactly the chart's x axis, from its first year to its last, so its handle's centre sits on the chart's year line (AR-W5). Until the plan is complete, the chart area lists the missing details by tab, each a link (AR-W4). On the right, that year's breakdown: always the same rows in the same order (listed in [Assets tab and the changes to other tabs](#assets-tab-and-the-changes-to-other-tabs-stage-a)), with a dash for zero, so nothing moves when the strategy or year changes.
 *   **Fixed layout:** switching strategy changes only numbers and chart shapes; nothing below the cards moves, so the user can click between strategies and compare.
 
 #### Estate tab
@@ -1794,17 +1848,26 @@ The sections, in this order; there is no year-by-year table.
 *   **Your goals.** Three cards side by side (two before WI7), each with a "Met" or "Missed" badge:
     *   **Goal 1, spending covered every year:** the number of years covered out of the plan's years, a strip with one block per year (red for a short year), the first shortfall year and total shortfall if any, the "assuming deaths at the target ages and the same return every year" label with its sentence on real markets, and a link to Spending.
     *   **Goal 2, the legacy goal:** the projected after-tax legacy (including property less mortgages, after final-return tax and probate) against the goal set on Estate, the amount above or below it, a bar with the goal marked, a choice of today's dollars or the second death year's (RA11), and a link to Estate.
-    *   **Goal 3, pass the stress test (WI7, WI10):** "N of 5." with the met or failed sentence, a line per scenario with a tick or a cross and why it fails, and "Details", which opens the Charts card's What if tab (WI8). The scenarios' sizes come from Settings (WI9).
+    *   **Goal 3, pass the stress test (WI7, WI10, WI11):** "N of 3." with the met or failed sentence, a line per test (Stagflation, Bad timing, Lifestyle creep) with a tick or a cross, what it combines and why it fails, and "Details", which opens the Charts card's tab for the first failing test (or Stagflation). The stress sizes come from Settings (WI9).
 
     (Until 2026-12-15 one line under the cards gave lifetime tax, OAS clawback years and what the last change did; RA8 removed it.)
-*   **Try a change (RA1–RA4),** under the goals: "Retire sooner or later" for each person still working, "Spend more or less" (retirement living costs a month) and "Increase or shrink the legacy goal" (with the projected after-tax legacy). "Update" applies the moved sliders to the plan at once (RA9), so the other tabs show the same values; "Cancel" puts them back.
-*   **Compare scenarios (SC8),** with 2 or more scenarios: a column per scenario with the three goals and lifetime tax, and the inputs that differ, grouped by tab.
+*   **Compare scenarios (SC8),** with 2 or more scenarios: a column per scenario with the three goals and lifetime tax, pay included (SC14), and the inputs that differ, grouped by tab.
+*   **Try a change (RA1–RA4),** after Compare scenarios (or under the goals with one scenario): "Retire sooner or later" for each person still working, "Spend more or less" (retirement living costs a month) and "Increase or shrink the legacy goal" (with the projected after-tax legacy). "Update" applies the moved sliders to the plan at once (RA9), so the other tabs show the same values; "Cancel" puts them back.
 *   **Warnings,** each with its computed tips and links to the related input.
-*   **Charts,** one at a time, chosen with buttons: **Balances** (stacked areas by account type: RRSP/RRIF, LIRA/LIF, workplace DC pension, non-registered, and TFSA (no property: author, 2026-12-02); LIRA and LIF have their own band so money locked until a LIRA becomes a LIF shows apart, AR2-R3; a DC pension, held as a LIRA, has its own band, and a band with no money in any year is left out, AR2-R4; an account's band is its type in that year, not the id it was made with, so a LIRA, LIF or DC pension that passed to the survivor as an RRSP or RRIF moves to the RRSP/RRIF band (finding E13 of the 2026-12-09 audit review); a DB pension has no balance and shows only as income), **Income by source** (the Withdrawals chart, account bars and breakdown for the chosen strategy, one shared view (A18): the spending need, where the rest went and any shortfall, sale markers (A15), and under it the chosen year's account bars with Play and Pause (A16)), **Tax by spouse** (a stacked bar per year for each spouse, income tax including any clawback, after splitting), and **Estate** (a waterfall from balances and the home at the second death, less final-return tax as one bar, with the deemed registered income and deemed gains as notes on it, less probate, to the after-tax legacy, with the legacy goal marked). The yearly charts mark the first death. Balances and Income by source have a year slider under the x axis and a line with that year's values (AR-R1; Income by source shows the year's breakdown instead, A18); the Estate chart shows each bar's value on the bar (AR-R2), has no tooltip (AR2-R2), and switches between today's dollars and the second death year's (RA10). Each chart has a "View as table" option with the same data, for screen readers.
+*   **Charts,** one at a time, chosen with buttons (and, since WI11, one tab per stress test, below):
+    *   **Balances** (stacked areas by account type: RRSP/RRIF, LIRA/LIF, workplace DC pension, non-registered, and TFSA (no property: author, 2026-12-02); LIRA and LIF have their own band so money locked until a LIRA becomes a LIF shows apart, AR2-R3; a DC pension, held as a LIRA, has its own band, and a band with no money in any year is left out, AR2-R4; an account's band is its type in that year, not the id it was made with, so a LIRA, LIF or DC pension that passed to the survivor as an RRSP or RRIF moves to the RRSP/RRIF band (finding E13 of the 2026-12-09 audit review); a DB pension has no balance and shows only as income).
+    *   **Income by source** (the Withdrawals chart, account bars and breakdown for the chosen strategy, one shared view (A18): the spending need, where the rest went and any shortfall, sale markers (A15), and under it the chosen year's account bars with Play and Pause (A16)).
+    *   **Tax by spouse** (a stacked bar per year for each spouse, income tax including any clawback, after splitting).
+    *   **Estate** (a waterfall from balances and the home at the second death, less final-return tax as one bar, with the deemed registered income and deemed gains as notes on it, less probate, to the after-tax legacy, with the legacy goal marked).
+    *   The yearly charts mark the first death. Balances and Income by source have a year slider under the x axis and a line with that year's values (AR-R1; Income by source shows the year's breakdown instead, A18); the Estate chart shows each bar's value on the bar (AR-R2), has no tooltip (AR2-R2), and switches between today's dollars and the second death year's (RA10). Each chart has a "View as table" option with the same data, for screen readers.
 
-*   **What if (WI5; since WI7 and WI8 a goal and a chart tab, not a section):** a table with a row for "Your plan" and one for each scenario ("Returns 1% lower", "20% fall at retirement", "Inflation 3.5%", "5 years longer", "Spending 15% higher"): whether spending is covered every year or "Short from YYYY", the total shortfall, the after-tax legacy and the difference from the plan; then "Total savings, today's dollars", one line per run with a colour key and "View as table"; and "What each scenario changes", folded on a phone. Until the runs finish it shows "Working out the scenarios…". (The range of outcomes of Stage R, R7, was here until 2026-12-14.)
+*   **Stress tests (WI5, WI8, WI11; a goal and three chart tabs, not a section):** the Charts card has a tab per test, after Estate: Stagflation, Bad timing and Lifestyle creep. Each shows what it combines, its question (screen text: Stagflation, "Does your buying power survive a sluggish, expensive economy?"; Bad timing, "Can your savings recover from a crash just as you retire and still last a longer life?"; Lifestyle creep, "Is your budget too tight for a long, active retirement?") and whether it passes; a table comparing "Your plan" with the test (whether spending is covered every year or "Short from YYYY", the after-tax legacy and the difference from the plan, with the total shortfall on desktop); "Total savings, today's dollars" for the two runs, as a chart or with "View as table"; and "What this test changes", folded on a phone. Until the runs finish it shows "Working out the stress tests…". (The range of outcomes of Stage R, R7, was here until 2026-12-14.)
 
 A status line reads "Up to date · updates as you edit", "Updating…", or, for a plan that is not ready to run, "Enter the missing details to see results" above the list of what is missing. The badge on the tab label shows the warning count, "Incomplete", "Updating", "Short from <year>" or "Error".
+
+#### Manage scenarios (Stage SC)
+
+A dialog opened from the scenario name in the header: one row per scenario with Open, Rename and Delete, and "New scenario" while there are fewer than 3. The full description is in part 7 of [Saved scenarios](#saved-scenarios-sc).
 
 #### Assets tab and the changes to other tabs (Stage A)
 
@@ -1812,7 +1875,14 @@ A status line reads "Up to date · updates as you edit", "Updating…", or, for 
 *   **Household:** gross pay is the only pay field (A8).
 *   **Spending:** "Living costs while working (monthly)", required while anyone works. When assets carry costs, a notice in every mode names them, so the user can take them out of Spending; "My amounts above already leave these out. Hide this." hides it, and "Show which categories" brings it back (A4; the wording replaced a tick box on 2026-12-02, which users read as changing the figures). The notice maps property tax to "Property tax", insurance to "Home and auto insurance", a mortgage to "Mortgage and rent", a vehicle loan to "Auto payment" and utilities to "Hydro" and "Gas and fuel".
 *   **Estate:** a line pointing to the home on Assets; "What you leave behind" shows property, mortgages and any purchase debt.
-*   **Withdrawals breakdown,** always the same rows in this order (A18). Money in: pay after the tax on it (`work`), workplace pension (`db`), CPP, OAS, RRSP/RRIF/LIF (`registered`), non-registered (`nonreg`: draws, and dividends and interest only where spent, A23), TFSA, rent (`rent`, gross), sales (`sales`), borrowed for a purchase (`borrowedNom`), and the total. Where it went: spending need, asset costs and mortgage payments (`assetCostsNom`), with two sub-lines in a plan that borrows against property in some year (author, 2026-12-10, so HELOC interest is visible): "of which interest on borrowing" (`propertyLoanInterestNom`, a HELOC's interest paid, D19) and "of which paying borrowing down" (`propertyLoanRepaidNom`, money left over that repaid a HELOC, D3); a plan without borrowing has neither row, so the rows stay fixed across years either way, purchases (`purchasesNom`), contributions from pay (`contributionsNom`), tax with the OAS clawback under it, saved to the TFSA, saved to non-registered (`savedToNonregNom`, less the yield counted as reinvested, A23), and the total. Then not covered (`shortfallNom`), in red when above $0, and the line "in + not covered = out". Above the table, the year's money in and out as two bars on one scale in the chart's colours. The chart draws the same uses over the stack (A18). The chart gains Rent as a stacked source; a sale is a labelled marker at its year ("Sale $600k"), not a band, so the axis fits the yearly money (A15). The need line is not capped at the stack: in a sale year the gap under it is what the sale paid. Under the chart and its slider, the chosen year's drawdown: one bar per account type with money in some year (RRSP/RRIF, LIRA/LIF, DC pension, non-registered, TFSA), the balance on January 1 (`accounts[id].startNom`) with the year's draws (`drawsNom`) hatched red at its top and labelled, and a line at the end balance (`endNom`, in the next year's dollars as on Balances); one scale for every year, with a y axis of round amounts and gridlines across the bars, so the accounts shrink as Play steps one year every 500 ms to the last year (Play on the last year starts again from the first). The bars use the plan's rows, which follow the chosen strategy. Under the reduced-motion setting there is no Play and the bars do not animate (A16). **Held scales (author, 2026-12-09):** the income chart and the account bars keep their scale for the visit: a scale rises when the money outgrows it but never falls, so lowering an amount shows as shorter bars rather than the chart refitting to full height. The income chart's scale covers all three strategies and is the same on Withdrawals and Results, rounded up to a top whose thirds are round amounts ($150k: lines at $50k and $100k). Loading a plan (the sample, an import, Start a new plan) and reloading the page start the scales again.
+*   **Withdrawals breakdown,** always the same rows in this order (A18; this list is the one place the rows are set; the stage entries below that give a count describe the table at the time, and the current count is the one `tests/e2e/cross-tab.spec.ts` checks).
+    *   **Rows, money in:** pay after the tax on it (`work`), workplace pension (`db`), CPP, OAS, RRSP/RRIF/LIF (`registered`), non-registered (`nonreg`: draws, and dividends and interest only where spent, A23), TFSA, rent (`rent`, gross), sales (`sales`), borrowed for a purchase (`borrowedNom`), and the total.
+    *   **Rows, where it went:** spending need, asset costs and mortgage payments (`assetCostsNom`), with two sub-lines in a plan that borrows against property in some year (author, 2026-12-10, so HELOC interest is visible): "of which interest on borrowing" (`propertyLoanInterestNom`, a HELOC's interest paid, D19) and "of which paying borrowing down" (`propertyLoanRepaidNom`, money left over that repaid a HELOC, D3); a plan without borrowing has neither row, so the rows stay fixed across years either way, purchases (`purchasesNom`), contributions from pay (`contributionsNom`), tax with the OAS clawback under it, saved to the TFSA, saved to non-registered (`savedToNonregNom`, less the yield counted as reinvested, A23), and the total.
+    *   **Rows, last:** Then not covered (`shortfallNom`), in red when above $0, and the line "in + not covered = out".
+    *   **Bars:** Above the table, the year's money in and out as two bars on one scale in the chart's colours.
+    *   **Chart:** The chart draws the same uses over the stack (A18). The chart gains Rent as a stacked source; a sale is a labelled marker at its year ("Sale $600k"), not a band, so the axis fits the yearly money (A15). The need line is not capped at the stack: in a sale year the gap under it is what the sale paid.
+    *   **Drawdown bars:** Under the chart and its slider, the chosen year's drawdown: one bar per account type with money in some year (RRSP/RRIF, LIRA/LIF, DC pension, non-registered, TFSA), the balance on January 1 (`accounts[id].startNom`) with the year's draws (`drawsNom`) hatched red at its top and labelled, and a line at the end balance (`endNom`, in the next year's dollars as on Balances); one scale for every year, with a y axis of round amounts and gridlines across the bars, so the accounts shrink as Play steps one year every 500 ms to the last year (Play on the last year starts again from the first). The bars use the plan's rows, which follow the chosen strategy. Under the reduced-motion setting there is no Play and the bars do not animate (A16).
+    *   **Held scales (author, 2026-12-09):** the income chart and the account bars keep their scale for the visit: a scale rises when the money outgrows it but never falls, so lowering an amount shows as shorter bars rather than the chart refitting to full height. The income chart's scale covers all three strategies and is the same on Withdrawals and Results, rounded up to a top whose thirds are round amounts ($150k: lines at $50k and $100k). Loading a plan (the sample, an import, Start a new plan) and reloading the page start the scales again.
 *   **Results:** Goal 1 counts working and retirement years (A6); a purchase shortfall shows as its own line under the goals ("Purchases short by $X in total; see the Estate chart"); Balances shows savings accounts only, not property (author, 2026-12-02: the property band dwarfed the savings bands; property shows in the Estate chart); the Estate waterfall gains property, mortgages and purchase debt bars.
 *   **Colours:** rent `#CA8A04`, sales `#A16207` (`IncomeChart.tsx`).
 
@@ -1846,7 +1916,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros**: Shows sequence risk, a chance of success, and what the growth-to-safety shift protects against, which steady returns can't.
 *   **Cons**: Needs volatility and correlation figures to source and validate, generated paths, named stress paths and percentiles; results are harder to trace, test and explain.
-*   **Decision**: Rejected by author for version 1 in favour of one fixed return per class; partly reversed in Stage R (R1): random returns and lifespans give a range beside the fixed plan, with no named stress paths. The cost is stated on screen: results use the same return every year, and a safer shape shows only its lower return (see [Risks](#risks--mitigations)). Variable returns are a [future improvement](#future-improvements).
+*   **Decision**: Rejected by author for version 1 in favour of one fixed return per class; partly reversed in Stage R (R1): random returns and lifespans give a range beside the fixed plan, with no named stress paths. The cost is stated on screen: results use the same return every year, and a safer shape shows only its lower return (see [Risks](#risks--mitigations)). Variable returns are a [future improvement](#future-improvements). Stage R's random runs were later removed by WI1 (2026-12-14) in favour of named stress tests (WI11).
 
 #### Alternative D: Explain tax-efficient investing in text only
 
@@ -1904,7 +1974,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros**: Shows inflation risk to unindexed income, such as some DB pensions, and to non-indexed thresholds.
 *   **Cons**: More figures to source and test; per-path conversion to today's dollars; harder to explain.
-*   **Decision**: Rejected by author in favour of one fixed rate, which is simpler to test and explain; the cost is that results do not reflect inflation risk (see [Risks](#risks--mitigations)).
+*   **Decision**: Rejected by author in favour of one fixed rate, which is simpler to test and explain; the cost is that results do not reflect inflation risk (see [Risks](#risks--mitigations)). Later partly reversed: a high-inflation stress run was adopted by WI4 and is part of the Stagflation test (WI11).
 
 #### Alternative M: Placement by an editable priority list, or by a mix entered for each account
 
@@ -1928,7 +1998,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros**: Can match the user's real mix.
 *   **Cons**: More to explain and test; extreme shapes allowed.
-*   **Decision**: Rejected by author in favour of three named shapes, consistent with the placement presets and simpler to test. The user sets today's mix, so results start from their actual portfolio, and the shapes change that mix over time.
+*   **Decision**: Rejected by author in favour of three named shapes, consistent with the placement presets and simpler to test. The user sets today's mix, so results start from their actual portfolio, and the shapes change that mix over time. The placement presets it mentions were removed from the screens by AR-S3.
 
 #### Alternative Q: Hand-written warning tips
 
@@ -1971,7 +2041,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 #### Alternative W: Results panel beside every tab
 
 *   **Pros**: Headline numbers always in view while editing.
-*   **Cons**: Takes a quarter of the width on every tab; repeats numbers each tab already shows where they matter (strategy cards, placement comparison).
+*   **Cons**: Takes a quarter of the width on every tab; repeats numbers each tab already shows where they matter (strategy cards; the placement comparison was later removed by AR-S3).
 *   **Decision**: Rejected by author in favour of a Results tab, last in the row, with a badge for warnings and status.
 
 #### Alternative X: Yearly admin refresh of every rule value as the only way values change
@@ -1984,7 +2054,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros**: Matches fund-by-fund portfolios.
 *   **Cons**: Users rarely know a fee per class; the total fee level matters far more than how it splits.
-*   **Decision**: Rejected by author in favour of one fee from named levels, set in Settings.
+*   **Decision**: Rejected by author in favour of one fee from named levels (shown read-only in Settings, P3) or a Custom fee.
 
 ### Assets (decided 2026-11-26, Stage A)
 
@@ -2076,7 +2146,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros**: Far less code: a vehicle almost never has a taxable gain.
 *   **Cons**: Its real cost, replacing it every few years, would stay invisible.
-*   **Decision**: Rejected by author: vehicles stay, with a falling value and a yearly replacement cost (A10; Alternative AU).
+*   **Decision**: Rejected by author: vehicles stay, with a falling value and a yearly replacement cost (A10; Alternative AU). Later reversed by D8–D10: vehicles are hidden from the screens.
 
 #### Alternative AO: Probate on gross values, or with every loan deducted
 
@@ -2087,14 +2157,14 @@ Each entry is an option that was rejected. "By author" means the document's auth
 #### Alternative AP: A larger cap, or a cap per kind
 
 *   **Pros**: Room for more property and vehicles.
-*   **Cons**: Each asset adds work every year of every run, and the 100 tip runs are already near the 2-second target.
+*   **Cons**: Each asset adds work every year of every run, and the 100 tip runs were then thought near the 2-second target (later measured at 80-259 ms, see Performance).
 *   **Decision**: Rejected by author in favour of 6 assets in all (A3).
 
 #### Alternative AQ: Additive version 1 schema, or changing version 1 before release
 
 *   **Pros**: No migration code.
 *   **Cons**: An additive change leaves two places for the home; changing version 1 strands exports already made.
-*   **Decision**: Version 2 with a migration was chosen first (BD11); at review the author chose to change version 1 in place instead, with no compatibility before release (A7; Alternative BF).
+*   **Decision**: Changing version 1 in place was chosen (A7); an additive version 1 schema was rejected. Version 2 with a migration was chosen first (BD11), then dropped at review in favour of A7 (Alternative BF). (Stage SC later moves the saved plan to a version 2 envelope around the unchanged version 1 inputs, SC7.)
 
 #### Alternative BF: Schema version 2 with a migration that gives identical results
 
@@ -2190,7 +2260,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 #### Alternative SC-D: Edits go to every scenario by default, with "keep different here"
 
-*   **Pros:** fewest inputs (the review's inventive lens).
+*   **Pros:** fewest inputs (suggested in the brainstorm review).
 *   **Cons:** an edit can change scenarios the user isn't looking at, which surprises them unless every edit shows a notice and can be undone.
 *   **Decision:** Rejected by author: the user must always know what changes where; the first release changes other scenarios only through the shared fields.
 
@@ -2228,7 +2298,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 *   **Pros:** one copy of the engine in memory.
 *   **Cons:** every edit cancels or delays the other scenarios, so the comparison sits on "Working out…" while the user types.
-*   **Decision:** Rejected by author (SC9): a second Worker, a few megabytes.
+*   **Decision:** Rejected by author (SC9): a second Worker; its memory is measured on a phone with the `stage-sc` timing.
 
 #### Alternative SC-K: A time limit for the other scenarios' results
 
@@ -2248,6 +2318,12 @@ Each entry is an option that was rejected. "By author" means the document's auth
 *   **Cons:** another chart to build and fit on a phone; each scenario's charts are one click away.
 *   **Decision:** Rejected by author for the first release (Non-Goals).
 
+#### Alternative SC-N: Store the shared fields once, at the top of the file
+
+*   **Pros:** no equality check on load, and most of `syncShared` goes away.
+*   **Cons:** a scenario's inputs are no longer a complete plan: every reader (the engine call, the audit workbook, export of the inputs) would have to merge the shared part back in first.
+*   **Decision:** Rejected in review (2026-12-15): keeping every scenario a complete version 1 plan leaves the engine and its tests untouched (G-SC8).
+
 ## Non-Functional Requirements
 
 *   **Privacy and security:**
@@ -2261,7 +2337,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
     *   The tax year of the defaults, the validation status and the number of changed values are visible on screen.
 *   **Performance:** results within 1 second and tips within 2 seconds of the end of the 500 ms pause after the last edit, on the reference machine (see [Performance](#performance)). Typing stays smooth while runs are in progress.
 *   **Durability:** see [Persistence](#persistence). The export file is the durable copy; browser storage can be cleared.
-*   **Supported browsers:** current desktop Chrome and Edge. Other browsers may work but are not tested.
+*   **Supported browsers:** current desktop Chrome and Edge, and current mobile Safari (iPhone) and mobile Chrome (Android) (author, 2026-12-15). Each release is checked on a desktop width and an iPhone 14 Pro width; other browsers may work but are not tested.
 *   **Rollout and rollback:**
     *   Only green builds of `main` deploy.
     *   Rollback is a revert and redeploy.
@@ -2279,21 +2355,24 @@ Each entry is an option that was rejected. "By author" means the document's auth
 | Compromised npm dependency | Could send data out from bundled code | Lockfile, `npm ci`, `npm audit` report; few runtime dependencies |
 | Shared github.io origin | Other Pages sites under the same account can read saved plans | Accepted for the family release. Before public release: dedicated GitHub account or organization, or a custom domain |
 | Browser storage cleared | Lost plan | Export is the durable copy; app prompts export when persistence is refused |
+| Safari deletes unused site data | On an iPhone, Safari can delete a site's saved data after about 7 days without a visit, losing every scenario | Ask for persistent storage; the SC15 export reminder; export stays the lasting copy |
 | Export files unencrypted | Financial data readable by anyone with the file | Accepted; stated in G7 and next to the export button |
 | Two tabs open on the same plan | The last save wins, and one tab's edits can be lost; since SC7 "keep this version" overwrites every scenario | When another tab saves, the app offers to reload that version or keep its own; otherwise accepted ([Persistence](#persistence)) |
 | AI reference plan shares the engine's misreading of a rule | Wrong numbers pass tests | Outside tax fixtures, property tests, paid-tool comparison; admin-validated config |
-| Fixed inflation | Results ignore inflation risk, notably for unindexed DB pensions | Accepted ([Alternative L](#alternative-l-random-inflation-on-each-path-or-fixed-inflation-plus-a-high-inflation-stress-test)) |
-| Fixed death ages | Results ignore longevity risk | Accepted; 25%-survival default and "assuming deaths at the target ages" label |
-| Fixed returns | Sequence risk is not shown: a bad market early in retirement can do lasting damage the plan doesn't reveal, and a safer shape shows only its lower return | Accepted for version 1 ([Alternative C](#alternative-c-random-returns-and-stress-paths)); screens say each class earns the same return every year; variable returns are a future improvement |
+| Fixed inflation | The main plan ignores inflation risk, notably for unindexed DB pensions | Accepted ([Alternative L](#alternative-l-random-inflation-on-each-path-or-fixed-inflation-plus-a-high-inflation-stress-test)); the Stagflation stress test (WI11) shows one high-inflation case |
+| Fixed death ages | The main plan ignores longevity risk | Accepted; 25%-survival default and "assuming deaths at the target ages" label; two stress tests add 5 years of life (WI11) |
+| Fixed returns | Sequence risk is shown only through the stress tests: Bad timing (WI11) puts a 20% fall in the first retirement year; the main plan still has no bad years, and a safer shape shows only its lower return | Accepted for version 1 ([Alternative C](#alternative-c-random-returns-and-stress-paths)); screens say each class earns the same return every year; variable returns are a future improvement |
 | Full rebalance every year | Realizes gains real investors might avoid | Accepted; applied equally to the user's plan and baselines |
-| Foreign withholding simplified | Single rate assumes Canadian-listed funds | Accepted; stated in the placement explanation |
-| Face-value mix counting | Placement benefit may include hidden extra risk | One sentence in the placement text says so |
+| Foreign withholding simplified | Single rate assumes Canadian-listed funds | Unused since A29 (no dividends); the placement explanation that stated it was removed by AR-S3 |
+| Face-value mix counting | Placement benefit may include hidden extra risk | No longer shown: AR-S3 removed the placement comparison and its text |
 | Public URL reachable before O20 | Release beyond family before the FSRA check | `noindex`, URL shared only with testers; O20 before wider sharing |
 | 1-second target missed | Live results lag behind edits | Cancel stale runs; at most 3 split passes; reduce work in the year solver; summary-only rows for the other strategies |
+| Two Workers on few cores (SC9) | On a machine or phone with one free core, the other scenarios' runs slow the open one | The second Worker waits for the open scenario's first message after each edit; if the `stage-sc` timing misses the targets, the design returns to the author before the tag |
 | User-changed rule values | A mistyped value in Settings gives wrong results that look official | Range checks on each override; "changed" marks, the default beside each change, and the "N values changed" header chip; Reset per value |
 | Defaults not refreshed each year | Values in use drift from current rules, and can be several years old; users are in effect asked to source changed values themselves | The header shows the defaults' tax year and the notice names it; indexed values grow from that year, not the plan start; changed values say which year's default they replaced; Settings shows each value's source as a link; refreshing stays possible with the admin procedure |
 | Schema change after a rollback | Saved plans unreadable | New schema saves under a new key; old save kept |
-| Assets amendment (Stage A) | A rule simplified for assets (no capital cost allowance, one principal residence, 50/50 joint shares, no transaction costs, no renewals) differs from a user's real situation | Each is a Non-Goal and a Known gap (BA-1 to BA-6), stated on the Assets tab where it applies; rule sources read before the tax code is built (BA-7) |
+| Edits after a rollback past Stage SC | After a rollback the older app edits `rp.plan.v1`; after the next upgrade the app reads `rp.plan.v2` first, so those edits are not seen and nothing says so | Accepted by the author (2026-12-15, review N3): rollbacks are rare, and the export file is the lasting copy |
+| Assets amendment (Stage A) | A rule simplified for assets (no capital cost allowance, one principal residence, 50/50 joint shares, and, until A30 and D6 added them, no transaction costs or renewals) differs from a user's real situation | Each is a Non-Goal and a Known gap (BA-1 to BA-6), stated on the Assets tab where it applies; rule sources read before the tax code is built (BA-7) |
 | Plan files changed before release | A plan exported before Stage A can't be loaded | Accepted before the production release (A7, BA-8); Import says why |
 | Open question O20 | The disclaimer and the FSRA check may change wording or scope | Closed before the URL is shared beyond testers ([Open Questions](#open-questions)) |
 
@@ -2303,6 +2382,8 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 | Term | Meaning |
 |---|---|
+| Scenario | A saved version of the plan for the same household: up to 3, each a full copy of the inputs apart from the fields marked "Same in every scenario" (names, sex, birth dates, years in Canada, one person or two), the start year and Settings, which every scenario shares (SC1–SC3) |
+| Stress test | One of three combined runs of the plan under bad conditions (Stagflation, Bad timing, Lifestyle creep); Goal 3 passes when all three do (WI11) |
 | After-tax legacy ("money left") | What the estate passes on after the second death, after the final return's tax and probate, in today's dollars |
 | Bridge (DB pension) | A temporary top-up some DB pensions pay until an end age, usually when CPP or OAS starts |
 | Capital loss on selling a rental | A sale of a rental property, or an investment "other asset", for less than its original cost; it reduces capital gains, and the rest carries forward |
@@ -2311,26 +2392,27 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 | CPP / OAS | Canada Pension Plan / Old Age Security, the two federal retirement benefits |
 | DB pension | Defined-benefit workplace pension, paying a set amount for life |
 | DC pension | Defined-contribution workplace pension; its money is entered as a LIRA |
-| Deemed sale | At the second death, every asset except the home and vehicles is taxed as if sold at its value |
+| Deemed sale | At the second death, every asset except the home (and a vehicle, in older files) is taxed as if sold at its value |
 | Downsize | Selling the home and buying a cheaper one in the same year; only the difference moves into or out of savings |
 | Draw-down years | Under "Early RRSP drawdown", the years from the first retirement until both spouses' CPP and OAS have started |
 | Final return | The tax return filed for the year of the second death, which taxes registered accounts in full and investments as if sold |
 | Health Premium | Ontario's health charge, collected with income tax |
 | Life expectancy target | The age the plan assumes a spouse lives to; by default, the age a person of that sex has a 25% chance of reaching |
-| Lifetime tax | Income tax, the OAS clawback, the final return's tax and probate over the whole plan, in today's dollars |
+| Lifetime tax, pay included | Lifetime tax plus the income tax on pay in each working year; shown only in Compare scenarios (SC14) |
+| Lifetime tax | Income tax, the OAS clawback, the final return's tax and probate over the whole plan, in today's dollars, not counting tax on pay (see Lifetime tax, pay included) |
 | LIRA / LIF | Locked-in retirement account / life income fund: locked-in pension money, with yearly minimum and maximum withdrawals once it's a LIF |
 | Living costs while working | What the couple spends each month before the first retirement, after tax; required while anyone works |
 | Mix | The share of the household's investments in each asset class, across all accounts |
 | Original cost (adjusted cost base) | What was paid for investments in a non-registered account, or for an asset (plus major improvements); gains are measured from it. The home needs none |
 | Pension income splitting | Moving up to half of eligible pension income to the other spouse's tax return |
-| Personal-use property | A cottage, a vehicle or a personal-use "other asset": a gain is taxed, a loss counts as zero |
+| Personal-use property | A cottage (or, in older files, a vehicle or a personal-use "other asset"): a gain is taxed, a loss counts as zero |
 | Placement | Which account holds each kind of investment |
 | Principal residence | The couple's home, whose gain is not taxed |
 | Probate (Estate Administration Tax) | Ontario's tax on what passes through a will, less mortgages on real property |
 | Purchase shortfall | The part of a purchase's price that savings couldn't cover that year; it also shows as a debt in the estate |
 | Rental operating loss | A year in which a rental's costs and mortgage interest are more than its rent; it reduces the owner's other income, and the rest carries forward |
 | RRSP / RRIF | Registered retirement savings plan / registered retirement income fund (an RRSP after conversion, with yearly minimum withdrawals) |
-| Sequence risk | The risk that bad returns early in retirement do lasting damage (not shown in version 1) |
+| Sequence risk | The risk that bad returns early in retirement do lasting damage; the Bad timing stress test shows one such case (WI11) |
 | TFSA | Tax-free savings account |
 | Today's dollars | Amounts in the money of the year the plan is made, with inflation taken out |
 
@@ -2344,17 +2426,17 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 ## Future Improvements
 
-*   **Other stress paths:** a lost decade, random returns or lifespans. The five named scenarios of What if (WI2) are in scope since 2026-12-14; the random runs of Stage R were removed then.
+*   **Other stress paths:** a lost decade, random returns or lifespans. The stress test (since WI11 three combined tests) is in scope since 2026-12-14; the random runs of Stage R were removed then.
 *   **Other provinces:** new jurisdiction modules and config files; Quebec needs separate pension and tax handling.
 *   **A general "other income" stream:** not needed by the test group (O16); for a public release. (One-person plans were added in Stage S.)
 *   **Per-category survivor percentages:** survivor spending by category instead of one percentage.
 *   **Random inflation:** inflation that varies by year, linked to returns, to show inflation risk to unindexed income.
-*   **Editable placement and growth-to-safety settings:** priority lists and user-set points, once the presets have been tested.
+*   **Editable growth-to-safety settings:** user-set points for the shift (placement priority lists no longer apply since AR-S3 gave each account its own mix).
 *   **"Let the planner pick":** a search across strategies and bracket levels that picks the one best meeting a goal.
-*   **"Bad start" variant:** one extra run with low returns in the years after retirement and high returns later, same compound return, to show sequence risk.
+*   **"Bad start" variant:** one extra run with low returns in the years after retirement and high returns later, same compound return, to show sequence risk (the Bad timing stress test, WI11, covers a crash at retirement but not a recovery to the same compound return).
 *   **Copy to other scenarios (deferred by SC4):** a button on each input tab listing that tab's differences from the other scenarios, with recent edits ticked, to copy a changed fact to them in one step. Needs a record of edit times and rules for items that exist in only one scenario.
 *   **DB commuted value comparison, sync between devices, PDF export.**
-*   **Assets (deferred from Stage A):** capital cost allowance on rentals, designating the cottage as the principal residence (and its comparison), probate at the first death, transaction costs, other joint shares, renewals and other borrowing (BA-1 to BA-6, BA-9), and plan file compatibility after release (BA-8).
+*   **Assets (deferred from Stage A):** capital cost allowance on rentals, designating the cottage as the principal residence (and its comparison), probate at the first death, other joint shares and borrowing beyond stage D (BA-1 to BA-3, BA-5, BA-9; A30 added transaction costs and D6 renewals), and plan file compatibility after release (BA-8).
 
 ## Detailed Implementation Plan
 
@@ -2368,7 +2450,8 @@ Findings from the design reviews that are still open. Each id's prefix names its
 *   `SR-`: items raised by the screen revision itself (2026-11-19);
 *   `B5-`: found while building stage 5 (2026-11-24);
 *   `BA-`: the Assets amendment (2026-11-26) and its review ([2026-11-26/](../reviews/2026-11-26/));
-*   `GS-`: the GIS amendment (2026-12-13).
+*   `GS-`: the GIS amendment (2026-12-13);
+*   `SC-`: saved scenarios (2026-12-15) and its review ([2026-12-15/](../reviews/2026-12-15/)).
 
 The second full review (2026-11-19) was triaged with the author on 2026-11-24; its decisions are in [build-decisions.md](../history/build-decisions.md). Closed and withdrawn rows are in [closed-known-gaps.md](../reviews/2026-11-24/closed-known-gaps.md).
 
@@ -2388,12 +2471,13 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | BA-6 | Mortgages keep their payment to the end: no renewals, HELOCs, reverse mortgages or refinancing; a vehicle loan only if held today (A14) | Stage D (during; D1 to D17) |
 | BA-7 | Closed 2026-11-30: the rules without numbers were read from their source pages and recorded in `config/SOURCES.md`, "Rules without numbers". The design was corrected where they differ: non-capital losses expire after 20 years | Done |
 | GS-1 | GIS is worked out as for a full OAS pensioner: the guaranteed minimum of OAS Act s. 12(5), which raises GIS for someone with a partial OAS pension, is not modelled, so GIS is understated for a spouse with fewer than 40 years of residence | Future improvement |
+| SC-1 | With every scenario under one storage key, two open tabs still overwrite each other: "Keep this version" in one tab replaces every scenario in the other | Future improvement |
 | BA-8 | A plan exported before Stage A can't be loaded after it (A7) | After the production release |
 | BA-9 | A vehicle's gain is taken as 0 (personal-use property almost always sells for less than its cost) | Future improvement |
 | BD-1 | Vehicles and "other" assets are hidden, not removed (D9, D10): the engine, plan schema, audit workbook and the protected assets reference plan still carry the `vehicle` and `other` kinds (A10, A14, BA-9, `otherUse`). A later clean-up may remove them fully; it needs a new assets reference plan without them, built by a separate session and reviewed by the author, who alone retires the old fixture folder | Later clean-up (author, 2026-12-04) |
 | SR-4 | Open question O20 (O24, O27 and O28 resolved 2026-11-24; O31 withdrawn) | Before the URL is shared beyond testers |
 
-The work is built in stages. Each stage ends with its tests passing in CI and a git tag (`stage-0` … `stage-8`, and `stage-assets` for Stage A); stages 0 to 5 and Stage A are done (`stage-assets`, 2026-12-03). The working rules for agents (whole-function rewrites, protected files, units) are in [file 13](#13-agentsmd-and-claudemd-exists-stage-0), `AGENTS.md`.
+The work is built in stages. Each stage ends with its tests passing in CI and a git tag (`stage-0` … `stage-8`, and `stage-assets` for Stage A); stages 0 to 7, A, S, D, C, PH, G, WI and RA are done; Stage R was built and later removed (WI1); SC is designed, not built. The working rules for agents (whole-function rewrites, protected files, units) are in [file 13](#13-agentsmd-and-claudemd-exists-stage-0), `AGENTS.md`.
 
 **Stage order:**
 
@@ -2414,7 +2498,9 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | 7 | Saving, export/import, sample plan ([decisions P1 to P4](#decisions-for-stage-7-from-2026-12-08)). Autosave, the sample plan, the frozen plan files and CUJ 1 and 5 built 2026-12-08 | `stage-r` tagged (done 2026-12-08) |
 | PH | Phone layout for every tab ([decisions PH1 to PH9](#decisions-for-the-phone-stage-ph-from-2026-12-08), [Phone.html](mockups/Phone.html)). Built 2026-12-08: `src/ui/phone.tsx`, `results/ResultsBar.tsx`, the phone blocks of `styles.css`; checked by `tests/unit/phone.test.tsx` and `tests/e2e/phone.spec.ts` | `stage-7` tagged (done 2026-12-08); the phone mockup approved (done 2026-12-08) |
 | G | GIS and Ontario GAINS ([decisions GS1 to GS5](#decisions-for-the-gis-stage-gs-from-2026-12-13), [GIS and GAINS](#gis-and-gains-stage-g)) | The GIS and GAINS config values fetched twice and validated by the author; the reference fixtures rebuilt independently |
-| WI | What if: five named stress scenarios replace the range of outcomes ([decisions WI1 to WI6](#decisions-for-what-if-wi-from-2026-12-14), [What if](#what-if-wi)). Built 2026-12-14 | The author's go-ahead |
+| WI | What if: named stress scenarios replace the range of outcomes; since WI11 three combined stress tests, scored "N of 3" ([decisions WI1 to WI11](#decisions-for-what-if-wi-from-2026-12-14), [What if](#what-if-wi)). Built 2026-12-14 | The author's go-ahead |
+| RA | Results sliders and plain messages ([decisions RA1 to RA12](#decisions-for-the-results-sliders-and-plain-messages-ra-from-2026-12-14)). Built 2026-12-14 to 2026-12-15, alongside WI | The author's go-ahead |
+| SC | Saved scenarios ([decisions SC1 to SC16](#decisions-for-saved-scenarios-sc-from-2026-12-15), [Saved scenarios](#saved-scenarios-sc), [Stage SC files](#stage-sc-saved-scenarios-files)), in four commits, the SC5 rename first; tagged `stage-sc` | The author's go-ahead after this design's review (2026-12-15) |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.
@@ -2816,7 +2902,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 ##### 37. `./src/engine/results/compare.ts` (Exists, stage 4)
 
 *   **Proposed Changes**: Implement the [Result definitions](#result-definitions) and build the `Result` fields in [Data contracts](#data-contracts):
-    *   `goals(rows, summary, inputs, deflator)`: whether spending is covered over the years from the first retirement to the second death, and the legacy status, including `no_goal`;
+    *   `goals(rows, summary, inputs, deflator)`: whether spending is covered over every year from the plan start to the second death (A6; first written as "from the first retirement"), and the legacy status, including `no_goal`;
     *   `compare(a, b): Comparison`: the differences in lifetime tax and the after-tax legacy, with the opposite-direction flag;
     *   `yearOneSaleTax(inputs, cfg, jurisdiction, deflator, variant)`: the second solve of year one with the rebalance gains set to zero (`solveYear` and `workingYear` take `ignoreRebalanceGains`);
     *   `estateSummary(rows, inputs, deflator)`: the Estate chart's figures from the second death year's row.
@@ -2858,7 +2944,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   Built with them in `src/state`: `draft.ts` (the editable plan, `PlanDraft`, and input paths), `readiness.ts` (`readyToRun`), `labels.ts` (plain names for input paths), `categories.ts` (the category ids), `mix.ts` (the mix sliders), `format.ts` and `react.ts` (the store context and `usePlan`).
 
 *   **Proposed Changes**:
-    *   **Store (Zustand):** holds `inputs` (including `ruleOverrides`), `inputsRevision`, `result`, `tips`, `previousResult`, `edits` (the input paths edited since the last result, with the time of the last) and `status` (incomplete / up to date / updating / error).
+    *   **Store (Zustand):** holds `inputs` (including `ruleOverrides`), `inputsRevision` (replaced by Stage SC's plan-wide counter and per-scenario `changedAt`; see Saved scenarios), `result`, `tips`, `previousResult`, `edits` (the input paths edited since the last result, with the time of the last) and `status` (incomplete / up to date / updating / error).
         *   Actions: `setInput(path, value)`, `setRule(key, value)`, `resetRule(key)`, `loadPlan(inputs)`. Every one of them raises `inputsRevision`.
         *   **Readiness:** `readyToRun(inputs): { ready: true } | { ready: false, missing: { path, message }[] }` checks the inputs against the plan schema (file 43) and that the mix sums to 100. While it fails, the store sends nothing to the Worker, `status` is `incomplete`, the Results tab's badge reads "Incomplete", and the Results tab lists what is missing, each with a link that focuses the input.
         *   Every edit of a ready plan schedules a run 500 ms later; a result or tips whose revision is not the latest is dropped. `isUpdating = result?.revision !== inputsRevision`. Between a new result and its tips, each warning shows "Finding tips…".
@@ -2871,8 +2957,8 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 *   `planSchema.ts` was built in stage 5, for the readiness check; `exportImport.ts` was built ahead of stage 7 at the author's request (AR2-X1, AR2-X2); `storage.ts` (autosave) comes in stage 7.
 
 *   **Proposed Changes**: Implement [Persistence](#persistence):
-    *   the Zod envelope `{ schemaVersion: 1, inputs, meta }`;
-    *   the `rp.plan.v1` key and the debounced autosave;
+    *   the Zod envelope `{ schemaVersion: 1, inputs, meta }` (version 2 since Stage SC, Commit 3);
+    *   the `rp.plan.v1` key and the debounced autosave (`rp.plan.v2` since Stage SC, Commit 3);
     *   `navigator.storage.persist()`, with the export prompt on refusal or save failure;
     *   export file naming and the newer-version refusal message;
     *   the `storage` event: when another tab saves the plan, offer "Reload it, or keep this version".
@@ -2892,21 +2978,21 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 ##### 45. `./src/ui/App.tsx` and `./src/ui/styles.css` (Exists, stage 5)
 
-*   Export and Import were built ahead of stage 7 at the author's request (AR2-X1, AR2-X2, `exportImport.ts`). Export downloads the plan in the envelope `{ schemaVersion: 1, inputs, meta }` as `retirement-plan-<names>-<date>-<time>.json` (see Persistence). Import (in the header and on the welcome screen) reads such a file: a file that is not JSON, not a plan, or from a newer plan version is refused with a message naming the file (and both versions); a plan may be unfinished, so the check is of its shape, and the readiness check lists what is missing. A plan already open is replaced only after "Replace the plan" in a dialog, which says the open plan is not saved anywhere else. Stage 7 adds autosave in the browser and the sample plan.
+*   Export and Import were built ahead of stage 7 at the author's request (AR2-X1, AR2-X2, `exportImport.ts`). Export downloads the plan in the envelope `{ schemaVersion: 1, inputs, meta }` (version 2 since Stage SC, Commit 3) as `retirement-plan-<names>-<date>-<time>.json` (see Persistence). Import (in the header and on the welcome screen) reads such a file: a file that is not JSON, not a plan, or from a newer plan version is refused with a message naming the file (and both versions); a plan may be unfinished, so the check is of its shape, and the readiness check lists what is missing. A plan already open is replaced only after "Replace the plan" in a dialog, which says the open plan is not saved anywhere else. Stage 7 adds autosave in the browser and the sample plan.
 
 *   **Proposed Changes**:
     *   Tab bar for Household, Savings, Spending, Withdrawals, Estate and Results (with its badge); no results panel on the input tabs.
     *   Header shows the tax-year chip ("default values" or "N values changed"), the config notice, Import, Export and a link to Settings.
-    *   Footer shows the disclaimer, and under it the app version (A24).
+    *   Footer shows the app version (A24); the disclaimer left the footer with RA7 and stays in the first-run dialog and every export.
     *   First-run disclaimer dialog.
 
 ##### 46. `./src/ui/tabs/HouseholdTab.tsx`, `./SavingsTab.tsx`, `./SpendingTab.tsx`, `./WithdrawalsTab.tsx`, `./EstateTab.tsx`, `./ResultsTab.tsx`, and `./src/ui/settings/SettingsScreen.tsx` (Exists, stage 5)
 
 *   **Proposed Changes**: Laid out as in [Screens](#screens).
-    *   **Household:** spouses only: birth year and month, sex at birth, retirement year, life expectancy target with the 25%-survival note, CPP estimate, residence years, working marginal rate, after-tax pay.
+    *   **Household:** spouses only: birth year and month, sex at birth, retirement year, life expectancy target with the 25%-survival note, CPP estimate, residence years, and gross pay while working (the working marginal rate and after-tax pay were replaced by gross pay in A8).
     *   **Savings:** collapsible sections with summaries: accounts, DB pensions, the investment mix (sliders that keep the total at 100%, return overrides, fee level, rebalance), "As you get older" shapes, and placement with its comparison and the face-value note; a note that returns are the same every year, so a shape shows only its effect on returns, not on protection from a bad market.
     *   **Spending:** "By category" or "One total"; category groups with "Different later?" overrides and group notes; the three phases with "from year" fields and keep-share sliders.
-    *   **Withdrawals:** the three setup sections (closed by default, with summaries); the three strategy cards with "Learn more" dialogs; the options row; the income chart with its year slider and the fixed 11-row breakdown.
+    *   **Withdrawals:** the three setup sections (closed by default, with summaries); the three strategy cards with "Learn more" dialogs; the options row; the income chart with its year slider and the fixed breakdown (its rows are listed once, under Withdrawals breakdown in the Screens section).
     *   **Estate:** survivor percentage, legacy goal, home value, probate strip, beneficiary assumption.
     *   **Results:** status line, the two goal cards with the summary line, warnings, and the four charts.
     *   **Settings:** every rule value by section, with default, source, "changed" mark and Reset; deep links from Edit strips on other screens.
@@ -2914,7 +3000,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 ##### 47. `./src/ui/results/Goals.tsx`, `./UpdatingState.tsx`, `./ResultsBadge.tsx`, `./WarningsList.tsx`, `./ConfigNotice.tsx`, `./IntegrityError.tsx` (Exists, stage 5; warnings in stage 6; `ChangeSummary.tsx` removed 2026-12-15, RA8)
 
 *   **Proposed Changes**:
-    *   **Goals:** Goal 1, whether spending is covered every year (with its label, the year strip, and the first shortfall year if not); Goal 2, the after-tax legacy against the goal; then one line with lifetime tax, clawback years and the change summary.
+    *   **Goals:** Goal 1, whether spending is covered every year (with its label, the year strip, and the first shortfall year if not); Goal 2, the after-tax legacy against the goal; Goal 3, the stress test (WI7, WI11). The line with lifetime tax, clawback years and the change summary was removed by RA8.
     *   **Updating state:** while a run is in progress, the previous figures stay, faded, under "Updating…"; no Recalculate button.
     *   **Results badge:** on the tab label: warning count, "Incomplete", "Updating", "Short from <year>" or "Error".
     *   **Change summary:** what the last change did, naming the edit; shown under the goals until 2026-12-15, removed from the screen by RA8.
@@ -2976,7 +3062,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 ##### 54. `./tests/fixtures/saved-plans/v1.json` and `./v1-single.json` (Exist, stage 7)
 
-*   **Proposed Changes**: Version 1 exports, frozen for future schema tests (P2): `v1.json`, a made-up couple with every optional field a couple can have (care periods, a CPP estimate at a start age, a year of arrival, positions and an original cost, a DC pension, the 50% unlock, a bridge and a fixed-indexed DB pension, mortgage renewals, a HELOC part borrowed to invest, a reverse mortgage, a downsize with a new mortgage, a rental with expenses and a sale year, a cottage bought later and sold when care starts, a group's own amount, later amounts, living costs while working, own returns, a custom fee and a rule override); `v1-single.json`, one person with survivor income and care. `tests/unit/persistence.test.ts` checks each loads with every field as written, passes the readiness check and runs. They are never changed.
+*   **Proposed Changes**: Version 1 exports, frozen for future schema tests (P2): `v1.json`, a made-up couple with every optional field a couple can have (care periods, a CPP estimate at a start age, a year of arrival, positions and an original cost, a DC pension, the 50% unlock, a bridge and a fixed-indexed DB pension, mortgage renewals, a HELOC part borrowed to invest, a reverse mortgage, a downsize with a new mortgage, a rental with expenses and a sale year, a cottage bought later and sold when care starts, a group's own amount, later amounts, living costs while working, own returns, a custom fee and a rule override); `v1-single.json`, one person with survivor income and care. `tests/unit/persistence.test.ts` checks each loads with every field as written (except the DB pension ids SC6 adds), passes the readiness check and runs. They are never changed.
 
 ##### 55. `./tests/fixtures/paid-tool-comparison.md` (Create, before stage 8)
 
@@ -3011,14 +3097,14 @@ The files stage 2 may create or change. Anything not listed here is out of bound
     | `read.test.ts` | 2 | `ageTable` above the last row and below the first; `planValue` |
     | `death.test.ts` | 2 (first-death transfer); 3 (the rest) | Stage 2: accounts keep id and change owner, a LIRA or LIF passing as an RRSP or RRIF (A20); the survivor's age drives minimums; the deceased's carried loss is dropped; the TFSA transfer uses no room. Stage 3: rollover at original cost; same-year deaths; final return includes unconverted RRSP/LIRA; probate |
     | `units.test.ts` | 2 | `normalizeInputs` and `toDisplay` round trip; DB `fixed` and `none` amounts left nominal; `rebaseConfig` with `planStartYear = taxYear + 3` for each value kind (number, bracket rows by their flags, list, phase-in `from` and `cap`; age tables untouched), including a stale override rebased from its own year |
-    | `compare.test.ts` | 4 | Spending-covered and legacy-goal flags (including `no_goal`), Goal 1 counted from the first retirement; differences against a baseline; opposite-direction flag; the year-one sale tax (gain, loss, working year); the estate figures add up |
+    | `compare.test.ts` | 4 | Spending-covered and legacy-goal flags (including `no_goal`), Goal 1 counted from the plan start (A6); differences against a baseline; opposite-direction flag; the year-one sale tax (gain, loss, working year); the estate figures add up |
     | `simulate.test.ts`, `engineIndex.test.ts` | 4 | Variants and reuse of the chosen strategy; chart rows by source; `runPlan` on the reference plan (strategy comparisons, placement comparison without the year-one sale tax, overrides applied); `engineError`; `configDefaults` in published units |
     | `worker.test.ts` | 4 | `handleRun` posts result then tips, only an error on failure, empty tips when tips fail; the client drops older revisions, terminates a busy Worker, reuses an idle one, reports a crash |
     | `warnings.test.ts`, `tips.test.ts` | 6 | Each trigger at and around its threshold; collapsed years; tips ranked by effect |
     | `planState.test.ts` (draft paths, readiness, labels, the mix sliders, formats, the change summary), `store.test.ts` (the store and the defaults; plain Node, as it needs no DOM) | 5 | Diff fields; the single named edit and "N changes"; no summary after a load; a run scheduled 500 ms after the last edit; every action raises the revision; an older revision's result and tips dropped; rule overrides set and reset; `readyToRun` with a half-typed birth year and a mix not at 100 (nothing sent, "Incomplete", the missing list) |
     | `store.test.ts` (defaults) | 5 | `defaultLifeExpectancy` for each sex at a table row, between rows, above 100 and never below age + 1; the store fills an empty target once and never replaces a typed one; the empty plan's defaults (Balanced, Index ETFs, Registered last) |
     | `ui.test.tsx` (React Testing Library, happy-dom; the real engine behind a synchronous fake Worker, `helpers/renderApp.tsx`) | 5 | Each tab renders from the store and writes through `setInput`; the Spending mode switch keeps both sets of values; the O28 note; card colours (legacy only, neutral when opposite); the Incomplete list's links |
-    | `persistence.test.ts` | 7 | Round trip including rule overrides; newer-version refusal; the frozen v1 file loads |
+    | `persistence.test.ts` | 7 | Round trip including rule overrides; newer-version refusal; the frozen v1 file loads (Stage SC extends it, Commit 3) |
     | `config.test.ts` (exists from stage 0) | 0 (changed at 2) | Key list has no duplicates and matches `SOURCES.md`; entry shape by value kind; structured planning values; missing, unknown and wrong-year keys; unfetched and out-of-date status; monthly amounts × 12 on load; the committed config passes; `configCompare` differences |
 
 ##### 57. `./tests/property/` (Exists, stages 2–3)
@@ -3469,7 +3555,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 ##### Stage placement
 
-*   **Stage R (random lifespans and returns)**, after the `stage-c` tag and before stage 7 (A31), tagged `stage-r`. Decisions [R1 to R10](#decisions-for-the-random-outcomes-stage-r-from-2026-12-05); behaviour in [Range of outcomes](#range-of-outcomes-stage-r).
+*   **Stage R (random lifespans and returns)**, after the `stage-c` tag and before stage 7 (A31), tagged `stage-r`. Decisions [R1 to R10](#decisions-for-the-random-outcomes-stage-r-from-2026-12-05); behaviour described in the R decisions (the stage was removed 2026-12-14 by WI1).
 *   **Two pushes:** push 1, the config, the engine and the Worker (DR1–DR6); push 2, the Results section (DR7–DR8). Each passes typecheck, lint, prettier, `config:check`, `npm test` and the e2e tests.
 *   **Every file this stage changes is listed below**; an agent changes no other file without asking.
 *   **Existing fixtures do not change:** the main plan's rows are untouched; the range is a separate result.
@@ -3522,95 +3608,193 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 #### Stage SC (saved scenarios) files
 
-Built in four commits, in this order; each one passes every check (typecheck, lint, format, config, unit, property and end-to-end tests) on its own. No config value, fixture or protected reference file changes in any of them.
+*   **Every file this stage changes is listed below**; an agent changes no other file without asking.
+*   **Where an SC entry and an earlier file entry in this plan differ, the SC entry wins.** Files 43 and 45 describe the version 1 save and export; Commits 3 and 4 replace them. Decisions (SC1 to SC16) are not overridden by this list: user-facing text quoted in a decision is used word for word.
+*   Built in four commits, in this order; each one passes every check (typecheck, lint, format, config, unit, property and end-to-end tests) on its own. No config value or protected reference file changes, and no existing fixture changes; one new fixture is added (Commit 3).
 
 ##### Commit 1: the SC5 rename (no behaviour change)
 
+Every `Scenario*` or `scenario*` identifier, file name and message type in the stress-test code becomes `StressTest*` or `stressTest*` (SC5). The files:
+
 | File | Change and why |
 |---|---|
-| `src/engine/scenarios/scenarios.ts` → `src/engine/stressTests/stressTests.ts` | Moved with `git mv`. `runScenarios` → `runStressTests`, `SCENARIO_IDS` → `STRESS_TEST_IDS`, local names to match. Frees the word "scenario" (SC5). |
-| `src/engine/types.ts` | `ScenarioId` → `StressTestId`, `ScenarioOutcome` → `StressTestOutcome`; comments say "stress test". |
-| `src/engine/index.ts` | Re-exports the new names and path. |
-| `src/worker/protocol.ts` | Reply `{ type: 'scenarios', scenarios }` → `{ type: 'stressTests', stressTests }`; calls `runStressTests`. |
-| `src/worker/client.ts` | `onScenarios` → `onStressTests`; handles the renamed reply. |
-| `src/state/store.ts` | `PlanState.scenarios` → `stressTests`; the callback renamed. |
-| `src/ui/charts/ScenarioChart.tsx` → `src/ui/charts/StressTestChart.tsx` | Moved; `scenarioNames`, `scenarioCombos`, `useScenarioCombos` → `stressTestNames`, `stressTestCombos`, `useStressTestCombos`. Labels on screen unchanged. |
-| `src/ui/results/WhatIf.tsx` | Reads `stressTests`; imports the renamed chart helpers. |
-| `src/ui/tabs/ResultsTab.tsx`, `src/ui/results/Goals.tsx`, `src/ui/settings/SettingsScreen.tsx` | Imports and state names updated where they use the old names. |
-| `tests/unit/scenarios.test.ts` → `tests/unit/stressTests.test.ts` | Moved; names updated. Same assertions. |
-| `tests/unit/worker.test.ts`, `tests/unit/ui.test.tsx`, `tests/unit/helpers/renderApp.tsx`, `tests/unit/knownGaps.test.ts` | Names updated. Same assertions. |
-| `docs/designs/retirement-planner.md` | What if (WI) section and WI decisions: code names updated; a note under SC5 that the rename is done. |
+| `src/engine/scenarios/` → `src/engine/stressTests/` | The whole folder moves with `git mv`: `scenarios.ts` → `stressTests.ts` and its `README.md`, names and wording by the rule. Frees the word "scenario" and leaves no empty folder. |
+| `src/engine/types.ts`, `src/engine/index.ts` | Types and re-exports by the rule. |
+| `src/worker/protocol.ts`, `src/worker/client.ts` | The third reply becomes `'stressTests'`; the callback `onStressTests`. |
+| `src/state/store.ts` | `PlanState.scenarios` → `stressTests`. |
+| `src/ui/charts/ScenarioChart.tsx` → `src/ui/charts/StressTestChart.tsx` | Moved; every exported and local name by the rule (the component, the name and combo helpers, the colours and the row types), and its importers' import lines. |
+| `src/ui/results/WhatIf.tsx` | Names by the rule. The table's column header "Scenario" → "Stress test"; its label "What if: each scenario’s outcome, today’s dollars" → "Each stress test’s outcome, today’s dollars" (curly apostrophes, as now). |
+| `src/engine/README.md`, `src/worker/README.md`, `src/state/README.md`, `src/ui/README.md`; the comments at `src/engine/config/keys.ts:164` and in `src/ui/styles.css` | Names and wording by the rule (`runScenarios`, `ScenarioOutcome`, `ScenarioChart.tsx`, the `scenarios` message). |
+| `tests/unit/scenarios.test.ts` → `tests/unit/stressTests.test.ts` | Moved; names by the rule. Same assertions. |
+| `tests/property/scenarios.test.ts` → `tests/property/randomHouseholds.test.ts`; `tests/property/helpers/randomPlan.ts` | Moved; "scenario" in names, descriptions and the helper's header comment ("scenario pressure tests") becomes "random household". Same assertions. |
+| `tests/unit/worker.test.ts`, `tests/unit/helpers/renderApp.tsx`, `tests/unit/knownGaps.test.ts` | Names by the rule; `knownGaps.test.ts` only has its comment's file name updated. |
+| `tests/unit/ui.test.tsx` | Expects the new header and label (its regex at line 475). New test, in this file: the Goal 3 card, the What if table and the stress-test chart never show the word "scenario". |
+| `docs/designs/retirement-planner.md` | WI section and WI decisions: code names by the rule. |
 
 ##### Commit 2: DB pension ids and never-reused ids (SC6)
 
 | File | Change and why |
 |---|---|
 | `src/engine/types.ts` | `DbPensionInput` gains `id?: string` (optional; the engine never reads it), so the reference fixtures, which have no ids, still load unchanged. |
-| `src/state/persistence/planSchema.ts` | The draft schema accepts an optional DB pension `id`; the household check (line 369) reports `dbPensions.<id>.owner` instead of the index. |
-| `src/state/defaults.ts` | `withDbPensionIds(draft)`: gives every DB pension without an id `db-<owner>-<n>` in list order. `emptyPlan` and `samplePlan` produce ids. |
-| `src/state/persistence/exportImport.ts`, `src/state/persistence/storage.ts` | Apply `withDbPensionIds` after a plan is read, so plans saved before this commit get ids. |
-| `src/state/store.ts` | `nextId(prefix, drafts)`: one above the highest `n` used for `prefix` in every draft passed (for now just the open plan; commit 3 passes every scenario). Used by `nextAccountId`, `addOwnedAsset` and a new `addDbPension` id. `removeDbPension(index)` → `removeDbPension(id)`; `householdBlocks` uses `dbPensions.<id>`. |
+| `src/state/persistence/planSchema.ts` | The strict `dbPension` object accepts `id: z.string().optional()`, so `readyToRun` still passes a plan whose pensions have ids. |
+| `src/state/defaults.ts` | `withDbPensionIds(draft)`: gives every DB pension without an id `db-<owner>-<n>`, in list order, where `<owner>` is the stored owner (0 or 1) and `n` starts one above the highest already used for that prefix. `emptyPlan` has no pensions, so it is unchanged. |
+| `src/state/samplePlan.ts` | Its DB pension gets `id: 'db-0-1'`. |
+| `src/state/persistence/exportImport.ts` | Applies `withDbPensionIds` after a plan is read, so plans saved before this commit get ids. `storage.ts` reads through `importPlan` and needs no change. |
+| `src/state/store.ts` | `withDbPensionIds` also runs on `StoreOptions.initial` and in `loadPlan`, so drafts built in memory get ids. `nextId(prefix, drafts)`: one above the highest `n` used for `prefix` in every draft passed (for now just the open plan; Commit 3 passes every scenario). Used by `nextAccountId`, `addOwnedAsset`, `setHousehold('couple')` (instead of its fixed `${t}-1-1` ids) and `addDbPension`, which now gives each new pension an id. `removeDbPension(index)` → `removeDbPension(id)`; `householdBlocks` uses `dbPensions.<id>`. |
 | `src/state/draft.ts` | `getAt`, `setAt` and `deleteAt` resolve `dbPensions.<id>` by id, as they already do for `accounts.<id>` and `ownedAssets.<id>`. |
-| `src/state/labels.ts` | `fieldLabel` reads `dbPensions.<id>.<field>` by id. |
-| `src/state/readiness.ts` | Missing-input paths for DB pensions use the id. |
+| `src/state/labels.ts` | `fieldLabel` reads `dbPensions.<id>.<field>` by id. A pension is named like an account (`labels.ts:151`): "Alex’s workplace pension", with " 2", " 3" added in list order when the same owner has more than one. Its fields use the labels `SavingsTab.tsx` shows (lines 724-746): Yearly pension, Starts at age, Bridge, yearly, Bridge until age, Yearly increase, Survivor gets, and the indexing choice's label. |
+| `src/state/readiness.ts` | `inputPath` maps `dbPensions` indices to ids, like `accounts` and `ownedAssets`, so missing inputs and the household check report `dbPensions.<id>.<field>`. |
 | `src/ui/tabs/SavingsTab.tsx` | Rows key on and write to `dbPensions.<id>`; Remove passes the id. |
-| `tests/unit/helpers/couplePlan.ts` | Test plans' DB pensions get ids. |
-| `tests/unit/store.test.ts`, `planState.test.ts`, `sessionActions.test.ts`, `persistence.test.ts`, `units.test.ts`, `tests/property/symmetry.test.ts` | Paths by id. New tests: an id freed by a delete is not reused while a higher number exists; a plan without DB pension ids gets them on load; results for a plan are identical with and without the ids. |
+| `tests/unit/store.test.ts`, `planState.test.ts`, `sessionActions.test.ts`, `units.test.ts` | Every `dbPensions.0` path becomes the pension's id. New tests: an id freed by a delete is not reused while a higher number exists; a plan without DB pension ids gets them on load; results for a plan are identical with and without the ids; a plan with pension ids passes `readyToRun`; two pensions of one owner get different labels. |
+| `tests/unit/persistence.test.ts` | Its exact round-trip `toEqual` (line 205) expects the added pension ids. |
 
 ##### Commit 3: scenarios in the store, the file and the second Worker
 
 | File | Change and why |
 |---|---|
-| `src/state/scenarios.ts` (new) | Types `ScenarioDraft { id, name, inputs }` and `PlanFile { scenarios, openScenarioId }`. Constants `MAX_SCENARIOS = 3`, `MAX_SCENARIO_NAME = 40`. `SHARED_PATHS` (each spouse's `name`, `sexAtBirth`, `birthYear`, `birthMonth`; `planStartYear`; `ruleOverrides`) and `sharedOf(draft)`, the projection compared for G-SC2. `syncShared(before, after, other, cfg)` (pseudocode below). `nextScenarioId`, `validName`. `singleScenario(inputs)` for version 1 plans. |
-| `src/state/store.ts` | `PlanState` gains `scenarios`, `openScenarioId`, `others`; actions `newScenario`, `openScenario`, `renameScenario`, `deleteScenario`; `loadPlan` takes a `PlanFile` (a helper wraps a lone draft). The AR-H1 rule in `setInput` moves into `keepRetirementAge`, used by `setInput` and `syncShared` alike. `change()` writes the open entry and runs `syncShared` on each other scenario, raising its revision when it changed. `setHousehold` checks `householdBlocks` in every scenario, naming the scenario, and applies the same spouse change to each. `nextId` passes every scenario's draft. `StoreOptions.connect` is called a second time with the others' callbacks. `openScenario` clears `edits`, `summary`, `previousResult` and the sliders' unapplied moves (SC10). |
-| `src/state/othersQueue.ts` (new) | The queue for the second client: `markStale(id)`, `next()` (the first stale ready scenario in list order), `onReply(id, revision, …)`; drops replies for old revisions; records `missing` for a scenario that isn't ready. Kept out of `store.ts` so it can be tested alone. |
-| `src/worker/protocol.ts` | `RunRequest` gains `tips?: boolean` (default true); when false, `handleRun` skips `runTips` and posts no tips message. |
-| `src/worker/client.ts` | Passes `tips` through. No change to cancelling: the second client's runs are never cancelled by the first, because they're separate Workers. |
-| `src/state/persistence/exportImport.ts` | `EXPORT_SCHEMA_VERSION = 2`. `exportPlan(file)` writes `{ schemaVersion: 2, scenarios, openScenarioId, meta }`. `importPlan` reads version 1 (wraps it with `singleScenario`) and version 2 (checks below); refuses above 2. Returns a `PlanFile`. |
-| `src/state/persistence/planSchema.ts` | `planFileSchema`: 1 to 3 scenarios, unique ids, names 1 to 40 characters and unique ignoring case, `openScenarioId` present, each `inputs` passes the draft schema, and `sharedOf` equal across scenarios (message: "The scenarios in this file don't share the same household, start year and Settings"). |
-| `src/state/persistence/storage.ts` | `STORAGE_KEY = 'rp.plan.v2'`, `LEGACY_KEY = 'rp.plan.v1'`. `readSaved` tries v2, then v1 (converted); never writes or removes v1. Autosave writes the whole `PlanFile`. The `storage` event watches v2; `otherTabPlan` holds a `PlanFile`. |
-| `src/main.tsx` | Passes the read `PlanFile` as the store's initial state; connects a second Worker. |
-| `src/state/README.md` | Describes scenarios, the shared fields and the queue. |
-| `tests/unit/scenarioStore.test.ts` (new) | New, open, rename, delete (and their refusals); a shared edit (name, birth year, Settings, household) reaches every scenario; birth year +1 moves every scenario's retirement year +1, the open one's and the others' alike; a month change moves none; switching to one person is refused when another scenario has a spouse-2 item; ids never reused across scenarios; `openScenario` drops unapplied slider moves. |
-| `tests/unit/othersQueue.test.ts` (new) | Order, staleness, old replies dropped, a not-ready scenario skipped; typing in the open scenario sends nothing to the second client. |
-| `tests/unit/exportImport.test.ts`, `tests/unit/persistence.test.ts` | Round trip of 1, 2 and 3 scenarios; a version 1 file opens as "Scenario 1" with identical results; files with mismatched shared fields, 4 scenarios, a missing open id or duplicate names are refused; v1 key read once and left untouched; v2 written. |
-| `tests/unit/worker.test.ts` | `tips: false` posts a result and stress tests and no tips. |
+| `src/state/scenarios.ts` (new) | Types, constants and pure helpers for scenarios. Details below. |
+| `src/state/persistence/planFileSchema.ts` (new) | `planFileSchema`, the one check on a version 2 file. Kept apart so `scenarios.ts` and `planSchema.ts` never import each other. Details below. |
+| `src/state/persistence/planSchema.ts` | `draftShape` moves here from `exportImport.ts` as the exported `draftSchema`, with the pre-release check. It imports nothing from `scenarios.ts`. |
+| `src/state/store.ts` | Scenarios, revisions, the second client and export tracking. Details below. |
+| `src/state/othersQueue.ts` (new) | The queue for client #2. Details below. |
+| `src/engine/types.ts`, `src/engine/solver/yearSolve.ts`, `src/engine/project/runPath.ts` | SC14: the year solver returns the year's income tax on pay (the sum of each working spouse's `workingTax(...).payTax`, which it already works out for net pay) beside the row, not in `YearRow`; `runPath` sums it into `PlanSummary.payTaxNom` and `payTaxToday` as it sums lifetime tax. No `YearRow` field or reference CSV column changes, so `referencePlan.test.ts` is untouched. |
+| `tests/unit/payTaxSummary.test.ts` (new) | A plan with pay: `payTaxNom` equals the sum of each year's pay tax; a plan with no pay has 0; a scenario retiring 2 years later has more pay tax; a one-person plan whose person dies while working counts that year's pay tax once (the final-return tax excludes it). |
+| `src/worker/protocol.ts` | `RunRequest` and every reply gain `scenarioId`; `RunRequest` gains `tips?: boolean` (default true); when false, `handleRun` skips `runTips` and posts no tips message. |
+| `src/worker/client.ts` | `run(inputs, revision, scenarioId, opts?: { tips?: boolean })`. The client keeps `latest = { revision, scenarioId }` and drops any reply whose pair differs. Every callback gains `scenarioId` as its last argument, and a Worker `onerror` reports `latest.scenarioId`. New `stop()`: terminates a busy run without starting another and clears `latest`. With `tips: false`, `busy` clears on the `stressTests` or `error` message. Client #1 and client #2 use separate Workers, so neither cancels the other. |
+| `src/worker/README.md` | The protocol's `scenarioId` and `tips`, and `stop()`. |
+| `src/state/persistence/exportImport.ts` | `EXPORT_SCHEMA_VERSION = 2`. `exportPlan(file: PlanFile, { appVersion, disclaimer, now })` returns `{ name, text, problem? }`: it writes the file with `meta.savedAt`, `meta.lastExportedAt` set to `now`, `appVersion` and `disclaimer`; `name` is `exportFileName(open scenario's inputs, now)` as today; `problem` is `planFileSchema`'s message when the check fails (the file is still written). `importPlan(text, name)` returns `{ ok: true, file: PlanFile }` or the refusal as today: version 1 is wrapped with `singleScenario`; version 2 must pass `planFileSchema`; above 2 is refused with the "newer version" message. |
+| `src/state/persistence/storage.ts` | Saving, reading, conversion and recovery. Details below. |
+| `src/main.tsx` | `readSaved(localStorage, { appVersion, now: new Date() })`; passes `file` as `StoreOptions.initial` and `recovered` as `StoreOptions.recovered`. Its `connect` already makes a new Worker on each call, so nothing else changes. |
+| `src/ui/App.tsx` | Kept compiling in this commit: Export builds the file with `toPlanFile` and calls `exportPlan`, then `markExported(now)`; Import passes `r.file` to `loadPlan`. The new text waits for Commit 4. |
+| `src/state/README.md` | Describes scenarios, the shared fields, the queue and recovery. |
+| `AGENTS.md` | Code: "A new input field is classed as shared by every scenario or per scenario (SC3) and, if shared, added to `SHARED_PATHS`." Stages: `stage-sc` added after `stage-r`. |
+| Test fakes: `tests/unit/helpers/renderApp.tsx`, `store.test.ts`, `sessionActions.test.ts`, `persistence.test.ts`, `birthYear.test.ts`, `knownGaps.test.ts`, `heldScale.test.ts`, `adjusters.test.tsx` | Each fake client gains `stop() {}`; its `run` takes `scenarioId` and its replies pass it to the callbacks; direct calls such as `cb().onResult(r, 0)` pass `'s1'` last. `renderApp`'s fake, given `tips: false`, posts the result and then `stressTests` (the fake's `scenarios` option, or `null`), so the queue moves on. With one scenario `connect` is still called once. |
+| `tests/unit/worker.test.ts` | Every request and reply carries `scenarioId: 's1'`. New: `tips: false` posts a result and stress tests and no tips; a reply with the right revision and another `scenarioId` is dropped; `stop()` ends a busy run and the next `run` starts a new Worker. |
+| `tests/unit/sessionActions.test.ts` | The export and import round trip uses `toPlanFile`, the new `exportPlan` signature (line 287) and `r.file`. |
+| `tests/unit/scenarioStore.test.ts` (new) | Listed under Tests below. |
+| `tests/unit/othersQueue.test.ts` (new) | Listed under Tests below. |
+| `tests/fixtures/saved-plans/v2.json` (new) | A frozen version 2 plan with 3 scenarios, read by every later version (G-SC7). |
+| `tests/property/sharedFields.test.ts` (new) | G-SC2: random edits across scenarios; the shared fields are equal in every scenario after each. |
+| `tests/unit/exportImport.test.ts`, `tests/unit/persistence.test.ts` | Listed under Tests below. The existing "refuses a newer version" case (`persistence.test.ts:249-256`) uses version 3 instead of 2. |
+| `tests/e2e/session.spec.ts`, `tests/e2e/sample.spec.ts` | The key becomes `rp.plan.v2`; the exported file is read as `scenarios[0].inputs`. Clearing the saved plan removes `rp.plan.v2`. |
 
-`syncShared(before, after, other, cfg)`, in words:
+**`src/state/scenarios.ts`:**
 
-1. If `sharedOf(before)` equals `sharedOf(after)`, return `other` unchanged.
-2. Copy `planStartYear` and `ruleOverrides` from `after`.
-3. If the number of spouses changed: to two, add `after`'s spouse 2 and the starting accounts for spouse 2 with ids from `nextId`; to one, remove spouse 2 and their (empty) accounts, as `setHousehold` does.
-4. For each spouse: copy `name`, `sexAtBirth`, `birthMonth`; if `birthYear` changed, apply `keepRetirementAge` (the AR-H1 rule, moved out of `setInput`) to `other`, then copy `birthYear`; if `other`'s `lifeExpectancyTarget` is empty, fill it as `fillLifeExpectancy` does.
-5. Return the result (a new object; `other` is not mutated).
+*   **Types:** `ScenarioEntry { id: 's1' | 's2' | 's3', name, inputs: PlanDraft }` and `PlanFile { schemaVersion: 2, scenarios, openScenarioId, meta: { savedAt, appVersion, disclaimer, lastExportedAt? } }`, exactly as the [data contract](#saved-scenarios-sc). `changedAt` is store state only and is never saved.
+*   **Constants:** `MAX_SCENARIOS = 3`, `MAX_SCENARIO_NAME = 40`.
+*   **`SHARED_PATHS`**, in the dotted form `Field` and `syncShared` use: `spouses.length`; for each spouse `i` (0 or 1), `spouses.<i>.name`, `.sexAtBirth`, `.birthYear`, `.birthMonth`, `.arrivedInCanadaYear`, `.yearsInCanadaAt65`; `planStartYear`; `ruleOverrides` and everything under it. `isSharedPath(path)` answers for one path; `syncShared`, `Field`'s notice and `planFileSchema` all use it.
+*   **`NOT_COMPARED`**: `investing.presetId`, `investing.mixFromAccount` (each account's stored mix is compared instead) and `spending.assetCostsExcluded` (display only). Ids (`id`, and the keys of id-matched lists) are matched on, not compared, by rule.
+*   **Helpers:** `sharedOf(draft)`, the projection compared for G-SC2. `syncShared(before, after, other, cfg)` (contract below). `nextScenarioId(scenarios)`: the lowest of `s1`, `s2`, `s3` not in use. `validName(name, others)`: leading and trailing spaces removed, 1 to 40 characters, unique ignoring case; returns the trimmed name or a reason. `defaultScenarioName(scenarios)`: "Scenario <n>" with the lowest `n` from 2 not in use. `singleScenario(inputs, meta?)`: a one-scenario `PlanFile` named "Scenario 1", with `meta` as given or empty dates. `toPlanFile(state, { appVersion, disclaimer, now })`: builds the `PlanFile` from the store's `scenarios` (with the open scenario's current `inputs`), `openScenarioId` and `lastExportedAt`; used by autosave and Export.
+*   **Moved helpers:** `keepRetirementAge(inputs, spouse, newBirthYear)` is extracted from the inline AR-H1 code in `setInput` (`store.ts:279-289`). `fillLifeExpectancy(inputs, spouse, cfg)` replaces the closure `fillLifeExpectancy(inputs, path)`; `setInput` maps the path to the spouse index. Both import `BIRTH_YEAR_MIN` and `latestBirthYear` from `planSchema.ts`; `scenarios.ts` imports nothing from `store.ts` or `planFileSchema.ts`.
+
+**`src/state/persistence/planFileSchema.ts`:** imports `draftSchema` from `planSchema.ts` and the constants and helpers from `scenarios.ts`. `planFileSchema` checks: 1 to 3 scenarios; unique ids; names valid by `validName`; `openScenarioId` present; each `inputs` passes `draftSchema` (shape only); `sharedOf` equal across scenarios (the message names the fields that differ). This one check runs on import, start-up, autosave and Export. On failure: import refuses with the message; start-up backs the save up and recovers (`storage.ts` below); autosave skips the write and sets the save problem `{ kind: 'invalid', message }`; Export writes the file anyway and returns `problem`.
+
+**`src/state/store.ts`:**
+
+*   **Starting values:** `revision = 0`; `changedAt[id] = 0` for every scenario at start-up and on `loadPlan`; so the first `client.run(..., 0, id)` matches as today. `inputsRevision` is kept and always equals `changedAt[openScenarioId]`, so `statusOf`, `useStatus` and the existing tests are unchanged.
+*   **Revisions:** every change takes `revision + 1`. `change()` sets `changedAt` on the open scenario and on each other scenario `syncShared` changed. `newScenario` sets it on the new scenario. A reply counts only when its `revision` equals its scenario's `changedAt`.
+*   **Client #1's replies** are applied only when their `scenarioId` is the open scenario's; any other is dropped. `openScenario` also calls client #1's `stop()` before sending the new scenario, so a late result or error from the scenario just left can't reach the new one.
+*   **`openScenario(id)`**, in order: client #1 `stop()`; the open scenario's `inputs` go back into `scenarios`, and its `result`, `stressTests`, `error` and `missing` into `others[old]` (tips are dropped); the chosen scenario's values come out of `others[id]` and `others[id]` is removed; `tips` is cleared; `edits`, `summary` and `previousResult` are cleared (SC10); `chartTops` is reset; `inputsRevision` becomes `changedAt[id]`; the state is marked reopened, so the next `onResult` for that revision keeps the cached stress tests, sets no `previousResult` and computes no summary; client #1 is sent the scenario at once (with tips); if client #2 is running it, client #2 `stop()` and `queue.remove(id)`.
+*   **Other actions:** `newScenario()`: copies the open scenario under `nextScenarioId` named `defaultScenarioName`, opens it, and returns its id (the dialog then starts renaming it). `renameScenario(id, name)` and `deleteScenario(id)` (refused on the last one; if client #2 is running it, `stop()` first). `loadPlan(plan: PlanDraft \| PlanFile, opts?: { keepExportDate?: boolean })` and `StoreOptions.initial?: PlanDraft \| PlanFile`; a lone `PlanDraft` is wrapped with `singleScenario`, so existing callers that pass a draft are unchanged. `keepExportDate` is true at start-up and for another tab's "Reload"; Import, Sample and Start a new plan leave it false, so the plan starts with no export date. `setHousehold` checks `householdBlocks` in every scenario, edits only the open draft, and `change()`'s `syncShared` carries it to the others. `nextId` passes every scenario's draft.
+*   **Household blocks across scenarios:** `HouseholdBlock` gains `scenarioId`. A block in another scenario is labelled "<item> in <scenario name>", and its link opens that scenario and then the item's tab. The list is keyed on `scenarioId + path`.
+*   **Export tracking:** `lastExportedAt?` and `changedSinceExport`. At start-up `changedSinceExport` is worked out from the saved `meta`: true when there is no `lastExportedAt` or `savedAt` is later than it. During a session it is set by every action that makes autosave write: an input change, new, open, rename and delete. `markExported(now)` sets `lastExportedAt` and clears it.
+*   **Notices:** `recovered?: { leftOut: string[]; message?: string }` from `StoreOptions.recovered`, cleared when dismissed. `saveProblem` becomes `{ kind: 'failed' | 'not_kept' | 'invalid'; message?: string }`; `'invalid'` clears on the next autosave that passes the check.
+*   **Clients:** client #2 is connected (a second call to `StoreOptions.connect`) the first time the plan holds 2 or more scenarios (`newScenario`, or `loadPlan`/`initial` with 2 or more), and disposed when it goes back to 1. With one scenario `connect` is called exactly once, as before Stage SC.
+*   **Driving the queue:** after every store update the store asks `queue.next(...)`; it sends client #2 what `next` returns, with `tips: false`, or records `missing` in `others`. It calls `edited()` in `change()`; `openGate()` on client #1's first message for the open scenario, on its error, when the open scenario isn't ready to run, and on a load or start-up; `done(id, revision)` on client #2's `stressTests` or `error` reply, never on its first message. On a shared edit, a load, or deleting or opening the scenario `queue.running()` names, it calls client #2's `stop()` and `queue.remove(id)`.
+
+**`src/state/othersQueue.ts`:** a pure object, kept out of `store.ts` so it can be tested alone. Staleness is worked out from the state passed to `next`, so there is no separate "mark stale" call:
+
+```text
+createOthersQueue(): {
+  edited(): void           // closes the gate
+  openGate(): void
+  running(): string | undefined   // the scenario client #2 is running, if any
+  remove(id): void         // forget it; frees the run slot if it is the running one
+  done(id, revision): void // client #2's stress tests or error arrived; frees the slot
+  next(scenarios, openId, changedAt, others, cfg):
+      { id, revision, inputs }   // send this to client #2
+    | { id, revision, missing }  // not ready to run: record it
+    | undefined                  // nothing to do now
+}
+```
+
+`next` returns `undefined` while the gate is closed or a run is in progress. Otherwise it takes the scenarios other than the open one, in list order, and returns the first stale one: no result, a result older than its `changedAt`, or `stressTests` still `undefined` at its current `changedAt` (`null`, a failed run, is final). A scenario that isn't ready to run (`readyToRun` with `cfg`) is returned as `missing` once per `changedAt`, then skipped until its `changedAt` changes.
+
+**`src/state/persistence/storage.ts`:**
+
+*   **Keys:** `STORAGE_KEY = 'rp.plan.v2'`, `LEGACY_KEY = 'rp.plan.v1'`, `BACKUP_KEY = 'rp.plan.v2.backup'`.
+*   **`readSaved(storage, { appVersion, now })`** returns `{ file?: PlanFile; recovered?: { leftOut: string[]; message?: string } }`. It tries v2. If there is no v2, it reads v1, converts it with `singleScenario` (dates empty) and writes v2 at once; it never writes or removes v1.
+*   **An unreadable v2 (author, 2026-12-16):** it is copied to `BACKUP_KEY` first; if a backup is already there, it is kept and the new copy goes to `rp.plan.v2.backup.2` (only these two are kept; a third bad save is not copied, and the notice says so). Then `recoverPlan(data: unknown): { file?: PlanFile; leftOut: string[] }`: if `data` is a version 2 plan, it keeps every scenario whose `inputs` pass `draftSchema` and whose shared fields equal those of the saved open scenario (or, if that one is unreadable, the first readable one). It makes names valid: leading and trailing spaces removed, then cut to 40 characters; an empty name becomes "Scenario <position>"; a duplicate gets " (2)", cut first so the result stays within 40 characters. It opens the saved open scenario if kept, else the first kept. `leftOut` names the scenarios dropped (by their saved names, or "Scenario <position>"). If nothing can be kept, the text doesn't parse, or `schemaVersion` is above 2, there is no `file`, the app starts with an empty plan, and `message` says which of those three it was. It never opens v1 in place of an unreadable v2.
+*   **Autosave** writes `toPlanFile(...)` with `meta.savedAt = now`, and fires when `inputs`, `scenarios`, `openScenarioId` or `lastExportedAt` changes. The `storage` event watches v2; `otherTabPlan` holds a `PlanFile`.
+
+`syncShared(before, after, other, cfg)`, the contract (the rules are in part 2 of [Saved scenarios](#saved-scenarios-sc)): after every change the shared paths are equal in `after` and the returned scenario; the birth-year rule (`keepRetirementAge`, AR-H1) is applied to the other scenario; a change in the number of spouses follows part 2 (using `fillLifeExpectancy` for a new spouse 2); `other` is not mutated, a new object is returned.
+
+**Tests for Commit 3:**
+
+*   **`scenarioStore.test.ts`:** new, open, rename, delete (and their refusals); `newScenario` names "Scenario 2", then "Scenario 3"; switching away before a scenario's third message, after which client #2 fills its stress tests; reopening a scenario keeps its stress tests and sets no `previousResult` or summary; after a switch, a late result or error from the scenario left is not shown on the new one; a shared edit (name, birth year, Settings, household) reaches every scenario; birth year +1 moves every scenario's retirement year +1, the open one's and the others' alike; a month change moves none; switching to one person is refused when another scenario has a spouse-2 item, and the block names that scenario; ids never reused across scenarios; client #2 is connected at the second scenario and disposed at the return to one; a reply for a deleted scenario, or one whose revision isn't its scenario's `changedAt`, is dropped; new, open, rename and delete set `changedSinceExport`, and `markExported` clears it; Import starts with no export date, while another tab's Reload keeps it.
+*   **`othersQueue.test.ts`:** order; staleness from `changedAt` and `others`; a not-ready scenario returned as `missing` once per `changedAt`; the gate closes on `edited` and opens on `openGate`; `next` returns nothing while a run is in progress and until `done`; a scenario left before its stress tests arrived is run again; `remove` of the running scenario frees the slot; typing in the open scenario sends nothing to client #2.
+*   **`exportImport.test.ts`, `persistence.test.ts`:** round trip of 1, 2 and 3 scenarios; a version 1 file opens as "Scenario 1" with identical results; imported files with mismatched shared fields are refused naming the fields; files with 4 scenarios, a missing open id or duplicate names are refused on import; Export of a plan that fails the check returns `problem` and still writes the file; a plan with one scenario out of range saves, reloads and opens, showing that scenario's readiness problems; autosave fires on a rename and a switch; a passing autosave clears `'invalid'`; v1 key read once, converted, written to v2 and left untouched; after a reload, `changedSinceExport` is true when `savedAt` is later than `lastExportedAt`. Recovery: an unreadable v2 is copied to the backup key and never overwritten, and a second goes to `.backup.2`; a saved plan with one scenario that fails the shape check opens the others and names the one left out; one whose shared fields differ keeps the scenarios that match the open one; names are repaired by the rule; text that doesn't parse, or `schemaVersion` 3, starts empty with the backup kept and the right message.
 
 ##### Commit 4: the screens
 
+`tabFor` moves from `src/ui/tabs/ResultsTab.tsx` to `src/state/labels.ts`, so `scenarioDifferences` (state code) doesn't import from the UI; `labels.ts` imports the type `TabId` from `store.ts`, which doesn't import `labels.ts`, so there is no cycle. Every importer is listed below.
+
 | File | Change and why |
 |---|---|
-| `src/ui/App.tsx` | Header: the open scenario's name as a button after the household name (G-SC6); opens `ManageScenarios`. Start a new plan, sample and Import confirmations say every scenario is replaced when there are 2 or more. |
-| `src/ui/scenarios/ManageScenarios.tsx` (new) | The dialog (part 7 of [Saved scenarios](#saved-scenarios-sc)): list, Open, Rename (inline field with the name rules), Delete (confirm), New scenario. Built like the app's existing dialogs (`role="dialog"` in `App.tsx`), with focus moved in on open and back on close, and Escape to close. |
-| `src/ui/results/CompareScenarios.tsx` (new) | The table and "What differs" (section 7), from `others`, the open result and `scenarioDifferences`. Cards and folded groups on a phone (`usePhone`). |
-| `src/state/scenarioDifferences.ts` (new) | `scenarioDifferences(scenarios, cfg)` (part 6 of [Saved scenarios](#saved-scenarios-sc)), returning `{ tab, label, values }[]`; uses `fieldLabel` and `tabFor` (moved from `ResultsTab.tsx` to `src/state/labels.ts` so state code doesn't import from the UI). |
-| `src/ui/tabs/ResultsTab.tsx` | Renders `CompareScenarios` after the goals when there are 2 or more scenarios. `tabFor` moves out (above). |
-| `src/ui/inputs/Field.tsx` | With 2 or more scenarios, a field whose `path` is a shared path shows "Same in every scenario" in its hint line (after any hint of its own). Covers Name, Born and Sex at birth on Household with no change to `HouseholdTab.tsx`'s fields. |
-| `src/ui/tabs/HouseholdTab.tsx` | The "Who the plan is for" card shows "Same in every scenario" under the choice with 2 or more scenarios (it is a `SegmentedChoice`, not a `Field`). |
+| `src/state/labels.ts` | Receives `tabFor`. Exports `hasLabel(path)`: true when `fieldLabel` has a label for the path, not its fallback. Gains a label for every draft field the walk test (below) finds without one; known today: `dcPension`, `survivorIncome.*`, `laterOverrideToday` and mortgage `renewals`. |
+| `src/state/differenceKinds.ts` (new) | `DIFFERENCE_KINDS`: an ordered list of path patterns, each with a `kind`: `money`, `percent` (stored 0 to 100), `fraction` (stored 0 to 1, shown as a percent), `year`, `year-as-age` (`retirementYear`, shown as the spouse's age), `age`, `count`, `boolean`, `choice`, `text` or `list` (a list of rows, such as mortgage renewals, shown as one line per row). `kindOf(path)` returns the first match. |
+| `src/state/scenarioDifferences.ts` (new) | `scenarioDifferences(scenarios)` (part 6 of [Saved scenarios](#saved-scenarios-sc)) returns `{ tab, label, path, kind, values: Record<scenarioId, unknown> }[]`, values raw. It skips shared paths, `NOT_COMPARED` and ids; matches accounts, DB pensions and owned assets by id and spending categories by key; labels each entry with `fieldLabel` read from the open scenario, or, for an item not in the open scenario, from the first scenario in list order that has it. It needs no `cfg`. |
+| `src/ui/results/differenceFormat.ts` (new) | `formatDifference(kind, path, value, inputs)` turns a raw value into the text the input shows, for every kind. Choice names come from `CHOICE_NAMES` in this file, and the withdrawal strategy's from `STRATEGIES` in `src/ui/content/explanations.ts`. |
+| `src/ui/tabs/AssetsTab.tsx` (options at lines 98, 115, 136, 243, 489, 546, 603), `src/ui/tabs/HouseholdTab.tsx` (301), `src/ui/tabs/SavingsTab.tsx` (897), `src/ui/tabs/SpendingTab.tsx` (351), `src/ui/tabs/WithdrawalsTab.tsx` (its strategy and order choices) | Each `options` list on those lines moves into `CHOICE_NAMES` in `differenceFormat.ts`, keyed by the field's path pattern, and the tab builds its options from it, so the screen and the differences list use one wording. No visible change. `HouseholdTab.tsx` also imports `tabFor` from `src/state/labels`. |
+| `src/ui/results/MissingSections.tsx`, `src/ui/results/WarningsList.tsx` | Import `tabFor` from `src/state/labels`. |
+| `src/ui/App.tsx` | The header button, the confirmations and the notices. Details below. |
+| `src/ui/scenarios/ManageScenarios.tsx` (new) | The dialog. Details below. |
+| `src/ui/results/CompareScenarios.tsx` (new) | The table and "What differs" (part 7 of [Saved scenarios](#saved-scenarios-sc)), from `others`, the open result and `scenarioDifferences`, formatted by `formatDifference`. Cards and folded groups on a phone (`usePhone`). |
+| `src/ui/tabs/ResultsTab.tsx` | Renders `<Adjusters key={openScenarioId} result={result} />`, so switching scenarios drops unapplied slider moves (SC10). `ResultsBody` is split into two `UpdatingState` wrappers: the first holds the banner and `Goals`, the second `Adjusters`, `WarningsList`, `Charts` and `AuditDownload`. With 2 or more scenarios, `CompareScenarios` renders between them, outside both fades. When the open scenario is incomplete or in error (no `ResultsBody`), `CompareScenarios` renders below the missing list or the error. `tabFor` moves out. |
+| `src/ui/inputs/Field.tsx` | With 2 or more scenarios, a field for which `isSharedPath(path)` is true shows "Same in every scenario" in its hint line (after any hint of its own). Covers Name, Born, Sex at birth and Year you arrived in Canada on Household. |
+| `src/ui/tabs/HouseholdTab.tsx` | The "Who the plan is for" card shows "Same in every scenario" under the choice with 2 or more scenarios (it is a `SegmentedChoice`, not a `Field`). The household block list shows other scenarios' blocks as described under `store.ts`. |
 | `src/ui/settings/SettingsScreen.tsx` | "Settings apply to every scenario." at the top with 2 or more scenarios. |
-| `src/ui/styles.css` | Header name button, dialog rows, comparison table and cards. |
-| `tests/unit/compareScenarios.test.tsx` (new) | Columns, rows and values in each scenario's today's dollars; "Working out…" and "Incomplete"; the differences list for a sold-versus-kept cottage, a changed retirement age and an account only in one scenario; nothing shown with one scenario. |
-| `tests/unit/scenarioDifferences.test.ts` (new) | Matching by id; "only in"; spending modes; `mixFromAccount`; shared fields skipped. |
-| `tests/unit/ui.test.tsx`, `tests/unit/phone.test.tsx` | The header name, the dialog, the confirmations. |
-| `tests/e2e/scenarios.spec.ts` (new) | Load the sample, create "Sell the cottage", change the cottage's sale, compare on Results, switch back and forth, reload the page and find every scenario, export and import them; on a phone, the name shows and the comparison has no sideways scroll. |
-| `docs/designs/retirement-planner.md` | Updated as the stage is built (commit 1: the WI section's code names; commit 4: SC marked built). |
-| `concepts_brief.md` | The Saved scenarios bullet: "built". |
+| `src/ui/styles.css` | The existing `.household-names` rule (`styles.css:2180-2186`) changes `flex: 1` to `flex: 0 1 auto`, so the household name is shortened (with its ellipsis) first and the scenario button sits right after it; the button gets `flex-shrink: 0`. The text stays "Alex and Sam" for the sample. Dialog rows, comparison table and cards. |
+| `tests/unit/helpers/renderApp.tsx` | Takes per-scenario fake outcomes, so the comparison tests can fill each column. |
+| `src/ui/README.md`, `src/state/README.md` | `tabFor`'s new home (`src/ui/README.md:86`); the new files and the `src/ui/scenarios/` folder. |
+| `tests/unit/safariReminder.test.tsx` (new) | Safari and not Safari; a changed and an unchanged plan; an export 6 and 8 days old; no export; after a reload with `savedAt` later than the export; the reminder goes when the user exports. |
+| `tests/unit/compareScenarios.test.tsx` (new) | Each column's own legacy goal and the note when goals differ (SC16); columns, rows and values in today's dollars; "Working out…" and "Incomplete"; the comparison still shows while the open scenario is incomplete or in error, and doesn't fade while it updates; the differences list for a sold-versus-kept cottage, a changed retirement age and an account only in one scenario; nothing shown with one scenario. |
+| `tests/unit/scenarioDifferences.test.ts` (new) | Matching by id; "only in"; spending modes; `mixFromAccount` not compared and the stored mix compared; shared fields skipped; labels for items not in the open scenario. The walk: every leaf path `draftSchema` allows is shared, in `NOT_COMPARED`, an id, or has `hasLabel` true and a `kindOf` match; every `choice` value the schema allows has a name in `CHOICE_NAMES`. `syncShared`, `Field`'s notice and `planFileSchema` all answer through `isSharedPath`. |
+| `tests/unit/ui.test.tsx`, `tests/unit/phone.test.tsx` | The header name, the dialog (including focus returning on close), the confirmations, the recovery notice and the save-problem text; switching scenarios drops unapplied slider moves. |
+| `tests/e2e/scenarios.spec.ts` (new) | Load the sample, create a scenario and rename it "Sell the cottage", change the cottage's sale, compare on Results, switch back and forth, reload the page and find every scenario, export and import them; on a phone, the name shows and the comparison has no sideways scroll. |
+| `docs/designs/retirement-planner.md` | The status line (line 4) "Stage SC (saved scenarios) is proposed, not built" becomes "and SC"; the overview's "(Stage SC, 2026-12-15; proposed)" becomes "(Stage SC, built <date>)"; the Saved scenarios status "Proposed: drafted with the author and reviewed on 2026-12-15; not built." becomes "Built <date>."; the stages paragraph's "SC is designed, not built" becomes "SC is built". |
+| `concepts_brief.md` | Line 74's "(proposed, 2026-12-15; designed as Stage SC, not built)" becomes "(built <date>)"; line 306's "(2026-12-15, proposed)" becomes "(2026-12-15, built <date>)". |
+
+**`src/ui/App.tsx`:**
+
+*   **Header:** the open scenario's name as a button after the household name (G-SC6); it opens `ManageScenarios`. The one header serves desktop and phone (PH1). The "·" between them shows only when `HouseholdNames` renders a name. On Settings, where `HouseholdNames` is hidden, the scenario button still shows.
+*   **Empty:** `useEmptyPlan` checks every scenario, not just the open one. It also decides whether the welcome screen shows, which then needs every scenario empty; with one scenario nothing changes.
+*   **Confirmations:** with 2 or more scenarios, Start a new plan, Sample and Import add a sentence after their current text: "This replaces all <N> scenarios in this plan."
+*   **Save notices (`SaveNotices`)** shows, each on its own line:
+    *   The recovery notice: when some were kept, "Your saved plan couldn't be fully read. A copy was kept. Left out: <names>."; when none were, "Your saved plan couldn't be read (<message>). A copy was kept, and a new plan was started." Both have a button "Export the copy", which downloads the backup as it is, named `retirement-plan-backup-<date>.json`. When a third bad save couldn't be copied, it adds "An older copy is already kept; this one wasn't copied."
+    *   The save problem `'invalid'`: "This plan couldn't be saved: <message>. Your last save is kept."
+    *   The two-tab notice with 2 or more scenarios replaces its current sentence with "Another tab changed this plan's scenarios. Reload them, or keep this version."
+    *   **The Safari reminder (SC15):** when `isSafari(navigator.userAgent)` (true for `/^((?!chrome|android|crios|fxios).)*safari/i`; injectable for tests), `changedSinceExport` is true and `lastExportedAt` is unset or more than 7 days old: "Safari may delete this plan if the site isn't visited for 7 days. Export a copy." (SC15's text). It goes when the user exports.
+*   **Export:** builds the file with `toPlanFile` and calls `exportPlan`; when `problem` is set, `ExportButton` shows "Exported with a problem: <problem>." under the button. Then `markExported(now)`.
+
+**`src/ui/scenarios/ManageScenarios.tsx`:** the dialog of part 7 of [Saved scenarios](#saved-scenarios-sc).
+
+*   **Rows:** one per scenario: its name; "Open" (not on the open one); "Rename" (an inline field checked by `validName`, its reason shown under it); "Delete" (not on the last one).
+*   **Delete** asks: "Delete “<name>”? This can't be undone." with "Delete" and "Cancel".
+*   **New scenario (a copy of <open name>)**, while there are fewer than 3: calls `newScenario()`, which opens the copy as "Scenario <n>", and puts that row straight into Rename with the name selected.
+*   **Focus and keys:** `role="dialog"` and Escape to close, as in `FullScreenEditor` (`src/ui/phone.tsx`), but without its history entry. Focus moves to the dialog's heading on open and, new in this dialog, back to the header's scenario button on close.
 
 ##### Verification
 
-*   **G-SC8 (nothing changes with one scenario):** the reference fixture tests and every existing unit and e2e test pass unchanged after each commit, apart from the renames and id paths listed.
-*   **G-SC7:** a version 1 file and a version 1 save each give the same `Result` as before, compared field by field in a test.
+*   **G-SC8 (nothing changes with one scenario):** the reference fixture tests pass unchanged after each commit, and every other existing unit and e2e test passes with only the changes listed in Commits 1 to 4.
+*   **G-SC7:** the frozen `tests/fixtures/saved-plans/v1.json` and `v1-single.json` each open as one scenario and give the same `Result` as before, compared field by field (the only change on load is the DB pension ids SC6 adds, which the persistence test allows). A new frozen fixture, `tests/fixtures/saved-plans/v2.json`, holds 3 scenarios and is read by every later version.
 *   **G-SC2:** a property test makes random edits across scenarios and checks `sharedOf` is equal in all of them after each.
-*   **G-SC5:** the queue test shows no message reaches the second client while the open scenario is edited, beyond one run per stale scenario.
-*   **By hand in the preview:** desktop and iPhone 14 Pro width, the header name, the dialog and the comparison, with a screenshot for the author.
+*   **G-SC5:** the queue and store tests show that an edit to a per-scenario field sends no request to client #2 and stops none of its runs, and that the other columns fill in list order.
+*   **Fixtures:** before the `stage-sc` tag, the author reviews `git diff tests/fixtures config`; the only change is the added `saved-plans/v2.json`.
+*   **By hand, before the `stage-sc` tag:**
+    1.  **Screens:** in the preview at desktop width and at 393 px (iPhone 14 Pro width): the header name, the dialog and the comparison, with a screenshot for the author.
+    2.  **Timing,** on the reference machine, recorded under [Performance](#performance), with 3 scenarios, in two cases: a Settings change, and an edit to the open scenario made while the second Worker is mid-run. In both, the open scenario meets the existing targets (first message under 1 s, tips under 2 s, stress tests under 3 s from the end of the 500 ms pause). The time for the comparison to fill is recorded, with no target. A missed target goes back to the author (see Risks).
+    3.  **Memory** of the second Worker on a physical iPhone 14 Pro, recorded; from it the author decides whether the rejection of SC-J (running the other scenarios on the same Worker) stands.
 
 ### Verification Plan
 
