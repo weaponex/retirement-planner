@@ -468,14 +468,17 @@ The brainstorm and its review are in the [brief](../../concepts_brief.md) ("Save
 |---|---|---|
 | SC1 | **A plan holds 1 to 3 named scenarios of one household,** so a user can compare life choices (selling an asset or keeping it, retiring earlier) side by side instead of exporting, importing and writing results on paper. | Author, 2026-12-15 |
 | SC2 | **Each scenario is a full copy of the plan's inputs,** apart from the shared fields (SC3). A shared base with per-scenario overrides was rejected: too hard to manage when the base and a scenario disagree. | Author, 2026-12-15 |
-| SC3 | **Shared by every scenario:** each spouse's name, sex at birth, birth year and birth month; whether the plan is for one person or a couple; `planStartYear`; and `ruleOverrides` (Settings, including the stress-test sizes, so Goal 3 runs the same tests everywhere). An edit to any of them is written to every scenario, and a notice under the field says "Changed in every scenario". A birth-year or birth-month change keeps each scenario's retirement **age**, so its `retirementYear` moves, and refills a life expectancy target only where it still holds the default. | Author, 2026-12-15 |
+| SC3 | **Shared by every scenario:** each spouse's name, sex at birth, birth year and birth month; whether the plan is for one person or a couple; `planStartYear`; and `ruleOverrides` (Settings, including the stress-test sizes, so Goal 3 runs the same tests everywhere). An edit to any of them is written to every scenario. With 2 or more scenarios each shared field shows a fixed line, "Same in every scenario", and Settings "Settings apply to every scenario.", so the user knows before editing (author, 2026-12-15; replaces a notice shown after the edit). A birth-year change keeps each scenario's retirement **age** through the AR-H1 rule, applied to every scenario. | Author, 2026-12-15 |
 | SC4 | **First release: create, open, rename, delete and compare.** There is no "Copy to other scenarios" button: a fact that changes later (a new RRSP balance) is typed into each scenario, at most 3 times. The button (a list of the tab's differences with recent edits ticked) is a [Future Improvement](#future-improvements). | Author, 2026-12-15 |
 | SC5 | **The name "scenario" is used on screen and in the code.** The stress-test runs are renamed "stress test" in the code instead: `runScenarios` becomes `runStressTests`, `ScenarioId` `StressTestId`, `ScenarioOutcome` `StressTestOutcome`, `PlanState.scenarios` `stressTests`, `src/engine/scenarios/` `src/engine/stressTests/`, and the Worker's third message `'stressTests'`. Screen text already says "stress test". | Author, 2026-12-15 |
 | SC6 | **Ids are never reused across a plan.** A new account or owned asset takes the number one above the highest of its prefix in **any** scenario of the plan; DB pensions gain an `id` (`db-<owner>-<n>`, numbered the same way), and the store's DB-pension actions address them by id, not position. A new scenario keeps the ids of the one it copies. Items are matched across scenarios by id. | Review, 2026-12-15 (prerequisite); confirmed by the author, 2026-12-15 |
-| SC7 | **One file holds every scenario** (SC9). Export saves the whole plan; Import replaces every scenario after a warning, as it replaces the plan today. A file or saved plan with no scenarios opens as one scenario named "Scenario 1". | Author, 2026-12-15 |
+| SC7 | **One file holds every scenario,** in a new format, version 2, saved under a new storage key, `rp.plan.v2`. Export saves the whole plan; Import replaces every scenario after a warning. A version 1 file or save opens as one scenario, "Scenario 1", with identical results; `rp.plan.v1` is read once and never written or removed. An app from before scenarios refuses a version 2 file, so it can never open one scenario and drop the others. | Author, 2026-12-15 |
 | SC8 | **Results compares the open scenario with the others** in a "Compare scenarios" section, shown when there are 2 or more: one column per scenario, the open one first; rows for spending covered (or the first short year), the after-tax legacy against the goal, stress tests passed (x of 3) and lifetime tax, each in that scenario's today's dollars. Under it, the inputs that differ, grouped by tab and folded on a phone. A scenario still calculating reads "Working out…"; one that isn't ready reads "Incomplete" and names what is missing. | Author, 2026-12-15 |
 | SC9 | **The other scenarios run on their own Worker,** one at a time, so typing in the open scenario never cancels them: each runs the main pass with summary rows and its stress tests, no tips. Results are kept per scenario and rerun only when that scenario's inputs or a shared field change. | Review, 2026-12-15; confirmed by the author, 2026-12-15 |
 | SC10 | **Switching scenarios** saves the open one, opens the other with its own results, and drops any slider moves not yet applied (RA9) and the "what the last change did" summary. The Results sliders always change only the open scenario. | Design, 2026-12-15; confirmed by the author, 2026-12-15 |
+| SC11 | **The open scenario's name always shows** in the header, on every tab and on a phone, even when it is the only one ("Alex and Sam · Scenario 1"), and opens Manage scenarios, where any scenario can be renamed. With one scenario the only difference is that Results has no Compare scenarios section. | Author, 2026-12-15 |
+| SC12 | **The comparison has no year-by-year chart,** and the other scenarios get no tips; each scenario's charts and tips are seen by opening it. | Author, 2026-12-15 |
+| SC13 | **The other scenarios' results promise an order, not a time:** each runs the main pass (for lifetime tax) and its stress tests, one at a time, and its column reads "Working out…" until done. | Author, 2026-12-15 |
 
 ```text
 +---------------------------- Browser (app page) ------------------------------+
@@ -960,13 +963,121 @@ Decisions [WI1 to WI6](#decisions-for-what-if-wi-from-2026-12-14). It replaces t
 
 ### Saved scenarios (SC)
 
-Decisions [SC1 to SC10](#decisions-for-saved-scenarios-sc-from-2026-12-15).
+Decisions [SC1 to SC13](#decisions-for-saved-scenarios-sc-from-2026-12-15). Drafted and approved by the author on 2026-12-15; not built. The files are in [Stage SC files](#stage-sc-saved-scenarios-files) and the rejected options in [Alternatives Considered](#saved-scenarios-decided-2026-12-15-stage-sc).
 
-*   **Plan file (SC7):** the envelope stays `schemaVersion: 1` and gains `scenarios: { id, name, inputs }[]` (1 to 3) and `openScenarioId`. `inputs` stays in the envelope and always holds the open scenario, so a file or saved plan from an older version of the app opens that scenario. On import or load, an envelope with no `scenarios` becomes one scenario, `{ id: 's1', name: 'Scenario 1', inputs }`. Every scenario's `inputs` is checked against the plan schema; any shared field (SC3) that differs between scenarios makes the file invalid.
-*   **What "differs" means (SC8):** two scenarios' inputs are compared leaf by leaf, skipping the shared fields. List items (accounts, DB pensions, owned assets) are matched by id (SC6): an item in only one scenario is one difference ("Cottage: only in Keep the cottage"), and a matched item lists its own differing fields. Spending categories are matched by key. Each difference is labelled with `fieldLabel` and grouped under its tab with `tabFor`; in "one total" spending mode the category amounts are not compared, and in "by category" mode the one total is not. Derived values (an account's mix that follows another account) are not listed; the setting that drives them is.
-*   **Store:** `PlanState` holds `scenarios` (id, name, inputs), `openScenarioId` and `others: Record<id, { revision, result?, stress?, error? }>`. Every input action edits the open scenario's inputs, as today; an action on a shared field (SC3) also writes it to the others, which marks them for a new run. `newScenario(name)` copies the open one; `openScenario(id)`, `renameScenario` and `deleteScenario` (which asks first and can't delete the last) are the others.
-*   **Runs (SC9):** the open scenario runs as today. A second `EngineClient` runs the others in turn, newest change first, and never cancels the open scenario's runs; its replies go to `others`.
-*   **Screens:** the header shows the open scenario's name after the household's ("Alex and Sam · Sell the cottage"), on a phone too, as a button that opens **Manage scenarios**: a list with Open, Rename and Delete, and "New scenario (copy of this one)" while fewer than 3 exist. With one scenario the header shows no scenario name. "Start a new plan", the sample plan and Import replace every scenario, and say so when there is more than one.
+#### Goals
+
+*   **G-SC1.** A user can keep up to 3 named scenarios in one plan and switch between them without exporting or importing.
+*   **G-SC2.** The household, start year and Settings are always the same in every scenario. An edit to any of them changes every scenario, and each shared field says so before it is edited: "Same in every scenario" under it whenever there are 2 or more scenarios (author, 2026-12-15). A file whose scenarios disagree on them is refused.
+*   **G-SC3.** Results shows, for every scenario: whether spending is covered every year (or the first short year), the after-tax legacy against the legacy goal, stress tests passed (x of 3) and lifetime tax, each in that scenario's today's dollars.
+*   **G-SC4.** Results lists every input that differs between the scenarios, labelled as on the input tabs and grouped by tab. Accounts, pensions and owned assets are matched by id, so an item present in only one scenario shows as "only in <scenario>".
+*   **G-SC5.** Typing in the open scenario never stops or delays the other scenarios' results beyond one engine run each (SC9). It promises the order of the work, not a time: each column reads "Working out…" until its scenario is done (author, 2026-12-15).
+*   **G-SC6.** The open scenario's name is always visible on every tab, on desktop and on a phone, even when it is the only one ("Alex and Sam · Scenario 1"). It is a button that opens Manage scenarios, where any scenario, the first included, can be renamed at any time (author, 2026-12-15).
+*   **G-SC7.** One export file holds every scenario. A file or saved plan from before scenarios opens as one scenario with identical results. The new format is version 2 and saves under a new storage key, `rp.plan.v2`; the version 1 save is read once and left in place. An app from before scenarios refuses a version 2 file with its "newer version" message and doesn't see the new save, so it can never open one scenario and drop the others (author, 2026-12-15).
+*   **G-SC8.** With one scenario, the only difference from several is that Results has no Compare scenarios section. The header names the scenario, and results and the protected test files are identical to today's (author, 2026-12-15).
+
+#### Non-Goals
+
+*   **Copying an edit to other scenarios** (SC4). Deferred; listed in Future Improvements.
+*   **Scenarios of different households,** such as one with a spouse and one without. Household size is shared (SC3).
+*   **More than 3 scenarios.**
+*   **A shared base with per-scenario overrides** (SC2).
+*   **Different Settings per scenario,** including the stress-test sizes (SC3).
+*   **Making two browser tabs safe.** With every scenario under one storage key, "keep this version" in one tab overwrites every scenario; this stays a known gap.
+*   **Importing one scenario into a free slot** or exporting one scenario alone (SC7).
+*   **Comparing a scenario's year-by-year rows or charts.** The comparison shows the goals, lifetime tax and the inputs that differ; each scenario's charts are seen by opening it (author, 2026-12-15).
+*   **Tips for the other scenarios.** Only the open scenario gets warnings' computed tips (SC9; author, 2026-12-15).
+
+Scenarios live only in the app's state and in the plan file. The engine never sees them: it still runs one `PlanInputs` at a time, so its code, its tests and the protected reference fixtures don't change (G-SC8). The work is in six places: the plan file, the store, the second engine client, the differences, the screens, and the SC5 rename.
+
+```text
++---------------------------------- Browser ----------------------------------+
+|                                                                              |
+|  Screens (unchanged)        Plan store                                       |
+|  read state.inputs  ----->  inputs  = the open scenario's draft              |
+|  call actions       ----->  scenarios[] = { id, name, inputs } x 1..3        |
+|                             openScenarioId                                   |
+|  Header: scenario name      others{id: result, stress, status}               |
+|  Manage scenarios dialog          |                         |                |
+|  Results: Compare scenarios       | open scenario           | other scenarios|
+|                                   v                         v                |
+|                       EngineClient #1 (today's)    EngineClient #2 (new)     |
+|                       cancels on each edit         one at a time, no tips,   |
+|                       result, tips, stress tests   never cancelled by typing |
+|                                   |                         |                |
+|                                   +---- engine Worker ------+  (two copies)  |
+|                                                                              |
+|  Autosave  <---- whole plan ---->  localStorage "rp.plan.v2"                 |
+|  Export / Import  <-- whole plan -->  JSON file, schemaVersion 2             |
++------------------------------------------------------------------------------+
+```
+
+#### 1. The plan file and the saved plan (SC7, G-SC7)
+
+*   **Format, version 2:** `{ schemaVersion: 2, scenarios: [{ id, name, inputs }] (1 to 3), openScenarioId, meta }`. Each `inputs` is a plan draft in today's version 1 shape, checked by today's plan schema. There is no top-level `inputs`.
+*   **Reading a version 1 file or save:** it becomes `{ scenarios: [{ id: 's1', name: 'Scenario 1', inputs }], openScenarioId: 's1' }`. Results are identical because the inputs are untouched, apart from DB pension ids (section 5), which the engine ignores.
+*   **Checks on a version 2 file:** 1 to 3 scenarios; unique ids and non-empty names (at most 40 characters); `openScenarioId` names one of them; every scenario passes the plan schema; the shared fields (section 2) are equal in every scenario. A file that fails any check is refused with a message naming what is wrong, as Import does today. A file with `schemaVersion` above 2 is refused with the "newer version" message.
+*   **Storage key:** the app saves to `rp.plan.v2`. On startup it reads `rp.plan.v2`; if there is none, it reads `rp.plan.v1` and converts it. It never writes or deletes `rp.plan.v1`, so an older app version after a rollback still finds the plan as it was before scenarios.
+*   **Export file name:** unchanged (`retirement-plan-<names>-<date>-<time>.json`); the file holds every scenario.
+*   **Two tabs:** the `storage` event now watches `rp.plan.v2`, and "Reload it, or keep this version" reloads or keeps the whole plan, every scenario. The notice says so when there is more than one scenario.
+
+#### 2. Shared fields (SC3, G-SC2)
+
+The shared fields are, for each spouse, `name`, `sexAtBirth`, `birthYear` and `birthMonth`; the number of spouses; `planStartYear`; and `ruleOverrides` (Settings). Every store action that changes the inputs goes through one function, `change()`, today; Settings changes (`setRule`, `resetRule`, `resetAllRules`) already do too. So the sync is one step inside `change()`: after the open scenario's new inputs are made, `syncShared(before, after, other)` brings each other scenario into line.
+
+*   **Name, sex, `planStartYear`, Settings:** copied as they are.
+*   **Birth year or birth month:** copied. A birth-year change in another scenario goes through the same rule as in the open one (AR-H1, today's `setInput`): the rule is moved into one function, `keepRetirementAge(inputs, spouse, newBirthYear)`, and applied to every scenario, so all of them keep the retirement **age** exactly as the open one does (SC3). It carries today's limit: a birth year cleared and then retyped doesn't keep the age, in any scenario. A month change alone moves no retirement year. Where the other scenario's life expectancy target is still empty, it is filled the way the open one is (`fillLifeExpectancy`).
+*   **One person or two (`setHousehold`):** to a couple, every scenario gets the same new spouse 2 and the starting accounts; to one person, the switch is refused while spouse 2 owns anything in **any** scenario, and `householdBlocks` lists those items with the scenario's name ("Sam's RRSP, in Keep the cottage").
+*   **The notice (author, 2026-12-15):** with 2 or more scenarios, each shared field shows a fixed line, "Same in every scenario", in its hint slot: Name, Born, Sex at birth and the "Just me / The two of us" choice on Household. `Field` knows from its `path` whether the field is shared (`SHARED_PATHS`), so no input needs its own change. Settings shows one line at the top instead: "Settings apply to every scenario." The line is there before the edit, so the user knows in advance; it needs no timer and no record of edits. `planStartYear` has no input (it is set when a plan is created), so it needs no notice; sharing it is a safeguard.
+*   A shared edit marks every other scenario for a new run (section 4).
+
+#### 3. The store
+
+`PlanState` keeps `inputs` as the open scenario's draft, so every screen and action reads and writes it exactly as today. It adds:
+
+*   `scenarios: { id, name, inputs }[]` and `openScenarioId`. `change()` writes the new `inputs` into the open entry and applies `syncShared` to the others.
+*   `others: Record<id, { revision: number; result?: Result; stress?: StressTestOutcome[] | null; error?: EngineError }>` for the comparison.
+*   Actions:
+    *   `newScenario(name)`: copies the open scenario's inputs under a new id (`s1`, `s2`, `s3`, the lowest free) and opens it. Refused at 3.
+    *   `openScenario(id)`: stores the open inputs, sets `inputs` to the chosen scenario's, clears `edits`, `summary`, `previousResult` and unapplied slider moves (SC10), and shows that scenario's last result from `others` at once if it has one, while its full run (with tips) starts.
+    *   `renameScenario(id, name)`: names are trimmed, 1 to 40 characters, unique (case ignored).
+    *   `deleteScenario(id)`: refused for the last one. Deleting the open one opens the first remaining.
+    *   `loadPlan` (sample, Import, Start a new plan) takes a whole plan and replaces every scenario.
+*   The open scenario's result moves into `others` when another is opened, so switching back is instant.
+
+#### 4. Running the other scenarios (SC9, G-SC5)
+
+*   **A second engine client.** `StoreOptions.connect` is called twice: one client for the open scenario (as today), one for the others. Each has its own Worker, so a run for the open scenario never ends one for another.
+*   **The request** gains `tips: false`, and the Worker then skips `runTips`: it posts the result and the stress tests only.
+*   **The queue.** Each other scenario has a revision, raised when `syncShared` changes it or when it stops being the open one. The second client runs one stale scenario at a time and, when its reply arrives, the next. A reply for an old revision is dropped, as today. A scenario that isn't ready to run (`readyToRun` fails) isn't sent; `others` records what is missing.
+*   **Order:** the scenarios in list order. With 3 scenarios and a Settings change, the comparison fills column by column.
+
+#### 5. Ids that are never reused (SC6)
+
+*   **Accounts and owned assets:** `nextAccountId` and `addOwnedAsset` take the number one above the highest used for that prefix in **any** scenario of the plan.
+*   **DB pensions:** each gets `id` (`db-<owner>-<n>`, numbered the same way). The store's DB pension actions and the input paths use the id (`dbPensions.<id>`) instead of the position, as accounts and owned assets already do. A plan or file without DB pension ids gets them in list order on load. The engine's `PlanInputs` gains an optional `id` it ignores, so the reference fixtures, which have none, still pass.
+*   `newScenario` keeps every id, which is what lets the comparison match items.
+
+#### 6. The differences (SC8, G-SC4)
+
+A new function, `scenarioDifferences(scenarios)`, returns a list of `{ tab, label, values: Record<scenarioId, string> }`:
+
+*   It walks each scenario's draft, skipping the shared fields. Accounts, DB pensions and owned assets are matched by id; spending categories by key.
+*   A matched item contributes one entry per field whose value differs. An item in some scenarios only contributes one entry, "only in <names>".
+*   In "one total" spending mode the category amounts aren't compared; in "by category" mode the one total isn't. An account whose mix follows another (`mixFromAccount`) isn't compared on its mix: the setting that drives it is.
+*   Each entry is labelled with `fieldLabel` and placed with `tabFor`, the functions the Results "missing" list and links already use, and its values are formatted the way the input shows them (money, percent, year, choice name).
+*   Empty when there is one scenario.
+
+#### 7. Screens
+
+*   **Header:** after the household's name, the open scenario's name as a button ("Alex and Sam · Scenario 1"), always shown (G-SC6), on a phone too, where the household name gives way first if space runs out. It opens Manage scenarios.
+*   **Manage scenarios (a dialog):** one row per scenario with its name, "Open" (not on the open one), "Rename" and "Delete" (not on the last one; asks first, naming the scenario, and says it can't be undone), and "New scenario (a copy of <open one>)" while there are fewer than 3. Keyboard and screen reader use as the app's other dialogs.
+*   **Results, Compare scenarios (2 or more scenarios),** after the goals and before Try a change: a table with a column per scenario, the open one first and marked "open". Rows: Spending covered ("Every year" or "Short from <year>"), After-tax legacy (with "meets goal" or "$x below goal"), Stress tests ("x of 3"), Lifetime tax, all in that scenario's today's dollars. A column reads "Working out…" while it runs and "Incomplete" with a link to open it when inputs are missing. Under the table, "What differs" lists the differences grouped by tab, with a column per scenario; on a phone each tab's group is folded and the table becomes one card per scenario.
+*   **Start a new plan, sample plan, Import:** when the plan has more than one scenario, the confirmation says every scenario will be replaced.
+
+#### 8. The SC5 rename
+
+The stress-test runs are renamed in the code: `runScenarios` → `runStressTests`, `ScenarioId` → `StressTestId`, `ScenarioOutcome` → `StressTestOutcome`, `PlanState.scenarios` → `stressTests`, `onScenarios` → `onStressTests`, the Worker reply `'scenarios'` → `'stressTests'`, and `src/engine/scenarios/` → `src/engine/stressTests/`. Screen text doesn't change. This is done first, in its own commit, so the word "scenario" is free before the new code uses it.
 
 ### Results and comparisons (O13)
 
@@ -1464,7 +1575,7 @@ Further rules, checked by the plan schema: at most one home held in any year (a 
 
 ### Persistence
 
-*   **Saved scenarios (SC7):** the saved plan and the export file hold every scenario, in the envelope described in [Saved scenarios](#saved-scenarios-sc); the key stays `rp.plan.v1`.
+*   **Saved scenarios (SC7):** the saved plan and the export file hold every scenario, in the envelope described in [Saved scenarios](#saved-scenarios-sc); saved under `rp.plan.v2` (SC7); `rp.plan.v1` is read once and left untouched.
 *   The plan's inputs (never results) autosave to localStorage under the key `rp.plan.v1`, one second after the last edit. Each save holds the schema version, the inputs, and metadata (saved time, app version). On startup the app loads that key if present.
 *   **Two open tabs:** when another tab saves the plan (the browser's `storage` event), the app offers "Reload it, or keep this version". Otherwise the last save wins (see [Risks](#risks--mitigations)). There are no rolling backups: the export file is the lasting copy.
 *   The app asks the browser to keep the data (persistent storage). If the browser refuses, or saving fails (storage full, private window), the app says so and prompts an export.
@@ -2056,6 +2167,86 @@ Each entry is an option that was rejected. "By author" means the document's auth
 *   **Pros**: Matches couples who own in other proportions.
 *   **Cons**: A share field for every asset, for a case no test household named.
 *   **Decision**: Rejected while drafting (BA-5).
+
+### Saved scenarios (decided 2026-12-15, Stage SC)
+
+#### Alternative SC-A: A shared base plan with per-scenario overrides
+
+*   **Pros:** a changed fact (a new RRSP balance) is entered once and every scenario uses it.
+*   **Cons:** when the base changes a field a scenario overrides, or deletes an item a scenario changes, the app needs conflict rules, and the user has to understand them.
+*   **Decision:** Rejected by author: too complicated to manage when the base and a scenario disagree. Full copies have nothing to conflict.
+
+#### Alternative SC-B: A switch that sends every edit to all scenarios
+
+*   **Pros:** facts stay in sync with no extra step.
+*   **Cons:** a mode the user forgets about sends a choice meant for one scenario to all of them.
+*   **Decision:** Rejected by author in favour of an explicit action, then deferred with the copy button (SC4).
+
+#### Alternative SC-C: A "Copy to other scenarios" button on each tab
+
+*   **Pros:** a changed fact is copied in one step; the list of the tab's differences, with recent edits ticked, shows what will change.
+*   **Cons:** needs a record of edit times, rules for items that exist in only one scenario, and protection against copying the very difference a scenario tests. Most of the open questions in the review came from it.
+*   **Decision:** Rejected by author for the first release (SC4): with at most 3 scenarios, typing a fact into each is cheap. Listed in Future Improvements. Copying a whole tab was rejected outright: it would overwrite the choice a scenario tests.
+
+#### Alternative SC-D: Edits go to every scenario by default, with "keep different here"
+
+*   **Pros:** fewest inputs (the review's inventive lens).
+*   **Cons:** an edit can change scenarios the user isn't looking at, which surprises them unless every edit shows a notice and can be undone.
+*   **Decision:** Rejected by author: the user must always know what changes where; the first release changes other scenarios only through the shared fields.
+
+#### Alternative SC-E: Extend What if or the Results sliders
+
+*   **Pros:** no new state.
+*   **Cons:** they can't express "sell the cottage in 2032" or any change beyond retirement age, spending and the legacy goal.
+*   **Decision:** Rejected in the review: too narrow for life choices.
+
+#### Alternative SC-F: A frozen snapshot compared with the live plan
+
+*   **Pros:** looks smaller: one saved copy, read-only.
+*   **Cons:** the frozen side can't be refined, and it still needs the file format, the comparison and the differences.
+*   **Decision:** Rejected in the review: not smaller, and less useful.
+
+#### Alternative SC-G: Several plans under separate storage keys
+
+*   **Pros:** each plan saves as today.
+*   **Cons:** nothing ties them to one household, so names, birth dates and Settings drift apart, and the comparison can't trust them.
+*   **Decision:** Rejected in the review: SC3 needs the household shared.
+
+#### Alternative SC-H: A file format older app versions can still open
+
+*   **Pros:** after a rollback, a saved plan still opens, showing the open scenario.
+*   **Cons:** the older app saves only that scenario and drops the others without a word; the open scenario is also stored twice.
+*   **Decision:** Rejected by author (G-SC7): a version 2 format under a new key, which older versions refuse, so nothing is lost silently.
+
+#### Alternative SC-I: Hide the scenario name while there is only one
+
+*   **Pros:** a plan that never uses scenarios looks exactly as today.
+*   **Cons:** the user can't see they're in a scenario, and the feature is harder to find.
+*   **Decision:** Rejected by author (G-SC6, G-SC8): the name always shows and can be renamed; one scenario differs only by having no comparison.
+
+#### Alternative SC-J: Run the other scenarios on the same Worker, after the open one
+
+*   **Pros:** one copy of the engine in memory.
+*   **Cons:** every edit cancels or delays the other scenarios, so the comparison sits on "Working out…" while the user types.
+*   **Decision:** Rejected by author (SC9): a second Worker, a few megabytes.
+
+#### Alternative SC-K: A time limit for the other scenarios' results
+
+*   **Pros:** a clear target.
+*   **Cons:** meeting it on a slow phone could mean dropping the stress tests from those runs.
+*   **Decision:** Rejected by author (G-SC5): the promise is the order of the work, not a time.
+
+#### Alternative SC-L: Random ids for new accounts, assets and pensions
+
+*   **Pros:** unique without looking at other scenarios.
+*   **Cons:** unreadable in the audit workbook and the file; existing tests expect ids like `rrsp-0-1`.
+*   **Decision:** Rejected by author (SC6): the highest number used in any scenario, plus one.
+
+#### Alternative SC-M: A year-by-year chart in the comparison
+
+*   **Pros:** shows when each scenario's savings run low, which the goals don't.
+*   **Cons:** another chart to build and fit on a phone; each scenario's charts are one click away.
+*   **Decision:** Rejected by author for the first release (Non-Goals).
 
 ## Non-Functional Requirements
 
@@ -3328,6 +3519,98 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   All checks pass at each push.
 *   The author validates the five new config entries and reviews `git diff tests/fixtures config` before the `stage-r` tag: only the new config entries appear.
+
+#### Stage SC (saved scenarios) files
+
+Built in four commits, in this order; each one passes every check (typecheck, lint, format, config, unit, property and end-to-end tests) on its own. No config value, fixture or protected reference file changes in any of them.
+
+##### Commit 1: the SC5 rename (no behaviour change)
+
+| File | Change and why |
+|---|---|
+| `src/engine/scenarios/scenarios.ts` → `src/engine/stressTests/stressTests.ts` | Moved with `git mv`. `runScenarios` → `runStressTests`, `SCENARIO_IDS` → `STRESS_TEST_IDS`, local names to match. Frees the word "scenario" (SC5). |
+| `src/engine/types.ts` | `ScenarioId` → `StressTestId`, `ScenarioOutcome` → `StressTestOutcome`; comments say "stress test". |
+| `src/engine/index.ts` | Re-exports the new names and path. |
+| `src/worker/protocol.ts` | Reply `{ type: 'scenarios', scenarios }` → `{ type: 'stressTests', stressTests }`; calls `runStressTests`. |
+| `src/worker/client.ts` | `onScenarios` → `onStressTests`; handles the renamed reply. |
+| `src/state/store.ts` | `PlanState.scenarios` → `stressTests`; the callback renamed. |
+| `src/ui/charts/ScenarioChart.tsx` → `src/ui/charts/StressTestChart.tsx` | Moved; `scenarioNames`, `scenarioCombos`, `useScenarioCombos` → `stressTestNames`, `stressTestCombos`, `useStressTestCombos`. Labels on screen unchanged. |
+| `src/ui/results/WhatIf.tsx` | Reads `stressTests`; imports the renamed chart helpers. |
+| `src/ui/tabs/ResultsTab.tsx`, `src/ui/results/Goals.tsx`, `src/ui/settings/SettingsScreen.tsx` | Imports and state names updated where they use the old names. |
+| `tests/unit/scenarios.test.ts` → `tests/unit/stressTests.test.ts` | Moved; names updated. Same assertions. |
+| `tests/unit/worker.test.ts`, `tests/unit/ui.test.tsx`, `tests/unit/helpers/renderApp.tsx`, `tests/unit/knownGaps.test.ts` | Names updated. Same assertions. |
+| `docs/designs/retirement-planner.md` | What if (WI) section and WI decisions: code names updated; a note under SC5 that the rename is done. |
+
+##### Commit 2: DB pension ids and never-reused ids (SC6)
+
+| File | Change and why |
+|---|---|
+| `src/engine/types.ts` | `DbPensionInput` gains `id?: string` (optional; the engine never reads it), so the reference fixtures, which have no ids, still load unchanged. |
+| `src/state/persistence/planSchema.ts` | The draft schema accepts an optional DB pension `id`; the household check (line 369) reports `dbPensions.<id>.owner` instead of the index. |
+| `src/state/defaults.ts` | `withDbPensionIds(draft)`: gives every DB pension without an id `db-<owner>-<n>` in list order. `emptyPlan` and `samplePlan` produce ids. |
+| `src/state/persistence/exportImport.ts`, `src/state/persistence/storage.ts` | Apply `withDbPensionIds` after a plan is read, so plans saved before this commit get ids. |
+| `src/state/store.ts` | `nextId(prefix, drafts)`: one above the highest `n` used for `prefix` in every draft passed (for now just the open plan; commit 3 passes every scenario). Used by `nextAccountId`, `addOwnedAsset` and a new `addDbPension` id. `removeDbPension(index)` → `removeDbPension(id)`; `householdBlocks` uses `dbPensions.<id>`. |
+| `src/state/draft.ts` | `getAt`, `setAt` and `deleteAt` resolve `dbPensions.<id>` by id, as they already do for `accounts.<id>` and `ownedAssets.<id>`. |
+| `src/state/labels.ts` | `fieldLabel` reads `dbPensions.<id>.<field>` by id. |
+| `src/state/readiness.ts` | Missing-input paths for DB pensions use the id. |
+| `src/ui/tabs/SavingsTab.tsx` | Rows key on and write to `dbPensions.<id>`; Remove passes the id. |
+| `tests/unit/helpers/couplePlan.ts` | Test plans' DB pensions get ids. |
+| `tests/unit/store.test.ts`, `planState.test.ts`, `sessionActions.test.ts`, `persistence.test.ts`, `units.test.ts`, `tests/property/symmetry.test.ts` | Paths by id. New tests: an id freed by a delete is not reused while a higher number exists; a plan without DB pension ids gets them on load; results for a plan are identical with and without the ids. |
+
+##### Commit 3: scenarios in the store, the file and the second Worker
+
+| File | Change and why |
+|---|---|
+| `src/state/scenarios.ts` (new) | Types `ScenarioDraft { id, name, inputs }` and `PlanFile { scenarios, openScenarioId }`. Constants `MAX_SCENARIOS = 3`, `MAX_SCENARIO_NAME = 40`. `SHARED_PATHS` (each spouse's `name`, `sexAtBirth`, `birthYear`, `birthMonth`; `planStartYear`; `ruleOverrides`) and `sharedOf(draft)`, the projection compared for G-SC2. `syncShared(before, after, other, cfg)` (pseudocode below). `nextScenarioId`, `validName`. `singleScenario(inputs)` for version 1 plans. |
+| `src/state/store.ts` | `PlanState` gains `scenarios`, `openScenarioId`, `others`; actions `newScenario`, `openScenario`, `renameScenario`, `deleteScenario`; `loadPlan` takes a `PlanFile` (a helper wraps a lone draft). The AR-H1 rule in `setInput` moves into `keepRetirementAge`, used by `setInput` and `syncShared` alike. `change()` writes the open entry and runs `syncShared` on each other scenario, raising its revision when it changed. `setHousehold` checks `householdBlocks` in every scenario, naming the scenario, and applies the same spouse change to each. `nextId` passes every scenario's draft. `StoreOptions.connect` is called a second time with the others' callbacks. `openScenario` clears `edits`, `summary`, `previousResult` and the sliders' unapplied moves (SC10). |
+| `src/state/othersQueue.ts` (new) | The queue for the second client: `markStale(id)`, `next()` (the first stale ready scenario in list order), `onReply(id, revision, …)`; drops replies for old revisions; records `missing` for a scenario that isn't ready. Kept out of `store.ts` so it can be tested alone. |
+| `src/worker/protocol.ts` | `RunRequest` gains `tips?: boolean` (default true); when false, `handleRun` skips `runTips` and posts no tips message. |
+| `src/worker/client.ts` | Passes `tips` through. No change to cancelling: the second client's runs are never cancelled by the first, because they're separate Workers. |
+| `src/state/persistence/exportImport.ts` | `EXPORT_SCHEMA_VERSION = 2`. `exportPlan(file)` writes `{ schemaVersion: 2, scenarios, openScenarioId, meta }`. `importPlan` reads version 1 (wraps it with `singleScenario`) and version 2 (checks below); refuses above 2. Returns a `PlanFile`. |
+| `src/state/persistence/planSchema.ts` | `planFileSchema`: 1 to 3 scenarios, unique ids, names 1 to 40 characters and unique ignoring case, `openScenarioId` present, each `inputs` passes the draft schema, and `sharedOf` equal across scenarios (message: "The scenarios in this file don't share the same household, start year and Settings"). |
+| `src/state/persistence/storage.ts` | `STORAGE_KEY = 'rp.plan.v2'`, `LEGACY_KEY = 'rp.plan.v1'`. `readSaved` tries v2, then v1 (converted); never writes or removes v1. Autosave writes the whole `PlanFile`. The `storage` event watches v2; `otherTabPlan` holds a `PlanFile`. |
+| `src/main.tsx` | Passes the read `PlanFile` as the store's initial state; connects a second Worker. |
+| `src/state/README.md` | Describes scenarios, the shared fields and the queue. |
+| `tests/unit/scenarioStore.test.ts` (new) | New, open, rename, delete (and their refusals); a shared edit (name, birth year, Settings, household) reaches every scenario; birth year +1 moves every scenario's retirement year +1, the open one's and the others' alike; a month change moves none; switching to one person is refused when another scenario has a spouse-2 item; ids never reused across scenarios; `openScenario` drops unapplied slider moves. |
+| `tests/unit/othersQueue.test.ts` (new) | Order, staleness, old replies dropped, a not-ready scenario skipped; typing in the open scenario sends nothing to the second client. |
+| `tests/unit/exportImport.test.ts`, `tests/unit/persistence.test.ts` | Round trip of 1, 2 and 3 scenarios; a version 1 file opens as "Scenario 1" with identical results; files with mismatched shared fields, 4 scenarios, a missing open id or duplicate names are refused; v1 key read once and left untouched; v2 written. |
+| `tests/unit/worker.test.ts` | `tips: false` posts a result and stress tests and no tips. |
+
+`syncShared(before, after, other, cfg)`, in words:
+
+1. If `sharedOf(before)` equals `sharedOf(after)`, return `other` unchanged.
+2. Copy `planStartYear` and `ruleOverrides` from `after`.
+3. If the number of spouses changed: to two, add `after`'s spouse 2 and the starting accounts for spouse 2 with ids from `nextId`; to one, remove spouse 2 and their (empty) accounts, as `setHousehold` does.
+4. For each spouse: copy `name`, `sexAtBirth`, `birthMonth`; if `birthYear` changed, apply `keepRetirementAge` (the AR-H1 rule, moved out of `setInput`) to `other`, then copy `birthYear`; if `other`'s `lifeExpectancyTarget` is empty, fill it as `fillLifeExpectancy` does.
+5. Return the result (a new object; `other` is not mutated).
+
+##### Commit 4: the screens
+
+| File | Change and why |
+|---|---|
+| `src/ui/App.tsx` | Header: the open scenario's name as a button after the household name (G-SC6); opens `ManageScenarios`. Start a new plan, sample and Import confirmations say every scenario is replaced when there are 2 or more. |
+| `src/ui/scenarios/ManageScenarios.tsx` (new) | The dialog (part 7 of [Saved scenarios](#saved-scenarios-sc)): list, Open, Rename (inline field with the name rules), Delete (confirm), New scenario. Built like the app's existing dialogs (`role="dialog"` in `App.tsx`), with focus moved in on open and back on close, and Escape to close. |
+| `src/ui/results/CompareScenarios.tsx` (new) | The table and "What differs" (section 7), from `others`, the open result and `scenarioDifferences`. Cards and folded groups on a phone (`usePhone`). |
+| `src/state/scenarioDifferences.ts` (new) | `scenarioDifferences(scenarios, cfg)` (part 6 of [Saved scenarios](#saved-scenarios-sc)), returning `{ tab, label, values }[]`; uses `fieldLabel` and `tabFor` (moved from `ResultsTab.tsx` to `src/state/labels.ts` so state code doesn't import from the UI). |
+| `src/ui/tabs/ResultsTab.tsx` | Renders `CompareScenarios` after the goals when there are 2 or more scenarios. `tabFor` moves out (above). |
+| `src/ui/inputs/Field.tsx` | With 2 or more scenarios, a field whose `path` is a shared path shows "Same in every scenario" in its hint line (after any hint of its own). Covers Name, Born and Sex at birth on Household with no change to `HouseholdTab.tsx`'s fields. |
+| `src/ui/tabs/HouseholdTab.tsx` | The "Who the plan is for" card shows "Same in every scenario" under the choice with 2 or more scenarios (it is a `SegmentedChoice`, not a `Field`). |
+| `src/ui/settings/SettingsScreen.tsx` | "Settings apply to every scenario." at the top with 2 or more scenarios. |
+| `src/ui/styles.css` | Header name button, dialog rows, comparison table and cards. |
+| `tests/unit/compareScenarios.test.tsx` (new) | Columns, rows and values in each scenario's today's dollars; "Working out…" and "Incomplete"; the differences list for a sold-versus-kept cottage, a changed retirement age and an account only in one scenario; nothing shown with one scenario. |
+| `tests/unit/scenarioDifferences.test.ts` (new) | Matching by id; "only in"; spending modes; `mixFromAccount`; shared fields skipped. |
+| `tests/unit/ui.test.tsx`, `tests/unit/phone.test.tsx` | The header name, the dialog, the confirmations. |
+| `tests/e2e/scenarios.spec.ts` (new) | Load the sample, create "Sell the cottage", change the cottage's sale, compare on Results, switch back and forth, reload the page and find every scenario, export and import them; on a phone, the name shows and the comparison has no sideways scroll. |
+| `docs/designs/retirement-planner.md` | Updated as the stage is built (commit 1: the WI section's code names; commit 4: SC marked built). |
+| `concepts_brief.md` | The Saved scenarios bullet: "built". |
+
+##### Verification
+
+*   **G-SC8 (nothing changes with one scenario):** the reference fixture tests and every existing unit and e2e test pass unchanged after each commit, apart from the renames and id paths listed.
+*   **G-SC7:** a version 1 file and a version 1 save each give the same `Result` as before, compared field by field in a test.
+*   **G-SC2:** a property test makes random edits across scenarios and checks `sharedOf` is equal in all of them after each.
+*   **G-SC5:** the queue test shows no message reaches the second client while the open scenario is edited, beyond one run per stale scenario.
+*   **By hand in the preview:** desktop and iPhone 14 Pro width, the header name, the dialog and the comparison, with a screenshot for the author.
 
 ### Verification Plan
 
