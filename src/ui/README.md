@@ -23,14 +23,18 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   asset from a file still edits), `SpendingTab` (Total spending, a closed, read-only section adding each stage's living costs and the asset costs as entered, from `spendingTotals.ts`; the stage boxes from before retirement to the later years; Care at the end of life, a row per spouse, with a Care column in Total spending, Stage C; the asset-costs notice, A4), `WithdrawalsTab` (the 15-row breakdown, with rent,
   sales, asset costs and purchases), `EstateTab` (the property lines point to Assets),
   `ResultsTab`.
+- `scenarios/ManageScenarios.tsx` (Stage SC): the dialog the header's scenario button opens: Open,
+  Rename, Delete and "New scenario (a copy of …)".
 - `settings/SettingsScreen.tsx`: a section list with badges, the filters and search, and one
   section at a time (AR2-T1); `SECTIONS` places every shown key once (`HIDDEN` leaves out the
   placement presets); `FILTER_UNCHECKED` is the focus value that opens the unchecked list.
   Credits and returns are tables; single values can be changed (Enter or leaving the field
   applies). `settings/names.ts`:
   `RULE_NAMES`, `ruleName` (plain names, never config keys).
-- `results/`: `WhatIf` (`WhatIfGoal`, Goal 3, WI7; `WhatIfPanel`, the Charts card's What if tab, WI8: a row for the plan and each scenario, and total savings by year from
-  `charts/ScenarioChart.tsx` with a table view),
+- `results/`: `WhatIf` (`WhatIfGoal`, Goal 3, WI7; `WhatIfPanel`, the Charts card's What if tab, WI8: a row for the plan and each stress test, and total savings by year from
+  `charts/StressTestChart.tsx` with a table view),
+  `CompareScenarios` (Stage SC: a column per saved scenario and "What differs", formatted by
+  `differenceFormat.ts`, whose `CHOICE_NAMES` the input tabs build their options from),
   `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Try a change": the retirement age,
   spending and legacy goal sliders, held until "Update" edits the plan itself, RA1–RA4, RA9), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
@@ -83,7 +87,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - `App.tsx` reads and writes `rp.disclaimer.seen` in localStorage (failures are ignored) and
   focuses the input a link points to: one frame after the tab opens, the element with that
   `data-path`, whose first input, select or button takes the focus. A `Section` whose
-  `focusPaths` holds the link's path opens first. `tabFor` sends start ages and conversion ages
+  `focusPaths` holds the link's path opens first. `tabFor` (in `src/state/labels.ts` since Stage SC) sends start ages and conversion ages
   to Withdrawals.
 
 ## Verification

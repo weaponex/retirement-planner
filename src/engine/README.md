@@ -52,8 +52,8 @@ Worker calls.
   `nobodyHomeYear(inputs)` gives, Stage C), `toDisplay(rows, deflator)`.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
-  `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `runScenarios(inputs):
-  ScenarioOutcome[]` (What if, WI1 to WI6, from `scenarios/`: the plan and five stress scenarios); `engineError(error, revision,
+  `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `runStressTests(inputs):
+  StressTestOutcome[]` (What if, WI1 to WI6, from `stressTests/`: the plan and five stress tests); `engineError(error, revision,
   appVersion): EngineError`; and the re-exports `loadConfig`, `applyRuleOverrides`,
   `configStatus`, `configDefaults`, `normalizeInputs`, `toDisplay`.
 - `invariants.ts`: `EngineIntegrityError`, `failedChecks(next, row, checks)`,
@@ -75,7 +75,7 @@ Worker calls.
   - [project](./project/README.md): a whole plan (`runPath`).
   - [simulate](./simulate/README.md): the user's plan, the strategies and the baseline.
   - [results](./results/README.md): the goals, comparisons, year-one sale tax and estate figures.
-  - [scenarios](./scenarios/README.md): What if, the plan and five stress scenarios (WI1 to WI6).
+  - [stressTests](./stressTests/README.md): What if, the plan and five stress tests (WI1 to WI6).
   - [warnings](./warnings/README.md): the ten warnings and their computed tips (stage 6;
     Stage D adds `borrows_against_property`).
 

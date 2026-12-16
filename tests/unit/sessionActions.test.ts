@@ -13,6 +13,7 @@ import type { PlanInputs, Result } from '../../src/engine/types';
 import { emptyPlan } from '../../src/state/defaults';
 import { getAt } from '../../src/state/draft';
 import { exportPlan, importPlan } from '../../src/state/persistence/exportImport';
+import { toPlanFile } from '../../src/state/scenarios';
 import { readyToRun } from '../../src/state/readiness';
 import { createPlanStore, RUN_DELAY_MS, statusOf, type PlanState } from '../../src/state/store';
 import type { EngineCallbacks } from '../../src/worker/client';
@@ -260,7 +261,9 @@ function apply(s: ReturnType<typeof session>, a: Action) {
     case 'addDb':
       return st.addDbPension(a.owner);
     case 'removeDb':
-      return st.removeDbPension(a.pick);
+      return st.removeDbPension(
+        st.inputs.dbPensions[a.pick % Math.max(1, st.inputs.dbPensions.length)]?.id ?? 'none',
+      );
     case 'addAsset':
       return st.addOwnedAsset(a.kind);
     case 'removeAsset': {
@@ -284,12 +287,16 @@ function apply(s: ReturnType<typeof session>, a: Action) {
     case 'load': {
       if (a.which === 'complete') return st.loadPlan(completePlan());
       if (a.which === 'empty') return st.loadPlan(emptyPlan(cfg, TODAY));
-      const file = exportPlan(st.inputs, { appVersion: 'test', disclaimer: 'd', now: TODAY });
+      const file = exportPlan(toPlanFile(st, { appVersion: 'test', now: TODAY }), {
+        appVersion: 'test',
+        disclaimer: 'd',
+        now: TODAY,
+      });
       const back = importPlan(file.text, file.name);
       expect(back.ok).toBe(true);
       if (back.ok) {
-        expect(back.inputs).toEqual(JSON.parse(JSON.stringify(st.inputs)));
-        st.loadPlan(back.inputs);
+        expect(back.file.scenarios[0]!.inputs).toEqual(JSON.parse(JSON.stringify(st.inputs)));
+        st.loadPlan(back.file);
       }
       return;
     }

@@ -3,6 +3,7 @@
 // after-tax spending by category or as one total; and the stages from before
 // retirement to the later years; and care at the end of life (Stage C).
 import { useState } from 'react';
+import { CHOICE_NAMES } from '../results/differenceFormat';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
@@ -349,8 +350,8 @@ export function SpendingTab() {
             legend="How to enter spending"
             hideLegend
             options={[
-              { value: 'by_category', label: 'By category' },
-              { value: 'one_total', label: 'One total' },
+              { value: 'by_category', label: CHOICE_NAMES.spendingMode.by_category },
+              { value: 'one_total', label: CHOICE_NAMES.spendingMode.one_total },
             ]}
             value={sp.mode}
             onChange={setSpendingMode}

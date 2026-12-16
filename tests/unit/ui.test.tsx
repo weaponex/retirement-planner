@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { singleScenario } from '../../src/state/scenarios';
 import { setAt } from '../../src/state/draft';
 import { money } from '../../src/state/format';
 import { RUN_DELAY_MS } from '../../src/state/store';
@@ -134,14 +135,14 @@ describe('the app shell', () => {
 
   it('says when the browser can’t keep the plan, and offers another tab’s save (stage 7)', () => {
     const { store } = renderApp(completePlan());
-    act(() => store.getState().setSaveProblem('not_kept'));
+    act(() => store.getState().setSaveProblem({ kind: 'not_kept' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText(/may clear saved plans when it needs space/)).toBeTruthy();
-    act(() => store.getState().setSaveProblem('failed'));
+    act(() => store.getState().setSaveProblem({ kind: 'failed' }));
     expect(screen.getByRole('alert').textContent).toMatch(/couldn’t save your plan/);
     act(() => store.getState().setSaveProblem(undefined));
     const theirs = setAt(completePlan(), 'spouses.0.name', 'Jo');
-    act(() => store.getState().offerOtherTab(theirs));
+    act(() => store.getState().offerOtherTab(singleScenario(theirs)));
     expect(screen.getByRole('alert').textContent).toMatch(/changed in another tab/);
     fireEvent.click(screen.getByRole('button', { name: 'Reload it' }));
     expect(store.getState().inputs.spouses[0]!.name).toBe('Jo');
@@ -450,7 +451,7 @@ describe('What if (WI1 to WI11)', () => {
   });
 
   it('shows Goal 3 and opens a stress test tab with the plan and that test', () => {
-    renderApp(completePlan(), { scenarios: true });
+    renderApp(completePlan(), { stressTests: true });
     nav('Results');
     const list = within(screen.getByRole('list', { name: 'Stress tests' }));
     expect(list.getAllByRole('listitem').map((li) => li.textContent!.replace(/[✓✗]/g, ''))).toEqual(
@@ -463,8 +464,8 @@ describe('What if (WI1 to WI11)', () => {
     const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.textContent).toMatch(
       goal.className.includes('missed')
-        ? /\d of 3\. This plan failed the stress test\./
-        : /3 of 3\. This plan was able to cover your retirement spending and legacy goal under stress\./,
+        ? /\d of 3\. Under these assumptions, \d fall short\./
+        : /3 of 3\. Under these assumptions, spending and the legacy goal hold in every test\./,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     const open = ['Stagflation', 'Bad timing', 'Lifestyle creep'].find(
@@ -472,9 +473,9 @@ describe('What if (WI1 to WI11)', () => {
     );
     expect(open).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Bad timing' }));
-    const rows = within(screen.getByRole('table', { name: /What if: each scenario/ })).getAllByRole(
-      'row',
-    );
+    const rows = within(
+      screen.getByRole('table', { name: /Each stress test’s outcome/ }),
+    ).getAllByRole('row');
     expect(
       rows.slice(1).map((r) => r.querySelector('th')!.textContent!.replace(/[✓✗]/g, '').trim()),
     ).toEqual(['Your plan', 'Bad timing']);
@@ -484,16 +485,27 @@ describe('What if (WI1 to WI11)', () => {
     expect(within(byYear).getAllByRole('row').length).toBeGreaterThan(10);
   });
 
+  it('never calls a stress test a scenario (SC5)', () => {
+    renderApp(completePlan(), { stressTests: true });
+    nav('Results');
+    const goal = screen.getByText('Pass the stress test').closest('article')!;
+    expect(goal.textContent).not.toMatch(/scenario/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const panel = screen.getByRole('region', { name: 'Charts' });
+    expect(panel.textContent).not.toMatch(/scenario/i);
+    expect(panel.innerHTML).not.toMatch(/scenario/i);
+  });
+
   it('misses Goal 3 when a what-if leaves less than the legacy goal', () => {
     const { store } = renderApp(setAt(completePlan(), 'estate.legacyGoalToday', 100_000_000), {
-      scenarios: true,
+      stressTests: true,
     });
     nav('Results');
     const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.className).toContain('missed');
-    expect(goal.textContent).toContain('0 of 3. This plan failed the stress test.');
+    expect(goal.textContent).toContain('0 of 3. Under these assumptions, 3 fall short.');
     expect(goal.textContent).toMatch(/below goal/);
-    expect(store.getState().scenarios).toHaveLength(4);
+    expect(store.getState().stressTests).toHaveLength(4);
   });
 });
 

@@ -75,6 +75,7 @@ export function samplePlan(cfg: Config, today: Date = new Date()): PlanDraft {
   // Alex's workplace pension, with a bridge to 65.
   set('dbPensions', [
     {
+      id: 'db-0-1',
       owner: 0,
       lifetimeAnnualToday: 24_000,
       startAge: 62,

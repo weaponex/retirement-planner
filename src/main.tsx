@@ -17,17 +17,18 @@ import { createEngineClient } from './worker/client';
 import { createWorker } from './worker/createWorker';
 
 const storage = browserStorage();
-const saved = readSaved(storage);
+const saved = readSaved(storage, { appVersion: __APP_VERSION__, now: new Date() });
 const store = createPlanStore({
   cfg: bundledConfig(),
   connect: (callbacks) => createEngineClient(createWorker, __APP_VERSION__, callbacks),
-  ...(saved && { initial: saved }),
+  ...(saved.file && { initial: saved.file }),
+  ...(saved.recovered && { recovered: saved.recovered }),
 });
 startAutosave(store, { storage, appVersion: __APP_VERSION__, events: window });
-if (!storage) store.getState().setSaveProblem('failed');
+if (!storage) store.getState().setSaveProblem({ kind: 'failed' });
 else
   void askToKeep(navigator.storage).then((kept) => {
-    if (!kept) store.getState().setSaveProblem('not_kept');
+    if (!kept) store.getState().setSaveProblem({ kind: 'not_kept' });
   });
 
 const root = document.getElementById('root');

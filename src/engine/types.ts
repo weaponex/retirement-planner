@@ -169,6 +169,8 @@ export interface AccountInput {
 }
 
 export interface DbPensionInput {
+  /** `db-<owner>-<n>`, never reused (SC6). The engine never reads it. */
+  id?: string;
   owner: Owner;
   /** Today's dollars with `full` indexing; the nominal statement amount otherwise. */
   lifetimeAnnualToday: number;
@@ -825,6 +827,12 @@ export interface PlanSummary {
   totalShortfallToday: number;
   lifetimeTaxNom: number;
   lifetimeTaxToday: number;
+  /**
+   * The income tax on pay over the plan (SC14), which lifetime tax leaves out;
+   * the comparison's "Lifetime tax, pay included" adds the two.
+   */
+  payTaxNom: number;
+  payTaxToday: number;
   afterTaxLegacyNom: number;
   /** False from stage 3: the legacy is after the final return and probate. */
   legacyIsPreTax: boolean;
@@ -851,11 +859,11 @@ export interface IncomeBySourceNom {
 }
 
 /** What if (design: What if): the plan as entered, then the three stress tests (WI11). */
-export type ScenarioId = 'plan' | 'stagflation' | 'bad_timing' | 'lifestyle_creep';
+export type StressTestId = 'plan' | 'stagflation' | 'bad_timing' | 'lifestyle_creep';
 
 /** One run of What if, in that run's today's dollars (WI3). */
-export interface ScenarioOutcome {
-  id: ScenarioId;
+export interface StressTestOutcome {
+  id: StressTestId;
   /** Spending covered every year to the end; borrowing against property counts (D11). */
   covered: boolean;
   firstShortfallYear?: number;

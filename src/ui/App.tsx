@@ -5,8 +5,9 @@
 // notices about saving in the browser.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { PlanDraft } from '../state/draft';
+import { toPlanFile, type PlanFile } from '../state/scenarios';
 import { exportPlan, importPlan } from '../state/persistence/exportImport';
+import { browserStorage } from '../state/persistence/storage';
 import { usePlan, usePlanStore } from '../state/react';
 import { emptyPlan } from '../state/defaults';
 import { samplePlan } from '../state/samplePlan';
@@ -16,6 +17,7 @@ import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice, TaxYearChip } from './results/ConfigNotice';
 import { ResultsBadge } from './results/ResultsBadge';
 import { ResultsBar } from './results/ResultsBar';
+import { ManageScenarios } from './scenarios/ManageScenarios';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { AssetsTab } from './tabs/AssetsTab';
 import { EstateTab } from './tabs/EstateTab';
@@ -88,7 +90,7 @@ function FirstRunDialog({ onClose }: { onClose(): void }) {
 type ImportState =
   | { kind: 'idle' }
   | { kind: 'refused'; message: string }
-  | { kind: 'confirm'; name: string; inputs: PlanDraft };
+  | { kind: 'confirm'; name: string; file: PlanFile };
 
 /**
  * Loads the made-up sample couple (design file 44). A plan already open is
@@ -131,6 +133,7 @@ function SampleButton({
               <p>
                 The sample plan, a made-up couple, replaces the plan open now and its copy saved in
                 this browser. Export the plan open now first to keep it.
+                <ReplacesAll />
               </p>
               <div className="row">
                 <button type="button" className="btn-primary" onClick={load}>
@@ -185,6 +188,7 @@ function NewPlanButton({ className, onCleared }: { className: string; onCleared(
               <p>
                 An empty plan replaces the plan open now and its copy saved in this browser,
                 including any changes in Settings. Export the plan open now first to keep it.
+                <ReplacesAll />
               </p>
               <div className="row">
                 <button type="button" className="btn-primary" onClick={clear}>
@@ -212,7 +216,7 @@ function NewPlanButton({ className, onCleared }: { className: string; onCleared(
  * a reminder, not an alarm.
  */
 function NotKeptNote() {
-  const notKept = usePlan((s) => s.saveProblem === 'not_kept');
+  const notKept = usePlan((s) => s.saveProblem?.kind === 'not_kept');
   return notKept ? (
     <span className="not-kept">
       This browser may clear saved plans when it needs space; Export keeps a copy.
@@ -220,13 +224,93 @@ function NotKeptNote() {
   ) : null;
 }
 
-function SaveNotices() {
+/** With 2 or more scenarios, a confirmation says every one is replaced. */
+function ReplacesAll() {
+  const n = usePlan((s) => s.scenarios.length);
+  return n >= 2 ? <> This replaces all {n} scenarios in this plan.</> : null;
+}
+
+/** True for Safari (not Chrome, Android, or Chrome or Firefox on iOS). */
+export function isSafari(userAgent: string): boolean {
+  return /^((?!chrome|android|crios|fxios).)*safari/i.test(userAgent);
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** SC15: Safari may delete a site's data after 7 days without a visit. */
+export function SafariReminder({ userAgent, now }: { userAgent: string; now: () => Date }) {
+  const changed = usePlan((s) => s.changedSinceExport);
+  const exported = usePlan((s) => s.lastExportedAt);
+  if (!isSafari(userAgent) || !changed) return null;
+  if (exported && now().getTime() - Date.parse(exported) <= WEEK_MS) return null;
+  return (
+    <div className="notice">
+      Safari may delete this plan if the site isn’t visited for 7 days.{' '}
+      <ExportButton className="link" label="Export a copy" />.
+    </div>
+  );
+}
+
+/** Downloads the unreadable save exactly as it was kept. */
+function exportBackup(key: string) {
+  const text = browserStorage()?.getItem(key);
+  if (!text) return;
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `retirement-plan-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function RecoveredNotice() {
+  const recovered = usePlan((s) => s.recovered);
+  const dismiss = usePlan((s) => s.dismissRecovered);
+  if (!recovered) return null;
+  const someKept = recovered.message === undefined;
+  return (
+    <div className="notice" role="alert">
+      {someKept
+        ? `Your saved plan couldn’t be fully read. A copy was kept. Left out: ${recovered.leftOut.join(', ')}.`
+        : `Your saved plan couldn’t be read (${recovered.message}). A copy was kept, and a new plan was started.`}
+      {recovered.notCopied && ' An older copy is already kept; this one wasn’t copied.'}{' '}
+      <button
+        type="button"
+        className="link"
+        onClick={() => exportBackup(recovered.backupKey ?? 'rp.plan.v2.backup')}
+      >
+        Export the copy
+      </button>{' '}
+      <button type="button" className="link" onClick={dismiss}>
+        Close
+      </button>
+    </div>
+  );
+}
+
+function SaveNotices({
+  userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  now = () => new Date(),
+}: {
+  userAgent?: string;
+  now?: () => Date;
+}) {
   const problem = usePlan((s) => s.saveProblem);
   const other = usePlan((s) => s.otherTabPlan);
   const answer = usePlan((s) => s.answerOtherTab);
+  const many = usePlan((s) => s.scenarios.length >= 2);
   return (
     <>
-      {problem === 'failed' && (
+      <RecoveredNotice />
+      {problem?.kind === 'invalid' && (
+        <div className="notice" role="alert">
+          This plan couldn’t be saved: {problem.message}. Your last save is kept.
+        </div>
+      )}
+      <SafariReminder userAgent={userAgent} now={now} />
+      {problem?.kind === 'failed' && (
         <div className="notice" role="alert">
           This browser couldn’t save your plan (storage is full or turned off, as in some private
           windows). <ExportButton className="link" label="Export it" /> to keep a copy.
@@ -234,7 +318,9 @@ function SaveNotices() {
       )}
       {other && (
         <div className="notice other-tab" role="alert">
-          This plan was changed in another tab.{' '}
+          {many
+            ? 'Another tab changed this plan’s scenarios. Reload them, or keep this version.'
+            : 'This plan was changed in another tab.'}{' '}
           <span className="other-tab-actions">
             <button type="button" className="link" onClick={() => answer('reload')}>
               Reload it
@@ -270,7 +356,7 @@ function ImportButton({
   const empty = useEmptyPlan();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<ImportState>({ kind: 'idle' });
-  const load = (inputs: PlanDraft) => {
+  const load = (inputs: PlanFile) => {
     loadPlan(inputs);
     setState({ kind: 'idle' });
     onLoaded();
@@ -298,8 +384,8 @@ function ImportButton({
           if (!file) return;
           const r = importPlan(await file.text(), file.name);
           if (!r.ok) setState({ kind: 'refused', message: r.message });
-          else if (empty) load(r.inputs);
-          else setState({ kind: 'confirm', name: file.name, inputs: r.inputs });
+          else if (empty) load(r.file);
+          else setState({ kind: 'confirm', name: file.name, file: r.file });
         }}
       />
       {state.kind !== 'idle' &&
@@ -315,11 +401,12 @@ function ImportButton({
                 <p>
                   {state.name} replaces the plan open now, and its copy saved in this browser.
                   Export the plan open now first to keep it.
+                  <ReplacesAll />
                 </p>
               )}
               <div className="row">
                 {state.kind === 'confirm' && (
-                  <button type="button" className="btn-primary" onClick={() => load(state.inputs)}>
+                  <button type="button" className="btn-primary" onClick={() => load(state.file)}>
                     Replace the plan
                   </button>
                 )}
@@ -383,27 +470,38 @@ function ExportButton({
   label?: string;
 }) {
   const store = usePlanStore();
+  const [problem, setProblem] = useState<string | undefined>();
   return (
-    <button
-      type="button"
-      className={className}
-      title="Save this plan as a file on this computer. The file is not encrypted."
-      onClick={() => {
-        const file = exportPlan(store.getState().inputs, {
-          appVersion: __APP_VERSION__,
-          disclaimer: DISCLAIMER,
-          now: new Date(),
-        });
-        const url = URL.createObjectURL(new Blob([file.text], { type: 'application/json' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = file.name;
-        link.click();
-        URL.revokeObjectURL(url);
-      }}
-    >
-      {label}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        title="Save this plan as a file on this computer. The file is not encrypted."
+        onClick={() => {
+          const now = new Date();
+          const file = exportPlan(
+            toPlanFile(store.getState(), {
+              appVersion: __APP_VERSION__,
+              disclaimer: DISCLAIMER,
+              now,
+            }),
+            { appVersion: __APP_VERSION__, disclaimer: DISCLAIMER, now },
+          );
+          const url = URL.createObjectURL(new Blob([file.text], { type: 'application/json' }));
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = file.name;
+          link.click();
+          URL.revokeObjectURL(url);
+          // Export is never refused (SC7): a plan that fails the check is written as it is.
+          setProblem(file.problem);
+          store.getState().markExported(now);
+        }}
+      >
+        {label}
+      </button>
+      {problem && <span className="note export-problem">Exported with a problem: {problem}.</span>}
+    </>
   );
 }
 
@@ -429,25 +527,67 @@ function View() {
   }
 }
 
-/** True for a plan with nothing about the household yet. */
+/** True for a plan with nothing about the household yet, in every scenario. */
 function useEmptyPlan(): boolean {
-  return usePlan(
-    (s) =>
-      s.inputs.accounts.every((a) => !a.balanceToday) &&
-      s.inputs.spouses.every((x) => x.birthYear === null),
+  return usePlan((s) =>
+    s.scenarios
+      .map((e) => (e.id === s.openScenarioId ? s.inputs : e.inputs))
+      .every(
+        (d) =>
+          d.accounts.every((a) => !a.balanceToday) && d.spouses.every((x) => x.birthYear === null),
+      ),
   );
 }
 
-/** "Alex and Sam", or "Alex" for one person, once a name of their own is entered. */
-function HouseholdNames() {
+/** "Alex and Sam", or "Alex" for one person, once a name of their own is entered; else null. */
+function useHouseholdNames(): string | null {
   const names = usePlan((s) => s.inputs.spouses.map((x) => x.name?.trim() ?? '').join('|'));
   const [a, b] = names.split('|');
   const own = (n: string | undefined, i: number) => Boolean(n) && n !== `Spouse ${i + 1}`;
   // One person (Stage S): their name alone.
-  if (b === undefined) return own(a, 0) ? <span className="household-names">{a}</span> : null;
+  if (b === undefined) return own(a, 0) ? a! : null;
   if (!own(a, 0) && !own(b, 1)) return null;
+  return [a || 'Spouse 1', b || 'Spouse 2'].join(' and ');
+}
+
+function HouseholdNames() {
+  const names = useHouseholdNames();
+  return names ? <span className="household-names">{names}</span> : null;
+}
+
+/** The open scenario's name, a button that opens Manage scenarios (G-SC6). */
+function ScenarioButton({ withDot }: { withDot: boolean }) {
+  const name = usePlan(
+    (s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? 'Scenario 1',
+  );
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <span className="household-names">{[a || 'Spouse 1', b || 'Spouse 2'].join(' and ')}</span>
+    <>
+      {withDot && (
+        <span className="scenario-dot" aria-hidden="true">
+          ·
+        </span>
+      )}
+      <button
+        ref={button}
+        type="button"
+        className="link scenario-button"
+        title="Manage scenarios"
+        aria-label={`Scenario: ${name}. Manage scenarios`}
+        onClick={() => setOpen(true)}
+      >
+        {name}
+      </button>
+      {open && (
+        <ManageScenarios
+          onClose={() => {
+            setOpen(false);
+            button.current?.focus();
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -504,6 +644,7 @@ export function App() {
   const focus = usePlan((s) => s.focus);
   const setView = usePlan((s) => s.setView);
   const empty = useEmptyPlan();
+  const householdNames = useHouseholdNames();
   const [started, setStarted] = useState(false);
   const [firstRun, setFirstRun] = useState(() => !seenDisclaimer());
 
@@ -534,6 +675,7 @@ export function App() {
         {view === 'settings' ? (
           <>
             <span className="header-crumb">Settings</span>
+            <ScenarioButton withDot />
             <span className="spacer" />
             <button
               type="button"
@@ -548,6 +690,7 @@ export function App() {
         ) : (
           <>
             <HouseholdNames />
+            <ScenarioButton withDot={householdNames !== null} />
             <PlanMenu>
               <TaxYearChip />
               <span className="spacer" />

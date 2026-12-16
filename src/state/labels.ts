@@ -2,6 +2,7 @@
 // summary ("Retirement year, Alex").
 import { CATEGORY_GROUPS, categoryName } from './categories';
 import { getAt, type PlanDraft } from './draft';
+import type { TabId } from './store';
 
 const SPOUSE_FIELDS: Record<string, string> = {
   name: 'Name',
@@ -20,6 +21,11 @@ const SPOUSE_FIELDS: Record<string, string> = {
   care: 'Care at the end of life',
   'care.years': 'Years of care',
   'care.monthlyToday': 'Monthly care cost',
+  survivorIncome: 'Paid to you as a survivor',
+  'survivorIncome.cppMonthlyToday': 'Survivor CPP, monthly',
+  'survivorIncome.dbAnnualToday': 'Survivor pension, yearly',
+  'survivorIncome.dbIndexing': 'Survivor pension indexing',
+  'survivorIncome.dbIndexRate': 'Survivor pension yearly increase',
 };
 
 const ACCOUNT_FIELDS: Record<string, string> = {
@@ -33,6 +39,7 @@ const ACCOUNT_FIELDS: Record<string, string> = {
   originalCostToday: 'original cost',
   mixId: 'mix',
   mix: 'mix',
+  dcPension: 'DC pension',
 };
 
 const ASSET_FIELDS: Record<string, string> = {
@@ -40,6 +47,10 @@ const ASSET_FIELDS: Record<string, string> = {
   name: 'name',
   owner: 'owner',
   owned: 'owned now or bought later',
+  'sale.whenCareStarts': 'sold when care starts',
+  'sale.atFirstDeath': 'sold at the first death',
+  'mortgage.renewals': 'mortgage renewals',
+  'downsize.mortgage.renewals': 'new mortgage renewals',
   'owned.purchaseYear': 'purchase year',
   'owned.priceToday': 'purchase price',
   'owned.mortgage.balanceToday': 'new mortgage',
@@ -102,6 +113,7 @@ const ACCOUNT_TYPES: Record<string, string> = {
 const OTHER: Record<string, string> = {
   'spending.mode': 'How spending is entered',
   'spending.monthlyTotalToday': 'Monthly spending',
+  'spending.phases': 'Slower and later years',
   'spending.phases.0.fromYear': 'Slower years start',
   'spending.phases.0.keepPct': 'Slower years share',
   'spending.phases.1.fromYear': 'Later years start',
@@ -139,6 +151,31 @@ function spouseName(draft: PlanDraft, i: number): string {
   return draft.spouses.length === 1 ? 'You' : `Spouse ${i + 1}`;
 }
 
+/** A DB pension's fields, as `SavingsTab.tsx` labels them. */
+const DB_FIELDS: Record<string, string> = {
+  owner: 'owner',
+  lifetimeAnnualToday: 'Yearly pension',
+  startAge: 'Starts at age',
+  bridgeAnnualToday: 'Bridge, yearly',
+  bridgeEndAge: 'Bridge until age',
+  indexing: 'Indexing',
+  indexRate: 'Yearly increase',
+  survivorPct: 'Survivor gets',
+};
+
+/**
+ * "Alex's workplace pension", like an account: " 2", " 3" in list order when the
+ * same owner has more than one (SC6). Unknown ids fall back to the id.
+ */
+function dbPensionName(draft: PlanDraft, id: string): string {
+  const d = draft.dbPensions.find((p) => p.id === id);
+  if (!d) return id;
+  const owner = d.owner === 1 ? 1 : 0;
+  const same = draft.dbPensions.filter((p) => (p.owner === 1 ? 1 : 0) === owner);
+  const n = same.indexOf(d) + 1;
+  return `${possessive(spouseName(draft, owner))} workplace pension${n > 1 ? ` ${n}` : ''}`;
+}
+
 /** A plain name for an input path. */
 export function fieldLabel(path: string, draft: PlanDraft): string {
   const parts = path.split('.');
@@ -158,11 +195,13 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
     return `${asset}: ${ASSET_FIELDS[field] ?? renewalLabel(field) ?? field}`;
   }
   if (parts[0] === 'dbPensions' && parts.length >= 3) {
-    return `Workplace pension ${Number(parts[1]) + 1}: ${parts[2]}`;
+    const field = DB_FIELDS[parts.slice(2).join('.')] ?? parts.slice(2).join('.');
+    return `${dbPensionName(draft, parts[1]!)} ${field}`;
   }
   if (parts[0] === 'investing' && parts[1] === 'mix' && parts[2]) return `Mix: ${parts[2]}`;
   if (parts[0] === 'investing' && parts[1] === 'returnOverride') return 'Expected return';
   if (parts[0] === 'spending' && parts[1] === 'categories' && parts[2]) {
+    if (parts[3] === 'laterOverrideToday') return `${categoryName(parts[2])}, later years`;
     return categoryName(parts[2]);
   }
   if (parts[0] === 'spending' && parts[1] === 'groupsMonthlyToday' && parts[2]) {
@@ -171,4 +210,33 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
   }
   if (parts[0] === 'ruleOverrides') return 'A rule value in Settings';
   return OTHER[path] ?? path;
+}
+
+/** The tab where an input path is entered (moved from ResultsTab in Stage SC). */
+export function tabFor(path: string): TabId {
+  // Start ages and conversion ages are set on the Withdrawals tab.
+  if (/.(cppStartAge|oasStartAge|conversionAge)$/.test(path)) return 'withdrawals';
+  if (path.startsWith('spouses')) return 'household';
+  if (
+    path.startsWith('accounts') ||
+    path.startsWith('dbPensions') ||
+    path.startsWith('investing')
+  ) {
+    return 'savings';
+  }
+  if (path.startsWith('ownedAssets')) return 'assets';
+  if (path.startsWith('spending')) return 'spending';
+  if (path.startsWith('estate')) return 'estate';
+  return 'withdrawals';
+}
+
+/**
+ * True when `fieldLabel` has a real label for the path, not its fallback (the
+ * raw path, or a raw camelCase field name). The differences list needs one
+ * for every field it can show (SC8).
+ */
+export function hasLabel(path: string, draft: PlanDraft): boolean {
+  const label = fieldLabel(path, draft);
+  const last = path.split('.').at(-1)!;
+  return label !== path && !(/[A-Z]/.test(last) && label.includes(last));
 }

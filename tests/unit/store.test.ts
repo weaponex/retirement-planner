@@ -4,6 +4,7 @@ import type { PlanInputs, Result } from '../../src/engine/types';
 import { defaultLifeExpectancy, emptyPlan, startingMix } from '../../src/state/defaults';
 import { setAt } from '../../src/state/draft';
 import { createPlanStore, RUN_DELAY_MS, statusOf, inputAt } from '../../src/state/store';
+import { readyToRun } from '../../src/state/readiness';
 import type { EngineCallbacks } from '../../src/worker/client';
 import { completePlan, singlePlan } from './helpers/draftPlan';
 
@@ -112,7 +113,7 @@ describe('the store', () => {
       () => st().addAccount('tfsa', 1),
       () => st().removeAccount('tfsa-1-1'),
       () => st().addDbPension(0),
-      () => st().removeDbPension(0),
+      () => st().removeDbPension('db-0-1'),
       () => st().loadPlan(completePlan()),
     ];
     actions.forEach((act, i) => {
@@ -174,7 +175,58 @@ describe('the store', () => {
     expect(inputAt(s(), 'accounts.tfsa-1-1.tfsaRoomToday')).toBe(0);
     expect(inputAt(s(), 'accounts.nonreg-0-1.conversionAge')).toBeUndefined();
     s().addDbPension(1);
-    expect(s().inputs.dbPensions[0]).toMatchObject({ owner: 1, indexing: 'full', survivorPct: 60 });
+    expect(s().inputs.dbPensions[0]).toMatchObject({
+      id: 'db-1-1',
+      owner: 1,
+      indexing: 'full',
+      survivorPct: 60,
+    });
+  });
+
+  it('never reuses an id freed by a delete while a higher number exists (SC6)', () => {
+    const { store } = setup(completePlan());
+    const s = () => store.getState();
+    s().addDbPension(0);
+    s().addDbPension(0);
+    s().addDbPension(0);
+    expect(s().inputs.dbPensions.map((d) => d.id)).toEqual(['db-0-1', 'db-0-2', 'db-0-3']);
+    s().removeDbPension('db-0-2');
+    s().addDbPension(0);
+    expect(s().inputs.dbPensions.map((d) => d.id)).toEqual(['db-0-1', 'db-0-3', 'db-0-4']);
+    s().addAccount('rrsp', 0);
+    s().addAccount('rrsp', 0);
+    s().removeAccount('rrsp-0-2');
+    s().addAccount('rrsp', 0);
+    expect(
+      s()
+        .inputs.accounts.filter((a) => a.type === 'rrsp' && a.owner === 0)
+        .map((a) => a.id),
+    ).toEqual(['rrsp-0-1', 'rrsp-0-3', 'rrsp-0-4']);
+  });
+
+  it('gives DB pensions without ids an id when a plan is loaded (SC6)', () => {
+    const db = {
+      owner: 0 as const,
+      lifetimeAnnualToday: 1,
+      startAge: 65,
+      indexing: 'full' as const,
+      survivorPct: 60,
+    };
+    const plan = { ...completePlan(), dbPensions: [db, { ...db, owner: 1 as const }, db] };
+    const { store } = setup(plan);
+    expect(store.getState().inputs.dbPensions.map((d) => d.id)).toEqual([
+      'db-0-1',
+      'db-1-1',
+      'db-0-2',
+    ]);
+    store.getState().loadPlan(plan);
+    expect(store.getState().inputs.dbPensions.map((d) => d.id)).toEqual([
+      'db-0-1',
+      'db-1-1',
+      'db-0-2',
+    ]);
+    // A plan with pension ids passes readyToRun.
+    expect(readyToRun(store.getState().inputs, cfg).ready).toBe(true);
   });
 
   it('fills an empty life expectancy target once birth year and sex are set, and never replaces it', () => {
@@ -390,10 +442,14 @@ describe('one person or two (S2, SS9)', () => {
     const before = store.getState().inputs;
     const blocks = store.getState().setHousehold('single');
     expect(blocks).toEqual([
-      { path: 'accounts.tfsa-1-1', label: "Sam's TFSA" },
-      { path: 'dbPensions.0', label: "Sam's DB pension" },
-      { path: 'ownedAssets.home-1', label: 'Home, owned jointly' },
-      { path: 'ownedAssets.cottage-1', label: 'Cottage, sold at the first death' },
+      { path: 'accounts.tfsa-1-1', label: "Sam's TFSA", scenarioId: 's1' },
+      { path: 'dbPensions.db-1-1', label: "Sam's DB pension", scenarioId: 's1' },
+      { path: 'ownedAssets.home-1', label: 'Home, owned jointly', scenarioId: 's1' },
+      {
+        path: 'ownedAssets.cottage-1',
+        label: 'Cottage, sold at the first death',
+        scenarioId: 's1',
+      },
     ]);
     expect(store.getState().inputs).toBe(before);
   });

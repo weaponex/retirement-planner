@@ -5,6 +5,7 @@ import { useId, type ReactNode } from 'react';
 import { GLOSSARY } from '../content/glossary';
 import { getAt } from '../../state/draft';
 import { usePlan } from '../../state/react';
+import { isSharedPath } from '../../state/scenarios';
 
 export interface FieldProps {
   label: string;
@@ -28,6 +29,9 @@ export function Field({ label, term, hint, path, children }: FieldProps) {
     return !empty || s.focus === path || s.edits.includes(path) ? m.short : undefined;
   });
   const tip = term ? GLOSSARY[term] : undefined;
+  // With 2 or more scenarios a shared field says so before it is edited (SC3).
+  const shared =
+    usePlan((s) => s.scenarios.length >= 2) && path !== undefined && isSharedPath(path);
   return (
     <div className="field" data-path={path}>
       <label htmlFor={id} title={tip}>
@@ -40,7 +44,13 @@ export function Field({ label, term, hint, path, children }: FieldProps) {
         )}
       </label>
       {children(id)}
-      {hint && <div className="hint">{hint}</div>}
+      {(hint || shared) && (
+        <div className="hint">
+          {hint}
+          {hint && shared ? ' ' : ''}
+          {shared && <span className="same-everywhere">Same in every scenario</span>}
+        </div>
+      )}
       <div className="message" role={message ? 'alert' : undefined}>
         {message ?? ''}
       </div>

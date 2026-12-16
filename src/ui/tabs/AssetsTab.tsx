@@ -3,6 +3,7 @@
 // editor row for one asset at a time with its kind's fields in labelled
 // groups, and a button per kind to add one.
 import { useEffect, useState, type ReactNode } from 'react';
+import { CHOICE_NAMES } from '../results/differenceFormat';
 import { MAX_OWNED_ASSETS } from '../../engine/constants';
 import type { AssetKind } from '../../engine/types';
 import { ADDABLE_ASSET_KINDS, BORROWING_KINDS, newPropertyLoan } from '../../state/defaults';
@@ -32,10 +33,7 @@ const KIND_LABELS: Record<AssetKind, string> = {
 
 type Loan = NonNullable<Asset['borrowing']>;
 
-const LOAN_LABELS: Record<Loan['kind'], string> = {
-  heloc: 'HELOC',
-  reverse_mortgage: 'Reverse mortgage',
-};
+const LOAN_LABELS: Record<Loan['kind'], string> = CHOICE_NAMES.loanKind;
 
 /** "Sold 2041", "Downsize in 2041 to $600,000", "Replacement $45,000 every 10 years". */
 function whatHappens(a: Asset): string {
@@ -113,8 +111,8 @@ function OwnedChoice({ a }: { a: Asset }) {
     <SegmentedChoice
       legend="Owned"
       options={[
-        { value: 'now', label: 'Owned now' },
-        { value: 'later', label: 'Bought later' },
+        { value: 'now', label: CHOICE_NAMES.owned.now },
+        { value: 'later', label: CHOICE_NAMES.owned.later },
       ]}
       value={a.owned === 'now' ? 'now' : 'later'}
       onChange={(v) =>
@@ -134,8 +132,8 @@ function OtherUse({ a }: { a: Asset }) {
     <SegmentedChoice
       legend="Held for"
       options={[
-        { value: 'personal', label: 'Personal use' },
-        { value: 'investment', label: 'Investment' },
+        { value: 'personal', label: CHOICE_NAMES.otherUse.personal },
+        { value: 'investment', label: CHOICE_NAMES.otherUse.investment },
       ]}
       value={a.otherUse ?? 'personal'}
       onChange={(v) => setInput(`ownedAssets.${a.id}.otherUse`, v)}
@@ -241,9 +239,9 @@ function Growth({ a }: { a: Asset }) {
         legend="Yearly change in value"
         hideLegend
         options={[
-          { value: 'inflation', label: 'With inflation' },
-          { value: 'inflation_plus', label: 'Inflation ± %' },
-          { value: 'fixed', label: 'Fixed % a year' },
+          { value: 'inflation', label: CHOICE_NAMES.growthMode.inflation },
+          { value: 'inflation_plus', label: CHOICE_NAMES.growthMode.inflation_plus },
+          { value: 'fixed', label: CHOICE_NAMES.growthMode.fixed },
         ]}
         value={a.growth.mode}
         onChange={(mode) =>
@@ -487,7 +485,7 @@ function Borrowing({ a }: { a: Asset }) {
         legend="Kind of loan"
         hideLegend
         options={[
-          { value: 'none', label: 'None' },
+          { value: 'none', label: CHOICE_NAMES.loanKind.none },
           { value: 'heloc', label: LOAN_LABELS.heloc },
           { value: 'reverse_mortgage', label: LOAN_LABELS.reverse_mortgage },
         ]}
@@ -601,13 +599,17 @@ function Selling({ a }: { a: Asset }) {
         legend="Selling"
         hideLegend
         options={[
-          { value: 'keep', label: 'Keep' },
-          { value: 'year', label: 'Sell in year…' },
-          ...(a.kind === 'home' ? [{ value: 'downsize' as const, label: 'Downsize' }] : []),
+          { value: 'keep', label: CHOICE_NAMES.sale.keep },
+          { value: 'year', label: CHOICE_NAMES.sale.year },
+          ...(a.kind === 'home'
+            ? [{ value: 'downsize' as const, label: CHOICE_NAMES.sale.downsize }]
+            : []),
           // One person has no first death (S2).
-          ...(single ? [] : [{ value: 'first_death' as const, label: 'Sell at the first death' }]),
+          ...(single
+            ? []
+            : [{ value: 'first_death' as const, label: CHOICE_NAMES.sale.first_death }]),
           ...(realEstate && (anyCare || current === 'care')
-            ? [{ value: 'care' as const, label: 'Sell when care starts' }]
+            ? [{ value: 'care' as const, label: CHOICE_NAMES.sale.care }]
             : []),
         ]}
         value={current}

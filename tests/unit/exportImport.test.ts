@@ -2,13 +2,30 @@ import { describe, expect, it } from 'vitest';
 import type { PlanDraft } from '../../src/state/draft';
 import { exportFileName, exportPlan, importPlan } from '../../src/state/persistence/exportImport';
 import { planSchema } from '../../src/state/persistence/planSchema';
+import { singleScenario, type PlanFile } from '../../src/state/scenarios';
 import { couplePlan, homeAsset, onePersonPlan } from './helpers/couplePlan';
 import { completePlan } from './helpers/draftPlan';
+
+/** A plan of n scenarios, each a copy of the plan with its own legacy goal. */
+function scenarios(n: number, plan = completePlan()): PlanFile {
+  const names = ['Keep the cottage', 'Sell the cottage', 'Retire at 60'];
+  return {
+    schemaVersion: 2,
+    scenarios: names.slice(0, n).map((name, i) => ({
+      id: (['s1', 's2', 's3'] as const)[i]!,
+      name,
+      inputs: { ...plan, estate: { ...plan.estate, legacyGoalToday: 100_000 * (i + 1) } },
+    })),
+    openScenarioId: 's1',
+    meta: {},
+  };
+}
+const META = { appVersion: 'x', disclaimer: 'd', now: new Date('2026-12-16T12:00:00Z') };
 
 describe('exportPlan (AR2-X1)', () => {
   it('wraps the plan in the versioned envelope with the disclaimer', () => {
     const plan = completePlan();
-    const file = exportPlan(plan, {
+    const file = exportPlan(singleScenario(plan), {
       appVersion: '1.2.3',
       disclaimer: 'Not advice.',
       now: new Date('2026-11-25T12:00:00Z'),
@@ -17,13 +34,61 @@ describe('exportPlan (AR2-X1)', () => {
     expect(file.name).toMatch(/^retirement-plan-Alex-and-Sam-2026-11-25-\d{6}\.json$/);
     const parsed = JSON.parse(file.text);
     expect(parsed).toEqual({
-      schemaVersion: 1,
-      inputs: plan,
+      schemaVersion: 2,
+      scenarios: [{ id: 's1', name: 'Scenario 1', inputs: plan }],
+      openScenarioId: 's1',
       meta: {
-        exportedAt: '2026-11-25T12:00:00.000Z',
+        savedAt: '2026-11-25T12:00:00.000Z',
+        lastExportedAt: '2026-11-25T12:00:00.000Z',
         appVersion: '1.2.3',
         disclaimer: 'Not advice.',
       },
+    });
+    expect(file.problem).toBeUndefined();
+  });
+
+  it('still writes a plan that fails the check, and says why (SC7)', () => {
+    const bad = scenarios(2);
+    bad.scenarios[1]!.inputs = { ...bad.scenarios[1]!.inputs, planStartYear: 2030 };
+    const file = exportPlan(bad, META);
+    expect(JSON.parse(file.text).scenarios).toHaveLength(2);
+    expect(file.problem).toMatch(/must be the same in every scenario/);
+  });
+});
+
+describe('version 2 plan files (SC7)', () => {
+  it.each([1, 2, 3])('round-trips %i scenarios', (n) => {
+    const plan = scenarios(n);
+    const r = importPlan(exportPlan(plan, META).text, 'a.json');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.file.scenarios).toEqual(plan.scenarios);
+    expect(r.file.openScenarioId).toBe('s1');
+  });
+
+  it('refuses shared fields that differ, naming the fields', () => {
+    const bad = scenarios(2);
+    const sp = bad.scenarios[1]!.inputs.spouses;
+    bad.scenarios[1]!.inputs = {
+      ...bad.scenarios[1]!.inputs,
+      spouses: [{ ...sp[0]!, birthYear: 1950 }, sp[1]!],
+    };
+    const r = importPlan(JSON.stringify(bad), 'bad.json');
+    expect(r).toMatchObject({ ok: false, message: expect.stringContaining('Birth year, Alex') });
+  });
+
+  it('refuses 4 scenarios, a missing open id and duplicate names', () => {
+    const four = scenarios(3);
+    four.scenarios.push({ ...four.scenarios[0]!, id: 's1', name: 'Four' });
+    expect(importPlan(JSON.stringify(four), 'a.json').ok).toBe(false);
+    const noOpen = { ...scenarios(2), openScenarioId: 's3' };
+    expect(importPlan(JSON.stringify(noOpen), 'b.json')).toMatchObject({
+      message: expect.stringContaining('the open scenario is missing'),
+    });
+    const dup = scenarios(2);
+    dup.scenarios[1]!.name = 'keep THE cottage';
+    expect(importPlan(JSON.stringify(dup), 'c.json')).toMatchObject({
+      message: expect.stringContaining('Another scenario has this name'.toLowerCase()),
     });
   });
 });
@@ -65,8 +130,9 @@ describe('importPlan (AR2-X2)', () => {
 
   it('reads back an exported plan, unfinished or not', () => {
     const plan = completePlan();
-    const text = exportPlan(plan, { appVersion: 'x', disclaimer: 'd', now: new Date() }).text;
-    expect(importPlan(text, 'a.json')).toEqual({ ok: true, inputs: plan });
+    const text = exportPlan(singleScenario(plan), META).text;
+    const back = importPlan(text, 'a.json');
+    expect(back.ok && back.file.scenarios[0]!.inputs).toEqual(plan);
     const unfinished = {
       ...plan,
       spouses: [{ ...plan.spouses[0], birthYear: null }, plan.spouses[1]],
@@ -82,8 +148,8 @@ describe('importPlan (AR2-X2)', () => {
     expect(importPlan('{"hello":1}', 'b.json')).toMatchObject({
       message: 'b.json is not a plan file exported from this app.',
     });
-    expect(importPlan(file(completePlan(), 2), 'c.json')).toMatchObject({
-      message: expect.stringContaining('plan version 2); this app reads plan version 1'),
+    expect(importPlan(file(completePlan(), 3), 'c.json')).toMatchObject({
+      message: expect.stringContaining('plan version 3); this app reads plan version 2'),
     });
     expect(importPlan(file({ ...completePlan(), accounts: 'x' }), 'd.json')).toMatchObject({
       message: expect.stringContaining('(accounts)'),
@@ -115,12 +181,9 @@ describe('one-person plans in the plan file (Stage S, SS7)', () => {
       dbIndexRate: 0.02,
     });
     expect(issues(plan)).toEqual([]);
-    const text = exportPlan(plan as never, {
-      appVersion: 'x',
-      disclaimer: 'd',
-      now: new Date(),
-    }).text;
-    expect(importPlan(text, 'one.json')).toEqual({ ok: true, inputs: plan });
+    const text = exportPlan(singleScenario(plan as never), META).text;
+    const back = importPlan(text, 'one.json');
+    expect(back.ok && back.file.scenarios[0]!.inputs).toEqual(plan);
   });
 
   it('refuses survivor income on a couple', () => {

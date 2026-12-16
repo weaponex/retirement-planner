@@ -1,4 +1,4 @@
-// Random complete plans for the scenario pressure tests: two spouses of any age
+// Random complete plans for the random household tests: two spouses of any age
 // the schema allows, working or retired, any mix of accounts, pensions, owned
 // assets, spending, strategies and investing choices, including the edges
 // (zero balances, no CPP, no OAS residence, death next year, huge spending).

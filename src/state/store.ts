@@ -1,8 +1,10 @@
 // The plan store (design file 42; Components and data flow): one source of
 // truth for the plan's inputs and its latest results. Every action that
-// changes the inputs raises `inputsRevision`; 500 ms after the last change a
+// changes the inputs raises the revision; 500 ms after the last change a
 // ready plan is sent to the engine Worker; a reply for an older revision is
-// dropped.
+// dropped. From Stage SC a plan holds 1 to 3 saved scenarios: `inputs` is the
+// open one's draft, so the screens read and write it as before; the others
+// run one at a time on a second Worker (design: Saved scenarios, parts 3 and 4).
 import { scaleRetirementSpending } from './spendingScale';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Config } from '../engine/config/load';
@@ -13,24 +15,39 @@ import type {
   EngineError,
   Owner,
   Result,
-  ScenarioOutcome,
+  StressTestOutcome,
   Tips,
 } from '../engine/types';
 import type { EngineCallbacks, EngineClient } from '../worker/client';
 import { changeSummary, type ChangeSummary } from './changeSummary';
 import { groupOf } from './categories';
 import {
-  defaultLifeExpectancy,
   emptyPlan,
   emptySpouse,
+  highestIdNumber,
   newAccount,
   newOwnedAsset,
   STARTING_ACCOUNT_TYPES,
   startingMix,
+  withDbPensionIds,
 } from './defaults';
 import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
+import { createOthersQueue, type OtherScenario } from './othersQueue';
 import { readyToRun, type Missing } from './readiness';
-import { BIRTH_YEAR_MIN, latestBirthYear } from './persistence/planSchema';
+import {
+  defaultScenarioName,
+  fillLifeExpectancy,
+  isPlanFile,
+  keepRetirementAge,
+  MAX_SCENARIOS,
+  nextScenarioId,
+  singleScenario,
+  syncShared,
+  validName,
+  type PlanFile,
+  type ScenarioEntry,
+  type ScenarioId,
+} from './scenarios';
 
 export const RUN_DELAY_MS = 500;
 
@@ -42,24 +59,62 @@ export type Household = 'single' | 'couple';
 
 /** Something spouse 2 owns, which stops a switch to one person (S2). */
 export interface HouseholdBlock {
-  /** The item's input path, for a link: `accounts.<id>`, `dbPensions.<i>` or `ownedAssets.<id>`. */
+  /** The item's input path, for a link: `accounts.<id>`, `dbPensions.<id>` or `ownedAssets.<id>`. */
   path: string;
   /** What it is, as the list shows it. */
   label: string;
+  /** The scenario it is in (SC3); the list keys on this and the path. */
+  scenarioId?: string;
 }
 
-export type SaveProblem = 'failed' | 'not_kept';
+/**
+ * Why the plan isn't safely kept: a save failed, the browser won't keep the
+ * data, or the plan failed the file check and wasn't saved (`invalid`, SC7).
+ */
+export interface SaveProblem {
+  kind: 'failed' | 'not_kept' | 'invalid';
+  message?: string;
+}
+
+/** What start-up recovered from an unreadable save (design: Saved scenarios, part 1). */
+export interface Recovered {
+  /** The scenarios left out, by name. */
+  leftOut: string[];
+  /** Why nothing could be kept, when nothing was. */
+  message?: string;
+  /** The key the unreadable save was copied to, for "Export the copy". */
+  backupKey?: string;
+  /** Both backup keys were taken, so this save wasn't copied. */
+  notCopied?: boolean;
+}
 
 /** The charts whose scale is held for the visit: the income chart and the account bars. */
 export type HeldChart = 'income' | 'accounts';
 
 export interface PlanState {
+  /** The open scenario's draft. */
   inputs: PlanDraft;
+  /** The open scenario's `changedAt`; the screens read it as before Stage SC. */
   inputsRevision: number;
+  /** Every scenario; the open one's `inputs` are kept equal to `inputs`. */
+  scenarios: ScenarioEntry[];
+  openScenarioId: ScenarioId;
+  /** The plan-wide revision counter: every change takes the next number. */
+  revision: number;
+  /** Each scenario's last change; a reply counts only when its revision matches. */
+  changedAt: Record<string, number>;
+  /** What the comparison shows for every scenario but the open one. */
+  others: Record<string, OtherScenario>;
+  /** When the plan was last exported (SC15). */
+  lastExportedAt?: string | undefined;
+  /** The plan changed since its last export (SC15). */
+  changedSinceExport: boolean;
+  /** Start-up recovered part or none of an unreadable save. */
+  recovered?: Recovered | undefined;
   result?: Result | undefined;
   tips?: Tips | undefined;
   /** What if's runs for the current result (WI1); null when they failed. */
-  scenarios?: ScenarioOutcome[] | null | undefined;
+  stressTests?: StressTestOutcome[] | null | undefined;
   previousResult?: Result | undefined;
   summary?: ChangeSummary | undefined;
   /** Input paths edited since the last result. */
@@ -78,7 +133,7 @@ export interface PlanState {
    */
   saveProblem?: SaveProblem | undefined;
   /** Stage 7: a newer plan another tab saved, offered to reload. */
-  otherTabPlan?: PlanDraft | undefined;
+  otherTabPlan?: PlanFile | undefined;
   /**
    * The tops of the income chart's and the account bars' scales, held for the
    * visit so the bars don't jump when amounts fall; empty until a chart is
@@ -92,7 +147,21 @@ export interface PlanState {
   resetRule(key: string): void;
   /** Removes every rule override. */
   resetAllRules(): void;
-  loadPlan(inputs: PlanDraft): void;
+  /**
+   * Replaces the whole plan, every scenario. A lone draft becomes one scenario.
+   * `keepExportDate` (start-up, another tab's Reload) keeps the file's export date.
+   */
+  loadPlan(plan: PlanDraft | PlanFile, opts?: { keepExportDate?: boolean }): void;
+  /** Copies the open scenario as "Scenario <n>" and opens it; undefined at 3. */
+  newScenario(): ScenarioId | undefined;
+  openScenario(id: string): void;
+  /** Renames a scenario; returns why the name can't be used, or undefined when done. */
+  renameScenario(id: string, name: string): string | undefined;
+  /** Deletes a scenario; refused for the last one. */
+  deleteScenario(id: string): void;
+  /** The plan was exported now: clears `changedSinceExport`. */
+  markExported(now: Date): void;
+  dismissRecovered(): void;
   /** Raises a chart's held scale to `top`; never lowers it. */
   holdChartTop(chart: HeldChart, top: number): void;
   chooseMix(mixId: 'conservative' | 'balanced' | 'growth' | 'custom'): void;
@@ -117,7 +186,7 @@ export interface PlanState {
   scaleSpending(from: PlanDraft['spending'], k: number): void;
   removeAccount(id: string): void;
   addDbPension(owner: Owner): void;
-  removeDbPension(index: number): void;
+  removeDbPension(id: string): void;
   /** Adds an asset with its kind's defaults; nothing past MAX_OWNED_ASSETS (A3). Returns its id. */
   addOwnedAsset(kind: AssetKind): string | undefined;
   removeOwnedAsset(id: string): void;
@@ -125,14 +194,15 @@ export interface PlanState {
   setAssetCostsExcluded(on: boolean): void;
   setView(view: View, focus?: string): void;
   setSaveProblem(problem: SaveProblem | undefined): void;
-  offerOtherTab(inputs: PlanDraft): void;
+  offerOtherTab(plan: PlanFile): void;
   /** Reloads the other tab's plan, or keeps this one (which then saves over it). */
   answerOtherTab(choice: 'reload' | 'keep'): void;
   /**
    * One person or two (S2). To one person: refused while spouse 2 owns
    * anything, returning what (an empty starting account owns nothing and is
    * removed); otherwise spouse 2 is removed. To two: a new spouse 2 with the
-   * new-plan defaults. Returns [] when done.
+   * new-plan defaults. Every scenario follows (SC3), and a block in any
+   * scenario refuses the switch. Returns [] when done.
    */
   setHousehold(to: Household): HouseholdBlock[];
 }
@@ -151,7 +221,8 @@ export interface StoreOptions {
   /** Connects to the engine; the app passes a Worker client, tests a fake. */
   connect(callbacks: EngineCallbacks): EngineClient;
   now?: () => Date;
-  initial?: PlanDraft;
+  initial?: PlanDraft | PlanFile;
+  recovered?: Recovered;
 }
 
 export type PlanStore = StoreApi<PlanState>;
@@ -160,60 +231,175 @@ type DraftAccount = PlanDraft['accounts'][number];
 
 const SPOUSE_KEYS = /^spouses\.(\d)\.(birthYear|sexAtBirth)$/;
 
+/** True when the saved plan changed after its last export (SC15). */
+function changedSince(meta: PlanFile['meta']): boolean {
+  if (!meta.lastExportedAt) return true;
+  return !!meta.savedAt && meta.savedAt > meta.lastExportedAt;
+}
+
 export function createPlanStore(options: StoreOptions): PlanStore {
   const { cfg } = options;
   const now = options.now ?? (() => new Date());
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Client #1 runs the open scenario; client #2 the others, once there are 2 or more (SC9). */
+  let client: EngineClient = { run() {}, dispose() {} };
+  let client2: EngineClient | undefined;
+  const queue = createOthersQueue();
+  /** The revision of a scenario just reopened: its next result keeps the cached stress tests. */
+  let reopenedRevision: number | undefined;
+  let pumping = false;
+  /** The store's pump, for the client callbacks below it. */
+  let pumpRef: () => void = () => {};
+  let pumpAgain = false;
 
   const store = createStore<PlanState>()((set, get) => {
-    /** Fills a spouse's empty life expectancy target once birth year and sex are set. */
-    function fillLifeExpectancy(inputs: PlanDraft, path: string): PlanDraft {
-      const m = SPOUSE_KEYS.exec(path);
-      if (!m) return inputs;
-      const i = Number(m[1]);
-      const s = inputs.spouses[i]!;
-      if (s.lifeExpectancyTarget !== null || s.birthYear === null || s.sexAtBirth === null) {
-        return inputs;
-      }
-      // The birth year is saved as it is typed: wait for a full year in range, or
-      // the first digit ("1") would fill a target of the plan's start year.
-      if (s.birthYear < BIRTH_YEAR_MIN || s.birthYear > latestBirthYear(inputs.planStartYear!)) {
-        return inputs;
-      }
-      const age = inputs.planStartYear! - s.birthYear;
-      return setAt(
-        inputs,
-        `spouses.${i}.lifeExpectancyTarget`,
-        defaultLifeExpectancy(s.sexAtBirth, age, cfg),
-      );
-    }
-
     function send() {
       timer = undefined;
       const s = get();
       const r = readyToRun(s.inputs, cfg);
       if (!r.ready) {
         set({ missing: r.missing });
+        queue.openGate();
+        pump();
         return;
       }
       set({ missing: [] });
-      client.run(r.inputs, s.inputsRevision);
+      client.run(r.inputs, s.inputsRevision, s.openScenarioId);
     }
 
-    /** Replaces the inputs, raises the revision and schedules a run. */
+    /** Stops client #2 if it is running `id`. */
+    function stopOther(id: string) {
+      if (queue.running() !== id) return;
+      client2?.stop?.();
+      queue.remove(id);
+    }
+
+    /**
+     * Replaces the open scenario's inputs, gives it the next revision, brings the
+     * other scenarios' shared fields into line (SC3) and schedules a run.
+     */
     function change(inputs: PlanDraft, editPath: string | undefined, loaded = false) {
       const s = get();
+      const revision = s.revision + 1;
+      const changedAt = { ...s.changedAt, [s.openScenarioId]: revision };
+      const scenarios = s.scenarios.map((e) => {
+        if (e.id === s.openScenarioId) return { ...e, inputs };
+        const synced = syncShared(s.inputs, inputs, e.inputs, cfg);
+        if (synced === e.inputs) return e;
+        // A shared edit makes that scenario stale: a run of it would be thrown away.
+        changedAt[e.id] = revision;
+        stopOther(e.id);
+        return { ...e, inputs: synced };
+      });
       const r = readyToRun(inputs, cfg);
+      reopenedRevision = undefined;
       set({
         inputs,
-        inputsRevision: s.inputsRevision + 1,
+        scenarios,
+        revision,
+        changedAt,
+        inputsRevision: revision,
         edits: editPath ? [...s.edits, editPath] : loaded ? [] : s.edits,
         editedAt: now().getTime(),
         loaded,
         missing: r.ready ? [] : r.missing,
+        changedSinceExport: true,
       });
+      // After an edit the others wait for the open scenario's first message,
+      // unless none will come (SC9).
+      if (loaded || !r.ready) queue.openGate();
+      else queue.edited();
       if (timer) clearTimeout(timer);
       if (r.ready) timer = setTimeout(send, RUN_DELAY_MS);
+      pump();
+    }
+
+    /** Opens scenario `id` (design: Saved scenarios, Commit 3, `openScenario`). */
+    function open(id: string) {
+      const s = get();
+      if (id === s.openScenarioId) return;
+      const entry = s.scenarios.find((e) => e.id === id);
+      if (!entry) return;
+      client.stop?.();
+      if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      const others: Record<string, OtherScenario> = { ...s.others };
+      others[s.openScenarioId] = {
+        result: s.result,
+        stressTests: s.stressTests,
+        error: s.error,
+        missing: s.missing.length > 0 ? s.missing : undefined,
+      };
+      const cached = others[id] ?? {};
+      delete others[id];
+      const revision = s.changedAt[id] ?? 0;
+      const r = readyToRun(entry.inputs, cfg);
+      const current = cached.result?.revision === revision;
+      reopenedRevision = revision;
+      set({
+        inputs: entry.inputs,
+        openScenarioId: entry.id,
+        others,
+        inputsRevision: revision,
+        result: cached.result,
+        stressTests: current ? cached.stressTests : undefined,
+        error: cached.error,
+        tips: undefined,
+        edits: [],
+        summary: undefined,
+        previousResult: undefined,
+        chartTops: {},
+        loaded: true,
+        missing: r.ready ? [] : r.missing,
+        changedSinceExport: true,
+      });
+      stopOther(id);
+      if (r.ready) client.run(r.inputs, revision, entry.id);
+      else queue.openGate();
+      pump();
+    }
+
+    /** Connects client #2 at the second scenario and disposes of it at the return to one. */
+    function syncClient2() {
+      const many = get().scenarios.length >= 2;
+      if (many && !client2) client2 = options.connect(otherCallbacks);
+      else if (!many && client2) {
+        client2.dispose();
+        client2 = undefined;
+        const running = queue.running();
+        if (running) queue.remove(running);
+      }
+    }
+
+    pumpRef = () => pump();
+
+    /** Sends client #2 the next stale scenario, or records one that isn't ready. */
+    function pump() {
+      if (pumping) {
+        pumpAgain = true;
+        return;
+      }
+      pumping = true;
+      try {
+        do {
+          pumpAgain = false;
+          syncClient2();
+          if (!client2) break;
+          const s = get();
+          const step = queue.next(s.scenarios, s.openScenarioId, s.changedAt, s.others, cfg);
+          if (!step) break;
+          if ('missing' in step) {
+            set({ others: { ...get().others, [step.id]: { missing: step.missing } } });
+            pumpAgain = true;
+          } else {
+            client2.run(step.inputs, step.revision, step.id, { tips: false });
+          }
+        } while (pumpAgain);
+      } finally {
+        pumping = false;
+      }
     }
 
     /**
@@ -255,18 +441,43 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       return src ? mixOf(account, src) : account;
     }
 
-    function nextAccountId(type: AccountType, owner: Owner): string {
-      const taken = new Set(get().inputs.accounts.map((a) => a.id));
-      let n = 1;
-      while (taken.has(`${type}-${owner}-${n}`)) n += 1;
-      return `${type}-${owner}-${n}`;
+    /** One above the highest `n` used for `<prefix>-<n>` in every draft passed: ids are never reused (SC6). */
+    function nextId(prefix: string, drafts: readonly PlanDraft[] = allDrafts()): string {
+      const ids = drafts.flatMap((d) => [
+        ...d.accounts.map((a) => a.id),
+        ...d.dbPensions.flatMap((p) => (typeof p.id === 'string' ? [p.id] : [])),
+        ...(d.ownedAssets ?? []).map((a) => a.id),
+      ]);
+      return `${prefix}-${highestIdNumber(prefix, ids) + 1}`;
     }
 
-    const initial = options.initial ?? emptyPlan(cfg, now());
+    /** Every scenario's draft, the open one's current. */
+    function allDrafts(): PlanDraft[] {
+      const s = get();
+      return s.scenarios.map((e) => (e.id === s.openScenarioId ? s.inputs : e.inputs));
+    }
+
+    function nextAccountId(type: AccountType, owner: Owner): string {
+      return nextId(`${type}-${owner}`);
+    }
+
+    const given = options.initial ?? emptyPlan(cfg, now());
+    const file = isPlanFile(given) ? given : singleScenario(given);
+    const scenarios0 = file.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
+    const open0 = scenarios0.find((e) => e.id === file.openScenarioId) ?? scenarios0[0]!;
+    const initial = open0.inputs;
     const r0 = readyToRun(initial, cfg);
     return {
       inputs: initial,
       inputsRevision: 0,
+      scenarios: scenarios0,
+      openScenarioId: open0.id,
+      revision: 0,
+      changedAt: Object.fromEntries(scenarios0.map((e) => [e.id, 0])),
+      others: {},
+      ...(file.meta.lastExportedAt !== undefined && { lastExportedAt: file.meta.lastExportedAt }),
+      changedSinceExport: changedSince(file.meta),
+      ...(options.recovered && { recovered: options.recovered }),
       edits: [],
       loaded: true,
       missing: r0.ready ? [] : r0.missing,
@@ -277,16 +488,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         let inputs = get().inputs;
         // A new birth year keeps the retirement age (AR-H1).
         const birth = /^spouses\.(\d)\.birthYear$/.exec(path);
-        if (birth) {
-          const sp = inputs.spouses[Number(birth[1])]!;
-          if (sp.birthYear !== null && sp.retirementYear !== null && typeof value === 'number') {
-            inputs = setAt(
-              inputs,
-              `spouses.${birth[1]}.retirementYear`,
-              sp.retirementYear - sp.birthYear + value,
-            );
-          }
-        }
+        if (birth) inputs = keepRetirementAge(inputs, Number(birth[1]), value);
         // An item's amount replaces its group's own amount (AR-P1).
         const cat = /^spending\.categories\.([a-z_]+)\.monthlyToday$/.exec(path);
         if (cat && inputs.spending.groupsMonthlyToday) {
@@ -295,7 +497,9 @@ export function createPlanStore(options: StoreOptions): PlanStore {
             inputs = deleteAt(inputs, `spending.groupsMonthlyToday.${group}`);
           }
         }
-        inputs = fillLifeExpectancy(setAt(inputs, path, value), path);
+        inputs = setAt(inputs, path, value);
+        const who = SPOUSE_KEYS.exec(path);
+        if (who) inputs = fillLifeExpectancy(inputs, Number(who[1]), cfg);
         // An account's mix may be the one every account follows (AR2-S1).
         const mix = /^accounts\.([^.]+)\.(mix|mixId)(\.|$)/.exec(path);
         if (mix) inputs = syncMixes(inputs, mix[1]!);
@@ -320,27 +524,108 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       setSaveProblem(problem) {
         set({ saveProblem: problem });
       },
-      offerOtherTab(inputs) {
-        set({ otherTabPlan: inputs });
+      offerOtherTab(plan) {
+        set({ otherTabPlan: plan });
       },
       answerOtherTab(choice) {
         const theirs = get().otherTabPlan;
         set({ otherTabPlan: undefined });
-        if (choice === 'reload' && theirs) get().loadPlan(theirs);
+        if (choice === 'reload' && theirs) get().loadPlan(theirs, { keepExportDate: true });
         // Keeping this version saves it again, over the other tab's: a new copy of
         // the same inputs, which autosave writes; nothing reruns.
         else set({ inputs: { ...get().inputs } });
       },
-      loadPlan(inputs) {
+      loadPlan(plan, opts = {}) {
+        const file = isPlanFile(plan) ? plan : singleScenario(plan);
+        const scenarios = file.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
+        const openEntry = scenarios.find((e) => e.id === file.openScenarioId) ?? scenarios[0]!;
+        const running = queue.running();
+        if (running) {
+          client2?.stop?.();
+          queue.remove(running);
+        }
+        const s = get();
+        // change() below gives the open scenario this number too.
+        const revision = s.revision + 1;
+        const exported = opts.keepExportDate ? file.meta.lastExportedAt : undefined;
         set({
+          scenarios,
+          openScenarioId: openEntry.id,
+          inputs: openEntry.inputs,
+          changedAt: Object.fromEntries(scenarios.map((e) => [e.id, revision])),
+          others: {},
+          lastExportedAt: exported,
           result: undefined,
           tips: undefined,
-          scenarios: undefined,
+          stressTests: undefined,
+          error: undefined,
           previousResult: undefined,
           summary: undefined,
           chartTops: {},
         });
-        change(inputs, undefined, true);
+        change(openEntry.inputs, undefined, true);
+        if (opts.keepExportDate) set({ changedSinceExport: changedSince(file.meta) });
+      },
+      newScenario() {
+        const s = get();
+        const id = nextScenarioId(s.scenarios);
+        if (!id || s.scenarios.length >= MAX_SCENARIOS) return undefined;
+        const revision = s.revision + 1;
+        const copy: ScenarioEntry = {
+          id,
+          name: defaultScenarioName(s.scenarios),
+          inputs: structuredClone(s.inputs),
+        };
+        set({
+          scenarios: [
+            ...s.scenarios.map((e) => (e.id === s.openScenarioId ? { ...e, inputs: s.inputs } : e)),
+            copy,
+          ],
+          revision,
+          changedAt: { ...s.changedAt, [id]: revision },
+          changedSinceExport: true,
+        });
+        open(id);
+        return id;
+      },
+      openScenario(id) {
+        open(id);
+      },
+      renameScenario(id, name) {
+        const s = get();
+        const others = s.scenarios.filter((e) => e.id !== id).map((e) => e.name);
+        const v = validName(name, others);
+        if (!v.ok) return v.reason;
+        set({
+          scenarios: s.scenarios.map((e) => (e.id === id ? { ...e, name: v.name } : e)),
+          changedSinceExport: true,
+        });
+        return undefined;
+      },
+      deleteScenario(id) {
+        const s = get();
+        if (s.scenarios.length <= 1 || !s.scenarios.some((e) => e.id === id)) return;
+        stopOther(id);
+        if (id === s.openScenarioId) open(s.scenarios.find((e) => e.id !== id)!.id);
+        const after = get();
+        const others = { ...after.others };
+        delete others[id];
+        const changedAt = { ...after.changedAt };
+        delete changedAt[id];
+        queue.remove(id);
+        set({
+          scenarios: after.scenarios.filter((e) => e.id !== id),
+          others,
+          changedAt,
+          changedSinceExport: true,
+        });
+        pump();
+      },
+      markExported(when) {
+        set({ lastExportedAt: when.toISOString(), changedSinceExport: false });
+      },
+      dismissRecovered() {
+        set({ recovered: undefined });
       },
       holdChartTop(chart, top) {
         const tops = get().chartTops;
@@ -432,6 +717,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       addDbPension(owner) {
         const db: PlanDraft['dbPensions'][number] = {
+          id: nextId(`db-${owner}`),
           owner,
           lifetimeAnnualToday: null,
           startAge: 65,
@@ -440,20 +726,15 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         };
         change({ ...get().inputs, dbPensions: [...get().inputs.dbPensions, db] }, 'dbPensions');
       },
-      removeDbPension(index) {
-        const dbPensions = get().inputs.dbPensions.filter((_, i) => i !== index);
+      removeDbPension(id) {
+        const dbPensions = get().inputs.dbPensions.filter((d) => d.id !== id);
         change({ ...get().inputs, dbPensions }, 'dbPensions');
       },
       addOwnedAsset(kind) {
         const inputs = get().inputs;
         const assets = inputs.ownedAssets ?? [];
         if (assets.length >= MAX_OWNED_ASSETS) return undefined;
-        const used = assets
-          .map((a) => a.id)
-          .filter((id) => id.startsWith(`${kind}-`))
-          .map((id) => Number(id.slice(kind.length + 1)))
-          .filter((n) => Number.isFinite(n));
-        const id = `${kind}-${Math.max(0, ...used) + 1}`;
+        const id = nextId(kind);
         const asset = newOwnedAsset(kind, id);
         // One person owns everything (S2).
         if (inputs.spouses.length === 1) asset.owner = 0;
@@ -484,13 +765,25 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           delete me.survivorIncome;
           const accounts = [
             ...inputs.accounts,
-            ...STARTING_ACCOUNT_TYPES.map((t) => newAccount(t, 1, `${t}-1-1`, cfg)),
+            ...STARTING_ACCOUNT_TYPES.map((t) => newAccount(t, 1, nextId(`${t}-1`), cfg)),
           ];
           change({ ...inputs, spouses: [me, emptySpouse('Spouse 2')], accounts }, 'spouses');
           return [];
         }
         if (inputs.spouses.length === 1) return [];
-        const blocks = householdBlocks(inputs);
+        // A block in any scenario refuses the switch (SC3); the open one's come first.
+        const st = get();
+        const order = [
+          ...st.scenarios.filter((e) => e.id === st.openScenarioId),
+          ...st.scenarios.filter((e) => e.id !== st.openScenarioId),
+        ];
+        const blocks = order.flatMap((e) =>
+          householdBlocks(e.id === st.openScenarioId ? inputs : e.inputs).map((b) => ({
+            ...b,
+            scenarioId: e.id,
+            label: e.id === st.openScenarioId ? b.label : `${b.label}, in ${e.name}`,
+          })),
+        );
         if (blocks.length > 0) return blocks;
         const [first] = inputs.spouses;
         // The new-plan name "Spouse 1" becomes empty, shown as "You".
@@ -506,36 +799,93 @@ export function createPlanStore(options: StoreOptions): PlanStore {
     };
   });
 
+  /** Client #1's reply counts only for the open scenario at its current revision. */
+  const isOpen = (revision: number, scenarioId: string | undefined) => {
+    const st = store.getState();
+    return (
+      (scenarioId ?? st.openScenarioId) === st.openScenarioId && revision === st.inputsRevision
+    );
+  };
   const callbacks: EngineCallbacks = {
-    onResult(result) {
+    onResult(result, scenarioId) {
+      if (!isOpen(result.revision, scenarioId)) return;
       const s = store.getState();
-      if (result.revision !== s.inputsRevision) return;
-      const summary =
-        s.result && !s.loaded ? changeSummary(s.result, result, s.edits, s.inputs) : undefined;
-      store.setState({
-        previousResult: s.result,
-        result,
-        summary,
-        tips: undefined,
-        scenarios: undefined,
-        edits: [],
-        error: undefined,
-      });
+      if (reopenedRevision === result.revision) {
+        // A reopened scenario: keep its cached stress tests; no change summary.
+        reopenedRevision = undefined;
+        store.setState({
+          previousResult: undefined,
+          result,
+          summary: undefined,
+          tips: undefined,
+          edits: [],
+          error: undefined,
+        });
+      } else {
+        const summary =
+          s.result && !s.loaded ? changeSummary(s.result, result, s.edits, s.inputs) : undefined;
+        store.setState({
+          previousResult: s.result,
+          result,
+          summary,
+          tips: undefined,
+          stressTests: undefined,
+          edits: [],
+          error: undefined,
+        });
+      }
+      queue.openGate();
+      pumpRef();
     },
-    onTips(tips) {
-      if (tips.revision === store.getState().inputsRevision) store.setState({ tips });
+    onTips(tips, scenarioId) {
+      if (isOpen(tips.revision, scenarioId)) store.setState({ tips });
     },
-    onScenarios(scenarios, revision) {
-      if (revision === store.getState().inputsRevision) store.setState({ scenarios });
+    onStressTests(stressTests, revision, scenarioId) {
+      if (isOpen(revision, scenarioId)) store.setState({ stressTests });
     },
-    onError(error) {
-      if (error.revision === store.getState().inputsRevision) store.setState({ error });
+    onError(error, scenarioId) {
+      if (!isOpen(error.revision, scenarioId)) return;
+      store.setState({ error });
+      queue.openGate();
+      pumpRef();
     },
   };
-  const client: EngineClient = options.connect(callbacks);
+  /** Client #2's reply counts only for a scenario that still exists, at its `changedAt`. */
+  const current = (revision: number, scenarioId: string | undefined) => {
+    const st = store.getState();
+    return (
+      scenarioId !== undefined &&
+      scenarioId !== st.openScenarioId &&
+      st.scenarios.some((e) => e.id === scenarioId) &&
+      st.changedAt[scenarioId] === revision
+    );
+  };
+  const setOther = (id: string, other: OtherScenario) =>
+    store.setState({ others: { ...store.getState().others, [id]: other } });
+  const otherCallbacks: EngineCallbacks = {
+    onResult(result, scenarioId) {
+      if (current(result.revision, scenarioId)) setOther(scenarioId!, { result });
+    },
+    onTips() {},
+    onStressTests(stressTests, revision, scenarioId) {
+      if (current(revision, scenarioId)) {
+        setOther(scenarioId!, { ...store.getState().others[scenarioId!], stressTests });
+      }
+      if (scenarioId !== undefined) queue.done(scenarioId, revision);
+      pumpRef();
+    },
+    onError(error, scenarioId) {
+      if (current(error.revision, scenarioId)) setOther(scenarioId!, { error });
+      if (scenarioId !== undefined) queue.done(scenarioId, error.revision);
+      pumpRef();
+    },
+  };
+  client = options.connect(callbacks);
   // A plan that is ready from the start (a loaded plan) runs at once.
-  const first = readyToRun(store.getState().inputs, cfg);
-  if (first.ready) client.run(first.inputs, 0);
+  const s0 = store.getState();
+  const first = readyToRun(s0.inputs, cfg);
+  if (first.ready) client.run(first.inputs, 0, s0.openScenarioId);
+  pumpRef();
   return store;
 }
 
@@ -566,9 +916,9 @@ export function householdBlocks(inputs: PlanDraft): HouseholdBlock[] {
     const what = a.dcPension ? 'DC pension' : TYPES[a.type];
     blocks.push({ path: `accounts.${a.id}`, label: `${name}'s ${what}` });
   }
-  inputs.dbPensions.forEach((d, i) => {
-    if (d.owner === 1) blocks.push({ path: `dbPensions.${i}`, label: `${name}'s DB pension` });
-  });
+  for (const d of inputs.dbPensions) {
+    if (d.owner === 1) blocks.push({ path: `dbPensions.${d.id}`, label: `${name}'s DB pension` });
+  }
   for (const a of inputs.ownedAssets ?? []) {
     const label = a.name?.trim() || a.kind;
     if (a.owner === 1)

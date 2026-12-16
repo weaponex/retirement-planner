@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { usePlan } from '../../state/react';
 import type { TabId } from '../../state/store';
-import { tabFor } from '../tabs/ResultsTab';
+import { tabFor } from '../../state/labels';
 
 const TAB_NAMES: Record<TabId, string> = {
   household: 'Household',

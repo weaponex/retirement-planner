@@ -177,7 +177,25 @@ describe('labels', () => {
     expect(fieldLabel('accounts.rrsp-0-1.balanceToday', d)).toBe("Alex's RRSP balance");
     expect(fieldLabel('accounts.tfsa-1-2.tfsaRoomToday', d)).toBe("Sam's TFSA 2 TFSA room");
     expect(fieldLabel('accounts.zzz-1-1.other', d)).toBe("Sam's zzz other");
-    expect(fieldLabel('dbPensions.0.startAge', d)).toBe('Workplace pension 1: startAge');
+    const db = (owner: 0 | 1, id: string) => ({
+      id,
+      owner,
+      lifetimeAnnualToday: 1,
+      startAge: 65,
+      indexing: 'full' as const,
+      survivorPct: 60,
+    });
+    const withDb = { ...d, dbPensions: [db(0, 'db-0-1'), db(1, 'db-1-1'), db(0, 'db-0-3')] };
+    expect(fieldLabel('dbPensions.db-0-1.startAge', withDb)).toBe(
+      "Alex's workplace pension Starts at age",
+    );
+    // Two pensions of one owner get different labels (SC6).
+    expect(fieldLabel('dbPensions.db-0-3.startAge', withDb)).toBe(
+      "Alex's workplace pension 2 Starts at age",
+    );
+    expect(fieldLabel('dbPensions.db-1-1.survivorPct', withDb)).toBe(
+      "Sam's workplace pension Survivor gets",
+    );
     expect(fieldLabel('investing.mix.bonds', d)).toBe('Mix: bonds');
     expect(fieldLabel('investing.returnOverride.bonds', d)).toBe('Expected return');
     expect(fieldLabel('spending.categories.travel_gear.monthlyToday', d)).toBe('Travel: Gear');

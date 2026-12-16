@@ -101,6 +101,7 @@ const account = z
 
 const dbPension = z
   .object({
+    id: z.string().optional(),
     owner,
     lifetimeAnnualToday: money,
     startAge: int(50, 75),
@@ -603,5 +604,72 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
         message: `At most ${MAX_DB_PER_SPOUSE} workplace pensions per spouse`,
       });
     }
+  }
+});
+
+// ------------------------------------------------------------- the draft shape
+// What a saved or imported plan must look like before the screens can show it
+// (moved from exportImport.ts in Stage SC).
+
+const num = z.number().nullable();
+const obj = z.object({}).passthrough();
+
+/** The shape every screen relies on; values may still be empty (null). */
+const draftShapeOnly = z
+  .object({
+    schemaVersion: z.literal(1),
+    planStartYear: num,
+    spouses: z.array(obj).min(1).max(2),
+    accounts: z.array(
+      z
+        .object({
+          id: z.string(),
+          owner: z.union([z.literal(0), z.literal(1)]),
+          type: z.enum(['rrsp', 'tfsa', 'lira', 'nonreg']),
+        })
+        .passthrough(),
+    ),
+    dbPensions: z.array(obj),
+    ownedAssets: z.array(
+      z
+        .object({
+          id: z.string(),
+          kind: z.enum(['home', 'cottage', 'rental', 'vehicle', 'other']),
+          owner: z.union([z.literal(0), z.literal(1), z.literal('joint')]),
+        })
+        .passthrough(),
+    ),
+    spending: z
+      .object({
+        mode: z.enum(['by_category', 'one_total']),
+        categories: z.record(z.string(), obj),
+        phases: z.tuple([obj, obj]),
+      })
+      .passthrough(),
+    estate: obj,
+    investing: z
+      .object({ mix: z.record(z.string(), num), mixId: z.string(), shapeId: z.string() })
+      .passthrough(),
+    withdrawal: z.object({ strategyId: z.string(), bracketLevel: z.string() }).passthrough(),
+  })
+  .passthrough();
+
+/** A plan saved before the Assets stage: no `ownedAssets`, or the old home field (A7). */
+export function isPreRelease(raw: unknown): boolean {
+  if (raw === null || typeof raw !== 'object') return true;
+  const r = raw as { ownedAssets?: unknown; estate?: { homeValueToday?: unknown } };
+  return (
+    !('ownedAssets' in r) ||
+    (r.estate !== null && typeof r.estate === 'object' && 'homeValueToday' in r.estate)
+  );
+}
+
+/** One scenario's plan draft, shape only: no range or readiness rules (SC7). */
+export const draftSchema = draftShapeOnly.superRefine((d, ctx) => {
+  if (isPreRelease(d)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'saved by an earlier pre-release version',
+    });
   }
 });

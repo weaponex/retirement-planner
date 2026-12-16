@@ -5,7 +5,7 @@ import type { Config } from '../engine/config/load';
 import { planValue } from '../engine/config/read';
 import { MONTHS_PER_YEAR } from '../engine/constants';
 import type { PlanInputs } from '../engine/types';
-import { deleteAt, getAt, setAt, type PlanDraft } from './draft';
+import { deleteAt, getAt, ID_LISTS, setAt, type PlanDraft } from './draft';
 import { fieldLabel } from './labels';
 import { birthYearIssue, planSchema } from './persistence/planSchema';
 import { firstYearBudget } from '../engine/index';
@@ -223,9 +223,9 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
   return a;
 }
 
-/** Turns a zod issue path into an input path: account indexes become account ids. */
+/** Turns a zod issue path into an input path: list indexes become item ids. */
 function inputPath(draft: PlanDraft, path: (string | number)[]): string {
-  for (const list of ['accounts', 'ownedAssets']) {
+  for (const list of ID_LISTS) {
     if (path[0] === list && typeof path[1] === 'number') {
       const item = (draft as unknown as Record<string, { id?: string }[]>)[list]?.[path[1]];
       if (typeof item?.id === 'string') return [list, item.id, ...path.slice(2)].join('.');

@@ -37,7 +37,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   await row.getByLabel('New TFSA room each year').press('Enter');
   await expect(row).toContainText('Changed');
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v1') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v2') ?? ''))
     .toContain('federal.tfsa.annual_limit');
 
   await page.reload();
@@ -51,7 +51,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
     page.getByRole('heading', { name: /Plan your retirement in Ontario/ }),
   ).toBeVisible();
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v1') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v2') ?? ''))
     .not.toContain('Alex');
   await page.reload();
   await expect(

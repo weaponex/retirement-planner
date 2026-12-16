@@ -3,6 +3,7 @@
 // workplace pensions (DB and DC), returns and fees, and the growth-to-safety
 // shape, each a section with a summary beside its title.
 import { useMemo, useState } from 'react';
+import { CHOICE_NAMES } from '../results/differenceFormat';
 import { ASSET_CLASSES, type AssetClass } from '../../engine/config/keys';
 import { planObject, planValue } from '../../engine/config/read';
 import type { AccountType, FeeLevel, MixId, Owner, ShapeId } from '../../engine/types';
@@ -35,22 +36,13 @@ const TYPE_NAMES: Record<AccountType, string> = {
   tfsa: 'TFSA',
   nonreg: 'Non-registered',
 };
-const FEE_NAMES: Record<Exclude<FeeLevel, 'custom'>, string> = {
-  index_etf: 'Index ETFs',
-  robo: 'Robo-advisor',
-  advisor: 'Mutual funds with an advisor',
-};
+const FEE_NAMES: Record<Exclude<FeeLevel, 'custom'>, string> = CHOICE_NAMES.feeLevel;
 
 type Investing = PlanDraft['investing'];
 type Account = PlanDraft['accounts'][number];
 type Mix = Investing['mix'];
 
-const MIX_NAMES: Record<MixId, string> = {
-  conservative: 'Conservative',
-  balanced: 'Balanced',
-  growth: 'Growth',
-  custom: 'Custom',
-};
+const MIX_NAMES: Record<MixId, string> = CHOICE_NAMES.mixId;
 
 /** The weighted expected return before and after the fee, from the rule values in use. */
 export function expectedReturn(
@@ -690,7 +682,7 @@ function PensionsSection() {
     <Section
       title="Workplace pensions"
       summary={summary}
-      focusPaths={[...dcs.map((a) => `accounts.${a.id}`), ...dbs.map((_, i) => `dbPensions.${i}`)]}
+      focusPaths={[...dcs.map((a) => `accounts.${a.id}`), ...dbs.map((d) => `dbPensions.${d.id}`)]}
     >
       <p className="intro">
         A defined benefit pension pays a set amount for life; a defined contribution pension is an
@@ -701,9 +693,9 @@ function PensionsSection() {
         <DcPension key={a.id} a={a} />
       ))}
       {dbs.map((d, i) => {
-        const p = `dbPensions.${i}`;
+        const p = `dbPensions.${d.id}`;
         return (
-          <div key={i} className="card" style={{ padding: 16, gap: 12 }} data-path={p}>
+          <div key={d.id} className="card" style={{ padding: 16, gap: 12 }} data-path={p}>
             <p style={{ fontWeight: 600 }}>{names[d.owner]}: defined benefit pension</p>
             <div className="grid-auto">
               {!single && (
@@ -734,9 +726,9 @@ function PensionsSection() {
                   value={d.indexing}
                   onChange={(e) => setInput(`${p}.indexing`, e.target.value)}
                 >
-                  <option value="full">Full, with inflation</option>
-                  <option value="fixed">A fixed % a year</option>
-                  <option value="none">None</option>
+                  <option value="full">{CHOICE_NAMES.indexing.full}</option>
+                  <option value="fixed">{CHOICE_NAMES.indexing.fixed}</option>
+                  <option value="none">{CHOICE_NAMES.indexing.none}</option>
                 </select>
               </div>
               {d.indexing === 'fixed' && (
@@ -750,7 +742,7 @@ function PensionsSection() {
               {d.indexing === 'full'
                 ? 'Amounts in today’s dollars.'
                 : 'Amounts as on the pension statement, at the start age.'}{' '}
-              <button type="button" className="link" onClick={() => removeDbPension(i)}>
+              <button type="button" className="link" onClick={() => removeDbPension(d.id!)}>
                 Remove this pension
               </button>
             </p>
@@ -899,7 +891,7 @@ function ReturnsSection() {
                 value: k,
                 label: `${FEE_NAMES[k]} · ${percent(levels[k] ?? 0, 2)}`,
               })),
-              { value: 'custom' as const, label: 'Custom' },
+              { value: 'custom' as const, label: CHOICE_NAMES.feeLevel.custom },
             ]}
             value={investing.feeLevel}
             onChange={(v) => setInput('investing.feeLevel', v)}

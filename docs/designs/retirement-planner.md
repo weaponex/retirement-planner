@@ -1,7 +1,7 @@
 # Canadian Retirement Planner (Ontario, Version 1)
 
 *   **Author:** weaponex
-*   **Status:** Built through stages 0 to 7, A, S, D, C, PH, G, WI and RA (Stage R was built, then removed by WI1); Stage SC (saved scenarios) is proposed, not built.
+*   **Status:** Built through stages 0 to 7, A, S, D, C, PH, G, WI, RA and SC (Stage R was built, then removed by WI1).
 *   **Date:** 2026-11-17
 *   **Last revised:** 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
 *   **Reviews:** one folder per date under [docs/reviews/](../reviews/). Findings still open are in [Known gaps from review](#known-gaps-from-review), which explains their id prefixes. Decisions the author made while the engine was built are recorded in [docs/history/build-decisions.md](../history/build-decisions.md); this document states the rules that resulted.
@@ -24,7 +24,7 @@ Version 1 is for the author and two friends, modelled as Ontario couples. The lo
 
 **One-person plans (Stage S, 2026-12-03).** A plan can be for one person who never married, is divorced or is widowed. Everything below that says "the couple" or "each spouse" applies to that one person as it already does to a survivor after the first death; [One-person plans](#one-person-plans-stage-s) lists what differs.
 
-**Saved scenarios (Stage SC, 2026-12-15; proposed).** A plan can hold up to 3 named scenarios of the same household, each a full copy of the inputs apart from the fields they share (SC3; retirement years and life expectancy targets are not among them), and Results compares them on the three goals and lifetime tax. Everything below that says "the plan" applies to the open scenario. See [Saved scenarios](#saved-scenarios-sc).
+**Saved scenarios (Stage SC, built 2026-12-16).** A plan can hold up to 3 named scenarios of the same household, each a full copy of the inputs apart from the fields they share (SC3; retirement years and life expectancy targets are not among them), and Results compares them on the three goals and lifetime tax. Everything below that says "the plan" applies to the open scenario. See [Saved scenarios](#saved-scenarios-sc).
 
 **Assets (Stage A, 2026-11-26).** A sixth input tab, **Assets**, holds what the couple owns besides savings accounts and workplace pensions: the home, cottages or second homes, rental properties, vehicles, and a generic "other asset". Each asset changes in value every year, may cost money to keep, may carry a mortgage, may earn rent, and may be bought or sold in a chosen year. The plan counts all of that in each year's cash, in each spouse's tax, and in the estate at the second death.
 
@@ -999,13 +999,13 @@ In this section and in decisions WI1 to WI11, "scenario" means a stress-test run
 
 Decisions [WI1 to WI11](#decisions-for-what-if-wi-from-2026-12-14). It replaced the range of outcomes (Stage R, removed 2026-12-14). Since WI11 the stress test is three combined tests.
 
-*   **Runs (WI1, WI2):** `runScenarios(inputs)` (`src/engine/scenarios/`) runs the user's variant with summary detail four times (WI11): the plan as entered, then `stagflation` (the inflation override and lower returns together), `bad_timing` (the decline with the longer life) and `lifestyle_creep` (higher spending with the longer life). The stresses below are how each part works. `lower_return` and `market_decline` pass each year's class returns to the year solver (`runPath`'s `returnsFor`): every class's usual return less 0.01, or −0.20 for every class in the decline year (WI3). `inflation` adds the rule override `market.inflation` = 0.035 (WI4). `longevity` adds 5 to each `lifeExpectancyTarget`. `spending` multiplies every retirement amount by 1.15.
-*   **Each run's outcome:** `ScenarioOutcome { id, covered, firstShortfallYear?, totalShortfallToday, legacyToday, savings: { year, savingsToday }[] }`, in that run's today's dollars: total savings at each year's end with the next year's deflator (AR2-R1), the after-tax legacy with the estate factor. `covered` counts a year paid for by borrowing as covered (D11).
-*   **Worker (WI1):** a third message, `{ type: 'scenarios', revision, scenarios }`, after the tips; failed scenarios are logged and posted as null, so the results stay on screen.
+*   **Runs (WI1, WI2):** `runStressTests(inputs)` (`src/engine/stressTests/`) runs the user's variant with summary detail four times (WI11): the plan as entered, then `stagflation` (the inflation override and lower returns together), `bad_timing` (the decline with the longer life) and `lifestyle_creep` (higher spending with the longer life). The stresses below are how each part works. `lower_return` and `market_decline` pass each year's class returns to the year solver (`runPath`'s `returnsFor`): every class's usual return less 0.01, or −0.20 for every class in the decline year (WI3). `inflation` adds the rule override `market.inflation` = 0.035 (WI4). `longevity` adds 5 to each `lifeExpectancyTarget`. `spending` multiplies every retirement amount by 1.15.
+*   **Each run's outcome:** `StressTestOutcome { id, covered, firstShortfallYear?, totalShortfallToday, legacyToday, savings: { year, savingsToday }[] }`, in that run's today's dollars: total savings at each year's end with the next year's deflator (AR2-R1), the after-tax legacy with the estate factor. `covered` counts a year paid for by borrowing as covered (D11).
+*   **Worker (WI1):** a third message, `{ type: 'stressTests', revision, stressTests }`, after the tips; failed stress tests are logged and posted as null, so the results stay on screen.
 
 ### Saved scenarios (SC)
 
-Decisions [SC1 to SC16](#decisions-for-saved-scenarios-sc-from-2026-12-15). Proposed: drafted with the author and reviewed on 2026-12-15; not built. The files are in [Stage SC files](#stage-sc-saved-scenarios-files) and the rejected options in [Alternatives Considered](#saved-scenarios-decided-2026-12-15-stage-sc).
+Decisions [SC1 to SC16](#decisions-for-saved-scenarios-sc-from-2026-12-15). Built 2026-12-16. The files are in [Stage SC files](#stage-sc-saved-scenarios-files) and the rejected options in [Alternatives Considered](#saved-scenarios-decided-2026-12-15-stage-sc).
 
 Its goals are G-SC1 to G-SC8 in [Goals](#saved-scenario-goals-stage-sc) and its non-goals are in [Non-Goals](#non-goals) under "Added by saved scenarios".
 
@@ -2477,7 +2477,7 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | BD-1 | Vehicles and "other" assets are hidden, not removed (D9, D10): the engine, plan schema, audit workbook and the protected assets reference plan still carry the `vehicle` and `other` kinds (A10, A14, BA-9, `otherUse`). A later clean-up may remove them fully; it needs a new assets reference plan without them, built by a separate session and reviewed by the author, who alone retires the old fixture folder | Later clean-up (author, 2026-12-04) |
 | SR-4 | Open question O20 (O24, O27 and O28 resolved 2026-11-24; O31 withdrawn) | Before the URL is shared beyond testers |
 
-The work is built in stages. Each stage ends with its tests passing in CI and a git tag (`stage-0` … `stage-8`, and `stage-assets` for Stage A); stages 0 to 7, A, S, D, C, PH, G, WI and RA are done; Stage R was built and later removed (WI1); SC is designed, not built. The working rules for agents (whole-function rewrites, protected files, units) are in [file 13](#13-agentsmd-and-claudemd-exists-stage-0), `AGENTS.md`.
+The work is built in stages. Each stage ends with its tests passing in CI and a git tag (`stage-0` … `stage-8`, and `stage-assets` for Stage A); stages 0 to 7, A, S, D, C, PH, G, WI and RA are done; Stage R was built and later removed (WI1); SC is built. The working rules for agents (whole-function rewrites, protected files, units) are in [file 13](#13-agentsmd-and-claudemd-exists-stage-0), `AGENTS.md`.
 
 **Stage order:**
 

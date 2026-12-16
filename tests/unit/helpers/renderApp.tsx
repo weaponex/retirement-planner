@@ -2,34 +2,40 @@
 // once, so screen tests see real results.
 import { render } from '@testing-library/react';
 import { loadConfig } from '../../../src/engine/config/load';
-import { engineError, runPlan, runScenarios, runTips } from '../../../src/engine/index';
+import { engineError, runPlan, runStressTests, runTips } from '../../../src/engine/index';
 import type { PlanDraft } from '../../../src/state/draft';
+import type { PlanFile } from '../../../src/state/scenarios';
 import { PlanStoreContext } from '../../../src/state/react';
 import { createPlanStore, type PlanStore } from '../../../src/state/store';
 import { App } from '../../../src/ui/App';
 import { TODAY } from './draftPlan';
 
 export function renderApp(
-  initial?: PlanDraft,
-  /** `scenarios`: also post What if's scenarios (WI1). */
-  options: { fail?: boolean; firstRun?: boolean; scenarios?: boolean } = {},
+  initial?: PlanDraft | PlanFile,
+  /** `stress tests`: also post What if's stress tests (WI1). */
+  options: { fail?: boolean; firstRun?: boolean; stressTests?: boolean } = {},
 ) {
   if (!options.firstRun) localStorage.setItem('rp.disclaimer.seen', '1');
   const store: PlanStore = createPlanStore({
     cfg: loadConfig(),
     now: () => TODAY,
     ...(initial && { initial }),
+    // Client #1 (the open scenario) and, with 2 or more scenarios, client #2 (the
+    // others, `tips: false`: the result, then the stress tests or null, so the
+    // queue moves on).
     connect: (cb) => ({
-      run(inputs, revision) {
+      run(inputs, revision, scenarioId = 's1', opts) {
         if (options.fail) {
-          cb.onError(engineError(new Error('boom'), revision, 'test'));
+          cb.onError(engineError(new Error('boom'), revision, 'test'), scenarioId);
           return;
         }
         const result = runPlan(inputs, { revision, appVersion: 'test', today: TODAY });
-        cb.onResult(result);
-        cb.onTips(runTips(inputs, result));
-        if (options.scenarios) cb.onScenarios(runScenarios(inputs), revision);
+        cb.onResult(result, scenarioId);
+        if (opts?.tips !== false) cb.onTips(runTips(inputs, result), scenarioId);
+        if (options.stressTests) cb.onStressTests(runStressTests(inputs), revision, scenarioId);
+        else if (opts?.tips === false) cb.onStressTests(null, revision, scenarioId);
       },
+      stop() {},
       dispose() {},
     }),
   });

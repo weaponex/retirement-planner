@@ -563,6 +563,8 @@ export interface SolvedYear {
   /** The state at the end of the year, before it advances (the final return reads it). */
   endState: PlanState;
   taxed: [TaxedIncome, TaxedIncome];
+  /** The year's income tax on pay, both spouses (SC14); beside the row, not in it. */
+  payTaxNom: number;
 }
 
 /** A row's estate fields outside the second death year. */
@@ -928,15 +930,18 @@ export function solveYear(
   };
   checkYear(state, endState, row, ctx, checks);
   // A working spouse's return includes the pay and the tax on it (for the final return).
-  const taxed = OWNERS.map((o) => {
+  const payTaxes = OWNERS.map((o) => {
     const g = setup.grossPay[o];
-    const payTax =
-      g === undefined
-        ? 0
-        : workingTax(g, NO_INCOME, s.spouses[o].age, ctx, setup.payDeduction[o]).payTax;
-    return { income: returnIncome[o], tax: result.taxes[o].total + payTax };
-  }) as [TaxedIncome, TaxedIncome];
-  return { nextState, row, endState, taxed };
+    return g === undefined
+      ? 0
+      : workingTax(g, NO_INCOME, s.spouses[o].age, ctx, setup.payDeduction[o]).payTax;
+  });
+  const taxed = OWNERS.map((o) => ({
+    income: returnIncome[o],
+    tax: result.taxes[o].total + payTaxes[o]!,
+  })) as [TaxedIncome, TaxedIncome];
+  const payTaxNom = payTaxes[0]! + payTaxes[1]!;
+  return { nextState, row, endState, taxed, payTaxNom };
 }
 
 /**

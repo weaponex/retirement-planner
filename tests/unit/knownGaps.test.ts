@@ -1,4 +1,4 @@
-// Gaps the scenario pressure tests found (tests/property/scenarios.test.ts),
+// Gaps the random household tests found (tests/property/randomHouseholds.test.ts),
 // each now fixed. A new gap is added here as `it.fails` stating the behaviour
 // the app should have; when it is fixed the `.fails` comes out.
 import { describe, expect, it } from 'vitest';

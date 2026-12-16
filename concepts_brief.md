@@ -71,7 +71,7 @@ The value for the user: single, divorced and widowed people, who were shut out e
 - **Results:** a table with the plan and each scenario (spending covered or the first short year, the total shortfall, the after-tax legacy and its difference from the plan) and a chart of total savings by year, one line per run.
 - **A third goal (2026-12-15):** "Pass the stress test" sits beside the spending and legacy goals; each scenario's size (1%, 20%, 3.5%, 5 years, 15%) can be changed in Settings. A scenario passes when spending is covered every year and its legacy meets the legacy goal. The table and chart are the Charts card's "What if" tab.
 - **Combined stress tests (2026-12-15):** the five stresses are paired into three realistic tests, and Goal 3 passes when all three do: **Stagflation** (lower returns and higher inflation), **Bad timing** (a market fall at retirement and a longer life) and **Lifestyle creep** (higher spending and a longer life). Each test has its own tab in the Charts card (design decision WI11).
-- **Saved scenarios (proposed, 2026-12-15; designed as Stage SC, not built):** one plan holds up to 3 named scenarios of the same household, so a user can compare life choices such as selling an asset or keeping it. Each scenario is a full copy of the plan apart from the household details they share. The app always shows which scenario is open, and Results compares the open one with the others on the three goals and lists the inputs that differ. See "Saved scenarios" under Analysis.
+- **Saved scenarios (built 2026-12-16):** one plan holds up to 3 named scenarios of the same household, so a user can compare life choices such as selling an asset or keeping it. Each scenario is a full copy of the plan apart from the household details they share. The app always shows which scenario is open, and Results compares the open one with the others on the three goals and lists the inputs that differ. See "Saved scenarios" under Analysis.
 
 **Amended 2026-12-04: long-term care.** A plan can include a period of care at the end of each person's life (design decisions C1 to C7).
 
@@ -303,7 +303,7 @@ What is shared is worked out by comparing the scenarios, not stored, so nothing 
   * Still disputed (see Key Decisions): general "other income" (rental and other-asset income are in scope since 2026-11-26), random inflation, basing the RRIF minimum on the younger spouse's age.
   * Proposed for the Assets tab, not yet decided: land transfer tax and HST worked out from the rules (since 2026-12-03 the user enters selling and buying costs as a share of the price), property outside Ontario, probate at the first death, tenants-in-common shares other than 50/50. (A HELOC and a reverse mortgage were added on 2026-12-04.)
 
-* **Saved scenarios (2026-12-15, proposed):**
+* **Saved scenarios (2026-12-15, built 2026-12-16):**
   * **In scope:** up to 3 named scenarios of one household; create, open and delete; the open one always named; a Results comparison of the three goals and the inputs that differ; old single-plan saves and files load as one scenario.
   * **Out of scope:** scenarios of different households; more than 3; a shared base with per-scenario overrides; making two browser tabs safe.
 

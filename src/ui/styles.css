@@ -76,6 +76,23 @@ p {
   font-size: 13px;
   color: var(--label);
 }
+/* The open scenario's name after the household's (G-SC6). */
+.scenario-dot {
+  color: var(--note);
+  margin: 0 -4px;
+}
+.scenario-button {
+  flex-shrink: 0;
+  font-size: 13px;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.same-everywhere {
+  font-size: 12px;
+  color: var(--note);
+}
 .chip {
   font: inherit;
   font-size: 12px;
@@ -2087,7 +2104,7 @@ fieldset:disabled .choice-card {
 .what-if-plan td {
   font-weight: 600;
 }
-/* On a phone the table keeps the scenario, whether spending is covered and the legacy (WI5). */
+/* On a phone the table keeps the stress test, whether spending is covered and the legacy (WI5). */
 @media (max-width: 760px) {
   .what-if-table .what-if-extra {
     display: none;
@@ -2178,7 +2195,8 @@ fieldset:disabled .choice-card {
     white-space: nowrap;
   }
   .household-names {
-    flex: 1;
+    /* Shortened first, so the scenario button sits right after it (SC, G-SC6). */
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2697,4 +2715,100 @@ fieldset:disabled .choice-card {
     z-index: 1;
     background: var(--card);
   }
+}
+
+/* Saved scenarios: the Manage dialog and Compare scenarios (Stage SC). */
+.scenario-rows {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scenario-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+.scenario-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.scenario-actions {
+  display: flex;
+  gap: 12px;
+}
+.scenario-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+.scenario-rename input {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.compare-table th,
+.compare-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.compare-table thead th {
+  font-weight: 600;
+}
+.compare-differs {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.compare-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.compare-card dl {
+  margin: 0;
+}
+.compare-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+.compare-card dd {
+  margin: 0;
+  text-align: right;
+}
+.compare-name {
+  font-weight: 600;
+}
+.compare-fold summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.compare-fold .compare-table {
+  display: block;
+  overflow-x: auto;
+}
+.export-problem {
+  display: block;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

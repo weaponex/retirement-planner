@@ -20,7 +20,8 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   field; `plainIssue`, RA5).
 - `spendingScale.ts`: `scaleRetirementSpending(spending, k)`, the Results spending slider (RA3):
   every retirement amount times `k`, rounded to the dollar; living costs while working stay.
-- `store.ts`: `createPlanStore({ cfg, connect, now?, initial? })`; `statusOf(state)`
+- `store.ts`: `createPlanStore({ cfg, connect, now?, initial?, recovered? })` (`initial` a draft or a
+  version 2 plan file); `statusOf(state)`
   (`incomplete`, `updating`, `up_to_date`, `error`); `RUN_DELAY_MS`; `inputAt`.
   Actions: `setInput`, `clearInput`, `setRule`, `resetRule`, `resetAllRules`, `loadPlan` (also clears `chartTops`), `holdChartTop` (raises a chart's held scale, never lowers it), `chooseMix`,
   `addDcPension`, `chooseAccountMix`, `shareAccountMix` (one mix for every account, AR2-S1),
@@ -29,7 +30,19 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   and for Stage A `addOwnedAsset(kind)` (returns the new id, or nothing at the limit of 6),
   `removeOwnedAsset`, `setAssetCostsExcluded`, and for Stage S `setHousehold('single' |
   'couple')` (returns what blocks one person, `HouseholdBlock[]`, each with its path), with
-  `householdBlocks(draft)`.
+  `householdBlocks(draft)`. Stage SC (saved scenarios): `scenarios`, `openScenarioId`, the
+  plan-wide `revision` and each scenario's `changedAt` (`inputsRevision` stays, as the open
+  scenario's), `others` (each other scenario's result, stress tests, error or missing list),
+  `lastExportedAt`, `changedSinceExport`, `recovered`; actions `newScenario`, `openScenario`,
+  `renameScenario`, `deleteScenario`, `markExported`, `dismissRecovered`; `loadPlan(plan, {
+  keepExportDate })` replaces every scenario. A second engine client runs the other scenarios.
+- `scenarios.ts` (Stage SC): `ScenarioEntry`, `PlanFile`, `MAX_SCENARIOS`, `MAX_SCENARIO_NAME`,
+  `SHARED_PATHS` and `isSharedPath` (the one list of shared fields, SC3), `NOT_COMPARED`,
+  `sharedOf`, `syncShared(before, after, other, cfg)`, `keepRetirementAge`, `fillLifeExpectancy`,
+  `nextScenarioId`, `validName`, `defaultScenarioName`, `singleScenario`, `toPlanFile`.
+- `othersQueue.ts` (Stage SC): `createOthersQueue()`, which picks the next stale other scenario
+  for the second engine client, one at a time in list order, after the open scenario's first
+  message (SC9).
 - `defaults.ts`: `emptyPlan(cfg, today)` (eight $0 accounts, CPP and OAS at 70, no owned assets),
   `newAccount`, `newOwnedAsset(kind, id)`, `ASSET_KIND_NAMES`, and for Stage D
   `ADDABLE_ASSET_KINDS` (home, cottage, rental: what "Add asset" offers, D9, D10),
@@ -47,14 +60,24 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   year; Stage C: a care period of 1 to 15 years per spouse, and "sell when care starts" only on
   real estate with a care period)
   and living costs while working, required when the first retirement is after the start year.
-- `persistence/exportImport.ts`: `exportPlan(inputs, meta)` (named by `exportFileName(inputs, now)`: the names in the plan and the local time to the second) and `importPlan(text, fileName)`, the
-  export file and its check (AR2-X1, AR2-X2, ahead of stage 7). A file saved before Stage A (no
+- `persistence/exportImport.ts`: `exportPlan(file, meta)` (every scenario, schema version 2; named
+  by `exportFileName(inputs, now)`: the names in the plan and the local time to the second;
+  returns `problem` when the file fails the check, and writes it anyway) and
+  `importPlan(text, fileName)` (`{ ok, file }`; a version 1 file opens as one scenario), the
+  export file and its check (AR2-X1, AR2-X2, SC7). A file saved before Stage A (no
   `ownedAssets`, or an `estate.homeValueToday`) is refused (A7).
-- `persistence/storage.ts` (stage 7): `STORAGE_KEY` (`rp.plan.v1`), `browserStorage()`,
-  `savedText`, `readSaved(storage)`, `readSavedText(text)`, `writeSaved(storage, inputs, appVersion,
-  now)`, `startAutosave(store, { storage, appVersion, now?, delayMs?, events? })` (saves a second
-  after the last change of `inputs`; another tab's save becomes `offerOtherTab`; a failed save sets
-  `saveProblem`) and `askToKeep(navigator.storage)`.
+- `persistence/planFileSchema.ts` (Stage SC): `planFileSchema` and `planFileProblem(file)`, the one
+  check on a version 2 file (1 to 3 scenarios, ids, names, the open one, each draft's shape, the
+  shared fields equal), used by import, start-up, autosave and Export.
+- `persistence/storage.ts` (stage 7, Stage SC): `STORAGE_KEY` (`rp.plan.v2`), `LEGACY_KEY`
+  (`rp.plan.v1`, read once and converted, never written), `BACKUP_KEY`, `browserStorage()`,
+  `savedText(file)`, `readSaved(storage, { appVersion, now })` (`{ file?, recovered? }`: an
+  unreadable save is copied to a backup key first, then `recoverPlan` keeps what it can),
+  `readSavedText(text)`, `writeSaved(storage, file)`, `startAutosave(store, { storage, appVersion,
+  now?, delayMs?, events? })` (saves a second after a change of the inputs, the scenarios, the
+  open scenario or the export date; never a plan that fails the check, which sets the `invalid`
+  save problem; another tab's save becomes `offerOtherTab`; a failed save sets `saveProblem`)
+  and `askToKeep(navigator.storage)`.
 - `samplePlan.ts` (stage 7): `samplePlan(cfg, today)`, the made-up couple Alex and Sam (file 44,
   P1).
 - `react.ts`: `PlanStoreContext`, `usePlan(selector)`.
@@ -62,7 +85,12 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 ## Invariants
 
 - `[store.ts]` Every action that changes `inputs` raises `inputsRevision`; a result, tips, What if's
-  scenarios or error whose revision is not the latest is ignored. A new result clears the scenarios.
+  stress tests or error whose revision is not the latest is ignored. A new result clears the stress tests.
+- `[store.ts:change]` Every change goes through `change()`, which applies `syncShared` to every
+  other scenario, so the shared fields (`SHARED_PATHS`) are always equal in every scenario (G-SC2).
+  A reply from either engine client counts only for its scenario at that scenario's `changedAt`.
+- `[persistence/storage.ts]` Autosave never writes a plan that fails `planFileSchema`, and an
+  unreadable save is never overwritten before it is copied to a backup key.
 - `[store.ts:fillLifeExpectancy]` An empty target is filled once, when birth year and sex are both
   set; a typed target is never replaced.
 - `[store.ts:setSpendingMode]` Both sets of spending values are kept; "One total" starts from the

@@ -2,6 +2,7 @@
 // OAS start ages and conversions (splitting is in Settings, AR2-W1), then the strategy cards, the
 // options row, the income chart with its year slider and the breakdown.
 import { useMemo, useState } from 'react';
+import { CHOICE_NAMES } from '../results/differenceFormat';
 import { rebaseConfig } from '../../engine/config/load';
 import { ageTable } from '../../engine/config/read';
 import { deaths } from '../../engine/project/death';
@@ -476,8 +477,8 @@ export function WithdrawalsTab() {
                 <span>Draw each of you up to</span>
                 {(
                   [
-                    ['first_bracket', 'Top of first bracket', firstBracket],
-                    ['oas_threshold', 'Under OAS clawback', oasThreshold],
+                    ['first_bracket', CHOICE_NAMES.bracketLevel.first_bracket, firstBracket],
+                    ['oas_threshold', CHOICE_NAMES.bracketLevel.oas_threshold, oasThreshold],
                   ] as [BracketLevel, string, number][]
                 ).map(([level, label, amount]) => (
                   <button

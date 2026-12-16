@@ -11,11 +11,11 @@ import type { Jurisdiction } from '../jurisdiction/types';
 import { runPath } from '../project/runPath';
 import { estateFactor } from '../results/compare';
 import { variants } from '../simulate/variants';
-import type { PlanInputs, ScenarioId, ScenarioOutcome } from '../types';
+import type { PlanInputs, StressTestId, StressTestOutcome } from '../types';
 import { makeDeflator, normalizeInputs } from '../units';
 
 /** The three stress tests, in the order shown (WI11). */
-export const SCENARIO_IDS: readonly Exclude<ScenarioId, 'plan'>[] = [
+export const STRESS_TEST_IDS: readonly Exclude<StressTestId, 'plan'>[] = [
   'stagflation',
   'bad_timing',
   'lifestyle_creep',
@@ -99,12 +99,12 @@ export function withInflation(plan: PlanInputs, rate: number, defaultTaxYear: nu
 
 /** Runs `plan` once with each year's returns from `returnsFor`, summed up for What if. */
 export function outcome(
-  id: ScenarioId,
+  id: StressTestId,
   plan: PlanInputs,
   cfg: Config,
   jurisdiction: Jurisdiction,
   returnsFor?: (base: ClassReturns, yearIndex: number) => ClassReturns,
-): ScenarioOutcome {
+): StressTestOutcome {
   const inputs = normalizeInputs(plan, cfg);
   const deflator = makeDeflator(cfg);
   const base = classReturns(cfg, inputs.investing);
@@ -143,13 +143,13 @@ const flat = (total: number): ClassReturns =>
  * fall at retirement with a longer life; lifestyle creep, higher spending
  * with a longer life.
  */
-export function runScenarios(
+export function runStressTests(
   plan: PlanInputs,
   configFor: ConfigFor,
   jurisdiction: Jurisdiction,
   /** The tax year of the bundled inflation value, for the override. */
   inflationYear: number,
-): ScenarioOutcome[] {
+): StressTestOutcome[] {
   const cfg = configFor(plan);
   const size = stressSizes(cfg);
   const decline = declineYearIndex(plan);

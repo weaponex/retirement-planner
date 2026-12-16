@@ -24,9 +24,12 @@ export function pathParts(path: string): string[] {
   return path.split('.');
 }
 
-/** The array index an id-keyed segment points to: accounts and owned assets are addressed by id. */
+/** The lists whose items are addressed by id in an input path (SC6 added DB pensions). */
+export const ID_LISTS = ['accounts', 'dbPensions', 'ownedAssets'] as const;
+
+/** The array index an id-keyed segment points to: accounts, DB pensions and owned assets are addressed by id. */
 function indexFor(container: unknown, part: string, parent: string | undefined): string {
-  if ((parent === 'accounts' || parent === 'ownedAssets') && Array.isArray(container)) {
+  if (ID_LISTS.includes(parent as (typeof ID_LISTS)[number]) && Array.isArray(container)) {
     const i = container.findIndex((a: { id?: string }) => a.id === part);
     return i >= 0 ? String(i) : part;
   }

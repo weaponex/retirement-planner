@@ -144,6 +144,35 @@ export function newOwnedAsset(kind: AssetKind, id: string): PlanDraft['ownedAsse
 }
 
 /** A new plan: nothing about the household yet, and the defaults for everything else. */
+/** The highest `n` used in `<prefix>-<n>` among these ids, or 0. */
+export function highestIdNumber(prefix: string, ids: Iterable<string>): number {
+  let high = 0;
+  for (const id of ids) {
+    if (!id.startsWith(`${prefix}-`)) continue;
+    const n = Number(id.slice(prefix.length + 1));
+    if (Number.isInteger(n) && n > high) high = n;
+  }
+  return high;
+}
+
+/**
+ * Gives every DB pension without an id `db-<owner>-<n>`, in list order, with `n`
+ * one above the highest already used for that prefix (SC6). Plans saved before
+ * SC have none; the engine ignores ids, so results don't change.
+ */
+export function withDbPensionIds(draft: PlanDraft): PlanDraft {
+  if (draft.dbPensions.every((d) => typeof d.id === 'string')) return draft;
+  const ids = draft.dbPensions.flatMap((d) => (typeof d.id === 'string' ? [d.id] : []));
+  const dbPensions = draft.dbPensions.map((d) => {
+    if (typeof d.id === 'string') return d;
+    const prefix = `db-${d.owner === 1 ? 1 : 0}`;
+    const id = `${prefix}-${highestIdNumber(prefix, ids) + 1}`;
+    ids.push(id);
+    return { id, ...d };
+  });
+  return { ...draft, dbPensions };
+}
+
 export function emptyPlan(cfg: Config, today: Date = new Date()): PlanDraft {
   const phases = planObject<[SpendingPhase, SpendingPhase]>(cfg, 'planning.spending_phases');
   return {

@@ -10,8 +10,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useMemo } from 'react';
-import { stressSizes, type StressSizes } from '../../engine/scenarios/scenarios';
-import type { ScenarioId, ScenarioOutcome } from '../../engine/types';
+import { stressSizes, type StressSizes } from '../../engine/stressTests/stressTests';
+import type { StressTestId, StressTestOutcome } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { planConfig } from '../config';
@@ -20,13 +20,13 @@ const HEIGHT = 280;
 const GRID = '#EFEDE8';
 const AXIS = { fontSize: 11, fill: '#6B6964' };
 
-export type ScenarioNames = Record<ScenarioId, string>;
+export type StressTestNames = Record<StressTestId, string>;
 
 /** "1%", "3.5%": a share as a percent, without trailing zeros. */
 const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
 
 /** Each run's name (WI11). */
-export function scenarioNames(): ScenarioNames {
+export function stressTestNames(): StressTestNames {
   return {
     plan: 'Your plan',
     stagflation: 'Stagflation',
@@ -36,7 +36,7 @@ export function scenarioNames(): ScenarioNames {
 }
 
 /** What each stress test combines, with the stress test's sizes in it (WI9, WI11). */
-export function scenarioCombos(size: StressSizes): Record<Exclude<ScenarioId, 'plan'>, string> {
+export function stressTestCombos(size: StressSizes): Record<Exclude<StressTestId, 'plan'>, string> {
   const longer = `${size.extraYears} year${size.extraYears === 1 ? '' : 's'} longer`;
   return {
     stagflation: `Returns ${pct(size.lowerReturn)} lower and inflation ${pct(size.inflation)}`,
@@ -51,27 +51,27 @@ export function useStressSizes(): StressSizes {
   return useMemo(() => stressSizes(planConfig(overrides)), [overrides]);
 }
 
-export function useScenarioNames(): ScenarioNames {
-  return useMemo(() => scenarioNames(), []);
+export function useStressTestNames(): StressTestNames {
+  return useMemo(() => stressTestNames(), []);
 }
 
-export function useScenarioCombos(): Record<Exclude<ScenarioId, 'plan'>, string> {
+export function useStressTestCombos(): Record<Exclude<StressTestId, 'plan'>, string> {
   const size = useStressSizes();
-  return useMemo(() => scenarioCombos(size), [size]);
+  return useMemo(() => stressTestCombos(size), [size]);
 }
 
-export const SCENARIO_COLOURS: Record<ScenarioId, string> = {
+export const STRESS_TEST_COLOURS: Record<StressTestId, string> = {
   plan: '#1F1E1C',
   stagflation: '#D97706',
   bad_timing: '#DC2626',
   lifestyle_creep: '#7C3AED',
 };
 
-export type ScenarioRow = { year: number } & Partial<Record<ScenarioId, number>>;
+export type StressTestRow = { year: number } & Partial<Record<StressTestId, number>>;
 
 /** One row per year, with each run's savings that year (a run past its last year has none). */
-export function scenarioRows(outcomes: ScenarioOutcome[]): ScenarioRow[] {
-  const byYear = new Map<number, ScenarioRow>();
+export function stressTestRows(outcomes: StressTestOutcome[]): StressTestRow[] {
+  const byYear = new Map<number, StressTestRow>();
   for (const o of outcomes) {
     for (const p of o.savings) {
       const row = byYear.get(p.year) ?? { year: p.year };
@@ -82,11 +82,11 @@ export function scenarioRows(outcomes: ScenarioOutcome[]): ScenarioRow[] {
   return [...byYear.values()].sort((a, b) => a.year - b.year);
 }
 
-export function ScenarioChart({ outcomes }: { outcomes: ScenarioOutcome[] }) {
-  const names = useScenarioNames();
+export function StressTestChart({ outcomes }: { outcomes: StressTestOutcome[] }) {
+  const names = useStressTestNames();
   return (
     <ResponsiveContainer width="100%" height={HEIGHT}>
-      <LineChart data={scenarioRows(outcomes)} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
+      <LineChart data={stressTestRows(outcomes)} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="year" tick={AXIS} tickLine={false} axisLine={{ stroke: '#CFCCC5' }} />
         <YAxis
@@ -97,9 +97,9 @@ export function ScenarioChart({ outcomes }: { outcomes: ScenarioOutcome[] }) {
           axisLine={false}
         />
         <Tooltip
-          formatter={(v: number, name: string) => [money(v), names[name as ScenarioId] ?? name]}
+          formatter={(v: number, name: string) => [money(v), names[name as StressTestId] ?? name]}
         />
-        {/* The plan is drawn last, on top of any scenario that matches it. */}
+        {/* The plan is drawn last, on top of any stress test that matches it. */}
         {[
           ...outcomes.filter((o) => o.id !== 'plan'),
           ...outcomes.filter((o) => o.id === 'plan'),
@@ -109,7 +109,7 @@ export function ScenarioChart({ outcomes }: { outcomes: ScenarioOutcome[] }) {
             isAnimationActive={false}
             type="linear"
             dataKey={o.id}
-            stroke={SCENARIO_COLOURS[o.id]}
+            stroke={STRESS_TEST_COLOURS[o.id]}
             strokeWidth={o.id === 'plan' ? 3 : 1.75}
             dot={false}
             connectNulls={false}

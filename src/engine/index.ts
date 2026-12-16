@@ -15,10 +15,10 @@ import {
   lastYearIndex,
   yearOneSaleTax,
 } from './results/compare';
-import { runScenarios as scenariosOf } from './scenarios/scenarios';
+import { runStressTests as stressTestsOf } from './stressTests/stressTests';
 import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
-import type { EngineError, PlanInputs, Result, ScenarioOutcome, Tips } from './types';
+import type { EngineError, PlanInputs, Result, StressTestOutcome, Tips } from './types';
 import { makeDeflator, normalizeInputs, toDisplay } from './units';
 import { gisDeferralFindings } from './warnings/gisDeferral';
 import { evaluate } from './warnings/evaluate';
@@ -30,7 +30,7 @@ export type {
   PlanInputs,
   PlanSummary,
   Result,
-  ScenarioOutcome,
+  StressTestOutcome,
   Tips,
   YearRow,
 } from './types';
@@ -114,10 +114,10 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
   };
 }
 
-/** What if (the Worker's third message): the plan and the five stress scenarios (WI1, WI2). */
-export function runScenarios(inputs: PlanInputs): ScenarioOutcome[] {
+/** What if (the Worker's third message): the plan and the five stress tests (WI1, WI2). */
+export function runStressTests(inputs: PlanInputs): StressTestOutcome[] {
   const inflationYear = defaults().entries.get('market.inflation')!.taxYear;
-  return scenariosOf(inputs, planConfig, ontario, inflationYear);
+  return stressTestsOf(inputs, planConfig, ontario, inflationYear);
 }
 
 /** The warning tips (the Worker's second message): nudged reruns of the user's plan. */

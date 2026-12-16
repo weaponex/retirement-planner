@@ -2,11 +2,12 @@
 // warnings and four charts, one at a time, each with a legend, a caption and a
 // table view, the last three tabs the stress tests (WI8, WI11).
 import { Adjusters } from '../results/Adjusters';
+import { CompareScenarios } from '../results/CompareScenarios';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
+import { tabFor } from '../../state/labels';
 import { usePlan } from '../../state/react';
-import type { TabId } from '../../state/store';
 import { useSpouseName } from '../common';
 import {
   usedGroups,
@@ -60,23 +61,6 @@ const CHARTS: { id: ChartId; label: string }[] = [
 ];
 
 /** The tab an input path is on. */
-export function tabFor(path: string): TabId {
-  // Start ages and conversion ages are set on the Withdrawals tab.
-  if (/.(cppStartAge|oasStartAge|conversionAge)$/.test(path)) return 'withdrawals';
-  if (path.startsWith('spouses')) return 'household';
-  if (
-    path.startsWith('accounts') ||
-    path.startsWith('dbPensions') ||
-    path.startsWith('investing')
-  ) {
-    return 'savings';
-  }
-  if (path.startsWith('ownedAssets')) return 'assets';
-  if (path.startsWith('spending')) return 'spending';
-  if (path.startsWith('estate')) return 'estate';
-  return 'withdrawals';
-}
-
 function MissingList() {
   const missing = usePlan((s) => s.missing);
   const setView = usePlan((s) => s.setView);
@@ -380,26 +364,41 @@ function ResultsBody({ result }: { result: Result }) {
     setChart(test);
     document.querySelector('[aria-label="Charts"]')?.scrollIntoView({ block: 'start' });
   };
+  const openId = usePlan((s) => s.openScenarioId);
+  const many = usePlan((s) => s.scenarios.length >= 2);
   return (
-    <UpdatingState>
-      {banner && <div className="banner-bad">{banner}</div>}
-      <Goals result={result} onShowWhatIf={showWhatIf} dollars={dollars} setDollars={setDollars} />
-      <Adjusters result={result} />
-      <WarningsList />
-      <Charts
-        result={result}
-        chart={chart}
-        setChart={setChart}
-        dollars={dollars}
-        setDollars={setDollars}
-      />
-      <AuditDownload result={result} />
-    </UpdatingState>
+    <>
+      <UpdatingState>
+        {banner && <div className="banner-bad">{banner}</div>}
+        <Goals
+          result={result}
+          onShowWhatIf={showWhatIf}
+          dollars={dollars}
+          setDollars={setDollars}
+        />
+      </UpdatingState>
+      {/* Outside both fades: the comparison doesn't fade while the open scenario updates (SC8). */}
+      {many && <CompareScenarios />}
+      <UpdatingState>
+        {/* Switching scenarios drops unapplied slider moves (SC10). */}
+        <Adjusters key={openId} result={result} />
+        <WarningsList />
+        <Charts
+          result={result}
+          chart={chart}
+          setChart={setChart}
+          dollars={dollars}
+          setDollars={setDollars}
+        />
+        <AuditDownload result={result} />
+      </UpdatingState>
+    </>
   );
 }
 
 export function ResultsTab() {
   const status = useStatus();
+  const many = usePlan((s) => s.scenarios.length >= 2);
   const result = usePlan((s) => s.result);
   const error = usePlan((s) => s.error);
   const spouses = usePlan((s) => s.inputs.spouses);
@@ -419,6 +418,8 @@ export function ResultsTab() {
       </div>
       {status === 'incomplete' && <MissingList />}
       {status === 'error' && error && <IntegrityError error={error} />}
+      {/* With no results to show, the comparison still shows below (SC8). */}
+      {many && (status === 'incomplete' || (status === 'error' && error)) && <CompareScenarios />}
       {status !== 'incomplete' && status !== 'error' && result && <ResultsBody result={result} />}
     </div>
   );

@@ -50,6 +50,8 @@ export function runPath(
   const rows: YearRow[] = [];
   let lifetimeTaxNom = 0;
   let lifetimeTaxToday = 0;
+  let payTaxNom = 0;
+  let payTaxToday = 0;
   let totalShortfallNom = 0;
   let totalShortfallToday = 0;
   let firstShortfallYear: number | undefined;
@@ -79,6 +81,8 @@ export function runPath(
       row.estate.probateNom;
     lifetimeTaxNom += tax;
     lifetimeTaxToday += tax / f;
+    payTaxNom += solved.payTaxNom;
+    payTaxToday += solved.payTaxNom / f;
     if (row.shortfallNom > COVERED_TOLERANCE) {
       totalShortfallNom += row.shortfallNom;
       totalShortfallToday += row.shortfallNom / f;
@@ -104,6 +108,8 @@ export function runPath(
       totalShortfallToday,
       lifetimeTaxNom,
       lifetimeTaxToday,
+      payTaxNom,
+      payTaxToday,
       afterTaxLegacyNom: lastRow?.estate.afterTaxLegacyNom ?? 0,
       legacyIsPreTax: false,
       clawbackYears,

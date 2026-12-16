@@ -2,6 +2,7 @@
 // two of us" (S2), one card per person, fields in pairs, and for one person
 // the survivor income already being paid (S1).
 import { useEffect, useMemo, useState } from 'react';
+import { CHOICE_NAMES } from '../results/differenceFormat';
 import { cppAtStartFrom65 } from '../../engine/benefits/residence';
 import { rebaseConfig } from '../../engine/config/load';
 import { planValue } from '../../engine/config/read';
@@ -10,7 +11,7 @@ import { payFromGross } from '../../engine/tax/payroll';
 import { money, percent } from '../../state/format';
 import { usePlan } from '../../state/react';
 import type { Household, HouseholdBlock } from '../../state/store';
-import { tabFor } from './ResultsTab';
+import { tabFor } from '../../state/labels';
 import { bundledConfig, planConfig } from '../config';
 import { AgeInput, parseWhole } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
@@ -293,18 +294,21 @@ function HouseholdChoice() {
   const single = usePlan((st) => st.inputs.spouses.length === 1);
   const setHousehold = usePlan((st) => st.setHousehold);
   const setView = usePlan((st) => st.setView);
+  const openScenario = usePlan((st) => st.openScenario);
+  const many = usePlan((st) => st.scenarios.length >= 2);
   const [blocks, setBlocks] = useState<HouseholdBlock[]>([]);
   return (
     <section className="card" aria-label="Who the plan is for">
       <SegmentedChoice<Household>
         legend="Who the plan is for"
         options={[
-          { value: 'single', label: 'Just me' },
-          { value: 'couple', label: 'The two of us' },
+          { value: 'single', label: CHOICE_NAMES.household.single },
+          { value: 'couple', label: CHOICE_NAMES.household.couple },
         ]}
         value={single ? 'single' : 'couple'}
         onChange={(v) => setBlocks(setHousehold(v))}
       />
+      {many && <p className="hint same-everywhere">Same in every scenario</p>}
       {blocks.length > 0 && !single && (
         <div className="household-blocks" role="alert">
           <p>
@@ -313,11 +317,15 @@ function HouseholdChoice() {
           </p>
           <ul className="missing">
             {blocks.map((b) => (
-              <li key={b.path}>
+              <li key={`${b.scenarioId ?? ''}:${b.path}`}>
                 <button
                   type="button"
                   className="link"
-                  onClick={() => setView(tabFor(b.path), b.path)}
+                  onClick={() => {
+                    // A block in another scenario opens that scenario first (SC3).
+                    if (b.scenarioId) openScenario(b.scenarioId);
+                    setView(tabFor(b.path), b.path);
+                  }}
                 >
                   {b.label}
                 </button>

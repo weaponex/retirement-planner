@@ -1,4 +1,4 @@
-// Scenario pressure tests: random made-up households, from a 90-year-old couple
+// Random household tests: random made-up households, from a 90-year-old couple
 // with nothing saved to a working couple with millions and six assets, through
 // the whole path the app takes: the schema, the engine, the screens' rows and
 // the audit workbook. Each run checks what must hold for any plan.
@@ -19,7 +19,7 @@ import { randomPlan } from './helpers/randomPlan';
 
 const cfg = loadConfig();
 const TODAY = new Date('2026-06-01T00:00:00Z');
-const RUNS = Number(process.env.SCENARIO_RUNS ?? 40);
+const RUNS = Number(process.env.RANDOM_HOUSEHOLD_RUNS ?? 40);
 /** A cent, for sums of many rounded-free floats. */
 const CENT = 0.01;
 
@@ -55,7 +55,7 @@ function run(plan: PlanInputs): { inputs: PlanInputs; result: Result } {
 // Each plan takes up to about 100 ms to run with all three strategies.
 const TIMEOUT = 30_000 + RUNS * 300;
 
-describe('random households (scenario pressure tests)', { timeout: TIMEOUT }, () => {
+describe('random households (random household tests)', { timeout: TIMEOUT }, () => {
   it('every generated plan passes the schema and readiness', () => {
     fc.assert(
       fc.property(randomPlan, (plan) => {

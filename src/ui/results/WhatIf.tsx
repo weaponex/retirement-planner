@@ -3,22 +3,22 @@
 // fixed returns. Goal 3 is met when every test passes: spending covered every
 // year and the legacy goal met (WI7). Each test's detail, a table and total
 // savings by year, is its own tab of the Charts card (WI8, WI11).
-import type { ScenarioId, ScenarioOutcome } from '../../engine/types';
+import type { StressTestId, StressTestOutcome } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { ChartTable } from '../charts/ChartTable';
 import {
-  SCENARIO_COLOURS,
-  scenarioRows,
-  ScenarioChart,
-  useScenarioCombos,
-  useScenarioNames,
+  STRESS_TEST_COLOURS,
+  stressTestRows,
+  StressTestChart,
+  useStressTestCombos,
+  useStressTestNames,
   useStressSizes,
-} from '../charts/ScenarioChart';
+} from '../charts/StressTestChart';
 import { PhoneFold } from '../phone';
 
-/** Why a scenario fails, or an empty list when it passes (WI7). */
-export function whatIfFailures(o: ScenarioOutcome, goalToday: number): string[] {
+/** Why a stress test fails, or an empty list when it passes (WI7). */
+export function whatIfFailures(o: StressTestOutcome, goalToday: number): string[] {
   const out: string[] = [];
   if (!o.covered) out.push(`short from ${o.firstShortfallYear ?? '—'}`);
   if (goalToday > 0 && o.legacyToday < goalToday) {
@@ -27,7 +27,7 @@ export function whatIfFailures(o: ScenarioOutcome, goalToday: number): string[] 
   return out;
 }
 
-export type TestId = Exclude<ScenarioId, 'plan'>;
+export type TestId = Exclude<StressTestId, 'plan'>;
 
 /** What each stress test checks (WI11). */
 export const TEST_PURPOSE: Record<TestId, string> = {
@@ -38,17 +38,17 @@ export const TEST_PURPOSE: Record<TestId, string> = {
 };
 
 /** The stress tests, without the plan as entered. */
-const scenariosOnly = (all: ScenarioOutcome[]) => all.filter((o) => o.id !== 'plan');
+const stressTestsOnly = (all: StressTestOutcome[]) => all.filter((o) => o.id !== 'plan');
 
 /** A difference from the plan, signed, or "—" for the plan itself. */
-function versus(o: ScenarioOutcome, plan: ScenarioOutcome): string {
+function versus(o: StressTestOutcome, plan: StressTestOutcome): string {
   if (o.id === 'plan') return '—';
   const d = o.legacyToday - plan.legacyToday;
   return Math.abs(d) < 0.5 ? '$0' : `${d > 0 ? '+' : '−'}${money(Math.abs(d))}`;
 }
 
-function Swatch({ o }: { o: ScenarioOutcome }) {
-  return <span className="swatch" style={{ background: SCENARIO_COLOURS[o.id] }} />;
+function Swatch({ o }: { o: StressTestOutcome }) {
+  return <span className="swatch" style={{ background: STRESS_TEST_COLOURS[o.id] }} />;
 }
 
 function Mark({ pass }: { pass: boolean }) {
@@ -71,10 +71,10 @@ export function WhatIfGoal({
   goalToday: number;
   onShow: (test: TestId) => void;
 }) {
-  const scenarios = usePlan((s) => s.scenarios);
-  const names = useScenarioNames();
-  const combos = useScenarioCombos();
-  const runs = scenarios ? scenariosOnly(scenarios) : undefined;
+  const stressTests = usePlan((s) => s.stressTests);
+  const names = useStressTestNames();
+  const combos = useStressTestCombos();
+  const runs = stressTests ? stressTestsOnly(stressTests) : undefined;
   const failed = runs?.filter((o) => whatIfFailures(o, goalToday).length > 0) ?? [];
   const met = runs !== undefined && failed.length === 0;
   const cls = runs === undefined ? 'goal-card neutral' : met ? 'goal-card' : 'goal-card missed';
@@ -90,9 +90,9 @@ export function WhatIfGoal({
         )}
       </div>
       <p className="goal-title">Pass the stress test</p>
-      {scenarios === undefined ? (
+      {stressTests === undefined ? (
         <p className="note">Working out the what-ifs…</p>
-      ) : scenarios === null ? (
+      ) : stressTests === null ? (
         <p className="note">The what-ifs could not be worked out for this plan.</p>
       ) : (
         <>
@@ -101,8 +101,8 @@ export function WhatIfGoal({
               {runs!.length - failed.length} of {runs!.length}.
             </b>{' '}
             {met
-              ? 'This plan was able to cover your retirement spending and legacy goal under stress.'
-              : 'This plan failed the stress test.'}
+              ? 'Under these assumptions, spending and the legacy goal hold in every test.'
+              : `Under these assumptions, ${failed.length} fall short.`}
           </p>
           <ul className="what-if-list" aria-label="Stress tests">
             {runs!.map((o) => {
@@ -133,24 +133,21 @@ export function WhatIfGoal({
   );
 }
 
-function ScenarioTable({
+function StressTestTable({
   outcomes,
   goalToday,
 }: {
-  outcomes: ScenarioOutcome[];
+  outcomes: StressTestOutcome[];
   goalToday: number;
 }) {
   const plan = outcomes.find((o) => o.id === 'plan')!;
-  const names = useScenarioNames();
+  const names = useStressTestNames();
   return (
     <div className="scroll-x">
-      <table
-        className="what-if-table"
-        aria-label="What if: each scenario’s outcome, today’s dollars"
-      >
+      <table className="what-if-table" aria-label="Each stress test’s outcome, today’s dollars">
         <thead>
           <tr>
-            <th scope="col">Scenario</th>
+            <th scope="col">Stress test</th>
             <th scope="col">Spending covered</th>
             <th scope="col" className="num what-if-extra">
               Total shortfall
@@ -201,16 +198,16 @@ export function WhatIfPanel({
   table: boolean;
   goalToday: number;
 }) {
-  const scenarios = usePlan((s) => s.scenarios);
-  const names = useScenarioNames();
-  const combos = useScenarioCombos();
+  const stressTests = usePlan((s) => s.stressTests);
+  const names = useStressTestNames();
+  const combos = useStressTestCombos();
   const size = useStressSizes();
   const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
-  if (scenarios === undefined) return <p className="note">Working out the stress tests…</p>;
-  if (scenarios === null) {
+  if (stressTests === undefined) return <p className="note">Working out the stress tests…</p>;
+  if (stressTests === null) {
     return <p className="note">The stress tests could not be worked out for this plan.</p>;
   }
-  const runs = scenarios.filter((o) => o.id === 'plan' || o.id === test);
+  const runs = stressTests.filter((o) => o.id === 'plan' || o.id === test);
   const run = runs.find((o) => o.id === test);
   if (!run) return null;
   const why = whatIfFailures(run, goalToday);
@@ -226,7 +223,7 @@ export function WhatIfPanel({
         <Mark pass={why.length === 0} /> <strong>{combos[test]}.</strong> {TEST_PURPOSE[test]}{' '}
         {why.length === 0 ? 'Passes.' : `Fails: ${why.join(', ')}.`}
       </p>
-      <ScenarioTable outcomes={runs} goalToday={goalToday} />
+      <StressTestTable outcomes={runs} goalToday={goalToday} />
       <h3 className="range-sub">Total savings, today’s dollars</h3>
       <div className="legend">
         {runs.map((o) => (
@@ -239,18 +236,18 @@ export function WhatIfPanel({
       {table ? (
         <ChartTable
           caption={`Total savings by year, today’s dollars, for your plan and ${names[test]}`}
-          rows={scenarioRows(runs)}
+          rows={stressTestRows(runs)}
           columns={[
             { label: 'Year', value: (r) => r.year },
             ...runs.map((o) => ({
               label: names[o.id],
-              value: (r: ReturnType<typeof scenarioRows>[number]) =>
+              value: (r: ReturnType<typeof stressTestRows>[number]) =>
                 r[o.id] === undefined ? '—' : money(r[o.id]!),
             })),
           ]}
         />
       ) : (
-        <ScenarioChart outcomes={runs} />
+        <StressTestChart outcomes={runs} />
       )}
       <PhoneFold summary="What this test changes">
         <ul className="note what-if-notes">

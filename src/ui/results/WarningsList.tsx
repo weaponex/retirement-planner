@@ -6,7 +6,7 @@
 import type { Warning } from '../../engine/types';
 import { fieldLabel } from '../../state/labels';
 import { usePlan } from '../../state/react';
-import { tabFor } from '../tabs/ResultsTab';
+import { tabFor } from '../../state/labels';
 
 function InputLink({ path, children }: { path: string; children?: string }) {
   const setView = usePlan((s) => s.setView);

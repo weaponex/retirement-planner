@@ -1,25 +1,28 @@
 // What if (WI1 to WI6, WI11): the plan and three stress tests, each one run.
 import { describe, expect, it } from 'vitest';
-import { runPlan, runScenarios } from '../../src/engine/index';
-import { declineYearIndex, scaleRetirementSpending } from '../../src/engine/scenarios/scenarios';
-import { scenarioCombos } from '../../src/ui/charts/ScenarioChart';
+import { runPlan, runStressTests } from '../../src/engine/index';
+import {
+  declineYearIndex,
+  scaleRetirementSpending,
+} from '../../src/engine/stressTests/stressTests';
+import { stressTestCombos } from '../../src/ui/charts/StressTestChart';
 
 /** The bundled stress test sizes (WI9). */
 const EXTRA_YEARS = 5;
 const SPENDING_FACTOR = 1.15;
-import type { PlanInputs, ScenarioId, ScenarioOutcome } from '../../src/engine/types';
+import type { PlanInputs, StressTestId, StressTestOutcome } from '../../src/engine/types';
 import { whatIfFailures } from '../../src/ui/results/WhatIf';
 import { couplePlan } from './helpers/couplePlan';
 
 const TODAY = new Date(2026, 10, 24);
-const byId = (out: ScenarioOutcome[]) =>
-  Object.fromEntries(out.map((o) => [o.id, o])) as Record<ScenarioId, ScenarioOutcome>;
+const byId = (out: StressTestOutcome[]) =>
+  Object.fromEntries(out.map((o) => [o.id, o])) as Record<StressTestId, StressTestOutcome>;
 const legacyOf = (plan: PlanInputs) =>
   runPlan(plan, { revision: 1, appVersion: 't', today: TODAY }).goals.legacy.afterTaxLegacyToday;
 
-describe('runScenarios', () => {
+describe('runStressTests', () => {
   const plan = couplePlan();
-  const out = runScenarios(plan);
+  const out = runStressTests(plan);
   const s = byId(out);
   const longer = (p: PlanInputs) =>
     ({
@@ -29,7 +32,7 @@ describe('runScenarios', () => {
         lifeExpectancyTarget: x.lifeExpectancyTarget + EXTRA_YEARS,
       })),
     }) as PlanInputs;
-  const lastYear = (o: ScenarioOutcome) => o.savings.at(-1)!.year;
+  const lastYear = (o: StressTestOutcome) => o.savings.at(-1)!.year;
 
   it('runs the plan first, then the three stress tests in order (WI11)', () => {
     expect(out.map((o) => o.id)).toEqual(['plan', 'stagflation', 'bad_timing', 'lifestyle_creep']);
@@ -78,13 +81,13 @@ describe('stress test sizes from Settings (WI9)', () => {
         'planning.stress.extra_years': { value: 7, defaultTaxYear: 2026 },
       },
     };
-    const a = byId(runScenarios(plan));
-    const b = byId(runScenarios(harder));
+    const a = byId(runStressTests(plan));
+    const b = byId(runStressTests(harder));
     expect(b.stagflation.legacyToday).toBeLessThan(a.stagflation.legacyToday);
     expect(b.bad_timing.savings.at(-1)!.year).toBe(a.plan.savings.at(-1)!.year + 7);
     expect(b.lifestyle_creep.savings.at(-1)!.year).toBe(a.plan.savings.at(-1)!.year + 7);
     expect(
-      scenarioCombos({
+      stressTestCombos({
         lowerReturn: 0.02,
         marketFall: 0.25,
         inflation: 0.04,
@@ -146,7 +149,7 @@ describe('whatIfFailures (WI7)', () => {
       totalShortfallToday: 0,
       savings: [],
       ...(covered ? {} : { firstShortfallYear: 2041 }),
-    }) as ScenarioOutcome;
+    }) as StressTestOutcome;
   it('passes when spending is covered and the legacy meets the goal', () => {
     expect(whatIfFailures(o(true, 300_000), 250_000)).toEqual([]);
     expect(whatIfFailures(o(true, 0), 0)).toEqual([]);

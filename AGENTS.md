@@ -29,6 +29,8 @@ disagree, stop and ask the author.
 - Only `src/engine/assets/` changes asset state, and asset kinds are defined only in
   `src/engine/assets/kinds.ts`.
 - All user-facing text is conditional ("under these assumptions…"). Never "you should".
+- A new input field is classed as shared by every scenario or per scenario (SC3) and, if shared,
+  added to `SHARED_PATHS`.
 
 ## Personal data
 
@@ -44,8 +46,8 @@ Run `npm run typecheck && npm run lint && npm test`.
 Follow the stage order and gates in the design's Detailed Implementation Plan, and tag each
 green stage (`stage-0` … `stage-8`, `stage-assets` for the Assets stage, between stages 5
 and 6, `stage-s` for one-person plans, after stage 6, `stage-d` for borrowing against
-property, after `stage-s`, `stage-c` for long-term care, after `stage-d`, and `stage-r` for the
-range of outcomes, after `stage-c`).
+property, after `stage-s`, `stage-c` for long-term care, after `stage-d`, `stage-r` for the
+range of outcomes, after `stage-c`, and `stage-sc` for saved scenarios, after `stage-r`).
 
 ## Git
 

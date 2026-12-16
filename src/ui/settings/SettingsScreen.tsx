@@ -778,6 +778,7 @@ export function SettingsScreen() {
   const overrides = usePlan((s) => s.inputs.ruleOverrides);
   const resetAllRules = usePlan((s) => s.resetAllRules);
   const focus = usePlan((s) => s.focus);
+  const many = usePlan((s) => s.scenarios.length >= 2);
   const year = bundledConfig().taxYear;
   const changed = Object.keys(overrides ?? {});
   const [section, setSection] = useState<SectionId>('tax');
@@ -825,6 +826,7 @@ export function SettingsScreen() {
       <div className="settings-head">
         <div style={{ flex: '1 1 480px' }}>
           <h1 className="display">Rules and assumptions</h1>
+          {many && <p className="same-everywhere">Settings apply to every scenario.</p>}
           <p className="intro" style={{ marginTop: 6 }}>
             The {year} tax and benefit rules from CRA, Service Canada and Ontario, FP Canada’s
             returns, inflation and life expectancy, and the planner’s own choices, including the

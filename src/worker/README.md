@@ -9,7 +9,7 @@ One run posts the main `Result`, then the `Tips`, or an `EngineError`.
 ## Interface
 
 - `protocol.ts`: `RunRequest { type: 'run', inputs, revision, appVersion }`; `WorkerReply`
-  (`result`, `tips`, `scenarios` (What if, WI1) or `error`, each with its `revision`); `handleRun(request, post, today?)`.
+  (`result`, `tips`, `stressTests` (What if, WI1) or `error`, each with its `revision`); `handleRun(request, post, today?)`.
 - `engine.worker.ts`: the Worker entry; passes each message to `handleRun`.
 - `createWorker.ts`: `createWorker()`, the inlined Worker started from a `blob:` URL.
 - `client.ts`: `createEngineClient(makeWorker, appVersion, { onResult, onTips, onError })`:
@@ -20,9 +20,12 @@ One run posts the main `Result`, then the `Tips`, or an `EngineError`.
 - `[createWorker.ts]` The Worker bundle is inlined (`?worker&inline`) and started from a `blob:`
   URL, so it runs under the page's content security policy, whose `worker-src` allows `blob:`.
 - `[client.ts]` A newer revision sent while a run is in progress terminates the Worker and starts
-  a new one; replies for any revision but the latest are dropped.
+  a new one; replies for any revision or scenario but the latest are dropped. Every request and
+  reply carries `scenarioId` (SC9); `run(inputs, revision, scenarioId, { tips })` with `tips: false`
+  posts no tips; `stop()` ends a busy run without starting another. The store keeps two clients,
+  one for the open scenario and one for the others, each with its own Worker.
 - `[protocol.ts:handleRun]` A failed main run posts only an error. Failed tips are logged and
-  posted empty, so the results stay. What if's scenarios come third; failed scenarios are
+  posted empty, so the results stay. What if's stress tests come third; failed stress tests are
   logged and posted as `null`. The client keeps the Worker busy until they arrive, so an edit
   during them cancels them.
 - `[tsconfig.node.json, tsconfig.app.json]` Every file here except `engine.worker.ts` is in the
