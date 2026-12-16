@@ -115,12 +115,14 @@ describe('working-years budget (A26)', () => {
         const tol = 0.01;
         expect(Math.abs(row.incomeBySourceNom.work - b.payToday)).toBeLessThan(tol);
         expect(Math.abs(row.contributionsNom - b.contributionsToday)).toBeLessThan(tol);
-        // The budget leaves sales and purchases out (A26). The guard reads the
+        // The budget leaves sales, purchases and downsizes out (A26). The guard reads the
         // plan, not the row: an underwater sale shows no sales on the row and
         // its unpaid mortgage as an asset cost (F2).
         const event = p.ownedAssets.some(
           (a) =>
             (a.sale && 'year' in a.sale && a.sale.year === p.planStartYear) ||
+            // A downsize is a sale and a purchase in one.
+            a.downsize?.year === p.planStartYear ||
             (a.owned !== 'now' && a.owned.purchaseYear === p.planStartYear),
         );
         if (!event) {
