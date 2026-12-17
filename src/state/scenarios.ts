@@ -217,14 +217,33 @@ export function defaultScenarioName(scenarios: readonly { name: string }[]): str
   return `Scenario ${n}`;
 }
 
-/** A one-scenario plan named "Scenario 1" (a version 1 plan, or a lone draft). */
+/**
+ * A plan with no scenario yet (a version 1 plan, a lone draft, a new plan or
+ * the sample): one scenario with an empty name. The header offers "Create
+ * scenario", which names it (SC17).
+ */
 export function singleScenario(inputs: PlanDraft, meta: PlanFileMeta = {}): PlanFile {
   return {
     schemaVersion: 2,
-    scenarios: [{ id: 's1', name: 'Scenario 1', inputs }],
+    scenarios: [{ id: 's1', name: '', inputs }],
     openScenarioId: 's1',
     meta,
   };
+}
+
+/** True when the plan has no named scenario yet: one scenario, with an empty name (SC17). */
+export function noScenarioYet(scenarios: readonly { name: string }[]): boolean {
+  return scenarios.length === 1 && scenarios[0]!.name === '';
+}
+
+/**
+ * The file as the store keeps it. A lone scenario named "Scenario 1" was the
+ * unnamed default before SC17, so it becomes unnamed again.
+ */
+export function withLoneDefaultUnnamed(file: PlanFile): PlanFile {
+  const only = file.scenarios.length === 1 ? file.scenarios[0]! : undefined;
+  if (!only || only.name !== 'Scenario 1') return file;
+  return { ...file, scenarios: [{ ...only, name: '' }] };
 }
 
 /** True for a version 2 plan rather than a lone draft. */

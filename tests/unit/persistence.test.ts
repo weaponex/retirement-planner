@@ -304,7 +304,7 @@ describe('the saved plan, version 2 (SC7)', () => {
     const text = v1Text(completePlan());
     storage.setItem(LEGACY_KEY, text);
     const r = readSaved(storage, { appVersion: '9.9', now: TODAY });
-    expect(r.file?.scenarios.map((x) => x.name)).toEqual(['Scenario 1']);
+    expect(r.file?.scenarios.map((x) => x.name)).toEqual(['']);
     expect(storage.getItem(LEGACY_KEY)).toBe(text);
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!).schemaVersion).toBe(2);
     // A version 1 plan opens with identical results.

@@ -53,6 +53,8 @@ export const planFileSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'two scenarios have the same id' });
     }
     file.scenarios.forEach((s, i) => {
+      // A plan with no scenario yet has one scenario with an empty name (SC17).
+      if (s.name === '' && file.scenarios.length === 1) return;
       const others = file.scenarios.filter((_, j) => j !== i).map((o) => o.name);
       const v = validName(s.name, others);
       if (!v.ok || v.name !== s.name) {

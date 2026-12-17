@@ -17,7 +17,7 @@ import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice, TaxYearChip } from './results/ConfigNotice';
 import { ResultsBadge } from './results/ResultsBadge';
 import { ResultsBar } from './results/ResultsBar';
-import { ManageScenarios } from './scenarios/ManageScenarios';
+import { CreateScenario, ManageScenarios } from './scenarios/ManageScenarios';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { AssetsTab } from './tabs/AssetsTab';
 import { EstateTab } from './tabs/EstateTab';
@@ -555,39 +555,37 @@ function HouseholdNames() {
   return names ? <span className="household-names">{names}</span> : null;
 }
 
-/** The open scenario's name, a button that opens Manage scenarios (G-SC6). */
-function ScenarioButton({ withDot }: { withDot: boolean }) {
-  const name = usePlan(
-    (s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? 'Scenario 1',
-  );
+/**
+ * The scenario part of the header (SC17). With no scenario yet, a "Create
+ * Scenario" button that asks for a name; after that, the open scenario's name
+ * and a "Manage Scenarios" button that opens the list.
+ */
+function ScenarioControl({ withDot }: { withDot: boolean }) {
+  const name = usePlan((s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? '');
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => button.current?.focus());
+  };
   return (
-    <>
-      {withDot && (
+    <span className="scenario-control">
+      {withDot && name && (
         <span className="scenario-dot" aria-hidden="true">
           ·
         </span>
       )}
+      {name && <span className="scenario-name-head">{name}</span>}
       <button
         ref={button}
         type="button"
-        className="link scenario-button"
-        title="Manage scenarios"
-        aria-label={`Scenario: ${name}. Manage scenarios`}
+        className="btn scenario-button"
         onClick={() => setOpen(true)}
       >
-        {name}
+        {name ? 'Manage Scenarios' : 'Create Scenario'}
       </button>
-      {open && (
-        <ManageScenarios
-          onClose={() => {
-            setOpen(false);
-            button.current?.focus();
-          }}
-        />
-      )}
-    </>
+      {open && (name ? <ManageScenarios onClose={close} /> : <CreateScenario onClose={close} />)}
+    </span>
   );
 }
 
@@ -647,6 +645,7 @@ export function App() {
   const householdNames = useHouseholdNames();
   const [started, setStarted] = useState(false);
   const [firstRun, setFirstRun] = useState(() => !seenDisclaimer());
+  const welcome = empty && !started && view !== 'settings';
 
   // A link to an input opens its tab, then focuses the field.
   useEffect(() => {
@@ -667,7 +666,6 @@ export function App() {
       ?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [view]);
 
-  const welcome = empty && !started && view !== 'settings';
   return (
     <div className="app">
       <header className="app-header">
@@ -675,7 +673,7 @@ export function App() {
         {view === 'settings' ? (
           <>
             <span className="header-crumb">Settings</span>
-            <ScenarioButton withDot />
+            <ScenarioControl withDot />
             <span className="spacer" />
             <button
               type="button"
@@ -690,7 +688,7 @@ export function App() {
         ) : (
           <>
             <HouseholdNames />
-            <ScenarioButton withDot={householdNames !== null} />
+            {!welcome && <ScenarioControl withDot={householdNames !== null} />}
             <PlanMenu>
               <TaxYearChip />
               <span className="spacer" />
@@ -701,17 +699,22 @@ export function App() {
                 className="btn menu-import"
                 onLoaded={() => setStarted(true)}
               />
-              <ExportButton className="btn menu-export" />
-              <button
-                type="button"
-                className="btn menu-settings"
-                onClick={() => setView('settings')}
-              >
-                Settings
-              </button>
-              <p className="note phone-only">
-                Export saves this plan as a file on this device. The file is not encrypted.
-              </p>
+              {/* The landing page offers only Sample, New and Import (SC17). */}
+              {!welcome && (
+                <>
+                  <ExportButton className="btn menu-export" />
+                  <button
+                    type="button"
+                    className="btn menu-settings"
+                    onClick={() => setView('settings')}
+                  >
+                    Settings
+                  </button>
+                  <p className="note phone-only">
+                    Export saves this plan as a file on this device. The file is not encrypted.
+                  </p>
+                </>
+              )}
             </PlanMenu>
           </>
         )}

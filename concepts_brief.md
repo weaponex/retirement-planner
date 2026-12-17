@@ -235,7 +235,7 @@ The tab is a thin list of presets over one general asset model with a few tax fl
 - A plan holds at most 3 named scenarios of one household (one person or a couple).
 - Names, sex and birth dates are shared; everything else is a full copy in each scenario. A shared base with per-scenario overrides was rejected as too hard to manage when the base and a scenario disagree.
 - Editing works as it does today. The open scenario's name is always visible.
-- A **Manage scenarios** button creates, opens and deletes scenarios.
+- A **Manage Scenarios** button lists the scenarios to load, rename, clone or delete. A plan starts with no scenario: a **Create Scenario** button asks only for a name, which the plan as it is takes (SC17, 2026-12-16).
 - Each input tab has a **Copy to other scenarios** button. It lists that tab's fields that differ from the other scenarios, with the user's recent edits already ticked, and the user picks which scenarios receive them. Copying the whole tab was rejected because it would overwrite the very choice a scenario tests (for example, "sell in 2030").
 - Results gains a section comparing the open scenario with the others on the three goals, with the inputs that differ.
 - Constraint: as few inputs as possible, but the user must always know what is the same and what differs between scenarios.

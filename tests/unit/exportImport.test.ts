@@ -35,7 +35,7 @@ describe('exportPlan (AR2-X1)', () => {
     const parsed = JSON.parse(file.text);
     expect(parsed).toEqual({
       schemaVersion: 2,
-      scenarios: [{ id: 's1', name: 'Scenario 1', inputs: plan }],
+      scenarios: [{ id: 's1', name: '', inputs: plan }],
       openScenarioId: 's1',
       meta: {
         savedAt: '2026-11-25T12:00:00.000Z',
@@ -213,5 +213,23 @@ describe('one-person plans in the plan file (Stage S, SS7)', () => {
     );
     expect(found).toContain('ownedAssets.0.owner: In a plan for one person, you own it');
     expect(found).toContain('ownedAssets.0.sale: A plan for one person has no first death');
+  });
+});
+
+describe('a plan with no scenario yet (SC17)', () => {
+  it('accepts an empty name only for a lone scenario', async () => {
+    const { planFileProblem } = await import('../../src/state/persistence/planFileSchema');
+    const plan = completePlan();
+    expect(planFileProblem(singleScenario(plan))).toBeUndefined();
+    const two: PlanFile = {
+      schemaVersion: 2,
+      scenarios: [
+        { id: 's1', name: '', inputs: plan },
+        { id: 's2', name: 'Other', inputs: plan },
+      ],
+      openScenarioId: 's1',
+      meta: {},
+    };
+    expect(planFileProblem(two)).toMatch(/enter a name/);
   });
 });

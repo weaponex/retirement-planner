@@ -23,8 +23,9 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   asset from a file still edits), `SpendingTab` (Total spending, a closed, read-only section adding each stage's living costs and the asset costs as entered, from `spendingTotals.ts`; the stage boxes from before retirement to the later years; Care at the end of life, a row per spouse, with a Care column in Total spending, Stage C; the asset-costs notice, A4), `WithdrawalsTab` (the 15-row breakdown, with rent,
   sales, asset costs and purchases), `EstateTab` (the property lines point to Assets),
   `ResultsTab`.
-- `scenarios/ManageScenarios.tsx` (Stage SC): the dialog the header's scenario button opens: Open,
-  Rename, Delete and "New scenario (a copy of …)".
+- `scenarios/ManageScenarios.tsx` (Stage SC, SC17): the header's two scenario dialogs. Create
+  Scenario asks for a first name; Manage Scenarios lists each scenario with Load, Rename, Clone and
+  Delete.
 - `settings/SettingsScreen.tsx`: a section list with badges, the filters and search, and one
   section at a time (AR2-T1); `SECTIONS` places every shown key once (`HIDDEN` leaves out the
   placement presets); `FILTER_UNCHECKED` is the focus value that opens the unchecked list.

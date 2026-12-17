@@ -152,6 +152,15 @@ export function CompareScenarios() {
     </>
   );
 
+  // Both tables share these widths, so each scenario's column lines up (SC17).
+  const colgroup = (
+    <colgroup>
+      <col className="compare-label-col" />
+      {columns.map((c) => (
+        <col key={c.entry.id} />
+      ))}
+    </colgroup>
+  );
   return (
     <section className="card compare-scenarios" aria-label="Compare scenarios">
       <h2 className="card-title">Compare scenarios</h2>
@@ -178,6 +187,7 @@ export function CompareScenarios() {
         </div>
       ) : (
         <table className="compare-table" aria-label="Each scenario’s outcome, today’s dollars">
+          {colgroup}
           <thead>
             <tr>
               <th scope="col" />
@@ -214,6 +224,7 @@ export function CompareScenarios() {
         [...byTab].map(([tab, list]) => {
           const table = (
             <table className="compare-table differs" aria-label={`What differs: ${TAB_NAMES[tab]}`}>
+              {!phone && colgroup}
               <thead>
                 <tr>
                   <th scope="col">{TAB_NAMES[tab]}</th>

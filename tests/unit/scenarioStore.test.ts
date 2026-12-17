@@ -68,7 +68,7 @@ afterEach(() => vi.useRealTimers());
 describe('new, open, rename and delete', () => {
   it('names new scenarios "Scenario 2", then "Scenario 3", opens each and refuses a fourth', () => {
     const { st } = setup();
-    expect(st().scenarios.map((s) => s.name)).toEqual(['Scenario 1']);
+    expect(st().scenarios.map((s) => s.name)).toEqual(['']);
     expect(st().newScenario()).toBe('s2');
     expect(st().openScenarioId).toBe('s2');
     expect(st().newScenario()).toBe('s3');

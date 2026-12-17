@@ -87,37 +87,103 @@ describe('Compare scenarios', () => {
   });
 });
 
-describe('the scenario button and Manage scenarios', () => {
-  it('names the open scenario in the header and opens the dialog, returning focus on close', () => {
-    renderApp(completePlan());
-    const button = screen.getByRole('button', { name: /Scenario: Scenario 1/ });
-    fireEvent.click(button);
-    const dialog = screen.getByRole('dialog', { name: 'Scenarios' });
-    expect(document.activeElement?.textContent).toBe('Scenarios');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(button);
+describe('Create Scenario and Manage Scenarios (SC17)', () => {
+  it('shows no scenario control, Settings or Export on the landing page', () => {
+    renderApp();
+    expect(screen.getByRole('button', { name: 'Sample' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Create Scenario|Manage Scenarios/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
   });
 
-  it('makes a copy, renames it at once, and asks before deleting', () => {
+  it('offers Create Scenario with no scenario yet, and asks only for a name', () => {
     const { store } = renderApp(completePlan());
-    fireEvent.click(screen.getByRole('button', { name: /Scenario: Scenario 1/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'New scenario (a copy of Scenario 1)' }));
-    const input = screen.getByLabelText('Name for Scenario 2') as HTMLInputElement;
+    expect(screen.queryByText('Scenario 1')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Create Scenario' });
+    fireEvent.click(button);
+    const dialog = screen.getByRole('dialog', { name: 'Create Scenario' });
+    const input = within(dialog).getByLabelText('Scenario name');
+    expect(document.activeElement).toBe(input);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(within(dialog).getByRole('alert').textContent).toBe('Enter a name.');
+    fireEvent.change(input, { target: { value: '  Keep the cottage ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(store.getState().scenarios.map((s) => s.name)).toEqual(['Keep the cottage']);
+    expect(screen.getByText('Keep the cottage')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Manage Scenarios' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create Scenario' })).toBeNull();
+  });
+
+  it('lists each scenario with Load, Rename, Clone and Delete, and closes', () => {
+    const { store } = renderApp(twoScenarios());
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Scenarios' }));
+    const dialog = screen.getByRole('dialog', { name: 'Manage Scenarios' });
+    expect(document.activeElement?.textContent).toBe('Manage Scenarios');
+    for (const action of ['Rename', 'Clone', 'Delete']) {
+      expect(
+        within(dialog).getByRole('button', { name: `${action} Keep the cottage` }),
+      ).toBeTruthy();
+      expect(within(dialog).getByRole('button', { name: `${action} CPP at 65` })).toBeTruthy();
+    }
+    // The open scenario has no Load.
+    expect(within(dialog).queryByRole('button', { name: 'Load Keep the cottage' })).toBeNull();
+
+    // Clone leaves the open scenario open and starts renaming the copy.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clone CPP at 65' }));
+    expect(store.getState().openScenarioId).toBe('s1');
+    const input = within(dialog).getByLabelText('Name for Scenario 2') as HTMLInputElement;
     expect(input.value).toBe('Scenario 2');
-    fireEvent.change(input, { target: { value: 'Scenario 1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('alert').textContent).toMatch(/Another scenario/);
-    fireEvent.change(input, { target: { value: 'Sell the cottage' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(store.getState().scenarios.map((s) => s.name)).toEqual([
-      'Scenario 1',
-      'Sell the cottage',
-    ]);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Sell the cottage' }));
-    expect(screen.getByText("Delete “Sell the cottage”? This can't be undone.")).toBeTruthy();
+    fireEvent.change(input, { target: { value: 'cpp at 65' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/Another scenario/);
+    fireEvent.change(input, { target: { value: 'CPP at 70' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const s3 = store.getState().scenarios.find((s) => s.name === 'CPP at 70')!;
+    expect(s3.inputs.spouses[0]!.cppStartAge).toBe(65);
+    // At 3 scenarios there is no Clone.
+    expect(within(dialog).queryByRole('button', { name: /^Clone/ })).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete CPP at 70' }));
+    expect(screen.getByText(/Delete “CPP at 70”\? Its inputs are removed\./)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(store.getState().scenarios).toHaveLength(2);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Load CPP at 65' }));
+    expect(store.getState().openScenarioId).toBe('s2');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('CPP at 65')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Scenarios' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('deleting the last scenario keeps the inputs and brings back Create Scenario', () => {
+    const { store } = renderApp(completePlan());
+    fireEvent.click(screen.getByRole('button', { name: 'Create Scenario' }));
+    fireEvent.change(screen.getByLabelText('Scenario name'), { target: { value: 'Base' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    const inputs = store.getState().inputs;
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Scenarios' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Base' }));
+    expect(screen.getByText(/The plan keeps its inputs, with no scenario\./)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(store.getState().scenarios).toHaveLength(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(store.getState().scenarios.map((s) => s.name)).toEqual(['']);
+    expect(store.getState().inputs).toBe(inputs);
+    expect(screen.getByRole('button', { name: 'Create Scenario' })).toBeTruthy();
+  });
+
+  it('treats a lone scenario named "Scenario 1" from before SC17 as no scenario', () => {
+    const { store } = renderApp({
+      schemaVersion: 2,
+      scenarios: [{ id: 's1', name: 'Scenario 1', inputs: completePlan() }],
+      openScenarioId: 's1',
+      meta: {},
+    });
+    expect(store.getState().scenarios[0]!.name).toBe('');
+    expect(screen.getByRole('button', { name: 'Create Scenario' })).toBeTruthy();
   });
 
   it('says every scenario is replaced in the confirmations', () => {

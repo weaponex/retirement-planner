@@ -104,7 +104,7 @@ export function recoverPlan(data: unknown): { file?: PlanFile; leftOut: string[]
       return;
     }
     let name = typeof x.name === 'string' ? x.name.trim().slice(0, MAX_SCENARIO_NAME) : '';
-    if (!name) name = `Scenario ${i + 1}`;
+    if (!name && raw.length > 1) name = `Scenario ${i + 1}`;
     while (kept.some((k) => k.name.toLowerCase() === name.toLowerCase())) {
       name = `${name.slice(0, MAX_SCENARIO_NAME - 4)} (2)`;
     }

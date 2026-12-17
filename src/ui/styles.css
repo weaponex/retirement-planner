@@ -81,13 +81,30 @@ p {
   color: var(--note);
   margin: 0 -4px;
 }
-.scenario-button {
-  flex-shrink: 0;
+.scenario-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.scenario-name-head {
   font-size: 13px;
+  color: var(--label);
+  min-width: 0;
   max-width: 14em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.scenario-button {
+  flex-shrink: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.scenario-create {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .same-everywhere {
   font-size: 12px;
@@ -2183,9 +2200,10 @@ fieldset:disabled .choice-card {
     display: block;
   }
 
-  /* PH1: one line, the plan buttons behind ⋯ */
+  /* PH1: one line, the plan buttons behind ⋯; the scenario name and its
+     button on a second line (SC17). */
   .app-header {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 8px 12px;
     position: relative;
@@ -2195,8 +2213,8 @@ fieldset:disabled .choice-card {
     white-space: nowrap;
   }
   .household-names {
-    /* Shortened first, so the scenario button sits right after it (SC, G-SC6). */
-    flex: 0 1 auto;
+    /* Takes the room left on the first line and shortens, so it never wraps (SC17). */
+    flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2204,6 +2222,20 @@ fieldset:disabled .choice-card {
   }
   .header-crumb {
     flex: 1;
+  }
+  .scenario-control {
+    order: 10;
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .scenario-control .scenario-dot {
+    display: none;
+  }
+  .scenario-name-head {
+    max-width: none;
+  }
+  .scenario-button {
+    margin-left: auto;
   }
   .plan-menu {
     display: block;
@@ -2756,6 +2788,17 @@ fieldset:disabled .choice-card {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  table-layout: fixed;
+}
+.compare-table .compare-label-col {
+  width: 32%;
+}
+.compare-table td,
+.compare-table th {
+  overflow-wrap: anywhere;
+}
+.compare-fold .compare-table {
+  table-layout: auto;
 }
 .compare-table th,
 .compare-table td {

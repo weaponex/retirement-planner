@@ -41,9 +41,11 @@ import {
   keepRetirementAge,
   MAX_SCENARIOS,
   nextScenarioId,
+  noScenarioYet,
   singleScenario,
   syncShared,
   validName,
+  withLoneDefaultUnnamed,
   type PlanFile,
   type ScenarioEntry,
   type ScenarioId,
@@ -153,7 +155,12 @@ export interface PlanState {
    */
   loadPlan(plan: PlanDraft | PlanFile, opts?: { keepExportDate?: boolean }): void;
   /** Copies the open scenario as "Scenario <n>" and opens it; undefined at 3. */
-  newScenario(): ScenarioId | undefined;
+  /**
+   * Copies scenario `from` (the open one by default) as a new scenario and opens
+   * the copy, unless `open` is false. A plan with no scenario yet names its
+   * scenario "Scenario 1" first.
+   */
+  newScenario(from?: string, opts?: { open?: boolean }): ScenarioId | undefined;
   openScenario(id: string): void;
   /** Renames a scenario; returns why the name can't be used, or undefined when done. */
   renameScenario(id: string, name: string): string | undefined;
@@ -462,7 +469,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
     }
 
     const given = options.initial ?? emptyPlan(cfg, now());
-    const file = isPlanFile(given) ? given : singleScenario(given);
+    const file = withLoneDefaultUnnamed(isPlanFile(given) ? given : singleScenario(given));
     const scenarios0 = file.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
     const open0 = scenarios0.find((e) => e.id === file.openScenarioId) ?? scenarios0[0]!;
     const initial = open0.inputs;
@@ -536,7 +543,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         else set({ inputs: { ...get().inputs } });
       },
       loadPlan(plan, opts = {}) {
-        const file = isPlanFile(plan) ? plan : singleScenario(plan);
+        const file = withLoneDefaultUnnamed(isPlanFile(plan) ? plan : singleScenario(plan));
         const scenarios = file.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
         const openEntry = scenarios.find((e) => e.id === file.openScenarioId) ?? scenarios[0]!;
         const running = queue.running();
@@ -566,15 +573,21 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         change(openEntry.inputs, undefined, true);
         if (opts.keepExportDate) set({ changedSinceExport: changedSince(file.meta) });
       },
-      newScenario() {
+      newScenario(from, opts = {}) {
+        if (noScenarioYet(get().scenarios)) {
+          set({ scenarios: get().scenarios.map((e) => ({ ...e, name: 'Scenario 1' })) });
+        }
         const s = get();
         const id = nextScenarioId(s.scenarios);
         if (!id || s.scenarios.length >= MAX_SCENARIOS) return undefined;
+        const source = from ?? s.openScenarioId;
+        const entry = s.scenarios.find((e) => e.id === source);
+        if (!entry) return undefined;
         const revision = s.revision + 1;
         const copy: ScenarioEntry = {
           id,
           name: defaultScenarioName(s.scenarios),
-          inputs: structuredClone(s.inputs),
+          inputs: structuredClone(source === s.openScenarioId ? s.inputs : entry.inputs),
         };
         set({
           scenarios: [
@@ -585,7 +598,9 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           changedAt: { ...s.changedAt, [id]: revision },
           changedSinceExport: true,
         });
-        open(id);
+        // Clone in Manage Scenarios leaves the copy closed (SC17); client #2 works it out.
+        if (opts.open === false) pump();
+        else open(id);
         return id;
       },
       openScenario(id) {
@@ -604,7 +619,15 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       deleteScenario(id) {
         const s = get();
-        if (s.scenarios.length <= 1 || !s.scenarios.some((e) => e.id === id)) return;
+        if (!s.scenarios.some((e) => e.id === id)) return;
+        // Deleting the last scenario keeps its inputs as the plan, with no scenario (SC17).
+        if (s.scenarios.length === 1) {
+          set({
+            scenarios: s.scenarios.map((e) => ({ ...e, name: '' })),
+            changedSinceExport: true,
+          });
+          return;
+        }
         stopOther(id);
         if (id === s.openScenarioId) open(s.scenarios.find((e) => e.id !== id)!.id);
         const after = get();
