@@ -2,7 +2,7 @@
 // costs as entered, held at the stage's start.
 import { describe, expect, it } from 'vitest';
 import { setAt, type PlanDraft } from '../../src/state/draft';
-import { assetCostsIn, stageTotals } from '../../src/ui/tabs/spendingTotals';
+import { assetCostsIn, nonHomeMonthly, stageTotals } from '../../src/ui/tabs/spendingTotals';
 import { completePlan } from './helpers/draftPlan';
 
 type Asset = PlanDraft['ownedAssets'][number];
@@ -204,5 +204,35 @@ describe('the Care stage (Stage C, C6)', () => {
       ['Care, Alex', 2052, 3_000],
       ['Care, Sam', 2057, 3_000],
     ]);
+  });
+});
+
+describe('nonHomeMonthly (SC19)', () => {
+  const car: Asset = {
+    id: 'vehicle-1',
+    kind: 'vehicle',
+    name: 'Car',
+    owner: 0,
+    owned: 'now',
+    valueToday: 30_000,
+    growth: { mode: 'fixed', rate: -0.15 },
+    costs: { insuranceYearToday: 1_200 },
+  };
+
+  it('takes the home’s own costs off the active-years total, and keeps other assets’', () => {
+    // Active years: $5,000 living + the home's $600 + the car's $100.
+    expect(nonHomeMonthly(plan([home, car]))).toBeCloseTo(5_100, 6);
+  });
+
+  it('takes the Home category group off too in "By category"', () => {
+    let d = setAt(plan([home]), 'spending.mode', 'by_category');
+    d = setAt(d, 'spending.categories.mortgage_rent.monthlyToday', 1_800);
+    d = setAt(d, 'spending.categories.hydro.monthlyToday', 200);
+    d = setAt(d, 'spending.categories.groceries.monthlyToday', 1_000);
+    expect(nonHomeMonthly(d)).toBeCloseTo(1_000, 6);
+  });
+
+  it('is undefined while the active years have no start year', () => {
+    expect(nonHomeMonthly(setAt(plan(), 'spouses.0.retirementYear', null))).toBeUndefined();
   });
 });

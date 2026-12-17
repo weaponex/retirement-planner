@@ -366,3 +366,19 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
     };
   });
 }
+
+/**
+ * Spending on everything but the home in the active years, a month in today's
+ * dollars (SC19): the Active years total less the Home category group and
+ * every cost of a home on the Assets tab (its mortgage and HELOC interest
+ * included). With one total for living costs, all of it counts. Undefined
+ * while the active years have no start year.
+ */
+export function nonHomeMonthly(draft: PlanDraft): number | undefined {
+  const active = stageTotals(draft).find((t) => t.id === 'active');
+  if (!active || active.startYear === null) return undefined;
+  const homeAssets = (draft.ownedAssets ?? [])
+    .filter((a) => a.kind === 'home')
+    .reduce((t, a) => t + (active.assets[a.id] ?? []).reduce((u, x) => u + x.monthly, 0), 0);
+  return active.total - (active.groups.home ?? 0) - homeAssets;
+}

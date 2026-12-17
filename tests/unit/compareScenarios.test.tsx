@@ -58,6 +58,7 @@ describe('Compare scenarios', () => {
       'After-tax legacy',
       'Stress tests',
       'Lifetime tax, pay included',
+      'Non-home spending, active years',
     ]);
     expect(table.textContent).toMatch(/of 3/);
     const differs = screen.getByRole('table', { name: 'What differs: Withdrawals' });
@@ -244,7 +245,13 @@ describe('the best scenario in each row (SC18)', () => {
   const cell = (score?: number) => (score === undefined ? { text: '' } : { text: '', score });
   const row = (id: string, s: (number | undefined)[]) => ({
     id,
-    cells: { spending: cell(s[0]), legacy: cell(s[1]), stress: cell(s[2]), tax: cell(s[3]) },
+    cells: {
+      spending: cell(s[0]),
+      legacy: cell(s[1]),
+      stress: cell(s[2]),
+      tax: cell(s[3]),
+      nonHome: cell(s[4]),
+    },
   });
 
   it('marks the highest score, ties included, and nothing when all are equal', () => {

@@ -12,6 +12,7 @@ import { scenarioDifferences } from '../../state/scenarioDifferences';
 import type { ScenarioEntry } from '../../state/scenarios';
 import type { TabId } from '../../state/store';
 import { usePhone } from '../phone';
+import { nonHomeMonthly } from '../tabs/spendingTotals';
 import { formatDifference } from './differenceFormat';
 import { whatIfFailures } from './WhatIf';
 
@@ -39,11 +40,22 @@ interface Column {
 type Cell = { text: string; action?: 'open'; score?: number };
 
 /** One column's rows; a state ("Working out…", "Incomplete" and so on) fills every row. */
-function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax', Cell> {
-  const all = (cell: Cell) => ({ spending: cell, legacy: cell, stress: cell, tax: cell });
+function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax' | 'nonHome', Cell> {
+  const all = (cell: Cell) => ({
+    spending: cell,
+    legacy: cell,
+    stress: cell,
+    tax: cell,
+    nonHome: cell,
+  });
   if (c.missing && c.missing.length > 0) return all({ text: 'Incomplete', action: 'open' });
-  if (c.error && c.current) return all({ text: 'Couldn’t work this out', action: 'open' });
-  if (!c.result || !c.current) return all({ text: 'Working out…' });
+  // Worked out from the inputs, so it shows while the run is still going (SC19).
+  const n = nonHomeMonthly(c.entry.inputs);
+  const nonHome: Cell =
+    n === undefined ? { text: '—' } : { text: `${money(n)}/mo`, score: Math.round(n) };
+  if (c.error && c.current)
+    return { ...all({ text: 'Couldn’t work this out', action: 'open' }), nonHome };
+  if (!c.result || !c.current) return { ...all({ text: 'Working out…' }), nonHome };
   const g = c.result.goals;
   const goal = c.entry.inputs.estate.legacyGoalToday ?? 0;
   const legacy = g.legacy.afterTaxLegacyToday;
@@ -76,6 +88,7 @@ function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax', Cell
       text: money(s.lifetimeTaxToday + s.payTaxToday),
       score: -Math.round(s.lifetimeTaxToday + s.payTaxToday),
     },
+    nonHome,
   };
 }
 
@@ -86,6 +99,7 @@ const ROWS: { key: RowKey; label: string }[] = [
   { key: 'legacy', label: 'After-tax legacy' },
   { key: 'stress', label: 'Stress tests' },
   { key: 'tax', label: 'Lifetime tax, pay included' },
+  { key: 'nonHome', label: 'Non-home spending, active years' },
 ];
 
 /**
@@ -268,7 +282,9 @@ export function CompareScenarios() {
       )}
       <p className="note">
         All in today’s dollars. “Best” marks the strongest scenario in each row: spending covered
-        longest, the largest legacy, the most stress tests passed and the least tax.
+        longest, the largest legacy, the most stress tests passed, the least tax and the most to
+        spend on things other than the home. Non-home spending is the Spending tab’s active-years
+        total a month less the Home costs and the home’s own costs on Assets.
         {goals.size > 1 &&
           ' The scenarios have different legacy goals; each is measured against its own.'}
       </p>
