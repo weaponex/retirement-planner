@@ -160,8 +160,11 @@ export function assetCostsIn(
   if (b?.kind === 'heloc' && year === planStart && num(b.balanceNom) > 0) {
     out.push({ label: 'HELOC interest', monthly: (num(b.balanceNom) * num(b.rate)) / MONTHS });
   }
-  // Money borrowed to invest is owed until a sale (D21), so its interest runs in every stage.
-  if (b?.kind === 'heloc' && a.owned === 'now' && num(b.investNom) > 0) {
+  // Money borrowed to invest is owed until a sale (D21), so its interest runs in every stage
+  // until then. A downsize is a sale too: it pays the HELOC off, and the smaller home owes nothing.
+  const downsized =
+    a.downsize?.year !== null && a.downsize?.year !== undefined && year >= a.downsize.year;
+  if (b?.kind === 'heloc' && a.owned === 'now' && num(b.investNom) > 0 && !downsized) {
     out.push({
       label: 'HELOC interest, invested (deducted)',
       monthly: (num(b.investNom) * num(b.rate)) / MONTHS,

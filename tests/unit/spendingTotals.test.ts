@@ -125,6 +125,12 @@ describe('assetCostsIn', () => {
       label: 'HELOC interest, invested (deducted)',
       monthly: 600,
     });
+    // A downsize is a sale: it pays the HELOC off, so the smaller home has no HELOC interest.
+    const downsized: Asset = { ...invested, downsize: { year: 2032, toPriceToday: 500_000 } };
+    const labels = (year: number) => assetCostsIn(downsized, year, 2026).map((x) => x.label);
+    expect(labels(2031)).toContain('HELOC interest, invested (deducted)');
+    expect(labels(2032)).not.toContain('HELOC interest, invested (deducted)');
+    expect(labels(2040)).not.toContain('HELOC interest, invested (deducted)');
 
     const car: Asset = {
       id: 'vehicle-1',
