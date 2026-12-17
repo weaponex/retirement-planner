@@ -7,6 +7,7 @@ import { setAt } from '../../src/state/draft';
 import type { PlanFile } from '../../src/state/scenarios';
 import { completePlan } from './helpers/draftPlan';
 import { renderApp } from './helpers/renderApp';
+import { bestIds } from '../../src/ui/results/CompareScenarios';
 
 afterEach(cleanup);
 
@@ -236,5 +237,43 @@ describe('save notices (Stage SC)', () => {
     expect(
       screen.getByText('This plan couldn’t be saved: names clash. Your last save is kept.'),
     ).toBeTruthy();
+  });
+});
+
+describe('the best scenario in each row (SC18)', () => {
+  const cell = (score?: number) => (score === undefined ? { text: '' } : { text: '', score });
+  const row = (id: string, s: (number | undefined)[]) => ({
+    id,
+    cells: { spending: cell(s[0]), legacy: cell(s[1]), stress: cell(s[2]), tax: cell(s[3]) },
+  });
+
+  it('marks the highest score, ties included, and nothing when all are equal', () => {
+    const best = bestIds([row('s1', [Infinity, 500, 3, -900]), row('s2', [2040, 700, 3, -800])]);
+    expect([...best.spending]).toEqual(['s1']);
+    expect([...best.legacy]).toEqual(['s2']);
+    expect([...best.stress]).toEqual([]);
+    expect([...best.tax]).toEqual(['s2']);
+    const tie = bestIds([row('a', [1, 9, 2, 0]), row('b', [1, 9, 3, 0]), row('c', [0, 9, 3, 0])]);
+    expect([...tie.spending]).toEqual(['a', 'b']);
+    expect([...tie.stress]).toEqual(['b', 'c']);
+  });
+
+  it('marks nothing in a row while any scenario has no score yet', () => {
+    const best = bestIds([
+      row('s1', [Infinity, 500, undefined, -1]),
+      row('s2', [2040, 700, 2, -2]),
+    ]);
+    expect(best.stress.size).toBe(0);
+    expect([...best.legacy]).toEqual(['s2']);
+  });
+
+  it('tags the best cells in the table', () => {
+    renderApp(twoScenarios(), { stressTests: true });
+    nav('Results');
+    const table = screen.getByRole('table', { name: 'Each scenario’s outcome, today’s dollars' });
+    const tagged = within(table).queryAllByText('Best');
+    expect(tagged.length).toBeGreaterThan(0);
+    tagged.forEach((t) => expect(t.closest('td')!.className).toContain('best'));
+    expect(table.querySelectorAll('td.best').length).toBe(tagged.length);
   });
 });

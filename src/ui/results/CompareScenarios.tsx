@@ -1,6 +1,6 @@
 // Compare scenarios (design: Saved scenarios, part 7; SC8, SC14, SC16): a
 // column per scenario, the open one first, with each goal's outcome in today's
-// dollars, then "What differs", grouped by tab. Shown with 2 or more scenarios.
+// dollars, the best in each row marked (SC18), then "What differs", grouped by tab. Shown with 2 or more scenarios.
 // On a phone the table becomes one card per scenario and each tab's
 // differences fold.
 import { useMemo } from 'react';
@@ -35,7 +35,8 @@ interface Column {
   current: boolean;
 }
 
-type Cell = { text: string; action?: 'open' };
+/** A row's text, and a score where higher is better, when there is a result to rank (SC18). */
+type Cell = { text: string; action?: 'open'; score?: number };
 
 /** One column's rows; a state ("Working out…", "Incomplete" and so on) fills every row. */
 function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax', Cell> {
@@ -51,31 +52,66 @@ function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax', Cell
   return {
     spending: {
       text: g.spending.met ? 'Every year' : `Short from ${g.spending.firstShortfallYear ?? '—'}`,
+      // Covered every year ranks first; otherwise a later first short year is better.
+      score: g.spending.met ? Infinity : (g.spending.firstShortfallYear ?? -Infinity),
     },
     legacy: {
       text:
         goal > 0
           ? `${money(legacy)} (goal ${money(goal)}): ${legacy >= goal ? 'meets goal' : `${money(goal - legacy)} below goal`}`
           : money(legacy),
+      score: Math.round(legacy),
     },
-    stress: {
-      text:
-        c.stressTests === undefined
-          ? 'Working out…'
-          : c.stressTests === null || !tests
-            ? '—'
-            : `${tests.filter((o) => whatIfFailures(o, goal).length === 0).length} of ${tests.length}`,
+    stress:
+      c.stressTests === undefined
+        ? { text: 'Working out…' }
+        : c.stressTests === null || !tests
+          ? { text: '—' }
+          : (() => {
+              const passed = tests.filter((o) => whatIfFailures(o, goal).length === 0).length;
+              return { text: `${passed} of ${tests.length}`, score: passed };
+            })(),
+    // Less tax is better.
+    tax: {
+      text: money(s.lifetimeTaxToday + s.payTaxToday),
+      score: -Math.round(s.lifetimeTaxToday + s.payTaxToday),
     },
-    tax: { text: money(s.lifetimeTaxToday + s.payTaxToday) },
   };
 }
 
-const ROWS: { key: keyof ReturnType<typeof cells>; label: string }[] = [
+type RowKey = keyof ReturnType<typeof cells>;
+
+const ROWS: { key: RowKey; label: string }[] = [
   { key: 'spending', label: 'Spending covered' },
   { key: 'legacy', label: 'After-tax legacy' },
   { key: 'stress', label: 'Stress tests' },
   { key: 'tax', label: 'Lifetime tax, pay included' },
 ];
+
+/**
+ * For each row, the ids of the best scenarios (SC18): the highest score, ties
+ * included. None while any column has no score yet, or when every column has
+ * the same score.
+ */
+export function bestIds(
+  rows: { id: string; cells: Record<RowKey, Cell> }[],
+): Record<RowKey, Set<string>> {
+  const out = {} as Record<RowKey, Set<string>>;
+  for (const { key } of ROWS) {
+    const scores = rows.map((r) => r.cells[key].score);
+    const best = new Set<string>();
+    if (scores.every((x): x is number => x !== undefined)) {
+      const top = Math.max(...scores);
+      if (scores.some((x) => x !== top)) {
+        rows.forEach((r, i) => {
+          if (scores[i] === top) best.add(r.id);
+        });
+      }
+    }
+    out[key] = best;
+  }
+  return out;
+}
 
 function useColumns(): Column[] {
   const scenarios = usePlan((s) => s.scenarios);
@@ -119,8 +155,15 @@ function useColumns(): Column[] {
   }, [scenarios, openId, inputs, result, stressTests, error, missing, others, changedAt, revision]);
 }
 
-function CellText({ cell, id }: { cell: Cell; id: string }) {
+function CellText({ cell, id, best }: { cell: Cell; id: string; best?: boolean }) {
   const openScenario = usePlan((s) => s.openScenario);
+  if (best) {
+    return (
+      <>
+        {cell.text} <span className="best-tag">Best</span>
+      </>
+    );
+  }
   if (cell.action === 'open') {
     return (
       <>
@@ -144,6 +187,9 @@ export function CompareScenarios() {
   const goals = new Set(columns.map((c) => c.entry.inputs.estate.legacyGoalToday ?? 0));
   const byTab = new Map<TabId, typeof differences>();
   for (const d of differences) byTab.set(d.tab, [...(byTab.get(d.tab) ?? []), d]);
+  const allCells = columns.map((c) => ({ id: c.entry.id, cells: cells(c) }));
+  const best = bestIds(allCells);
+  const cellsOf = (id: string) => allCells.find((x) => x.id === id)!.cells;
   const inputsOf = (id: string) => columns.find((c) => c.entry.id === id)!.entry.inputs;
   const name = (c: Column) => (
     <>
@@ -167,16 +213,20 @@ export function CompareScenarios() {
       {phone ? (
         <div className="compare-cards">
           {columns.map((c) => {
-            const cs = cells(c);
+            const cs = cellsOf(c.entry.id);
             return (
               <div key={c.entry.id} className="compare-card">
                 <p className="compare-name">{name(c)}</p>
                 <dl>
                   {ROWS.map((r) => (
-                    <div key={r.key}>
+                    <div key={r.key} className={best[r.key].has(c.entry.id) ? 'best' : undefined}>
                       <dt>{r.label}</dt>
                       <dd>
-                        <CellText cell={cs[r.key]} id={c.entry.id} />
+                        <CellText
+                          cell={cs[r.key]}
+                          id={c.entry.id}
+                          best={best[r.key].has(c.entry.id)}
+                        />
                       </dd>
                     </div>
                   ))}
@@ -203,8 +253,12 @@ export function CompareScenarios() {
               <tr key={r.key}>
                 <th scope="row">{r.label}</th>
                 {columns.map((c) => (
-                  <td key={c.entry.id}>
-                    <CellText cell={cells(c)[r.key]} id={c.entry.id} />
+                  <td key={c.entry.id} className={best[r.key].has(c.entry.id) ? 'best' : undefined}>
+                    <CellText
+                      cell={cellsOf(c.entry.id)[r.key]}
+                      id={c.entry.id}
+                      best={best[r.key].has(c.entry.id)}
+                    />
                   </td>
                 ))}
               </tr>
@@ -213,7 +267,8 @@ export function CompareScenarios() {
         </table>
       )}
       <p className="note">
-        All in today’s dollars.
+        All in today’s dollars. “Best” marks the strongest scenario in each row: spending covered
+        longest, the largest legacy, the most stress tests passed and the least tax.
         {goals.size > 1 &&
           ' The scenarios have different legacy goals; each is measured against its own.'}
       </p>

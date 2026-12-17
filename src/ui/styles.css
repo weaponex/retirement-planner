@@ -2810,6 +2810,28 @@ fieldset:disabled .choice-card {
 .compare-table thead th {
   font-weight: 600;
 }
+/* The best scenario in each outcome row (SC18): a tinted cell and a "Best" tag. */
+.compare-table td.best,
+.compare-card .best {
+  background: var(--good-bg);
+}
+.compare-card .best {
+  margin: 0 -6px;
+  padding-left: 6px;
+  padding-right: 6px;
+  border-radius: 6px;
+}
+.best-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--good-ink);
+  background: var(--good-pill);
+  white-space: nowrap;
+}
 .compare-differs {
   font-size: 14px;
   font-weight: 600;
