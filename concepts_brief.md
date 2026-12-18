@@ -2,7 +2,7 @@
 
 * **Author:** weaponex
 * **Date:** 2026-11-17
-* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care); 2026-12-05 (a range of outcomes); 2026-12-15 (saved scenarios, proposed)
+* **Amended:** 2026-11-26 (Assets tab; see each section's "Assets tab" part); 2026-12-03 (one-person plans); 2026-12-04 (borrowing against property; long-term care); 2026-12-05 (a range of outcomes); 2026-12-15 (saved scenarios, built 2026-12-16); 2026-12-17 (simpler screens, designed as Stage UX)
 
 ## Overview
 
@@ -262,6 +262,178 @@ Seven review lenses read the idea and the code with no knowledge of this convers
 #### The ideal final result (inventive lens)
 
 What is shared is worked out by comparing the scenarios, not stored, so nothing can conflict. A difference can't be missed, and keeping a fact the same everywhere costs one action, not one per scenario.
+
+### Simpler screens (amendment, 2026-12-17; designed as Stage UX)
+
+**What it is.** A redesign of how the app looks and reads, so it feels simpler. Family and friends who tried it found it "busy, complicated, too much to read". What the app can do stays the same, and it stays Ontario only. A few changes go beyond presentation and change how inputs are entered (see "Changes that touch the numbers" below). Nothing is built until the author has seen detailed mockups and several look-and-feel options; today's look is too plain. Success is the author's judgement.
+
+**Decided with the author (2026-12-17):**
+
+1. **Less text everywhere.** Remove labels and explanations that don't guide something the user does. Remove references to FP Canada from the input tabs.
+2. **A conversational landing page** replaces the first-run "I understand" dialog. It says what the app is: a simple calculator to sketch a Canadian retirement plan, compare scenarios, stress test them, and learn what each lever does so you can ask an advisor better questions. It also says what the app is not: not advice, not precise enough for urgent or critical decisions, and not to be used alone. It shows live charts drawn from the sample plan and names the areas the app covers.
+   - **Sample:** a way to look around without entering anything.
+   - **Import:** with a short welcome-back note.
+   - **New:** asks whether the plan is for one person or a couple, and their names. There is no province question.
+3. **The "Tax year 2026 · default values" chip goes.** Its two messages, that the rules may be out of date and that rule values were changed in Settings, become notices shown only when they apply.
+4. **Household:**
+   - The one-person/couple choice moves to the start.
+   - Retirement age offers only ages from the current age up; life expectancy offers only ages from the retirement age up.
+   - The CPP amount is no longer a required input: **CPP is estimated from gross pay, with an optional override.**
+5. **Shared fields** lose their "Same in every scenario" text. Instead, with two or more scenarios, they get a distinct outline and a one-time tooltip explaining it.
+6. **Savings:**
+   - The collapsed workplace-pension row shows the yearly contributions.
+   - **DC contributions become a % of pay**, with **the employer matching the employee's % up to a limit**. Saved plans convert their dollar amounts to percentages of current pay.
+   - A **simple returns mode** takes one expected return, after fees. Switching back keeps the mix as it was.
+7. **Assets:** the Home form is redesigned from mockups.
+8. **Spending:**
+   - The Total spending summary line and column headers are simplified, from mockups.
+   - With "One total", its box sits in the Active years tile, and that tile loses its outline.
+   - The Before retirement box uses the same font as the other tiles.
+   - Slower and Later years start **"From age"**. One age applies to both spouses, and the household switches stage when the first spouse reaches it. Saved plans convert.
+   - The tab's last section (asset costs) becomes fine print by the Total spending table.
+9. **Withdrawals** is renamed "Income", and "Which accounts pay for your spending" is renamed "Decumulation strategy". **Changes to the strategies themselves are deferred:** no new strategy, and no tying CPP or OAS start ages to a strategy.
+
+**What the Goldfish review found (2026-12-17).** Seven independent reviewers found 10 blocking problems, 19 major and 9 minor.
+
+#### Problems that block building as stated
+
+1. **"Presentation" hides model changes.** The CPP estimate, DC as % of pay, the simple return, "From age" stages, the age limits and moving the couple choice all change the plan's inputs or results. The four reference plans and the independent calculators in `tests/fixtures/` use the old fields (`fromYear`, DC dollars, CPP amounts), and they can't be edited.
+   - Split the work into a **presentation track**, which never changes the plan's inputs, the file format or the fixtures, and a **model track** of separate slices, each with its own dated decision.
+   - Model slices add new optional fields and resolve them when the inputs are read, as AR-H2 and AR-H4 did, so the engine and the fixtures don't change.
+2. **Recorded decisions are reversed.** Each reversal needs a dated decision before any code:
+   - the tax year shown on screen (G9, PH1, the brief's settled point);
+   - the disclaimer kept in a first-run dialog (RA7, PH8; O20 is still open);
+   - CPP entered by the user (O10, blocking problem 10);
+   - the couple switch on Household (S2);
+   - the "Same in every scenario" text (G-SC2, SC3, SC11);
+   - FP Canada named on screen;
+   - spending stages counted from retirement (O27);
+   - the age limits (A25, RA2);
+   - no colour themes (a Non-Goal; this is one new house style, not a theme switcher).
+3. **The mockup gate has no defined deliverables.** Proposed: a no-code stage UX-0 that ends with the author's dated approval. It contains:
+   - 3 to 4 look-and-feel options, each a set of colour and type tokens applied to the same static HTML pages;
+   - each option judged on the same hard screens: the landing page, Spending for a couple 7+ years apart, the Home form, and simple-mode returns;
+   - real numbers from the sample plan, at desktop (1280 px) and phone (390 px) widths;
+   - empty, stale, error and two-scenario states;
+   - a contrast table for each palette;
+   - a keep / move / remove list for each screen's text.
+4. **The landing page as the disclaimer.** Scrolling past text isn't acknowledgement. Someone who picks Sample or Import, or who has a saved plan, may never see it, and the "same return every year" caveat is missing. It needs a short line by the buttons ("By starting, you agree this is a learning tool, not advice"), the same text as exports, a lasting "About this planner" item in the ⋯ menu, and "Ontario only" and "same return every year" on the page.
+5. **The CPP estimate is a new benefit model.** Config has the earnings ceiling, the maximum and the average at 65, but not the replacement rates, the enhancement phase-in, the drop-out share or the contributory start. A plan can't know past earnings, so assuming today's pay for a whole career overstates CPP for late starters, people who took time off and immigrants. It needs a written formula, new validated config keys, test cases checked against Service Canada's calculator, and a known gap. The alternative: keep today's average-at-65 default and fold the input behind "Have your Service Canada estimate? Enter it".
+6. **DC dollars can't always become "a match up to a cap".** A match can't express an employer paying more than the employee, a non-contributory plan or a 50% match. Converting also needs pay, which may be blank. Proposed: employer = base % + match ratio × min(employee %, cap %). Keep the dollar amounts while pay is missing.
+7. **One return empties the app's core lesson.** With every asset class equal, these stop meaning anything:
+   - the placement comparison and presets;
+   - the growth-to-safety shapes;
+   - "Use this mix for every account".
+
+   The optimistic-returns warning, the returns tip and the fee also break. Proposed: simple mode is an overlay. It stores the mode and one rate, and never touches the mixes or the fees, so switching back costs nothing. The starting rate is the current mix's after-fee average, so turning it on changes no number. The mix, shape and fee controls hide while it's on.
+8. **The "From age" default is a validated config value counted in years after retirement.** The couple rule also needs writing down: the trigger year is the earliest of each spouse's birth year plus the age, alive or not. It needs rules for an age at or before retirement, for Later below Slower, and for a spouse in care. It also changes how the retirement tips and the "Retire sooner or later" slider move spending.
+9. **No plan for saved-file versions.** The plan schema is strict, so new fields would stop testers' saves from loading. The author picks either a version 3 file with a conversion step on import and start-up, or optional fields inside version 2. Both keep a backup copy, show a one-time "what was converted" notice, and are tested to give the same results within $1.
+10. **The live sample charts conflict with the store.** Loading the sample through the store autosaves it and hides the landing page, and it runs the tips and stress tests too. Two remedies:
+    - a results snapshot built at build time, checked in CI against a fresh run;
+    - a separate read-only engine run that starts after the page appears and never touches the store or autosave.
+
+#### Problems to settle in the design
+
+- **The couple switch still needs a home** for marriage, divorce, widowhood and mis-clicks, for example a "Change household…" menu action using the S2 refusal list.
+- **The age pickers must not break retired plans.** They need an "already retired" choice; saved values out of range still show, flagged; the rule lives in the store, not just the picker.
+- **The shared-field outline alone fails accessibility** (colour as the only cue, contrast, nothing for screen readers), and a one-time tooltip is easy to miss and can't be brought back. Proposed: the outline plus a small link mark, hidden text for screen readers, and a one-line key by the scenario name while there are two or more scenarios.
+- **The "rules changed" notice** must count real rule values only, not the stress-test sizes (WI9) that also live in rule overrides. It needs a link to Settings, which the chip gave.
+- **Some explanations prevent wrong input:**
+  - spending is after tax and in today's dollars;
+  - don't count asset costs twice;
+  - a later CPP start means bigger payments;
+  - lifetime tax excludes tax on pay.
+
+  A written rule: keep text that prevents a wrong input or explains a result someone acts on; move how-it-works text behind ⓘ; remove the rest. Prefer notices that appear only when they apply.
+- **FP Canada** stays as a source in Settings, the audit workbook and SOURCES.md, as G9 requires; it comes out of guidance text only.
+- **The asset-costs section** holds the "costs are not included" switch, which guards against double counting. That switch has to stay reachable.
+- **"Decumulation strategy"** is jargon. Suggested: "Withdrawal order" or "Which savings to use first", with the advisors' term in the glossary.
+- **"Income"** clashes with the "Income by source" chart and with pay. Suggested: "Income in retirement", or a subtitle.
+- **"Sample" as a tour** would be a new feature (steps, positions, dismissal). Suggested: Sample simply loads the sample.
+- **Colours are hard-coded** in about 80 to 130 places across the charts and styles, so no new look can reach the charts until they move into shared tokens. That's one commit with no visible change.
+- **Offline:** any chosen font must be self-hosted with its licence, because the app blocks outside fonts.
+
+#### Smaller points
+
+- "More precise than free web tools" isn't checked. Say instead what the app does: works out tax and withdrawals year by year.
+- New fields are per scenario. A field name ending in "Pct" is read as a whole-number percent, so a fraction field must not be named that way.
+- The collapsed pension row can reuse the accounts' "saving $X a year" pattern.
+- Estate stays as a tab.
+- Fix drift in the same commit: the brief's dates, a stale "three tabs" and "range of outcomes", and the SC status.
+
+#### The ideal final result (inventive lens)
+
+Ship the presentation track first, then show it to the same family and friends again. If it already feels simpler, each model slice has to justify itself. Every explanation that stays is either a notice that appears only when it applies or behind ⓘ, so a first-time user reads almost nothing they don't need.
+
+#### Decisions after the review
+
+- **Presentation first** (author, 2026-12-17): the presentation track ships first and never changes inputs, results, the file format or the fixtures. The model changes follow as separate slices, one at a time, each with its own dated decision.
+- **CPP is estimated from pay** (author, 2026-12-17; open question 2): a model slice with a written formula, new config values fetched from Service Canada and validated by the author, test cases checked against Service Canada's calculator, and a known gap for people who started late, took years off or arrived as adults (the arrival year shortens the contributory period). The override stays, folded behind "Have your Service Canada estimate? Enter it".
+- **Acknowledge by starting** (author, 2026-12-17; open question 1): one line by Sample, New and Import, "By starting, you agree this is a learning tool, not advice"; an "About this planner" item in the ⋯ menu that reopens the page's text; "Ontario only" and "same return every year" on the page. Exports keep the disclaimer text.
+- **A simple match** (author, 2026-12-17; open question 3): the employee enters a % of pay; the employer matches it one for one up to a cap % of pay (one employer field). A saved plan whose employer amount equals the employee's converts exactly, with the cap set to that %. Any other plan converts approximately (the employer's % becomes the cap, matched up to it) and is listed in the one-time "what was converted" notice so its numbers can be checked. With no pay entered, the dollar amounts stay until pay is entered.
+- **Simple returns is a layer** (author, 2026-12-17; open question 4): it stores the mode and one rate per scenario and never changes the mixes or fees, so switching back costs nothing. The rate is after fees and **before inflation** (nominal), with inflation shown beside it. It starts at the current mix's after-fee average, so turning it on changes no number. The mix, shape and fee controls hide while it is on; the returns stress test lowers the one rate.
+- **"From age" counts living spouses** (author, 2026-12-17; open question 5): the household switches stage in the first year a living spouse has reached the age; after a death, the survivor's age decides. The pickers offer only ages after the first retirement, and Later only ages after Slower. Saved plans convert from years after retirement to the matching age of the older spouse.
+- **The household switch is a link on Household** (author, 2026-12-17; open question 6): "Add a spouse" or "Remove Spouse 2" at the bottom of the tab, with today's S2 checks (it applies to every scenario and is refused while spouse 2 owns anything). The retirement-age picker starts with **"Already retired"**, then the current age and up.
+- **Shared fields get an outline and a link mark** (author, 2026-12-17; open question 7): with two or more scenarios, each shared field has a distinct outline (unlike the focus and error outlines) and a small link mark beside its label, with hidden text "Same in every scenario" for screen readers. One short key by the scenario name in the header explains the mark. No one-time tooltip.
+- **Plainer names** (author, 2026-12-17; open question 8): the Withdrawals tab becomes "Retirement income" and its section "Withdrawal order", whose help text says advisors call this a decumulation strategy. The tab's internal id stays `withdrawals`.
+- **Keep, move, remove** (author, 2026-12-17; open question 9): keep text that stops a wrong input or explains a result someone will act on, as short as possible; move how-it-works text behind an ⓘ; remove the rest. Where it can, a note shows only when it applies. The mockups carry a keep / move / remove list for each screen.
+- **Version 3 with a conversion step** (author, 2026-12-17; open question 10): on start-up and import, version 1 and 2 plans are converted once to the new fields and the old ones dropped; the save is copied to a backup first, and a one-time notice lists what was converted. A rolled-back app version can't open a version 3 file. The protected reference plans keep their old fields, so the reference tests run them through the same conversion before the engine; the property test checks that conversion leaves results within $1 wherever the change is exact.
+- **Landing charts from a build-time snapshot** (author, 2026-12-17; open question 11): the sample's results are worked out when the app is built and shipped with it; a test checks they match a fresh engine run. The page never loads the sample into the store, so nothing is saved. The charts are labelled "Sample plan" and have a table alternative for screen readers.
+- **Sample starts a guided tour** (author, 2026-12-17; open question 11): after the sample loads, a few steps point out each tab and the Results charts, with Next and Skip, on desktop and phone. Skipping or finishing is remembered in this browser, and the ⋯ menu can restart it. The tour is a new feature in the presentation track; it changes no input or result. (This replaces the non-goal "a guided tour".)
+- **Three look-and-feel options, one round, mixing allowed** (author, 2026-12-17; open question 12): each option is a colour palette, type style and chart palette applied to the same mockup screens (landing page, Spending for a couple 7+ years apart, the Home form, simple returns) at 1280 px and 390 px, with a contrast table. The author may combine parts of different options; one combined version then goes for approval.
+
+All twelve open questions above are answered.
+
+#### Proposed order
+
+1. Design amendment, with dated decisions.
+2. UX-0 mockups and look-and-feel approval.
+3. Colours into tokens; self-hosted fonts.
+4. Text-only changes: removed text, renames, chip to notices, one total in the Active tile, fine print, pension row.
+5. Landing page and the New flow.
+6. Shared-field mark.
+7. File versioning.
+8. Model slices, one at a time: From age, DC %, simple returns, CPP from pay.
+9. The Home form.
+
+#### Goals and non-goals for this amendment
+
+- **Goals:**
+  - The app feels simpler to a first-time user.
+  - Fewer words on every tab.
+  - A landing page that explains what the app is and isn't.
+  - One new house style, chosen from options.
+  - Inputs closer to how people think: % of pay, ages, one return.
+- **Non-goals:**
+  - Other provinces.
+  - Changes to the withdrawal strategies.
+  - A theme switcher.
+  - Changing any result for a plan whose inputs didn't change.
+
+#### Alternatives weighed
+
+- **A province question on New.** Rejected by author: the rules exist only for Ontario.
+- **One national-average CPP for everyone.** Rejected by author: it understates CPP badly for high earners.
+- **Re-enter DC contributions** instead of converting them. Rejected by author: saved plans convert.
+- **Blending the two stages' spending while only one spouse has reached the age.** Rejected by author: the household switches when the first spouse reaches it.
+- **Screenshots or drawings for the landing page.** Rejected by author: the charts are live from the sample plan.
+- **Keeping the first-run dialog alongside the landing page.** Rejected by author: one place for the message.
+- **Leaving users unaware which fields are shared.** Rejected by author: shared fields get a visual mark.
+
+#### Open questions (one at a time, before the mockups)
+
+1. Must the landing page count as an acknowledgement (O20), and how do returning and importing users see the disclaimer?
+2. CPP: build the estimate from pay (new config keys), or keep the average default with the override folded away?
+3. The employer match: cap unit, a match ratio other than 100%, a flat employer base, and plans with no pay.
+4. Simple returns: an overlay as proposed? Is the rate before or after inflation?
+5. "From age": confirm the earliest spouse to reach it, alive or not, and the rule for an age at or before retirement.
+6. Where the couple switch lives after New, and how "already retired" is entered.
+7. The shared mark: outline plus mark plus key, or outline plus a one-time tooltip?
+8. Wording for "Decumulation strategy" and "Income".
+9. The keep / move / remove rule for explanations.
+10. Saved files: version 3 with conversion, or optional fields in version 2?
+11. Live charts: build-time snapshot or a separate live run? Sample as a tour or a plain load?
+12. How many look-and-feel options, whether parts can be mixed, and whether a second round is allowed.
 
 ## Goals vs. Non-Goals
 
