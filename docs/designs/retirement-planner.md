@@ -5,7 +5,7 @@
 *   **Date:** 2026-11-17
 *   **Last revised:** 2026-12-17 (simpler screens, Stage UX: [Simpler screens](#simpler-screens-ux)); 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
 *   **Reviews:** one folder per date under [docs/reviews/](../reviews/). Findings still open are in [Known gaps from review](#known-gaps-from-review), which explains their id prefixes. Decisions the author made while the engine was built are recorded in [docs/history/build-decisions.md](../history/build-decisions.md); this document states the rules that resulted.
-*   **Reading rule:** when a later dated decision and older text disagree, the later decision wins; superseded passages are marked with the decision that replaced them ("replaced by A29", "removed by RA8").
+*   **Reading rule:** when a later dated decision and older text disagree, the later decision wins; superseded passages are marked with the decision that replaced them ("replaced by A29", "removed by RA8"). A stage whose status is "designed, not built" does not replace built text: "to be replaced by UX7, Stage UX" marks a change still to come, and the passage describes the app as it is until that stage is built.
 *   **Brief:** [concepts_brief.md](../../concepts_brief.md). Open questions O1–O21 come from it; [Open Questions](#open-questions) lists the rest.
 
 ## Overview
@@ -26,7 +26,7 @@ Version 1 is for the author and two friends, modelled as Ontario couples. The lo
 
 **Saved scenarios (Stage SC, built 2026-12-16).** A plan can hold up to 3 named scenarios of the same household, each a full copy of the inputs apart from the fields they share (SC3; retirement years and life expectancy targets are not among them), and Results compares them on the three goals and lifetime tax. Everything below that says "the plan" applies to the open scenario. See [Saved scenarios](#saved-scenarios-sc).
 
-**Simpler screens (Stage UX, designed 2026-12-17, not built).** Family and friends found the app busy and hard to read. Stage UX redesigns how it looks and reads in two tracks: a presentation track that changes no input or result, then model slices that make some inputs closer to how people think about them. Mockups and a new look come first. See [Simpler screens](#simpler-screens-ux).
+**Simpler screens (Stage UX, designed 2026-12-17, not built).** Family and friends found the app busy and hard to read. Stage UX redesigns how it looks and reads: a new look chosen in the real app, less text, a landing page, notices that show only when they apply, and entry aids in familiar units. It changes no stored input or result. Changes to how inputs are stored wait for a later stage, after the testers try Stage UX again. See [Simpler screens](#simpler-screens-ux).
 
 **Assets (Stage A, 2026-11-26).** A sixth input tab, **Assets**, holds what the couple owns besides savings accounts and workplace pensions: the home, cottages or second homes, rental properties, vehicles, and a generic "other asset". Each asset changes in value every year, may cost money to keep, may carry a mortgage, may earn rent, and may be bought or sold in a chosen year. The plan counts all of that in each year's cash, in each spouse's tax, and in the estate at the second death.
 
@@ -89,23 +89,30 @@ The planner holds one plan, but users want to compare life choices for the same 
 
 ### Simpler screens (Stage UX)
 
-#### What users said
+Source: the "Simpler screens" amendment of 2026-12-17 in [concepts_brief.md](../../concepts_brief.md), reviewed in [docs/reviews/2026-12-17/](../reviews/2026-12-17/).
 
-Family and friends tried the planner and said it is busy, complicated and has too much to read. The app's sums are not the complaint. The screens are:
+#### What the testers said
 
-*   **Too much text.** About 115 hints and notes sit under fields across the tabs (Spending has 21, Assets 16, Savings 15, Household 10). Some stop a wrong input, but many explain how the app works to someone who only wants to enter a number. Some labels repeat what the screen already shows; "Same in every scenario" sits under every shared field once a plan has two scenarios.
+The family and friends who tried the planner (the testers) said it is busy, complicated and has too much to read. The app's sums are not the complaint; the screens are:
+
+*   **Too much text.**
+    *   Spending, Assets, Savings and Household alone carry 62 hints and notes: 21, 16, 15 and 10. These were counted on 2026-12-17 by searching the tab files for hint and note text.
+    *   Some stop a wrong input, but many explain how the app works to someone who only wants to enter a number.
+    *   Once a plan has two scenarios, "Same in every scenario" sits under every shared field.
 *   **Clutter that isn't a decision.** The header carries a "Tax year 2026 · default values" chip that nobody acts on unless the rules are out of date or changed. The Total spending summary line and its column headers on Spending pack many numbers and names into one row.
-*   **Inputs that don't match how people think.** People know the percentage of pay they and their employer put into a workplace pension, not the dollars. They think of slowing down "at 75", not "15 years after retiring". Many don't know their CPP amount and have no reason to look it up before trying the app. Some think in one expected return, not a mix of six asset classes.
-*   **A plain look.** The visual style is functional but bland, which makes the app feel more like a form than something to explore.
-*   **No welcome.** A first-time user sees a short welcome card, then a dialog to acknowledge before anything else. Nothing shows what the app can do or why it is worth the effort of entering a plan.
+*   **Inputs in units people don't use.** People know the percentage of pay they and their employer put into a workplace pension, not the dollars. They think of slowing down "at 75", not "15 years after retiring". Many think in a portfolio type (conservative, balanced, growth), not six asset classes.
+*   **No welcome.** A first-time user sees a short welcome card, then a dialog to acknowledge, before anything else. Nothing shows what the app can do.
+
+The author adds one point of their own: **the look is plain.** It suits a form more than an app meant to be explored.
 
 #### What it costs
 
-A first-time user has to read a lot before understanding what to enter, and may give up before seeing a result. The features that make the planner useful (scenarios, stress tests, the year-by-year breakdown) are behind a wall of text. The author can't hand the app to someone new without sitting beside them.
+A first-time tester has to read a lot before knowing what to enter. The features that make the planner useful (scenarios, stress tests, the year-by-year breakdown) sit under that text. The author can't hand the app to someone new without sitting beside them.
 
 #### Why not just delete text
 
-Some of the text prevents real mistakes: spending is after tax and in today's dollars, asset costs must not be counted twice, a later CPP start means bigger payments. Several items on screen also carry rules the design promised, such as telling the user which fields every scenario shares (SC3), showing the tax year in use (G9) and having the user acknowledge that the tool is not advice (RA7). This stage changes how those promises are kept, through dated decisions; it does not drop them silently.
+Some text prevents real mistakes: spending is after tax and in today's dollars, asset costs must not be counted twice, a later CPP start means bigger payments. Some on-screen items also carry rules the design promised: telling the user which fields every scenario shares (SC3), showing the tax year in use (G9), and having the user acknowledge that the tool is not advice (RA7). This stage changes how those promises are kept, through dated decisions; it doesn't drop them silently.
+
 
 ## Goals
 
@@ -149,36 +156,43 @@ Some of the text prevents real mistakes: spending is after tax and in today's do
 
 ### Simpler screens goals (Stage UX)
 
-#### Product goals
+Three words are used for on-screen text throughout Stage UX:
+*   a **hint** is always visible under a field;
+*   an **ⓘ note** opens under a field or heading when its ⓘ is pressed;
+*   a **notice** shows only while its condition holds.
 
-*   **G-UX1. Less to read.** Each tab keeps only text that stops a wrong input or explains a result someone will act on, as short as possible. Text that explains how something works moves behind an ⓘ the user can open. Everything else is removed. Where it can, a note shows only when it applies (for example, the early-CPP note only when someone retires before 65). The mockups list every hint and note on each screen as keep, move or remove, and the built screens match that list.
-*   **G-UX2. A landing page that sells and sets expectations.** A first-time user sees, on one page and in a conversational tone:
-    - what the app is: a simple calculator to sketch a Canadian (Ontario) retirement plan year by year, compare scenarios, stress test them, and learn what each lever does so you can ask an advisor better questions;
-    - what it is not: not advice, not precise enough for urgent or critical decisions, and not to be used alone;
-    - live-looking charts from the sample plan;
-    - the areas the app covers.
+#### UX product goals
 
-  Starting a plan counts as accepting that it's a learning tool. The page replaces the first-run dialog.
+*   **G-UX1. Less to read.** Each tab keeps only text that stops a wrong input or explains a result someone will act on (UX10). The layout mockups list every hint, ⓘ note and notice on each screen as keep, move or remove, with the condition under which it shows; the built screens match that list.
+*   **G-UX2. A landing page that sets expectations.** A first-time user sees, on one page:
+    *   what the app is: a simple calculator to sketch a retirement plan in Ontario year by year, compare scenarios, stress test them, and see what each choice changes, in order to ask an advisor better questions;
+    *   what it is not: not advice, not precise enough for urgent or critical decisions, not to be used alone, Ontario only, and the same return every year;
+    *   screenshots of the sample plan's charts;
+    *   the areas the app covers.
+
+    Starting a plan counts as accepting that it is a learning tool (UX4).
 *   **G-UX3. Three ways in, each explained.**
-    - **Sample** loads the made-up couple and starts a short guided tour.
-    - **Import** welcomes back someone with a saved file.
-    - **New** asks whether the plan is for one person or a couple, and their names, before the tabs open.
-*   **G-UX4. Notices only when they apply.** The tax-year chip goes. The app says the rules are out of date, or that rule values were changed in Settings, only when that is true. A user on the current year's default rules sees no tax-year mention on the tabs.
-*   **G-UX5. Shared fields shown, not spelled out.** With two or more scenarios, each field every scenario shares has a distinct outline and a small link mark, with hidden text for screen readers. One short key by the scenario name explains the mark. The user can still tell which fields every scenario shares before editing one (SC3 still holds).
-*   **G-UX6. One new house style.** The author picks a look from three options, possibly combining parts of them. Every colour on screen, the charts included, comes from one set of named colours, so the look is consistent and can be changed in one place.
-*   **G-UX7. Inputs people know.** These are the model slices, each optional and each its own decision:
-    - spending stages start "from age";
-    - DC contributions are a % of pay, with the employer matching one for one up to a cap;
-    - one expected return after fees and before inflation can replace the mix;
-    - CPP is estimated from pay, with the user's own figure as an optional override.
-*   **G-UX8. Ages that make sense.** Retirement age offers only "Already retired" and ages from the current age up. Life expectancy offers only ages from the retirement age up. The slower and later spending ages offer only ages after the first retirement.
-*   **G-UX9. Works on a phone.** Every new or changed screen works at 390 px wide with no sideways scroll, as the phone stage (PH) requires today. The guided tour and the ⓘ notes work by touch.
+    *   **Sample** loads the made-up couple, so a user can look around without entering anything.
+    *   **Import** welcomes back someone with a saved file.
+    *   **New** asks whether the plan is for one person or a couple, and their names, before the tabs open.
+*   **G-UX4. Notices only when they apply.** The tax-year chip goes. While the bundled rules are for the current year and no rule value was changed, the tabs show no tax-year text.
+*   **G-UX5. Shared fields shown, not spelled out.** With two or more scenarios, every shared field has a mark the user can see before editing it (SC3 still holds), and screen readers announce it.
+*   **G-UX6. One visual style.** The author picks a look from three options shown in the real app, possibly combining parts. Every colour and font on screen, the charts included, comes from one set of named values.
+*   **G-UX7. Inputs in the units people use.** Entry aids show or set today's fields in familiar units (UX12): spending phases by age, DC contributions as "≈ % of pay", and returns by portfolio type first. Nothing stored changes.
+*   **G-UX8. Ages limited to possible values.** Each age picker offers only ages the plan can use (UX9). A saved value outside that list still shows, marked, and is never changed silently.
+*   **G-UX9. Works on a phone.** Every new or changed screen works at 393 px wide with no sideways scroll, as PH requires. The ⓘ notes work by touch.
 
-#### Correctness goals
+#### UX correctness goals
 
-*   **G-UX10. The presentation track changes no number.** Every protected reference fixture and frozen saved-plan fixture gives the same results before and after the presentation track, with no edit to any fixture file.
-*   **G-UX11. Old plans keep opening.** Saved plans and exported files from before the stage open after it. Where a model slice converts an input, the conversion is exact if it can be (results within $1), and a one-time notice lists every plan field converted approximately.
-*   **G-UX12. Accessible.** Text meets 4.5:1 contrast and other parts of the screen 3:1 in the chosen look. No information is shown by colour alone. Tooltips, the ⓘ notes and the tour can be used by keyboard, touch and screen reader.
+*   **G-UX10. No number changes.** Every protected reference fixture and frozen saved-plan fixture gives the same results before and after Stage UX, with no edit to any fixture or config file.
+*   **G-UX11. Plans open unchanged.** Stage UX doesn't change the plan file or the save. Plans and exports from before it open after it, as they are.
+*   **G-UX12. Accessible.** In the chosen look:
+    *   text meets WCAG 2.1 AA 1.4.3 (4.5:1);
+    *   controls, outlines and chart marks meet 1.4.11 (3:1);
+    *   nothing is shown by colour alone;
+    *   hints, ⓘ notes, notices and the shared mark work by keyboard, touch and screen reader.
+*   **G-UX13. A re-test.** After `stage-ux`, the testers try the app again. Stage UX succeeds if a first-time tester reaches a result without help and doesn't call the screens busy. The re-test also decides which input changes go into the later stage (UX1).
+
 
 ## Non-Goals
 
@@ -217,12 +231,13 @@ Some of the text prevents real mistakes: spending is after tax and in today's do
 *   **Comparing a scenario's year-by-year rows or charts.** The comparison shows the goals, lifetime tax and the inputs that differ; each scenario's charts are seen by opening it (author, 2026-12-15).
 *   **Tips for the other scenarios.** Only the open scenario gets warnings' computed tips (SC9; author, 2026-12-15).
 
-*   **(Stage UX) Other provinces.** The app stays Ontario only, and New does not ask for a province.
-*   **(Stage UX) Changes to the withdrawal strategies.** No new strategy, and no tying CPP or OAS start ages to a strategy. Only the names change: the tab becomes "Retirement income" and its section "Withdrawal order".
-*   **(Stage UX) A theme switcher.** This stage picks one house style. It does not let users choose colours. The existing non-goal "Colour themes" stays.
-*   **(Stage UX) Changing a result for a plan whose inputs didn't change**, in the presentation track. Results change only where a model slice changes an input, and each slice says so.
-*   **(Stage UX) Removing FP Canada as a source.** FP Canada stays as the source of rule values in Settings, the audit workbook and `config/SOURCES.md` (G9). Only guidance text on the input tabs stops naming it.
-*   **(Stage UX) New engine features.** Apart from the CPP estimate, no slice adds a new calculation. Each one changes how an input is entered and converted into the values the engine already uses.
+**Added by simpler screens (Stage UX):**
+
+*   **Changes to how inputs are stored or calculated.** Spending phases by age, DC as a stored % of pay, a single expected return and a CPP estimate from pay move to a later stage that starts only after the re-test (UX1). See [Future Improvements](#future-improvements).
+*   **Changes to the withdrawal strategies** (deferred; see UX-ALT-B). Only the names change (UX11).
+*   **A guided tour** (deferred until after the re-test; UX6).
+*   **A theme switcher.** Stage UX picks one look; "Colour themes" above still holds.
+*   **Removing FP Canada as a source.** It stays the named source in Settings, the audit workbook and `config/SOURCES.md` (G9); only guidance text on the tabs stops naming it (UX10).
 
 ## Success Criteria for Version 1
 
@@ -239,7 +254,7 @@ Separately, the headline results and the withdrawal-strategy comparison update w
 
 O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose while drafting; O24–O31 arose from the screen mockups of 2026-11-19; OA1–OA7 arose with the Assets amendment (Stage A, 2026-11-26). A "mechanical default" is a choice the design made without asking the author, because the design's other rules left little room; the author may override it. "Needed before stage N" refers to the build stages in the [stage order](#detailed-implementation-plan).
 
-**Ids in this design.** O1–O31 and OA1–OA7 are open questions. G1–G15 are goals, G-SC1–G-SC8 the saved-scenario goals (under Goals), and CUJ 1–9 user journeys. Alternatives are lettered A–Y, then Z–BF for Stage A. **A1–A31** are the design decisions for the Assets stage ([Decisions for the Assets stage](#decisions-for-the-assets-stage-2026-11-26)). **BD1–BD23** are the numbered Assets decisions in the brief ([concepts_brief.md](../../concepts_brief.md), "Assets tab (amendment, 2026-11-26)", Key Decisions), and **BR1–BR9** the brief's Assets recommendations, carried into this design; wherever one is cited, the text beside it states the rule. **BA-1 to BA-9** are the Assets rows of [Known gaps](#known-gaps-from-review). **GS1–GS5** are the GIS decisions ([Decisions for the GIS stage](#decisions-for-the-gis-stage-gs-from-2026-12-13)), not goals. **SC1–SC19; UX1–UX13 and UX-M1–UX-M4 are the simpler-screens decisions and G-UX1–G-UX12 its goals** are the saved-scenario decisions ([Decisions for saved scenarios](#decisions-for-saved-scenarios-sc-from-2026-12-15)), **G-SC1–G-SC8** their goals, **SC-A–SC-N** their alternatives and **SC-1** their Known gap. In SC entries, "review M7" or "review N11" names a finding of the 2026-12-15 review in [docs/reviews/2026-12-15/](../reviews/2026-12-15/). Other decision families: **S**, **D**, **C**, **R**, **PH**, **GS**, **RA** and **WI**, each in its own Decisions table. Ids like "design-2-4" are findings of the 2026-12-15 review, `<reviewer>-<round>-<n>`, in [docs/reviews/2026-12-15/](../reviews/2026-12-15/). In the Assets decisions table, "finding C5" and the like name findings of the 2026-11-26 review, not the long-term care decisions C1-C7. **SA**, **SS**, **DD**, **DC** and **DR** prefix the file entries of Stages A, S, D, C and R. "Goldfish review" means a review by reviewers given only the document (EGM); "E12" and similar ids are findings of the 2026-12-09 goldfish review of the audit workbook. **BD-1** (a Known gap, with a hyphen) is not **BD1** (a brief decision). **P1–P4** are the stage 7 decisions. Ids with a hyphen after "AR" or "AR2" (for example AR-S3, AR2-S1) are items of the author's stage 5 reviews in [docs/reviews/2026-11-25/](../reviews/2026-11-25/).
+**Ids in this design.** O1–O31 and OA1–OA7 are open questions. G1–G15 are goals, G-SC1–G-SC8 the saved-scenario goals (under Goals), and CUJ 1–9 user journeys. Alternatives are lettered A–Y, then Z–BF for Stage A. **A1–A31** are the design decisions for the Assets stage ([Decisions for the Assets stage](#decisions-for-the-assets-stage-2026-11-26)). **BD1–BD23** are the numbered Assets decisions in the brief ([concepts_brief.md](../../concepts_brief.md), "Assets tab (amendment, 2026-11-26)", Key Decisions), and **BR1–BR9** the brief's Assets recommendations, carried into this design; wherever one is cited, the text beside it states the rule. **BA-1 to BA-9** are the Assets rows of [Known gaps](#known-gaps-from-review). **GS1–GS5** are the GIS decisions ([Decisions for the GIS stage](#decisions-for-the-gis-stage-gs-from-2026-12-13)), not goals. **SC1–SC19. UX1–UX12 are the simpler-screens decisions, G-UX1–G-UX13 its goals, UX-1 to UX-6 its steps and UX-ALT-A to UX-ALT-X its alternatives** are the saved-scenario decisions ([Decisions for saved scenarios](#decisions-for-saved-scenarios-sc-from-2026-12-15)), **G-SC1–G-SC8** their goals, **SC-A–SC-N** their alternatives and **SC-1** their Known gap. In SC entries, "review M7" or "review N11" names a finding of the 2026-12-15 review in [docs/reviews/2026-12-15/](../reviews/2026-12-15/). Other decision families: **S**, **D**, **C**, **R**, **PH**, **GS**, **RA** and **WI**, each in its own Decisions table. Ids like "design-2-4" are findings of the 2026-12-15 review, `<reviewer>-<round>-<n>`, in [docs/reviews/2026-12-15/](../reviews/2026-12-15/). In the Assets decisions table, "finding C5" and the like name findings of the 2026-11-26 review, not the long-term care decisions C1-C7. **SA**, **SS**, **DD**, **DC** and **DR** prefix the file entries of Stages A, S, D, C and R. "Goldfish review" means a review by reviewers given only the document (EGM); "E12" and similar ids are findings of the 2026-12-09 goldfish review of the audit workbook. **BD-1** (a Known gap, with a hyphen) is not **BD1** (a brief decision). **P1–P4** are the stage 7 decisions. Ids with a hyphen after "AR" or "AR2" (for example AR-S3, AR2-S1) are items of the author's stage 5 reviews in [docs/reviews/2026-11-25/](../reviews/2026-11-25/).
 
 | ID | Topic | Status |
 |---|---|---|
@@ -312,13 +327,13 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 
 *   **Given**: A user built a plan last week and exported it to a file.
 *   **When**: The browser storage has since been cleared, and the user imports the file into a newer version of the app.
-*   **Then**: The plan loads with all inputs intact, including any rule values changed in Settings. A file with a newer schema version is refused with a message naming both versions. Results are recalculated with the current defaults plus the plan's own changes, and the app shows which tax year the defaults come from.
+*   **Then**: The plan loads with all inputs intact, including any rule values changed in Settings. A file with a newer schema version is refused with a message naming both versions. Results are recalculated with the current defaults plus the plan's own changes, and the app shows which tax year the defaults come from. (Where the tax year shows is to be replaced by UX7, Stage UX.)
 
 ### CUJ 6: A rule value changes, or the user wants to test one
 
 *   **Given**: A plan, and a rule value the user wants different from the app's default: for example, a new year's OAS clawback threshold, or a "what if the threshold were $100,000" test.
 *   **When**: The user opens Settings from the header, finds the value (each section lists the rules it holds, with the default and its source), and types a new value. A threshold shown on another screen (for example the TFSA yearly limit under Accounts on the Savings tab) has an Edit link that opens Settings at that value.
-*   **Then**: The value is marked "changed", shows the default next to it with a "Reset" link, and the plan recalculates. The header chip reads "Tax year 2026 · 1 value changed" instead of "default values". The change is saved with the plan and in exports.
+*   **Then**: The value is marked "changed", shows the default next to it with a "Reset" link, and the plan recalculates. The header chip reads "Tax year 2026 · 1 value changed" instead of "default values". The change is saved with the plan and in exports. (The chip is to be replaced by UX7, Stage UX.)
 
 ### CUJ 7: Downsize and see it everywhere (Stage A)
 
@@ -349,14 +364,14 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 | Account placement (O4) | Two named presets compared with a "same mix everywhere" baseline | Author, 2026-11-17 |
 | How the overall mix is counted (O4) | Face value (balances as on statements); one sentence in the placement text explains the effect | Author, 2026-11-24 |
 | Asset classes (O3) | Six: Canadian, U.S., international developed and emerging-market stocks, bonds, cash and GICs, each with FP Canada's return | Author, 2026-11-19 |
-| Investment mix | The user sets today's mix across the six classes, starting from a named mix or their own; sliders keep the total at 100% | Author, 2026-11-19 |
+| Investment mix | The user sets today's mix across the six classes, starting from a named mix or their own; sliders keep the total at 100% | Author, 2026-11-19; presets to lead the screen per UX12, Stage UX |
 | Fees | One yearly fee for all investments, chosen from named levels (index ETFs, robo-advisor, mutual funds with an advisor) or entered; the levels' values are shown read-only in Settings (P3), and the Custom fee covers other fees (O25) | Author, 2026-11-19 |
 | Withdrawal strategies (O7) | Three: Registered last, Fill lower brackets first, Early RRSP drawdown; all three shown side by side | Author, 2026-11-19 and 2026-11-24 |
 | Growth-to-safety shape (O5) | Three named shapes that change the user's own stock share over time (O26) | Author, 2026-11-19 |
 | Warning tips (O14) | Computed by nudging related inputs and rerunning the plan | Author, 2026-11-17 |
 | Screen framework | React | Author, 2026-11-17 |
 | Recalculation (O18) | Live: the plan recalculates shortly after each edit; no Recalculate button | Author, 2026-11-19 |
-| Screens | Tabs in this order: Household, Savings, Assets (Stage A), Spending, Withdrawals, Estate, Results; Settings from the header | Author, 2026-11-19 and 2026-11-26 |
+| Screens | Tabs in this order: Household, Savings, Assets (Stage A), Spending, Withdrawals, Estate, Results; Settings from the header | Author, 2026-11-19 and 2026-11-26; the Withdrawals tab's name to be replaced by UX11, Stage UX |
 | Rule values | Defaults from the config; the user can change single values in Settings, saved with the plan; no required yearly refresh | Author, 2026-11-19 and 2026-11-24 |
 | Spending (O17) | Monthly, after tax, by category or as one total; three phases set as a share of active-years spending | Author, 2026-11-19 |
 | Retirement timing | A retirement year for each spouse; household spending starts at the first; a still-working spouse enters after-tax pay (replaced by A8: gross pay, with tax and payroll deductions worked out) | Author, 2026-11-17 |
@@ -419,7 +434,7 @@ Recorded as they are made; the rest of this design and the brief are amended onc
 | # | Decision | Source |
 |---|---|---|
 | S1 | **Who a one-person plan is for:** a person who never married, is divorced or is widowed. A widowed person enters any CPP survivor benefit and workplace pension survivor share already being paid as fixed yearly amounts; the plan does not work them out from the late spouse's record. | Author, 2026-12-03 |
-| S2 | **Switching between one person and a couple** is a choice on the Household tab. Switching to one person is refused while spouse 2 owns anything (an account, a pension, or a share of an asset); the tab lists each with a link to it, so the user deletes it or changes its owner. Nothing is hidden or moved automatically, so the results always match the screen. | Author, 2026-12-03; the switch to move per UX9, Stage UX |
+| S2 | **Switching between one person and a couple** is a choice on the Household tab. Switching to one person is refused while spouse 2 owns anything (an account, a pension, or a share of an asset); the tab lists each with a link to it, so the user deletes it or changes its owner. Nothing is hidden or moved automatically, so the results always match the screen. | Author, 2026-12-03; the switch's place to be replaced by UX9, Stage UX |
 | S3 | **Survivor pensions already being paid** change over time: the CPP survivor benefit rises with inflation each year, as CPP does; a workplace pension survivor share takes an indexing percent, as a workplace pension does. Once the person's own CPP starts, the two CPP amounts together are capped at `federal.cpp.survivor.max_combined`, the cap applied at a first death today. | Author, 2026-12-03 |
 | S4 | **Checking one-person results:** a third protected reference plan, `tests/fixtures/reference-plan-single/`, a made-up widowed person with a survivor pension, a home, a rental and a death age, whose rows the author reviews before the `stage-s` tag; and a property test that a one-person plan gives the same years as the survivor's years of a couple plan whose spouse 2 has died and left everything to them. | Author, 2026-12-03 |
 
@@ -585,27 +600,22 @@ The brainstorm and its review are in the [brief](../../concepts_brief.md) ("Save
 
 #### Decisions for the simpler screens (UX, from 2026-12-17)
 
-Proposed; not built. Each model slice (UX-M1 to UX-M4) gets its own dated decision fixing its formula, fields and conversion before it is built.
+Proposed; not built. Text quoted in these decisions is used word for word. Settled in the brainstorm of 2026-12-17 and in the author's answers to the review in [docs/reviews/2026-12-17/](../reviews/2026-12-17/).
 
 | Id | Decision | Replaces | Source |
 |---|---|---|---|
-| UX1 | **Two tracks.** The presentation track ships first and changes no input, result, file format, config value or fixture. The model track follows as slices UX-M1 to UX-M4, one at a time, each with its own dated decision before it is built. | — | Author, 2026-12-17 |
-| UX2 | **Mockups before code (stage UX-0).** Three look-and-feel options on the same screens, at 1280 px and 390 px; the author may combine parts; one combined version is approved; then detailed mockups of every changed screen in that look are approved. Mockups use real numbers from the sample plan. | The look of the 2026-11-19 mockups, once approved | Author, 2026-12-17 |
-| UX3 | **One set of named colours.** Every colour on screen, chart colours included, comes from CSS custom properties in `styles.css`. Charts pass `var(--chart-…)` strings to recharts. No hex value outside `:root`. | — | Author, 2026-12-17 |
-| UX4 | **The landing page replaces the first-run dialog.** Starting with Sample, New or Import counts as accepting the line beside the buttons: "By starting, you agree this is a learning tool, not advice." An "About this planner" item in the ⋯ menu reopens the page's text. Exports keep the disclaimer. | RA7 (dialog part), PH8 | Author, 2026-12-17 |
-| UX5 | **Landing charts from a committed snapshot.** `npm run sample:snapshot` runs the engine on the sample plan, with its start year pinned to the bundled config's tax year, and writes `src/ui/landing/sampleSnapshot.json`. A unit test runs the engine fresh and fails if the file differs. The landing page never loads the sample into the store. | — | Author, 2026-12-17 |
-| UX6 | **Sample starts a guided tour**, built as our own component: steps in one content file, targets marked `data-tour`, Next and Skip, remembered in this browser, restartable from the ⋯ menu. | Non-goal "a guided tour" | Author, 2026-12-17 |
-| UX7 | **Notices only when they apply.** The tax-year chip is removed. "These rules are for <year>" shows when the rules are out of date; "You changed N rule values" shows when real rule values differ from the defaults (stress-test sizes don't count), with a link to Settings. The tax year in use stays visible in Settings and in every export. | G9 (on-screen part), PH1 (chip in the menu) | Author, 2026-12-17 |
-| UX8 | **Shared fields: an outline and a link mark.** With 2+ scenarios, a shared field has a distinct outline and a small link mark (🔗) after its label, with hidden text "Same in every scenario". One key by the scenario name: "🔗 Same in every scenario". | SC3 and SC11 (the visible text), G-SC8 | Author, 2026-12-17 |
-| UX9 | **Household.** One person or a couple is asked by New. On Household, "Add a spouse" or "Remove Spouse 2" sits at the bottom, with the S2 checks. Retirement age offers "Already retired", then the current age up; life expectancy offers the retirement age up (A25's stored ranges are unchanged). | S2 (the switch's place) | Author, 2026-12-17 |
-| UX10 | **Keep, move, remove.** Text that stops a wrong input or explains a result someone acts on stays, as short as possible. How-it-works text moves behind an ⓘ. The rest goes. Notes that apply only sometimes show only then. FP Canada leaves guidance text but stays a source in Settings, the audit workbook and `config/SOURCES.md`. | Text in Screens that names FP Canada | Author, 2026-12-17 |
-| UX11 | **Plainer names.** The Withdrawals tab is "Retirement income" and its section "Withdrawal order" (help text: "Advisors call this a decumulation strategy"). The tab's id stays `withdrawals`. | — | Author, 2026-12-17 |
-| UX12 | **The app converts; the engine keeps its inputs.** The model slices store new fields in the plan; `readyToRun` turns them into the engine's current `PlanInputs`. The engine changes only for what today's fields can't express: the spending stage switch by a living spouse's age (UX-M1). | — | Author, 2026-12-17 |
-| UX13 | **Plan file version 3** arrives with the first model slice. On start-up and import, version 1 and 2 plans are converted once, after a backup copy; a one-time notice lists what was converted. Each later slice's conversion runs on any plan without its new field. The reference plans keep their old fields; their tests run the same conversion first. | SC7's "version 2" as the current format | Author, 2026-12-17 |
-| UX-M1 | **Spending stages from age.** Slower and Later years start at an age. The household switches in the first year a living spouse has reached it; after a death, the survivor's age decides. Ages offered: after the first retirement; Later after Slower. Saved plans convert years after the first retirement to the older spouse's matching age. | O27 | Author, 2026-12-17 |
-| UX-M2 | **DC contributions as % of pay.** The employee enters a %; the employer matches one for one up to a cap % of pay. Equal dollar amounts convert exactly (cap = that %); others convert approximately and are listed in the conversion notice. With no pay, dollars stay until pay is entered. | — | Author, 2026-12-17 |
-| UX-M3 | **Simple returns.** One expected return, after fees and before inflation, replaces the mix while on. It starts at the current mix's after-fee average, so turning it on changes no number. Mixes, fees and shapes are kept, hidden while it's on. | — | Author, 2026-12-17 |
-| UX-M4 | **CPP estimated from pay**, with the user's own figure as an optional override. New config values are fetched from Service Canada and validated by the author; the arrival year shortens the contributory period; a known gap covers people who started late or took years off. | O10 | Author, 2026-12-17 |
+| UX1 | **Presentation only.** Stage UX changes layout, wording, the look, the landing page and notices. It changes no stored input, result, plan file, config value or fixture. The input changes discussed with it move to a later stage that starts after the testers re-test `stage-ux` (G-UX13); the author then decides which go ahead, and each gets its own design. | — | Author, 2026-12-17 (the review moved the model track out) |
+| UX2 | **The looks are judged in the real app.** Step UX-1 names every colour and font without changing any. Then three looks are three sets of values the author can switch between in the preview. Screens whose layout changes (landing page, Household, Spending, Assets Home) also get static layout mockups. The author approves one look, possibly combining parts, and each layout. | The 2026-11-19 mockups' look and those screens' layouts, once approved | Author, 2026-12-17 |
+| UX3 | **One set of named values.** Every colour on screen (hex, `rgb`, `rgba`, `hsl` or a colour name) and every font family is a CSS custom property in `:root`; charts use those properties too. The Excel export, which needs fixed colour values, is exempt. | — | Author, 2026-12-17 |
+| UX4 | **The landing page replaces the welcome card and the first-run dialog.** Starting with Sample, New or Import counts as accepting the line beside the buttons: "By starting, you agree this is a learning tool, not advice." The existing "seen" flag (`rp.disclaimer.seen`) is set by any of the three. An "About this planner" link in the footer opens the page's text again. Exports keep the disclaimer. O20 (the disclaimer and FSRA check) must accept this before the link is shared beyond the testers. | RA7 (dialog part), PH8 (the disclaimer sheet), the `Welcome` card | Author, 2026-12-17 |
+| UX5 | **Landing screenshots.** The landing page shows screenshots of the sample plan's most colourful charts (income by source, balances, estate), at desktop and phone widths, taken by a browser-test script and committed. They are retaken when those screens change; nothing tests that they match. | — | Author, 2026-12-17 |
+| UX6 | **Sample is a plain load.** Sample loads the made-up couple and opens Household, as today (with today's "replace the open plan?" confirmation when a plan is open). A guided tour is deferred until after the re-test. | — | Author, 2026-12-17 |
+| UX7 | **Notices only when they apply.** The tax-year chip is removed. The out-of-date notice keeps today's trigger (the calendar year is later than the bundled rules' tax year), so the yearly rule refresh each January keeps it hidden. "You changed N rule values · Review in Settings" (singular "1 rule value") shows when `configStatus.overriddenKeys` other than `planning.stress.*` is not empty; its link opens Settings filtered to changed values. Notices don't show on the Settings screen, which states the tax year at its top. | G9 (on-screen part), PH1 (the chip) | Author, 2026-12-17 |
+| UX8 | **Shared fields: an outline and a link mark.** With two or more scenarios, a shared field has an outline in its own colour, unlike the focus and error outlines (3:1 contrast), and a small link icon (inline SVG in the text colour) after its label. The input's accessible description is "Same in every scenario". A key next to the scenario name reads "[link icon] Same in every scenario". | SC3 and SC11 (the visible text), G-SC8 | Author, 2026-12-17 |
+| UX9 | **Household.** New asks whether the plan is for one person or a couple. On Household, an "Add a spouse" or "Remove Spouse 2" link sits at the bottom, with the S2 checks. The age pickers (stored fields and schema unchanged):<ul><li>**Retirement age:** "Already retired" first, then the current age up to the smaller of 80 and the life expectancy minus 1. "Already retired" keeps a stored retirement year at or before the plan start, labelled "Already retired (since 2016)"; it stores the plan start year only when the old value was later.</li><li>**Life expectancy:** the larger of 60 and the current age + 1, up to 105, so a death while working stays possible (A5).</li><li>**Both pickers:** a "Choose" option for an empty value. They are disabled until the birth year is entered.</li></ul>RA2's slider uses the same ranges. | S2 (where the switch sits), RA2 (slider ranges) | Author, 2026-12-17 |
+| UX10 | **Keep, move, remove.** A hint that stops a wrong input, or explains a result someone acts on, stays, as short as possible. Text that explains how something works becomes an ⓘ note. The rest goes. Text that applies only sometimes becomes a notice with a stated condition. An ⓘ is a button that opens its note inline under the field or heading, like the app's existing folds. Glossary terms use the same ⓘ, so there is one kind. FP Canada leaves guidance text but stays a source in Settings, the audit workbook and `config/SOURCES.md`. | The hover-only glossary ⓘ; FP Canada named on the input tabs | Author, 2026-12-17 |
+| UX11 | **Plainer names.** The Withdrawals tab is "Retirement income", and its "Which accounts pay for your spending" section is "Withdrawal order", with the ⓘ note "Advisors call this a decumulation strategy." The tab's id stays `withdrawals`. | Tab and section names in Screens | Author, 2026-12-17 |
+| UX12 | **Entry aids that write today's fields.**<ul><li>**Spending phases:** each phase's start is chosen as an age. The picker shows each spouse's age then ("75 · Sam 70"), counted from the older spouse's age at the first retirement, and stores `fromYear` as today.</li><li>**DC contributions:** stay in dollars, with "≈ 4% of pay" beside each while gross pay is entered.</li><li>**Investments:** the Conservative, Balanced and Growth presets lead, with the six-class detail folded below.</li></ul>No stored field changes. | — | Author, 2026-12-17 |
 
 
 ### Components and data flow
@@ -765,7 +775,7 @@ The diagram above shows one plan, as built before Stage SC. With saved scenarios
     *   **Order per run:** `applyRuleOverrides`, then `rebaseConfig`, then `normalizeInputs`. An override of `market.inflation` therefore changes both the rebase and the deflator.
 *   **Engine settings** (solver tolerance and step cap, split-search step and passes, invariant tolerance) are not config. They live in `src/engine/constants.ts`, along with `MONTHS_PER_YEAR` and `BENEFIT_REFERENCE_AGE` (65, the age the CPP estimate and the OAS base refer to). It is the one engine file exempt from the no-magic-numbers lint rule.
 *   **Loading:** config files are JSON, imported directly. `config/CURRENT_YEAR` names the tax year; a generated module, `src/engine/config/bundle.ts`, imports every file for that year. The Worker, the Vitest tests and the `tsx` tools all import that one module. Config is never fetched at run time.
-*   **Status:** `configStatus(config, overrides, today)` returns the tax year, the lists of unfetched and unvalidated keys, the lists of overridden keys and of stale overrides (`staleOverrideKeys`, set against an older tax year), and `outOfDate = today's year > taxYear`. The header chip shows the tax year and "default values" or "N values changed". A notice appears when a default is unvalidated; when the defaults are out of date, the notice says which year they come from and points to Settings, rather than asking for an admin update.
+*   **Status:** `configStatus(config, overrides, today)` returns the tax year, the lists of unfetched and unvalidated keys, the lists of overridden keys and of stale overrides (`staleOverrideKeys`, set against an older tax year), and `outOfDate = today's year > taxYear`. The header chip shows the tax year and "default values" or "N values changed". A notice appears when a default is unvalidated; when the defaults are out of date, the notice says which year they come from and points to Settings, rather than asking for an admin update. (The header chip that shows it: to be replaced by UX7, Stage UX.)
 *   **Monthly amounts:** amounts the sources publish monthly (OAS, the GIS maximums, GAINS, the CPP maximum, the CPP survivor flat rate and combined maximum, and the long-term care co-payment) are stored as `CAD_per_month` exactly as published, using the January figure (the co-payment, which Ontario sets each July 1, uses that year's July figure), and updated once a year. The loader converts them to `CAD_per_year` (× 12; an unfetched null stays null). OAS changes each quarter, so January × 12 slightly understates a full year; this is an accepted approximation.
 *   **Fetch checks:** tax and benefit rules (`federal.json`, `ontario.json`) are fetched twice, independently, and compared, because an error there gives a wrong tax or benefit amount in every plan. Market assumptions (`market.json`) and the FP Canada life-expectancy tables are estimates, so one fetch and a spot-check by the admin are enough.
 *   **Market yields (O30):** No class pays a yield (A29); `market.<class>.yield` and `market.foreign_withholding_rate` stay in config, unused, and their sources stay in `config/SOURCES.md`.
@@ -872,7 +882,7 @@ Sources: the Old Age Security Act, ss. 2 (income), 10 to 12.1 (read 2026-12-13 o
     *   a fixed yearly cash yield (`market.<class>.yield`), an author decision (below), unused since A29.
 *   **The user's mix:** the Savings tab sets today's share of each class across all accounts. The user starts from a named mix (Conservative, Balanced, Growth; O24) or enters their own ("Custom"). Each class has a slider and a number box. Moving one class's share moves the others in proportion to their current shares, so the total stays at 100%; a class at 0% stays at 0% until the user sets it. The tab shows the mix as a coloured bar, the stock/bond/cash totals, and the expected return before and after fees.
 *   **Fixed returns:** every year, each class earns its fixed compound return (or the user's override), less fees. There are no random markets in the plan itself (the stress tests are separate runs), so results show the plan with the same return every year. They do not show sequence risk, the damage a bad market early in retirement can do, and a safer growth-to-safety shape shows only its lower return ([Alternative C](#alternative-c-random-returns-and-stress-paths)). Since WI11 the [stress tests](#what-if-wi) beside the plan show three fixed bad cases instead (the random runs of Stage R were removed).
-*   **Wording:** this document says "fixed compound return". The screens say "the same return every year (FP Canada's long-run estimate)" and never "average", which lay readers take to mean the arithmetic mean.
+*   **Wording:** this document says "fixed compound return". The screens say "the same return every year (FP Canada's long-run estimate)" and never "average", which lay readers take to mean the arithmetic mean. (FP Canada leaves the on-screen wording under UX10, Stage UX.)
 *   **Cash yields (O30):** No class pays a yield (A29); `market.<class>.yield` and `market.foreign_withholding_rate` stay in config, unused, and their sources stay in `config/SOURCES.md`. Before A29 each class paid one income type, set by the author from fund factsheets.
 *   **Fees:** one yearly fee applies to all investments. The user picks a named level, "Index ETFs", "Robo-advisor", "Mutual funds with an advisor", or "Custom" with their own figure. The levels' values are planning choices (`planning.fee_levels`, O25), shown read-only in Settings (P3); the Custom fee on Savings covers any other fee.
 *   **Each class's yearly return:** `classReturns(cfg, investing)` in `src/engine/invest/returns.ts` is the only place returns are worked out. For each class it returns `{ total, yield, price, incomeType }`:
@@ -1198,78 +1208,74 @@ The stress-test runs are renamed by the SC5 rule: every `Scenario*` or `scenario
 
 ### Simpler screens (UX)
 
-The decisions are [UX1 to UX13 and UX-M1 to UX-M4](#decisions-for-the-simpler-screens-ux-from-2026-12-17). Source: the amendment of 2026-12-17 in [concepts_brief.md](../../concepts_brief.md).
+The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-12-17); the goals are [G-UX1 to G-UX13](#simpler-screens-goals-stage-ux); the alternatives are [UX-ALT-A to UX-ALT-W](#simpler-screens-decided-2026-12-17-stage-ux); the files are in [Stage UX files](#stage-ux-simpler-screens-files). Stage UX is designed, not built. It changes no stored input, so it adds nothing to [Data contracts](#data-contracts) or [Persistence](#persistence).
 
-#### Components and data flow
+#### UX components and data flow
 
-```
-                    ┌──────────────── presentation track ────────────────┐
-  styles.css :root  │  Landing (snapshot charts, Sample/New/Import)       │
-  (all colours,     │  Tour (data-tour targets, steps.ts)                 │
-   UX3)  ─────────► │  Tabs: Field (ⓘ, 🔗 shared mark), notices (UX7)    │
-                    │  Header: names · scenario · Manage · ⋯ (About, tour)│
-                    └───────────────────────┬────────────────────────────┘
-                                            │ edits (unchanged store actions)
-                                            ▼
-   plan file v3 ──► store (draft per scenario) ──► readyToRun(draft, cfg)
-   (UX13: v1/v2 ──► migrate ──► v3, backup first)          │
-                                                           │ toEngineInputs (UX12)
-                                                           │   ages → fromAge (M1)
-                                                           │   DC % → dollars (M2)
-                                                           │   one return → overrides (M3)
-                                                           │   pay → cppAt65Today (M4)
-                                                           ▼
-                                             PlanInputs (today's shape,
-                                             + phases[].fromAge, M1)
-                                                           │
-                                                           ▼
-                                                  engine (Worker) ──► results
-
-   tools/sampleSnapshot.ts ──► src/ui/landing/sampleSnapshot.json ──► Landing
-          (engine on samplePlan, start year pinned; test checks it is fresh)
+```text
+  styles.css :root  (every colour and font, UX3; three looks in the preview, UX2)
+        |
+        v
+  Landing page (text + screenshots, UX4, UX5)
+     Sample | New (one person or two, names) | Import        footer: About this planner
+        |
+        v
+  Tabs, header and Settings
+     Field: hint | (i) note (inline fold) | shared outline + link icon     (UX8, UX10)
+     Notices: out of date | rules changed                                  (UX7)
+     Entry aids: phase ages, "~ % of pay", portfolio presets               (UX12)
+        |
+        |  unchanged store actions and fields
+        v
+  store --> readyToRun --> engine (Worker)    -- all unchanged by Stage UX
 ```
 
-##### The presentation track
+#### What each part does
 
-*   **Named colours (UX3).** Today `styles.css` has 27 custom properties, but about 80 hex values sit in the chart and component files and 48 more in `styles.css` rules. One commit with no visible change moves each into a named property (`--chart-cpp`, `--chart-tfsa`, `--surface-2` and so on). Recharts accepts `var(--…)` as a fill or stroke in SVG, so chart files pass strings, not hex. After that commit, a look is a block of property values; the chosen one replaces the current block. The fonts are already bundled locally (`@fontsource/inter`, `@fontsource/space-grotesk`); a new look may change them only to another locally bundled font with its licence.
-*   **Landing page (UX4, UX5).** A new `src/ui/landing/Landing.tsx` replaces the `Welcome` function in `App.tsx` and the `FirstRunDialog`. It shows when the plan is empty and nobody has started, as today. Sections, in reading order: a one-line greeting; what the app is; two or three charts drawn from `sampleSnapshot.json` with the existing chart components (labelled "Sample plan", each with its table alternative); the areas it covers; what it is not; the three buttons, each with one line under it, and the acknowledgement line. The page never touches the store until a button is pressed.
-*   **New, Sample, Import (G-UX3).** New opens two short steps on the landing page: "Just me" or "The two of us", then the name(s). On "Start", the store gets an empty plan with that household and those names, and Household opens. Sample loads the sample (with today's confirmation if a plan is open) and starts the tour. Import works as today, with its welcome-back line. Each button sets the acknowledgement flag (`rp.disclaimer.seen`, now holding the disclaimer version, so a reworded disclaimer shows the page's text again once).
-*   **Tour (UX6).** `src/ui/tour/Tour.tsx` and `src/ui/tour/steps.ts`. A step names a tab to open, a `data-tour` target and two short sentences. The overlay outlines the target, scrolls it into view and places a card beside it (below it on a phone). It waits up to two seconds for a target that renders after a run, then shows the card centred. Focus moves to the card; Escape skips. Finishing or skipping writes `rp.tour.done` in localStorage.
-*   **Notices (UX7).** `ConfigNotice` already shows the out-of-date and unvalidated messages only when they apply. It gains "You changed N rule values · Review in Settings", counting `configStatus.overriddenKeys` except the `planning.stress.*` keys. `TaxYearChip` is removed from the header and the ⋯ menu; the tax year stays on the Settings screen and in exports.
-*   **Shared mark (UX8).** `Field` already knows when a field is shared (`isSharedPath`). It drops the "Same in every scenario" text and adds a `shared` class (the outline) and a 🔗 after the label, with the words in a visually hidden span tied to the input by `aria-describedby`. The header shows the key once, next to the scenario name, while there are 2+ scenarios.
-*   **ⓘ notes (UX10).** `Field` gains an `info` text: an ⓘ button after the label opens it in a small popover (click or tap, Escape or a tap outside closes it). Hints that move are given as `info`; hints that stay remain `hint`. The keep / move / remove list approved in UX-0 drives each tab's edit.
-*   **Household (UX9).** The household switch moves from the top of Household to a link at the bottom, with the same S2 checks and confirmation. `AgeInput` for retirement and life expectancy becomes a picker of allowed ages; the stored fields (`retirementYear`, `lifeExpectancyTarget`) and their schema ranges don't change. A saved value outside the offered range still shows, marked "outside the usual range", so nothing is silently changed. "Already retired" stores the plan start year as the retirement year.
-*   **Spending, Savings, Assets, Retirement income.** Layout and wording changes from the approved mockups:
-    - **Spending:** the one-total box moves into the Active tile, which loses its outline; the Before-retirement box uses the same font as the other tiles; the summary line and column headers are simplified; the asset-costs section becomes fine print under the Total spending table, keeping its "costs are not included" switch.
-    - **Savings:** the collapsed pension row shows "You $A · Employer $B a year".
-    - **Assets:** the Home form is regrouped as mocked.
-    - **Retirement income:** renamed (UX11).
+*   **Named values (UX3).** Step UX-1 moves every colour value outside `:root` into a named custom property, and the two font families into `--font-body` and `--font-display`, without changing any value. Today the colours sit in `styles.css` rules and in the chart and component files. Charts pass `var(--chart-…)` strings to recharts as fills and strokes; step UX-1's check confirms recharts draws them. A unit test keeps colours in `:root`. Fonts stay the locally bundled `@fontsource` families unless the chosen look names another, which is then added as a package with its licence.
+*   **Looks in the preview (UX2).**
+    *   Step UX-2 adds three blocks of values (looks A, B and C) and a switch that applies one. The switch only exists in the dev server and preview builds (`?look=a`), never in the deployed app.
+    *   The author compares the looks on the real screens with real numbers, then approves one, possibly combining parts.
+    *   Step UX-2 ends with the approved values in `:root` and the switch and other looks removed.
+*   **Layout mockups (UX2).** Static pages for the landing page, Household, Spending and the Assets Home form, at 1280 px and 393 px, in the approved look. They show the empty, stale, error and two-scenario states. Each page, and a text-only page for every other screen (Savings, Retirement income, Estate, Results, Settings), lists the screen's hints, ⓘ notes and notices with keep, move or remove and the condition each shows under.
+*   **Landing page (UX4, UX5, UX6).**
+    *   It replaces the `Welcome` card and the `FirstRunDialog`, and shows while the plan is empty and no plan was started in this browser session. "Empty" is today's rule (no balances, no birth years) plus no names entered, so a plan started with New and given names no longer counts as empty.
+    *   Its sections, in order: a one-line greeting; what the app is; the screenshots (labelled "Sample plan", each with alt text); the areas covered; what it is not; the three buttons, each with one line under it; and the acceptance line.
+    *   **Sample** loads the sample as today.
+    *   **New** shows two short steps on the page: "Just me" or "The two of us", then the names. Start creates the plan and opens Household.
+    *   **Import** works as today, with the line "Back again? Open a plan file you exported earlier."
+    *   The header's "Start a new plan" keeps its confirmation, then shows the landing page's New steps.
+    *   The plan buttons move out of `App.tsx` into their own module, so the landing page and the header share them.
+*   **About (UX4).** A footer link, next to the version number, opens the landing page's what-it-is and what-it-is-not text in the existing dialog style.
+*   **Notices (UX7).** `ConfigNotice` keeps its out-of-date and unvalidated messages and adds "You changed N rule values · Review in Settings". When several apply, they show as one notice with one line each. `TaxYearChip` is removed from the header. Settings shows "Tax year <year> rules" at its top.
+*   **ⓘ notes (UX10).** `Field` gets an `info` text. An ⓘ button after the label (`aria-expanded`) opens the note in a line under the field; pressing it again closes it. Glossary `term` text uses the same button. The input wrappers (`CurrencyInput`, `PercentInput`, `AgeInput`, `TextInput`) pass `info` through. Section notes use the same button after the heading.
+*   **Shared mark (UX8).** `Field` already knows when a field is shared (`isSharedPath`). It drops the text, adds a `shared` class (the outline) and the link icon, and passes a description id to its input through the render callback (`children(id, describedBy)`). Every caller wires it to `aria-describedby`.
+*   **Household (UX9).** The household switch moves to a link at the bottom, with the S2 checks and confirmation. Retirement age (`RetirementAge` in `HouseholdTab.tsx`) and life expectancy become `AgePicker` selects with the ranges in UX9. `AgeInput`, which also serves year and other fields, doesn't change.
+*   **Entry aids (UX12).**
+    *   The spending phase cards' "From year" boxes become age pickers. Each option shows the matching ages, and choosing one stores `fromYear` = the chosen age − the older spouse's age at the first retirement. Until birth and retirement years are entered, the picker is disabled with "Enter birth and retirement years first."
+    *   DC rows show "≈ N% of pay" (the contribution ÷ gross pay, rounded to a whole percent) beside the dollars, while pay is above 0.
+    *   On Savings, the investment presets come first, and the six-class mix sits in a fold that opens when the preset is "custom".
+*   **Layouts (Spending, Savings, Assets).** From the approved mockups:
+    *   the Total spending summary line and column headers simplified;
+    *   the one-total box inside the Active tile, which loses its outline;
+    *   the Before-retirement box in the tiles' number font;
+    *   the asset-costs section as a line under the Total spending table, keeping its "costs are not included" switch while asset costs exist;
+    *   the collapsed workplace-pension row showing "You $A · Employer $B a year";
+    *   the Home form regrouped, with borrowing, renewals and sale-when-care-starts in folds that open when a link points inside them or when they hold a value.
 
-    None of these changes a stored field.
+#### UX steps
 
-##### The model track
-
-Each slice adds its fields to the draft (the file and the store), a conversion in `src/state/engineInputs.ts` called by `readyToRun`, a migration step for older plans, its screens and its tests. The engine's `PlanInputs` keep their current fields.
-
-*   **UX-M1, From age.** The draft's `spending.phases[]` gets `fromAge` in place of `fromYear`. The engine's phase type accepts `fromAge` as an alternative to `fromYear`; `spendingNeed` picks the stage each year from the oldest living spouse's age, since the oldest is the first to reach it. This is the one engine change in the model track. Migration: `fromAge = (first retirement year + fromYear) − older spouse's birth year`. The config default `planning.spending_phases` stays in years; a new plan's default ages are worked out from it at creation.
-*   **UX-M2, DC %.** The draft's DC account gets `employeeShare` and `employerMatchCap`, stored as fractions of gross pay. They are not named with a `Pct` suffix, which the app reads as a whole-number percent. Conversion: employee dollars = share × gross pay; employer dollars = min(share, cap) × gross pay. Pay is constant in today's dollars, so the result equals today's dollar inputs exactly when the shares match the old dollars.
-*   **UX-M3, simple returns.** The draft's `investing` gets `returnMode: 'mix' | 'simple'` and `simpleReturn`. Conversion in simple mode: every asset class's return override = `simpleReturn`, fee 0. The engine's optimistic-returns warning compares a simple return with the mix-weighted guideline rather than each class's. The returns stress test lowers that one rate as it lowers each class today.
-*   **UX-M4, CPP from pay.** A pure function `estimateCpp(spouse, cfg)` in `src/engine/benefits/cppEstimate.ts`, called by the conversion, returns a monthly CPP at 65 in today's dollars from gross pay, birth year, arrival year and retirement year. The conversion passes it as the engine's existing `cppAt65Today`. A user override (`cppOverrideAt65Today`) wins. The formula and its new config keys are written in the slice's decision before it is built.
-*   **File version 3 (UX13).** `planFileSchema` accepts `schemaVersion: 3`. `src/state/persistence/migrate.ts` turns a version 1 or 2 plan, or a version 3 plan missing a later slice's field, into the current shape, recording each approximate conversion. `readSaved` copies the save to the backup key before writing the converted plan. `importPlan` runs the same migration. The reference-plan tests call `migrate` and the conversion before the engine; the fixture files don't change.
-
-#### Stages
-
-| Stage | Contents | Tag |
+| Step | Contents | Exit |
 |---|---|---|
-| UX-0 | Mockups and look options; approvals (UX2). No code. | — |
-| UX-P1 | Named colours (UX3); the chosen look applied. | — |
-| UX-P2 | Text: keep / move / remove, ⓘ notes, FP Canada wording, renames (UX10, UX11), notices (UX7). | — |
-| UX-P3 | Landing page, New flow, Sample tour, About item (UX4 to UX6). | — |
-| UX-P4 | Shared mark (UX8); Household changes (UX9). | — |
-| UX-P5 | Spending, Savings and Assets layouts from the mockups. | `stage-ux` |
-| UX-M1 to UX-M4 | One model slice each, in this order; version 3 arrives with UX-M1. | `stage-ux-m1` … `stage-ux-m4` |
+| UX-1 | Named colours and fonts, same values (UX3) | Every check green; the author compares before and after screenshots of each tab |
+| UX-2 | Three looks in the preview; layout mockups and text lists; the approved look applied (UX2) | The author's dated approval of the look and each mockup page |
+| UX-3 | Text: keep / move / remove, ⓘ notes, FP Canada wording, names, notices (UX7, UX10, UX11) | Screens match the approved text lists |
+| UX-4 | Landing page, New steps, screenshots, About link (UX4 to UX6) | Landing e2e passes with no network request |
+| UX-5 | Shared mark; Household switch and age pickers (UX8, UX9) | Accessible-description and picker tests pass |
+| UX-6 | Spending, Savings and Assets layouts; entry aids (UX12); tag `stage-ux` | The by-hand checks in [Stage UX files](#stage-ux-simpler-screens-files) |
 
-The presentation stages deploy as they land, so each one leaves the app usable: no stage removes a way to do something before its replacement is in.
+Each step deploys when it lands, so each one leaves the app usable. No step removes a way to do something before its replacement is in.
+
 
 ### Results and comparisons (O13)
 
@@ -1800,7 +1806,7 @@ Result.estate { ...fields above, propertyLoansToday }
 *   **Stage A changes the plan file in place (A7).** The schema stays version 1: `estate.homeValueToday` is removed and `ownedAssets` and the new spending fields are added. There is no migration: a plan exported before Stage A fails the shape check, and Import says it was saved by an earlier pre-release version and can't be loaded. Compatibility between released versions is handled after the production release (BA-8).
 *   Export and Import exist since 2026-11-26 (built ahead of stage 7 at the author's request, AR2-X1, AR2-X2); stage 7 adds autosave and the sample plan.
 
-*   A "Load sample plan" button fills a made-up couple's data; the app otherwise starts empty (O15). "Start a new plan" empties the plan and returns to the welcome screen; over a plan already open it asks first, as the sample and Import do, and the empty plan drops any changes in Settings too (2026-12-08). All test fixtures use made-up households. The author's real numbers never enter the repository (see [Hosting](#hosting-and-repository-author)).
+*   A "Load sample plan" button fills a made-up couple's data; the app otherwise starts empty (O15). "Start a new plan" empties the plan and returns to the welcome screen; over a plan already open it asks first, as the sample and Import do, and the empty plan drops any changes in Settings too (2026-12-08). All test fixtures use made-up households. The author's real numbers never enter the repository (see [Hosting](#hosting-and-repository-author)). (The welcome screen and dialog: to be replaced by UX4, Stage UX.)
 
 ### Hosting and repository (author)
 
@@ -1926,16 +1932,16 @@ Result.estate { ...fields above, propertyLoansToday }
 
 Seven tabs, in this order, plus Settings: Household, Savings, Assets (Stage A), Spending, Withdrawals, Estate and Results. The brief named three planning areas. Household is added because ages feed all three; accounts and pensions are on Savings, and death and legacy inputs on Estate, because the author expects users to look for them there. There is no results panel on the input tabs, apart from the results bar at the bottom (RA6, RA7): each input tab shows the results that belong to it (the strategy cards and income chart on Withdrawals), and the full results are one tab away. The layouts were settled with the author from clickable mockups on 2026-11-19.
 
-**The mockups are part of this design.** The author's canvas "Retirement planner screens" (claude.ai artifact `TFyh6PGvTggAELyaKXqF88`) is copied into [docs/designs/mockups/](mockups/): one `.dc.html` file per screen (Household `Main`, Savings `Investing`, `Spending`, `Withdrawals`, `Estate`, `Results`, `Settings`, `FirstRun`, `States`) and `canvas.json`; the Assets tab is drawn in a plain HTML page, `Assets.html` (Stage A). They are normative for the look (colours, type, spacing, controls) and for each screen's content and wording, except where a later decision in this document overrides them (see [Where the mockups are overridden](#where-the-mockups-are-overridden)). Their numbers are illustrative, not engine output.
+**The mockups are part of this design.** The author's canvas "Retirement planner screens" (claude.ai artifact `TFyh6PGvTggAELyaKXqF88`) is copied into [docs/designs/mockups/](mockups/): one `.dc.html` file per screen (Household `Main`, Savings `Investing`, `Spending`, `Withdrawals`, `Estate`, `Results`, `Settings`, `FirstRun`, `States`) and `canvas.json`; the Assets tab is drawn in a plain HTML page, `Assets.html` (Stage A). They are normative for the look (colours, type, spacing, controls) and for each screen's content and wording, except where a later decision in this document overrides them (see [Where the mockups are overridden](#where-the-mockups-are-overridden)). Their numbers are illustrative, not engine output. (The look and the layouts of the landing page, Household, Spending and the Assets Home form: to be replaced by the mockups approved in step UX-2, Stage UX.)
 
 #### Look and feel
 
 From the mockups, for every screen:
 
 *   **Type:** Inter for text (14 px body, 12 px labels and notes), Space Grotesk 600 for the app name and page titles. The fonts are bundled with the app (the security policy blocks font services).
-*   **Colours:** page `#F6F5F2`; cards and bars white with `#E3E1DC` borders; text `#1C1C1A`, labels `#5C5A55`, notes `#6B6964`; input borders `#CFCCC5`; links `#1D4ED8`; rule strips and quiet panels `#F3F2EE`; the tax-year chip `#EAF0FB` on `#1E3A8A`; the Results badge `#FDF3E1` on `#7A4100`; primary buttons `#1C1C1A` with white text.
+*   **Colours:** page `#F6F5F2`; cards and bars white with `#E3E1DC` borders; text `#1C1C1A`, labels `#5C5A55`, notes `#6B6964`; input borders `#CFCCC5`; links `#1D4ED8`; rule strips and quiet panels `#F3F2EE`; the tax-year chip `#EAF0FB` on `#1E3A8A`; the Results badge `#FDF3E1` on `#7A4100`; primary buttons `#1C1C1A` with white text. (To be replaced by the look approved under UX2, Stage UX.)
 *   **Shapes:** cards with 12 px corners and 20–24 px padding; inputs and buttons 8 px corners and at least 40 px tall; pill-shaped segmented choices on `#F3F2EE` with the chosen one white and bold; the chosen strategy card has a 2 px near-black border.
-*   **Layout:** a white header (app name, the household's names, the open scenario's name as a button that opens Manage scenarios (SC11), the tax-year chip, then Start a new plan, Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; a white footer with the app version in small grey type (A24; the disclaimer left the footer on 2026-12-15).
+*   **Layout:** a white header (app name, the household's names, the open scenario's name as a button that opens Manage scenarios (SC11), the tax-year chip, then Start a new plan, Load sample plan, Import, Export and Settings as bordered buttons) and a white tab bar whose current tab is underlined in near-black and bold; content in a centred column up to 1280 px; fields in pairs on a two-column grid; a white footer with the app version in small grey type (A24; the disclaimer left the footer on 2026-12-15). (The tax-year chip: to be replaced by UX7, Stage UX.)
 *   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A).
 
 #### Where the mockups are overridden
@@ -1958,7 +1964,7 @@ The profile of each spouse only: name, birth year and month, sex at birth, the a
     *   **Returns and fees:** each class's expected return (editable), tiles for the expected return of the whole portfolio before and after fees (each account's balance and mix with each class's return, AR2-S4; while every balance is $0 the tiles and the summary say a balance is needed) and for inflation, the fee level with the custom fee box on the same row as the choices (AR2-S5), and "Rebalance once a year". Summary: expected return, fee, rebalancing.
     *   **As you get older:** the three shapes, each with a small line drawing; the shape moves every account's mix. With rebalancing off, the choice is disabled with the reason beside it. Summary: the chosen shape.
 *   "Which account holds what" and its comparison are removed (AR-S3). A screen that waits for a complete plan names the sections still to fill in, never only "when the plan is complete" (AR-S7, AR-W4).
-*   A note says each class earns the same return every year (FP Canada's long-run estimate), so a shape shows only its effect on returns, not on protection from a bad market; there is no shape comparison.
+*   A note says each class earns the same return every year (FP Canada's long-run estimate), so a shape shows only its effect on returns, not on protection from a bad market; there is no shape comparison. (FP Canada leaves this note under UX10, Stage UX.)
 
 #### Spending tab
 
@@ -1991,6 +1997,8 @@ The profile of each spouse only: name, birth year and month, sex at birth, the a
 *   Survivor spending and the legacy goal are on the Estate tab.
 
 #### Withdrawals tab
+
+Its name and the "Which accounts pay for your spending" heading are to be replaced by UX11, Stage UX ("Retirement income", "Withdrawal order").
 
 *   **Setup sections, closed by default (AR-W1), with summaries; CPP and OAS start at 70 and conversions at 71 by default (AR-W2, AR-W3):** "When to start CPP and OAS" (each spouse's ages, with the adjustment rates as strips), "Converting RRSP and LIRA" (conversion ages and the 50% unlock). Pension income splitting is automatic and has no section here; its values are in Settings (AR2-W1). They come first because they are set once.
 *   **"Which accounts pay for your spending"**, laid out to fit one laptop screen:
@@ -2491,122 +2499,155 @@ Each entry is an option that was rejected. "By author" means the document's auth
 
 ### Simpler screens (decided 2026-12-17, Stage UX)
 
-#### Alternative UX-A: Ask for the province on New
+These were weighed in the brainstorm and the drafting of 2026-12-17 (the "Simpler screens" amendment in [concepts_brief.md](../../concepts_brief.md)) and in the review in [docs/reviews/2026-12-17/](../reviews/2026-12-17/). "Author" means the author's answer, recorded there. Alternatives marked **(later stage)** concern input changes that UX1 moved out of Stage UX; they are kept as the starting record for that stage.
 
-*   **Idea:** New asks which province the plan is for, so the app can apply that province's tax and benefits.
-*   **Rejected by author:** the app's tax and benefit rules exist only for Ontario. Asking would be a question with one answer. Supporting other provinces means a validated config for each one, which is new capability, not a simpler screen.
+#### Alternative UX-ALT-A: Ask for the province on New
 
-#### Alternative UX-B: Reshape the withdrawal strategies now
+*   **Pros:** it would prepare the app for other provinces.
+*   **Cons:** the rules exist only for Ontario, so the question has one answer. Supporting another province means a validated config for each one.
+*   **Decision:** rejected by the author.
 
-*   **Idea:** rename and re-describe the strategies, add a fourth (pension splitting with RRIF layering), and tie CPP and OAS deferral to some strategies.
-*   **Rejected by author:** deferred. The fourth strategy is new engine work, and tying CPP and OAS ages to a strategy would silently change inputs the user set separately. Only the tab and section names change in this stage (UX11).
+#### Alternative UX-ALT-B: Reshape the withdrawal strategies now
 
-#### Alternative UX-C: Delete explanations wholesale
+*   **Idea:** rename and re-describe the strategies, add pension splitting with RRIF layering, and tie CPP and OAS deferral to some strategies.
+*   **Cons:** a new strategy is engine work, and tying start ages to a strategy would change inputs the user set separately.
+*   **Decision:** deferred by the author; listed in [Future Improvements](#future-improvements). Only the names change (UX11).
+
+#### Alternative UX-ALT-C: Remove almost every explanation
 
 *   **Idea:** labels only, with ⓘ for anything longer.
-*   **Rejected by author:** some notes prevent real mistakes (spending entered before tax, asset costs counted twice, a CPP start misread). The keep / move / remove rule (UX10) keeps those as short as possible.
+*   **Pros:** the least text.
+*   **Cons:** some text prevents wrong input: spending entered as a before-tax amount, asset costs counted twice, the CPP start misread.
+*   **Decision:** rejected by the author in favour of keep, move, remove (UX10).
 
-#### Alternative UX-D: One national-average CPP for everyone
+#### Alternative UX-ALT-D: One national-average CPP for everyone (later stage)
 
-*   **Idea:** drop the CPP input and use the average CPP at 65, adjusted for the start age.
-*   **Rejected by author:** it badly understates CPP for anyone who earned near or above the earnings ceiling for most of a career. The estimate from pay (UX-M4) is closer for most people, and the override stays for those with a Service Canada statement.
+*   **Idea:** drop the CPP input and use the average at 65.
+*   **Cons:** someone who earned at or above the earnings ceiling for most of a career gets close to the maximum, which is well above the average; the average would understate their CPP.
+*   **Decision:** rejected by the author. Today's optional field with the average as its default stays.
 
-#### Alternative UX-E: Keep today's average default with the override folded away
+#### Alternative UX-ALT-E: A CPP estimate from pay (later stage)
 
-*   **Idea:** no new calculation; keep the average-at-65 default and fold the CPP input behind "Have your Service Canada estimate? Enter it".
-*   **Rejected by author:** the result stays far from the truth for high earners unless they find and enter their figure. The estimate from pay was preferred despite its new config values.
+*   **Idea:** estimate CPP from gross pay, with the user's figure as an override.
+*   **Cons:** a new benefit model with new config values; no rule for people with no pay.
+*   **Decision:** chosen by the author in the brainstorm, then moved to the later stage (UX1). Stage UX only rewords the existing field.
 
-#### Alternative UX-F: DC contributions: a full match formula, or two plain percentages
+#### Alternative UX-ALT-F: DC contributions stored as % of pay with an employer match (later stage)
 
-*   **Idea A:** employer = a base % + a match ratio × the employee's % up to a cap. It covers nearly every plan and converts saved plans exactly, at the cost of three employer fields.
-*   **Idea B:** "You X%" and "Employer Y%", with no match logic. It converts exactly but can't model a cap.
-*   **Rejected by author:** the simple one-for-one match up to a cap (UX-M2) matches how most people describe their plan, with one employer field. Plans that don't fit convert approximately and are listed in the conversion notice.
+*   **Ideas weighed:**
+    *   a full match formula (a base % plus a match ratio up to a cap);
+    *   a one-for-one match up to a cap;
+    *   two plain percentages.
+*   **Cons:** each changes the stored fields. The one-for-one match can't express an employer that pays more than the employee.
+*   **Decision:** the author chose the one-for-one match, then moved it to the later stage. Stage UX shows "≈ % of pay" beside the dollars (UX12).
 
-#### Alternative UX-G: Re-enter DC contributions instead of converting them
+#### Alternative UX-ALT-G: Re-enter DC contributions instead of converting them (later stage)
 
-*   **Idea:** after the change, ask the user to enter percentages again.
-*   **Rejected by author:** saved plans convert, so nobody re-enters anything they already gave.
+*   **Decision:** rejected by the author; saved plans convert.
 
-#### Alternative UX-H: Simple returns that replace the mix
+#### Alternative UX-ALT-H: One simple return (later stage)
 
-*   **Idea:** typing one return overwrites every account's mix with equal returns.
-*   **Rejected by author, at the review:** it would destroy the user's mix and silence the placement and growth-to-safety features. The layer (UX-M3) keeps mixes, fees and shapes untouched, so switching back costs nothing.
+*   **Ideas weighed:**
+    *   one return that overwrites the mix;
+    *   a layer that leaves the mix untouched.
+*   **Cons:** one return can't reproduce per-account mixes or the growth-to-safety shift, so turning it on changes results. Shared rule overrides can't carry a per-scenario setting.
+*   **Decision:** the layer was chosen, then moved to the later stage. Stage UX leads with the portfolio presets (UX12).
 
-#### Alternative UX-I: A single return after inflation
+#### Alternative UX-ALT-I: A single return entered after inflation (later stage)
 
-*   **Idea:** enter the return above inflation ("3.4% a year above inflation").
-*   **Rejected by author:** statements and advisors quote returns before inflation, so a real return invites confusion. Inflation shows beside the nominal rate instead.
+*   **Cons:** statements and advisors quote returns before inflation.
+*   **Decision:** rejected by the author: before inflation, with inflation shown beside it.
 
-#### Alternative UX-J: Spending stages: blend, or count spouses who have died
+#### Alternative UX-ALT-J: Spending phases stored as ages (later stage)
 
-*   **Idea A:** while only one spouse has reached the age, spend halfway between the two stages.
-*   **Idea B:** count both spouses' ages, alive or not, so a death never moves the switch year.
-*   **Rejected by author:** the household switches when the first living spouse reaches the age (UX-M1). A blend adds a rule nobody would guess, and switching on a birthday nobody is alive for makes no sense to a survivor.
+*   **Ideas weighed:**
+    *   switch when the first living spouse reaches the age;
+    *   count spouses who have died;
+    *   blend the two phases.
+*   **Cons:** the living-spouse rule moves the switch after a death and can step spending back up. Converting saved plans then breaks a protected reference plan.
+*   **Decision:** moved to the later stage. Stage UX chooses ages in the picker but stores `fromYear` as today (UX12), which matches today's engine exactly.
 
-#### Alternative UX-K: The landing page: screenshots, drawings, or a live run
+#### Alternative UX-ALT-K: Landing page with live charts
 
-*   **Screenshots:** fast, but stale after any screen change, and needed twice for desktop and phone.
-*   **Drawings:** fast and never stale, but they don't look like the app.
-*   **A live engine run in the browser:** always current, but it adds work on first load and needs a separate engine client so it never saves the sample as the user's plan.
-*   **Rejected by author:** the committed snapshot (UX5) gives real charts with no first-load cost, and a test keeps it current.
+*   **Ideas weighed:**
+    *   a live engine run in the browser;
+    *   a committed snapshot of the results, checked by a test;
+    *   drawings.
+*   **Cons:** a live run needs a separate engine client that never saves the sample. The checked snapshot fails its test on every engine or config change. Drawings don't look like the app.
+*   **Decision:** the author chose screenshots (UX5).
 
-#### Alternative UX-L: The snapshot generated during the build
+#### Alternative UX-ALT-L: The snapshot generated during the build
 
-*   **Idea:** a Vite plugin runs the engine on the sample at build time; nothing is committed.
-*   **Rejected by author:** the build would run the engine and fail on any engine error in an intermediate commit. A committed file keeps the build as it is and shows sample changes in the diff.
+*   **Cons:** the build would run the engine and fail on an engine error in an intermediate commit.
+*   **Decision:** rejected by the author, then replaced by screenshots.
 
-#### Alternative UX-M: Keep the first-run dialog beside the landing page
+#### Alternative UX-ALT-M: Keep the first-run dialog beside the landing page
 
-*   **Idea:** show the landing page, then still ask the user to press "I understand".
-*   **Rejected by author:** the same message in two places. Starting counts as accepting, through the line beside the buttons (UX4).
+*   **Cons:** the same message twice.
+*   **Decision:** rejected by the author (UX4).
 
-#### Alternative UX-N: No acknowledgement at all
+#### Alternative UX-ALT-N: No acceptance at all
 
-*   **Idea:** the landing page explains and the ⋯ menu reopens it, but nothing is accepted.
-*   **Rejected by author:** the app should still make clear, at the moment of starting, that it is a learning tool and not advice.
+*   **Cons:** nothing at the moment of starting says the app is a learning tool.
+*   **Decision:** rejected by the author.
 
-#### Alternative UX-O: Sample as a plain load
+#### Alternative UX-ALT-O: Sample starts a guided tour
 
-*   **Idea:** Sample loads the couple and opens the app, as today.
-*   **Rejected by author:** a first-time user benefits from being shown where things are. The tour (UX6) is the "way to look around" the brief asked for.
+*   **Pros:** it shows a first-time user where things are.
+*   **Cons:**
+    *   It needs an overlay, positioning, a wait for charts, phone placement, focus handling, a saved flag and a menu item.
+    *   It would point at screens later steps rearrange.
+    *   The brief's Sample ("a way to look around without entering anything") is met by a plain load.
+*   **Decision:** chosen in the brainstorm, then deferred by the author after the review (UX6).
 
-#### Alternative UX-P: A tour library
+#### Alternative UX-ALT-P: A tour library
 
-*   **Idea:** bundle an existing tour library (for example Driver.js) rather than build one.
-*   **Rejected by author:** a new runtime dependency whose look and accessibility would need overriding, and whose inline styles may clash with the app's security policy. A small component of our own fits the house style and the offline rules.
+*   **Cons:** a new runtime dependency whose look and accessibility would need overriding.
+*   **Decision:** rejected by the author; moot while the tour is deferred.
 
-#### Alternative UX-Q: Shared fields: a one-time tooltip
+#### Alternative UX-ALT-Q: Shared fields with a one-time tooltip
 
-*   **Idea:** outline shared fields and explain the outline once in a tooltip.
-*   **Rejected by author, at the review:** colour alone fails accessibility, a phone has no hover, and a dismissed tooltip can't be brought back. The link mark plus one key in the header (UX8) is always visible.
+*   **Cons:**
+    *   An outline alone shows the information by colour only.
+    *   A phone has no hover.
+    *   A dismissed tooltip can't be brought back.
+*   **Decision:** rejected at the review of the brief; the author chose the outline, link icon and key (UX8).
 
-#### Alternative UX-R: No way to see which fields are shared
+#### Alternative UX-ALT-R: No way to see which fields are shared
 
-*   **Idea:** drop the "Same in every scenario" text and show nothing.
-*   **Rejected by author:** SC3 promises that the user knows a field is shared before editing it.
+*   **Decision:** rejected by the author; SC3 promises the user knows before editing.
 
-#### Alternative UX-S: The household switch in the ⋯ menu
+#### Alternative UX-ALT-S: The household switch in the ⋯ menu
 
-*   **Idea:** "Change household…" in the ⋯ menu, so Household has no switch at all.
-*   **Rejected by author:** a link at the bottom of Household (UX9) is where someone looking to add or remove a spouse will look.
+*   **Cons:** it sits away from the spouses it changes.
+*   **Decision:** rejected by the author; a link at the bottom of Household (UX9).
 
-#### Alternative UX-T: Keep the names "Income" and "Decumulation strategy"
+#### Alternative UX-ALT-T: Keep "Income" and "Decumulation strategy"
 
-*   **Rejected by author:** "Income" clashes with the "Income by source" chart and with pay; "decumulation" is advisor jargon. "Retirement income" and "Withdrawal order" are plain, and the help text still gives the advisors' term (UX11).
+*   **Idea:** the names first proposed.
+*   **Cons:** "Income" clashes with the "Income by source" chart and with pay. "Decumulation" is advisor jargon.
+*   **Decision:** rejected by the author (UX11). The ⓘ note keeps the advisors' term.
 
-#### Alternative UX-U: The engine takes the new fields directly
+#### Alternative UX-ALT-U: The engine takes new input fields directly (later stage)
 
-*   **Idea:** `PlanInputs` gains the new fields and drops the old ones in each model slice.
-*   **Rejected by author:** every slice would change the engine, and the protected reference calculators, which can't be edited, would no longer match it in form. The app converts instead (UX12); the engine changes only for the age switch.
+*   **Decision:** rejected by the author in drafting, in favour of the app converting. Moot in Stage UX, which stores nothing new.
 
-#### Alternative UX-V: Optional new fields inside version 2
+#### Alternative UX-ALT-V: Plan file version 3 with a conversion step (later stage)
 
-*   **Idea:** keep file version 2 and add the new fields beside the old ones; the app uses whichever is present.
-*   **Rejected by author:** the file would carry two forms of the same input. Version 3 with a one-time conversion (UX13) keeps the file tidy; the cost is that a rolled-back app version can't open a version 3 file, which the backup copy covers.
+*   **Cons:** it reverses A7, needs a new storage key, backup slots and a version for each slice.
+*   **Decision:** moved to the later stage with the input changes. Stage UX keeps version 2 (G-UX11).
 
-#### Alternative UX-W: Four look options with two rounds, or one pick with no mixing
+#### Alternative UX-ALT-W: Look options as static mockups
 
-*   **Rejected by author:** three options in one round, with parts allowed to be combined (UX2), balance choice against time.
+*   **Idea:** three hand-built static pages per look.
+*   **Cons:** they show made-up screens rather than the app.
+*   **Decision:** rejected by the author after the review; the looks are judged in the real app (UX2).
+
+#### Alternative UX-ALT-X: The ⓘ note as a popover
+
+*   **Cons:** positioning, outside-tap closing and focus handling, while the app already has inline folds that work by keyboard, touch and screen reader.
+*   **Decision:** an inline fold (UX10), from the review.
+
 
 ## Non-Functional Requirements
 
@@ -2618,7 +2659,7 @@ Each entry is an option that was rejected. "By author" means the document's auth
 *   **Correctness:**
     *   Runtime invariants are checked on every run, and a failure blocks results.
     *   Rule values come from the config, whose validation status is shown, or from the user's own changes in Settings, which are marked as changed wherever they appear. Before the URL is shared beyond testers, every default must be validated (the strict config check in [Hosting](#hosting-and-repository-author)).
-    *   The tax year of the defaults, the validation status and the number of changed values are visible on screen.
+    *   The tax year of the defaults, the validation status and the number of changed values are visible on screen. (To be replaced by UX7, Stage UX: the tax year on Settings and in exports, the other two as notices when they apply.)
 *   **Performance:** results within 1 second and tips within 2 seconds of the end of the 500 ms pause after the last edit, on the reference machine (see [Performance](#performance)). Typing stays smooth while runs are in progress.
 *   **Durability:** see [Persistence](#persistence). The export file is the durable copy; browser storage can be cleared.
 *   **Supported browsers:** current desktop Chrome and Edge, and current mobile Safari (iPhone) and mobile Chrome (Android) (author, 2026-12-15). Each release is checked on a desktop width and an iPhone 14 Pro width; other browsers may work but are not tested.
@@ -2652,9 +2693,14 @@ Each entry is an option that was rejected. "By author" means the document's auth
 | Public URL reachable before O20 | Release beyond family before the FSRA check | `noindex`, URL shared only with testers; O20 before wider sharing |
 | 1-second target missed | Live results lag behind edits | Cancel stale runs; at most 3 split passes; reduce work in the year solver; summary-only rows for the other strategies |
 | Two Workers on few cores (SC9) | On a machine or phone with one free core, the other scenarios' runs slow the open one | The second Worker waits for the open scenario's first message after each edit; if the `stage-sc` timing misses the targets, the design returns to the author before the tag |
-| User-changed rule values | A mistyped value in Settings gives wrong results that look official | Range checks on each override; "changed" marks, the default beside each change, and the "N values changed" header chip; Reset per value |
-| Defaults not refreshed each year | Values in use drift from current rules, and can be several years old; users are in effect asked to source changed values themselves | The header shows the defaults' tax year and the notice names it; indexed values grow from that year, not the plan start; changed values say which year's default they replaced; Settings shows each value's source as a link; refreshing stays possible with the admin procedure |
-| Schema change after a rollback | Saved plans unreadable | New schema saves under a new key; old save kept |
+| User-changed rule values | A mistyped value in Settings gives wrong results that look official | Range checks on each override; "changed" marks, the default beside each change, and the "You changed N rule values" notice (to be replaced by UX7, Stage UX: today the "N values changed" header chip); Reset per value |
+| Defaults not refreshed each year | Values in use drift from current rules, and can be several years old; users are in effect asked to source changed values themselves | The out-of-date notice names the defaults' tax year (today the header chip shows it too; to be replaced by UX7, Stage UX); indexed values grow from that year, not the plan start; changed values say which year's default they replaced; Settings shows each value's source as a link; refreshing stays possible with the admin procedure |
+| Schema change after a rollback | Saved plans unreadable | New schema saves under a new key; old save kept. Stage UX changes no schema (G-UX11) |
+| (Stage UX) A tester skips the landing page's "not advice" text | The tool is used as advice | The acceptance line beside the buttons (UX4), the About link in the footer, the disclaimer in every export; O20 before wider sharing |
+| (Stage UX) Screenshots on the landing page go stale | The page shows an older look | Retaken with `npm run landing:shots` whenever one of the three charts changes; labelled "Sample plan" |
+| (Stage UX) Less text leads to wrong input | Spending entered before tax, asset costs counted twice | Keep, move, remove (UX10) keeps every hint that stops a wrong input; notices with conditions |
+| (Stage UX) A new look fails contrast | Hard to read for some users | Contrast checked by hand in the chosen look before `stage-ux` (G-UX12) |
+| (Stage UX) Rule changes no longer visible on every tab | A user forgets a changed value | The "You changed N rule values" notice on every tab until the values are reset (UX7) |
 | Edits after a rollback past Stage SC | After a rollback the older app edits `rp.plan.v1`; after the next upgrade the app reads `rp.plan.v2` first, so those edits are not seen and nothing says so | Accepted by the author (2026-12-15, review N3): rollbacks are rare, and the export file is the lasting copy |
 | Assets amendment (Stage A) | A rule simplified for assets (no capital cost allowance, one principal residence, 50/50 joint shares, and, until A30 and D6 added them, no transaction costs or renewals) differs from a user's real situation | Each is a Non-Goal and a Known gap (BA-1 to BA-6), stated on the Assets tab where it applies; rule sources read before the tax code is built (BA-7) |
 | Plan files changed before release | A plan exported before Stage A can't be loaded | Accepted before the production release (A7, BA-8); Import says why |
@@ -2666,7 +2712,7 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 | Term | Meaning |
 |---|---|
-| Scenario | A saved version of the plan for the same household: up to 3, each a full copy of the inputs apart from the fields marked "Same in every scenario" (names, sex, birth dates, years in Canada, one person or two), the start year and Settings, which every scenario shares (SC1–SC3) |
+| Scenario | A saved version of the plan for the same household: up to 3, each a full copy of the inputs apart from the fields marked "Same in every scenario" (names, sex, birth dates, years in Canada, one person or two), the start year and Settings, which every scenario shares (SC1–SC3) (The visible text is to be replaced by UX8, Stage UX.) |
 | Stress test | One of three combined runs of the plan under bad conditions (Stagflation, Bad timing, Lifestyle creep); Goal 3 passes when all three do (WI11) |
 | After-tax legacy ("money left") | What the estate passes on after the second death, after the final return's tax and probate, in today's dollars |
 | Bridge (DB pension) | A temporary top-up some DB pensions pay until an end age, usually when CPP or OAS starts |
@@ -2710,6 +2756,9 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 
 ## Future Improvements
 
+*   **Inputs in the units people use, stored that way (after the Stage UX re-test):** spending phases stored as ages, DC contributions stored as % of pay with an employer match, a single expected return, and CPP estimated from pay. The author's choices of 2026-12-17 in [concepts_brief.md](../../concepts_brief.md) and the review findings in [docs/reviews/2026-12-17/](../reviews/2026-12-17/) are the starting scope. The re-test (G-UX13) decides which go ahead, and each gets its own design.
+*   **A guided tour from Sample** (deferred by UX6).
+*   **More withdrawal strategies** (deferred by UX-ALT-B): pension splitting with RRIF layering, and strategies that set CPP and OAS ages.
 *   **Other stress paths:** a lost decade, random returns or lifespans. The stress test (since WI11 three combined tests) is in scope since 2026-12-14; the random runs of Stage R were removed then.
 *   **Other provinces:** new jurisdiction modules and config files; Quebec needs separate pension and tax handling.
 *   **A general "other income" stream:** not needed by the test group (O16); for a public release. (One-person plans were added in Stage S.)
@@ -2785,7 +2834,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | WI | What if: named stress scenarios replace the range of outcomes; since WI11 three combined stress tests, scored "N of 3" ([decisions WI1 to WI11](#decisions-for-what-if-wi-from-2026-12-14), [What if](#what-if-wi)). Built 2026-12-14 | The author's go-ahead |
 | RA | Results sliders and plain messages ([decisions RA1 to RA12](#decisions-for-the-results-sliders-and-plain-messages-ra-from-2026-12-14)). Built 2026-12-14 to 2026-12-15, alongside WI | The author's go-ahead |
 | SC | Saved scenarios ([decisions SC1 to SC16](#decisions-for-saved-scenarios-sc-from-2026-12-15), [Saved scenarios](#saved-scenarios-sc), [Stage SC files](#stage-sc-saved-scenarios-files)), in four commits, the SC5 rename first; tagged `stage-sc` | The author's go-ahead after this design's review (2026-12-15) |
-| UX | Simpler screens ([decisions UX1 to UX13, UX-M1 to UX-M4](#decisions-for-the-simpler-screens-ux-from-2026-12-17), [Simpler screens](#simpler-screens-ux), [Stage UX files](#stage-ux-simpler-screens-files)): UX-0 mockups, then UX-P1 to UX-P5 (tagged `stage-ux`), then the model slices UX-M1 to UX-M4 (tagged `stage-ux-m1` to `stage-ux-m4`) | UX-0: this design's review; UX-P1: the author's approval of the look and screens; each model slice: its own dated decision |
+| UX | Simpler screens, designed 2026-12-17, not built ([decisions UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-12-17), [Stage UX files](#stage-ux-simpler-screens-files)): steps UX-1 to UX-6, tagged `stage-ux`; then a re-test with the testers | Step UX-1: this design's review (2026-12-17); steps UX-3 to UX-6: the author's approval of the look and the mockups in step UX-2 |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.
@@ -3267,7 +3316,7 @@ The files stage 2 may create or change. Anything not listed here is out of bound
 
 *   **Proposed Changes**:
     *   Tab bar for Household, Savings, Spending, Withdrawals, Estate and Results (with its badge); no results panel on the input tabs.
-    *   Header shows the tax-year chip ("default values" or "N values changed"), the config notice, Import, Export and a link to Settings.
+    *   Header shows the tax-year chip ("default values" or "N values changed"), the config notice, Import, Export and a link to Settings. (The chip: to be replaced by UX7, Stage UX.)
     *   Footer shows the app version (A24); the disclaimer left the footer with RA7 and stays in the first-run dialog and every export.
     *   First-run disclaimer dialog.
 
@@ -4083,121 +4132,138 @@ createOthersQueue(): {
 
 #### Stage UX (simpler screens) files
 
-Each stage is one or more commits on `main` that leave every check green (typecheck, lint, format, config check, unit, property, reference and e2e tests). No stage edits a file under `tests/fixtures/` or a `validated` config entry (AGENTS.md). The approved mockups from UX-0 are the source for each screen's look, layout and wording; where this plan and an approved mockup differ on layout or wording, the mockup wins and this design is amended in the same commit.
+Every file Stage UX changes is listed below; an agent changes no other file without asking. One exception: a test that asserts text a step removes or renames (found with `rg '<old text>' tests`) may be updated to the new text. Text quoted in UX1 to UX12 is used word for word; for anything else on a mockup page the author approved, the page wins, and this design is amended in the same commit. No step edits a file under `tests/fixtures/` or a config value. Phone width is 393 px throughout, as in PH.
 
-##### Stage UX-0: mockups and look options (no code)
-
-| File | Change and why |
-|---|---|
-| `tools/sampleSnapshot.ts` (new) | Runs `runPlan` on `samplePlan` with `planStartYear` pinned to the bundled config's tax year and a fixed `today`, then writes the snapshot JSON (below). Used now for mockup numbers and later by the landing page (UX5). Script only; it changes no app behaviour. |
-| `package.json` | Adds `"sample:snapshot": "tsx tools/sampleSnapshot.ts"`. |
-| `src/ui/landing/sampleSnapshot.json` (new, generated) | The sample's summary, goals and the yearly rows the landing charts need (income by source, balances, estate). Committed. |
-| `docs/designs/mockups/ux/look-a.html`, `look-b.html`, `look-c.html` (new) | One static page per look option. Each sets its own block of CSS custom properties (colours, chart palette, fonts from the locally bundled `@fontsource` families or system fonts) and shows the same four screens at 1280 px and 390 px: the landing page, Spending for a made-up couple 7+ years apart, the Assets Home form, and Savings with simple returns on. Numbers come from `sampleSnapshot.json` (and, for the couple, a made-up plan run the same way). Each page ends with a contrast table: text on surface (≥ 4.5:1), borders and chart marks (≥ 3:1). Plain HTML and CSS, no outside fonts or scripts, opens offline. |
-| `docs/designs/mockups/ux/screens/*.html` (new, after a look is approved) | One detailed page per changed screen in the approved look, desktop and phone: Landing (with New's two steps and the tour's first step), Household, Savings, Assets (Home), Spending, Retirement income, Results header area, Settings notice. Each page shows the empty, stale, error and two-scenario states where they apply, and lists its text as keep / move / remove (UX10). |
-| `docs/designs/mockups/README.md` | Adds the UX-0 pages and says that, once approved, they override the 2026-11-19 mockups for look, layout and wording. |
-| `docs/designs/retirement-planner.md` | Records the approved look and each screen's approval with dates ("Where the mockups are overridden"). |
-
-Exit: the author's dated approval of one look (possibly combined from parts) and of each screen page.
-
-##### Stage UX-P1: named colours and the chosen look
+##### Step UX-1: named colours and fonts
 
 | File | Change and why |
 |---|---|
-| `src/ui/styles.css` | Every hex value outside `:root` becomes a named custom property in `:root` (UX3); then the `:root` block takes the approved look's values. Adds `--chart-*` properties for every chart series. |
-| `src/ui/charts/IncomeChart.tsx`, `charts.tsx`, `StressTestChart.tsx`, `AccountBars.tsx`, `IncomeView.tsx`, `src/ui/common.tsx` | Replace hex colours with `var(--chart-…)` / `var(--…)` strings. No other change. |
-| `src/main.tsx` | Imports only the `@fontsource` weights the approved look uses. |
-| `tests/unit/theme.test.ts` (new) | Fails if any `.ts`/`.tsx` file under `src/ui` or any `styles.css` rule outside `:root` contains a hex colour, so the look stays in one place (G-UX6). |
+| `src/ui/styles.css` | Every colour outside `:root` becomes a named property in `:root`, with the same value, including the `rgba(...)` values. Chart series get `--chart-…` names. The font families become `--font-body` and `--font-display`. |
+| `src/ui/charts/IncomeChart.tsx`, `src/ui/charts/charts.tsx`, `src/ui/charts/StressTestChart.tsx`, `src/ui/charts/IncomeView.tsx`, `src/ui/common.tsx`, `src/ui/results/Goals.tsx`, `src/ui/tabs/SavingsTab.tsx`, `src/ui/tabs/WithdrawalsTab.tsx` | Colour literals (hex and `rgba`) become `var(--chart-…)` strings for chart series and `var(--…)` for other colours. No other change. |
+| `tests/unit/theme.test.ts` (new) | Fails if a `.ts`/`.tsx` file under `src/ui` (except `src/ui/export/xlsx.ts`) or a `styles.css` rule outside `:root` holds a colour literal: `#` followed by 3, 4, 6 or 8 hex digits in a string or CSS value, `rgb(`, `rgba(`, `hsl(`, or a CSS colour keyword used as a value. Anchors such as `href="#x"` don't match. |
 
-The first commit (properties only, same values) must change no pixel; the e2e suite and a before/after screenshot of each tab in the preview confirm it. The second commit applies the new values.
+Exit: every check green; the author compares before and after screenshots of each tab at 1280 px and 393 px and sees no change.
 
-##### Stage UX-P2: text, names and notices
-
-| File | Change and why |
-|---|---|
-| `src/ui/inputs/Field.tsx` | Adds an optional `info` prop: an ⓘ button after the label that opens a small popover (`role="dialog"`, closes on Escape, outside tap or the button). `term` (glossary title) is kept for existing uses. |
-| `src/ui/inputs/InfoPopover.tsx` (new) | The popover used by `Field` and by section headings that move their notes. |
-| `src/ui/tabs/HouseholdTab.tsx`, `SavingsTab.tsx`, `AssetsTab.tsx`, `SpendingTab.tsx`, `WithdrawalsTab.tsx`, `EstateTab.tsx`, `src/ui/tabs/ResultsTab.tsx`, `src/ui/results/*.tsx` | Apply each screen's approved keep / move / remove list: kept hints stay as `hint`, moved ones become `info`, removed ones go. Notes that apply only sometimes get a condition (for example the early-CPP note only when a retirement age is below 65; first-death notes only for couples). |
-| `src/ui/content/disclaimer.ts`, `src/ui/tabs/HouseholdTab.tsx`, `SavingsTab.tsx`, `SpendingTab.tsx` | Guidance text stops naming FP Canada ("the planning guideline", with Settings as the place to see sources) (UX10). |
-| `src/engine/warnings/definitions.ts` | The optimistic-returns warning says "above the planning guideline" instead of naming FP Canada. Text only; `tests/unit/warnings.test.ts` updated to match. |
-| `src/ui/settings/SettingsScreen.tsx`, `src/ui/settings/names.ts` | Unchanged except where a heading or note moves behind ⓘ per the Settings mockup. FP Canada stays as a source here (G9). |
-| `src/ui/App.tsx` (`TABS`), `src/ui/results/CompareScenarios.tsx` (`TAB_NAMES`), `src/ui/results/MissingSections.tsx`, `src/ui/export/auditWorkbook.ts`, `src/ui/tabs/WithdrawalsTab.tsx` | "Withdrawals" becomes "Retirement income"; "Which accounts pay for your spending" becomes "Withdrawal order" with the info text "Advisors call this a decumulation strategy." The id `withdrawals` stays (UX11). |
-| `src/ui/results/ConfigNotice.tsx` | Removes `TaxYearChip`. `ConfigNotice` adds "You changed N rule values · Review in Settings" when `configStatus.overriddenKeys` minus `planning.stress.*` is non-empty; the link sets the view to Settings. Out-of-date and unvalidated notices stay as they are (UX7). |
-| `src/ui/App.tsx` | Removes `TaxYearChip` from the header and the ⋯ menu. |
-| `src/ui/settings/SettingsScreen.tsx` | Shows "Tax year <year> rules" at the top, which is where the tax year stays visible on screen (G9 amended). |
-| `src/ui/README.md` | Lists `InfoPopover` and the notice change; drops `TaxYearChip`. |
-| Tests | `tests/unit/ui.test.tsx`, `phone.test.tsx`, `screenScenarios.test.tsx`, `compareScenarios.test.tsx`, `settingsSections.test.ts`, `warnings.test.ts`, `returns.test.ts`, `store.test.ts`; e2e `sample.spec.ts`, `settings.spec.ts`, `assets.spec.ts`, `borrowing.spec.ts`, `cross-tab.spec.ts`, `no-network.spec.ts`, `phone.spec.ts`, `session.spec.ts`: updated for removed or moved text, the tab name and the chip. New unit test: the "rules changed" notice ignores stress-test sizes. |
-
-##### Stage UX-P3: landing page, New, Sample tour, About
+##### Step UX-2: looks, layout mockups and text lists
 
 | File | Change and why |
 |---|---|
-| `src/ui/landing/Landing.tsx` (new) | The landing page (UX4): greeting; what it is; two or three charts from `sampleSnapshot.json` using the existing chart components fed by the `data.ts` row helpers (not `heldScale.ts`, which reads the store), labelled "Sample plan" with `ChartTable` alternatives; the areas covered (Household, Savings, Assets, Spending, Retirement income, Estate, Results, scenarios, stress tests); what it is not, including "Ontario only" and "the same return every year"; three buttons with one line each; the acknowledgement line. |
-| `src/ui/landing/NewPlanSteps.tsx` (new) | New's two steps: "Just me" / "The two of us", then name(s). "Start" calls a new store action and opens Household. Back returns to the landing page; nothing is created until Start. |
-| `src/ui/landing/About.tsx` (new) | The page's what-it-is and what-it-is-not text in a dialog, opened from "About this planner" in the ⋯ menu. One source for the text, shared with `Landing.tsx` and `disclaimer.ts`. |
-| `src/ui/content/landing.ts` (new) | The landing, About and button texts, kept conditional in tone (AGENTS.md). `DISCLAIMER` in `disclaimer.ts` stays the text exports carry; `DISCLAIMER_VERSION` (new) is bumped whenever it changes. |
-| `src/ui/App.tsx` | Removes `Welcome` and `FirstRunDialog`; renders `Landing` where `Welcome` was. The acknowledgement flag `rp.disclaimer.seen` now stores `DISCLAIMER_VERSION`; Sample, New and Import write it. A stored version older than the current one shows the About dialog once on the next start. Adds "About this planner" and "Take the tour" to the ⋯ menu. Keeps today's "replace the open plan?" confirmation for Sample and Import. |
-| `src/state/store.ts` | New action `startPlan({ people: 1 \| 2, names })`: an empty plan with that household and names, as one change (it reuses the S2 switch logic for two people). |
-| `src/ui/tour/Tour.tsx` (new), `src/ui/tour/steps.ts` (new) | The tour (UX6). `steps.ts`: an ordered list of `{ tab, target, title, text }`, about eight steps (the header and scenarios, each tab, the Results goals and a chart, the ⋯ menu). `Tour.tsx`: opens each step's tab, waits up to 2 s for the `[data-tour="…"]` element, outlines it, scrolls it into view and places a card beside it (below on a phone, centred if the target never appears); focus moves to the card; Next, Back, Skip; Escape skips; writes `rp.tour.done`. |
-| `src/ui/App.tsx`, the tab files, `src/ui/tabs/ResultsTab.tsx` | Add `data-tour` attributes to the tour's targets. |
-| `src/ui/styles.css` | Styles for the landing page, steps, About dialog and the tour overlay and card, from the approved mockups. |
-| `tests/unit/sampleSnapshot.test.ts` (new) | Runs the engine as the script does and fails if `sampleSnapshot.json` differs, with a message saying to run `npm run sample:snapshot`. |
-| `tests/unit/landing.test.tsx` (new) | The landing page renders the charts from the snapshot without touching the store; New's steps create a one-person and a two-person plan with names; each button writes the acknowledgement version; an old version shows About once. |
-| `tests/unit/tour.test.tsx` (new) | Steps run in order, open their tabs, Skip and Escape end it and write the flag, a missing target centres the card. |
-| `tests/unit/helpers/renderApp.tsx`, `tests/unit/ui.test.tsx` | The test app starts past the landing page as today (by writing the flag), with no "I understand" step. |
-| `tests/e2e/helpers.ts` | `openApp` no longer clicks "I understand"; it uses Sample (and Skip on the tour) or New as each spec needs. |
-| `tests/e2e/landing.spec.ts` (new) | First visit: landing page with charts and no network request; New creates a couple with names; Sample starts the tour and Skip ends it; About reopens the text; phone width has no sideways scroll. |
-| `tests/e2e/no-network.spec.ts`, `phone.spec.ts`, `sample.spec.ts`, `scenarios.spec.ts`, `session.spec.ts`, `single.spec.ts` | Updated for the landing page and the tour. |
+| `src/ui/looks.css` (new, removed at the end of the step) | Three blocks of values, `[data-look='a']`, `'b'` and `'c'`, each overriding the `:root` colours and fonts. |
+| `src/main.tsx` | In the dev server and preview builds only (`import.meta.env.DEV` or a `VITE_LOOKS` build flag), reads `?look=a\|b\|c` and sets `data-look` on `<html>`, and imports `looks.css`. The deployed build has neither. Removed at the end of the step. |
+| `docs/designs/mockups/ux/landing.html`, `household.html`, `spending.html`, `assets-home.html` (new) | Static layout pages at 1280 px and 393 px, in the approved look, using system fonts or font files copied under `docs/designs/mockups/ux/fonts/` with their licence. They show empty, stale, error and two-scenario states. Numbers are copied from the sample plan run in the preview. Spending also shows a made-up couple 8 years apart: the sample with Sam 8 years younger than Alex. |
+| `docs/designs/mockups/ux/text-lists.md` (new) | For every screen (Landing, Household, Savings, Assets, Spending, Retirement income, Estate, Results, Settings): each hint, ⓘ note and notice, marked keep, move or remove, with its new text and its condition, written in plan fields (for example `spouses.length === 2`). |
+| `docs/designs/mockups/README.md` | Lists the UX pages. Says that, once approved, they replace the 2026-11-19 mockups' look and these screens' layouts. |
+| `src/ui/styles.css` | At the end of the step, `:root` takes the approved look's values. |
+| `package.json`, `package-lock.json` | Only if the approved look names a font that isn't installed: its `@fontsource` package, whose licence is checked. |
+| `docs/designs/retirement-planner.md` | Records the approved look and each page's approval, with dates, under "Where the mockups are overridden". |
 
-##### Stage UX-P4: shared mark and Household
+Exit: the author's dated approvals.
+
+##### Step UX-3: text, names and notices
 
 | File | Change and why |
 |---|---|
-| `src/ui/inputs/Field.tsx` | Drops the "Same in every scenario" hint; a shared field (2+ scenarios, `isSharedPath`) gets the `shared` class, a 🔗 after the label (`aria-hidden`) and a visually hidden "Same in every scenario" tied to the input by `aria-describedby` (UX8). |
-| `src/ui/App.tsx` (`ScenarioControl`) | Shows the key "🔗 Same in every scenario" next to the scenario name while there are 2+ scenarios. |
-| `src/ui/tabs/HouseholdTab.tsx` | Removes its own "Same in every scenario" note; moves the one-person/couple switch to an "Add a spouse" / "Remove Spouse 2" link at the bottom with the existing S2 checks and confirmation (UX9). |
-| `src/ui/inputs/AgePicker.tsx` (new), `src/ui/inputs/AgeInput.tsx` | A select of allowed ages. Retirement: "Already retired" (stores `planStartYear`), then the current age at plan start up to the schema's maximum. Life expectancy: from the retirement age (or current age + 1 when already retired) up to the schema's maximum. A saved value outside the offered list is added as a marked option ("74 · outside the usual range") so it shows and nothing changes silently. |
-| `src/ui/settings/SettingsScreen.tsx` | Its "Settings apply to every scenario" note becomes the same key. |
-| `src/ui/styles.css` | `.field.shared` outline (its colour distinct from focus and error, ≥ 3:1), the 🔗 and the key. |
-| Tests | `tests/unit/compareScenarios.test.tsx`, `screenScenarios.test.tsx`, `phone.test.tsx`, `ui.test.tsx`: the mark, the hidden text and the key replace the text; new `tests/unit/agePicker.test.tsx` (offered ranges, "Already retired", an out-of-range saved value kept and marked); e2e `scenarios.spec.ts`, `single.spec.ts`, `phone.spec.ts` updated for the link and the pickers. |
+| `src/ui/inputs/Field.tsx` | Adds `info?: ReactNode`. An ⓘ button after the label (`aria-expanded`, `aria-controls`) shows or hides the note in a line under the input. The glossary `term` uses the same button, replacing its hover-only `title`. |
+| `src/ui/inputs/CurrencyInput.tsx`, `src/ui/inputs/PercentInput.tsx`, `src/ui/inputs/AgeInput.tsx`, `TextInput` in `src/ui/inputs/Field.tsx` | Pass `info` through to `Field`. |
+| `src/ui/common.tsx` | `Section` takes an optional `info` shown with the same button after its heading. |
+| `src/ui/tabs/HouseholdTab.tsx`, `SavingsTab.tsx`, `AssetsTab.tsx`, `SpendingTab.tsx`, `WithdrawalsTab.tsx`, `EstateTab.tsx`, `ResultsTab.tsx`, `src/ui/results/*.tsx`, `src/ui/settings/SettingsScreen.tsx` | Apply the approved text lists: kept text stays `hint`, moved text becomes `info`, removed text goes, and each conditional notice gets its listed condition. FP Canada leaves guidance text (`HouseholdTab.tsx` and `SavingsTab.tsx`); Settings keeps it as a source. |
+| `src/ui/content/disclaimer.ts` | Deletes `RETURNS_NOTE`, which names FP Canada and is unused. |
+| `src/engine/warnings/definitions.ts` | The optimistic-returns warning says "above the planning guideline" instead of naming FP Canada. Text only. |
+| `src/ui/App.tsx` | `TABS`: "Withdrawals" becomes "Retirement income". Exports a `TAB_LABELS` map from `TABS`. `TaxYearChip` is removed from the header. |
+| `src/ui/results/CompareScenarios.tsx`, `src/ui/results/MissingSections.tsx` | Use `TAB_LABELS` instead of their own maps. |
+| `src/ui/tabs/WithdrawalsTab.tsx` | "Which accounts pay for your spending" becomes "Withdrawal order", with the ⓘ note "Advisors call this a decumulation strategy." |
+| `src/ui/tabs/HouseholdTab.tsx` (line 283), `src/ui/tabs/ResultsTab.tsx` (line 271), `src/ui/tabs/SpendingTab.tsx` (line 670), `src/ui/export/auditWorkbook.ts` | Their text naming the Withdrawals tab says "Retirement income". The warning title "Withdrawals force extra income" stays, because it means withdrawals, not the tab. |
+| `src/ui/results/ConfigNotice.tsx` | Removes `TaxYearChip`. `ConfigNotice` adds "You changed N rule values · Review in Settings" (UX7), one line per message, hidden on the Settings screen. The link sets the view to Settings with the "changed" filter. |
+| `src/ui/settings/SettingsScreen.tsx` | "Tax year <year> rules" at its top. |
+| `src/state/labels.ts`, `src/ui/styles.css`, `src/ui/README.md` | Comments and README text naming the tab, the chip or the hover ⓘ. |
+| `tests/unit/infoNote.test.tsx` (new) | The ⓘ opens and closes by click and by keyboard, sets `aria-expanded`, and the glossary term uses it. |
+| `tests/unit/configNotice.test.tsx` (new) | The rules-changed line counts overridden keys but not `planning.stress.*`, uses the singular for one, links to Settings, and doesn't show on Settings. |
+| `tests/unit/ui.test.tsx`, `phone.test.tsx`, `screenScenarios.test.tsx`, `compareScenarios.test.tsx`; e2e `sample.spec.ts`, `settings.spec.ts`, `assets.spec.ts`, `borrowing.spec.ts`, `cross-tab.spec.ts`, `no-network.spec.ts`, `phone.spec.ts`, `session.spec.ts` | Tab name "Retirement income"; no chip; moved text opened through ⓘ where a test reads it. |
 
-##### Stage UX-P5: Spending, Savings and Assets layouts (tag `stage-ux`)
+Exit: every check green; each screen matches its approved text list.
+
+##### Step UX-4: landing page, New, screenshots, About
 
 | File | Change and why |
 |---|---|
-| `src/ui/tabs/SpendingTab.tsx`, `src/ui/tabs/spendingTotals.ts` | From the approved Spending mockup: the summary line and column headers simplified; the one-total box inside the Active tile, which loses its outline; the Before-retirement box in the tiles' number font; the asset-costs section becomes fine print under the Total spending table, keeping its "costs are not included" switch while asset costs exist. `spendingTotals.ts` changes only if the mockup changes which figures the headers carry. |
-| `src/ui/tabs/SavingsTab.tsx` | The collapsed workplace-pension row shows "You $A · Employer $B a year", reusing the accounts' "saving $X a year" pattern. |
-| `src/ui/tabs/AssetsTab.tsx` | The Home form regrouped and reordered per the approved Assets mockup; rarely used groups (borrowing, renewals, sale when care starts) fold. No stored field changes. |
+| `src/ui/planButtons.tsx` (new) | `SampleButton`, `NewPlanButton`, `ImportButton`, `ReplacesAll` and `useEmptyPlan`, moved from `App.tsx` unchanged, except that `useEmptyPlan` also counts as not empty a plan with a name entered. |
+| `src/ui/landing/Landing.tsx` (new) | The landing page (G-UX2): greeting, what it is, the screenshots (`<picture>` with the phone image below 760 px, each with alt text), the areas covered, what it is not, the three buttons with one line each, and the acceptance line. It reads nothing from the store except through the buttons. |
+| `src/ui/landing/NewPlanSteps.tsx` (new) | "Just me" or "The two of us", then the name or names. Back returns to the page. Start calls `startPlan` and opens Household. |
+| `src/ui/content/landing.ts` (new) | The page's text, the About text, and the button lines, including "Back again? Open a plan file you exported earlier." and the acceptance line. Conditional wording, never "you should" (AGENTS.md). |
+| `src/ui/landing/shots/*.png` (new, generated) | `income-desktop.png`, `income-phone.png`, `balances-desktop.png`, `balances-phone.png`, `estate-desktop.png`, `estate-phone.png`. |
+| `tools/landingShots.spec.ts` (new), `tools/playwright.shots.config.ts` (new) | A Playwright script, not part of the test suite: it opens the built app, loads the sample, and saves each chart element's screenshot at 1280 px and 393 px into `src/ui/landing/shots/`. |
+| `package.json` | `"landing:shots": "playwright test -c tools/playwright.shots.config.ts"`. |
+| `tools/README.md` | Describes the screenshot script and when to rerun it (when one of the three charts changes). |
+| `src/state/store.ts` | `startPlan({ people: 1 \| 2, names })`: an empty plan with that household and those names, as one change, using `setHousehold` for one person. |
+| `src/ui/App.tsx` | Removes `Welcome` and `FirstRunDialog`; renders `Landing` while `useEmptyPlan()` and nothing was started in this session. Any of the three buttons sets `rp.disclaimer.seen`. The header's "Start a new plan" keeps its confirmation, then shows `NewPlanSteps`. The footer gets the "About this planner" link, which opens `About` in the existing dialog style. Updates the header comment. |
+| `src/ui/landing/About.tsx` (new) | The what-it-is and what-it-is-not text in a dialog, from `landing.ts`. |
+| `src/ui/styles.css` | The landing page, the steps and About, from the approved mockup. |
+| `src/ui/README.md` | Lists the new files; drops `Welcome` and `FirstRunDialog`. |
+| `tests/unit/landing.test.tsx` (new) | The page renders its sections and images without reading the store; New creates a one-person and a two-person plan with names, and a reload of such a plan doesn't show the landing page; each button sets the flag; About opens from the footer. |
+| `tests/unit/helpers/renderApp.tsx` | Starts with a plan that has names, so tests open on the tabs; a `landing: true` option opens on the landing page. |
+| `tests/unit/ui.test.tsx`, `tests/unit/compareScenarios.test.tsx` | Use the landing page's buttons where they used the welcome card's. |
+| `tests/e2e/helpers.ts` | `openApp(page, { start: 'sample' \| 'new' })`, default `'new'`: no "I understand"; it clicks the chosen button. |
+| `tests/e2e/landing.spec.ts` (new) | First visit shows the page with images and no network request; New creates a couple with names; Sample loads the sample; About opens; no sideways scroll at 393 px. |
+| `tests/e2e/no-network.spec.ts`, `phone.spec.ts`, `sample.spec.ts`, `scenarios.spec.ts`, `session.spec.ts`, `single.spec.ts` | Start through `openApp` instead of "I understand" and the welcome card. |
+
+Exit: every check green; `landing.spec.ts` passes.
+
+##### Step UX-5: shared mark and Household
+
+| File | Change and why |
+|---|---|
+| `src/ui/inputs/Field.tsx` | Drops "Same in every scenario". A shared field (2+ scenarios, `isSharedPath`) gets the `shared` class, the link icon (`aria-hidden`) and a hidden span with the id passed as `children(id, describedBy)`. |
+| `src/ui/inputs/CurrencyInput.tsx`, `PercentInput.tsx`, `AgeInput.tsx`, `TextInput` in `Field.tsx`, `src/ui/tabs/HouseholdTab.tsx` (its direct `Field` uses) | Put `describedBy` on their input as `aria-describedby`. |
+| `src/ui/inputs/LinkIcon.tsx` (new) | The link icon as inline SVG in `currentColor`. |
+| `src/ui/App.tsx` (`ScenarioControl`) | The key "[link icon] Same in every scenario" next to the scenario name while there are 2+ scenarios. |
+| `src/ui/settings/SettingsScreen.tsx` | "Settings apply to every scenario" stays (Settings has no fields per scenario). |
+| `src/ui/tabs/HouseholdTab.tsx` | Removes its "Same in every scenario" note. The one-person/couple switch becomes an "Add a spouse" or "Remove Spouse 2" link at the bottom, with the S2 checks and confirmation. `RetirementAge` uses `AgePicker`; the life-expectancy field uses `AgePicker`. |
+| `src/ui/inputs/AgePicker.tsx` (new) | A select with "Choose" (empty) and the UX9 ranges. Disabled with "Enter the birth year first." until there is a birth year. A saved value outside the range is added as "74 · outside the usual range". Retirement's "Already retired (since <year>)" keeps a stored past year. |
+| `src/ui/results/Adjusters.tsx` | The retirement slider's range comes from the same helper as `AgePicker` (UX9). |
+| `src/state/ages.ts` (new) | `retirementAges(draft, i)` and `lifeExpectancyAges(draft, i)`: the UX9 ranges, used by the picker and the slider. |
+| `src/ui/styles.css` | `.field.shared` outline, the icon and the key. |
+| `tests/unit/agePicker.test.tsx` (new) | The ranges; "Already retired" keeps 2016 and stores the plan start only for a future year; an out-of-range saved value shows marked; empty and disabled states. |
+| `tests/unit/sharedMark.test.tsx` (new) | A shared input's accessible description is "Same in every scenario" with 2+ scenarios and absent with one; the key shows. |
+| `tests/unit/ui.test.tsx` (lines 178–190), `compareScenarios.test.tsx`, `screenScenarios.test.tsx`, `phone.test.tsx`, `adjusters.test.tsx` | Pickers instead of typed ages; the mark instead of the text. |
+| `tests/e2e/helpers.ts` (`enterCouple`), `tests/e2e/single.spec.ts` | `selectOption` instead of `fill` for the two ages. |
+| `tests/e2e/scenarios.spec.ts`, `phone.spec.ts` | The link and the key. |
+
+Exit: every check green.
+
+##### Step UX-6: layouts and entry aids (tag `stage-ux`)
+
+| File | Change and why |
+|---|---|
+| `src/ui/tabs/SpendingTab.tsx`, `src/ui/tabs/spendingTotals.ts` | From the approved Spending mockup: the summary line and headers, the one-total box in the Active tile, the Before-retirement font, and the asset-costs line under the table with its switch. The phase cards' "From year" boxes become `PhaseAgePicker`. |
+| `src/ui/inputs/PhaseAgePicker.tsx` (new), `src/state/ages.ts` | The phase ages offered (one year after the first retirement age up to 105 for Slower; Later from one year after Slower), each showing both spouses' ages. Storing `fromYear` = chosen age − the older spouse's age at the first retirement. |
+| `src/ui/tabs/SavingsTab.tsx` | The workplace-pension row (`PensionsSection`'s summary) shows "You $A · Employer $B a year" from `annualContributionToday` and `employerContributionToday`. DC rows show "≈ N% of pay" while gross pay is above 0. The presets lead; the six-class mix is in a fold, open when the preset is "custom". |
+| `src/ui/tabs/AssetsTab.tsx` | The Home form regrouped per the mockup. Borrowing, renewals and sale-when-care-starts are `Section` folds with `focusPaths`, so a link to a field inside opens them; they start open when they hold a value. |
 | `src/ui/styles.css` | The layouts above. |
-| Tests | `tests/unit/spendingTotals.test.ts`, `ui.test.tsx`, `phone.test.tsx`; e2e `assets.spec.ts`, `borrowing.spec.ts`, `phone.spec.ts` updated for moved controls. |
-| `docs/designs/retirement-planner.md`, `concepts_brief.md`, `AGENTS.md` | Status lines say the presentation track is built; AGENTS.md adds `stage-ux` to the stage tags. |
+| `tests/unit/phaseAgePicker.test.tsx` (new) | The ages offered, and the `fromYear` stored for a couple 8 years apart. |
+| `tests/unit/spendingTotals.test.ts`, `ui.test.tsx`, `phone.test.tsx`; e2e `assets.spec.ts`, `borrowing.spec.ts`, `phone.spec.ts` | Moved controls; a link into a folded Home group opens it and focuses the field. |
+| `docs/designs/retirement-planner.md`, `concepts_brief.md` | The Status line (line 4) adds ", UX"; the decisions' preamble says "Built 2026-MM-DD"; the brief's amendment heading says "built as Stage UX". |
+| `AGENTS.md` | Adds `stage-ux` to the stage tags. |
 
-##### The model track (UX-M1 to UX-M4)
+##### Stage UX verification
 
-Each slice starts with a dated decision in the design that fixes its formula, fields and migration (UX1). The files below are the ones each slice touches; the slice's decision may add to them.
+*   **Every step:** `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run config:check`, `npm test` and the e2e suite pass. `git diff tests/fixtures config` is empty.
+*   **By hand, before `stage-ux`:**
+    *   screenshots of every tab at 1280 px and 393 px, compared with the approved mockups and text lists;
+    *   the contrast of text, outlines and chart marks checked against G-UX12 in the chosen look;
+    *   every ⓘ, the shared mark, the New steps and the age pickers used by keyboard alone and with a screen reader;
+    *   the landing page with the network off.
+*   **After `stage-ux`:** the re-test (G-UX13). Its result decides the later stage.
 
-| File | Change and why |
-|---|---|
-| `src/state/persistence/planFileSchema.ts` | UX-M1: `schemaVersion: 3`. Later slices add their fields to the scenario draft schema. |
-| `src/state/persistence/planSchema.ts`, `src/state/draft.ts` | The draft's new fields: `spending.phases[].fromAge` (M1); DC `employeeShare`, `employerMatchCap` (M2); `investing.returnMode`, `investing.simpleReturn` (M3); `cppOverrideAt65Today` (M4). Old fields are dropped from the draft. |
-| `src/state/persistence/migrate.ts` (new, M1) | Converts a version 1 or 2 plan, or a version 3 plan without a later slice's field, to the current shape, per scenario; returns the plan and a list of approximate conversions (path, old value, new value). |
-| `src/state/persistence/storage.ts`, `exportImport.ts` | `readSaved` copies the save to the backup key, runs `migrate`, then writes the converted plan; `importPlan` runs `migrate`. Both pass the conversion list to the store. |
-| `src/state/engineInputs.ts` (new, M1) | `toEngineInputs(draft, cfg)`: the conversions in UX12 (ages to the engine's `fromAge`; DC shares to dollars; one return to class overrides with fee 0; pay to `cppAt65Today` via `estimateCpp` unless overridden). |
-| `src/state/readiness.ts` | `readyToRun` calls `toEngineInputs` before the schema check. |
-| `src/engine/types.ts`, `src/engine/project/spendingNeed.ts`, `src/engine/units.ts` | M1 only: a phase may carry `fromAge`; the stage is chosen from the oldest living spouse's age. |
-| `src/engine/warnings/evaluate.ts` | M3: when every class has the same override, the optimistic-returns check compares it with the mix-weighted guideline. |
-| `src/engine/benefits/cppEstimate.ts` (new, M4), `src/engine/config/keys.ts`, `config/2026/federal.json`, `config/SOURCES.md` | M4: the estimate and its new config keys (unvalidated until the author validates them). |
-| `src/state/store.ts`, `src/state/scenarios.ts`, `src/state/labels.ts`, `src/state/differenceKinds.ts`, `src/state/changeSummary.ts`, `src/state/samplePlan.ts`, `src/state/defaults.ts` | New fields: per scenario (none join `SHARED_PATHS`), labelled, given a difference kind, summarized, set in the sample and in new plans. |
-| `src/ui/tabs/SpendingTab.tsx`, `SavingsTab.tsx`, `HouseholdTab.tsx`, `WithdrawalsTab.tsx` | The new inputs: "From age" pickers (M1); "You %" and "Employer matches up to %" (M2); the simple-returns switch and rate, with the mix, shape and fee controls hidden while on (M3); the CPP estimate shown with its basis, and "Have your Service Canada estimate? Enter it" (M4). |
-| `src/ui/App.tsx` | A one-time "what was converted" notice listing the approximate conversions, like the recovery notice. |
-| `src/ui/export/auditWorkbook.ts` | Shows the converted values beside the inputs they came from (the ages and the stage years, DC % and dollars, the simple return, the CPP estimate's steps). |
-| `tests/reference/referencePlan.test.ts` | Runs each reference plan through `migrate` and `toEngineInputs` before the engine. The fixture files don't change. |
-| Tests (new) | `migrate.test.ts` (v1, v1-single and v2 fixtures convert; results within $1 where exact; the approximate list); `engineInputs.test.ts`; a property test that a converted plan gives the same rows within $1 for random plans whose conversion is exact; slice tests (`spendingNeed.test.ts` for living-spouse ages, `cppEstimate.test.ts` with cases checked against Service Canada's calculator, simple-mode warning cases). |
+##### Documentation
 
-##### Documentation changes in every stage
+*   **Done 2026-12-17:** decisions UX1 to UX12, goals, non-goals, alternatives, this file plan, and the markers on G9, RA7, PH1, PH8, S2, SC3, SC11, G-SC8 and the other passages named in [Risks & Mitigations](#risks--mitigations) and Screens.
+*   **Still to do, by step:**
+    *   **UX-2:** "Where the mockups are overridden".
+    *   **UX-3:** the Screens text for names and notices.
+    *   **UX-4:** the Screens subsection for the landing page; Persistence's "welcome screen".
+    *   **UX-5:** the Glossary's Scenario row.
+    *   **UX-6:** the Status lines.
 
-*   `docs/designs/retirement-planner.md`: this stage's decisions (UX1 to UX13, UX-M1 to UX-M4) after the SC table, with "(replaced by UXn)" markers on G9's on-screen part, RA7's dialog part, PH1's chip, PH8, S2's switch placement, A25's on-screen ranges, SC3 and SC11's visible text, G-SC8, O10 (at M4) and O27 (at M1); the Screens subsections rewritten from the approved mockups; a new "Landing page" subsection; "Colour themes" kept as a non-goal with a note that UX2 picks one style; the id paragraph registers UX, UX-M, G-UX.
-*   `concepts_brief.md`: the amendment's status updated as each stage lands.
-*   `src/ui/README.md`, `src/state/README.md`, `src/state/persistence` notes and `AGENTS.md` (stage tags; new fields classed as per scenario under SC3) as their stages change them.
 
 ### Verification Plan
 

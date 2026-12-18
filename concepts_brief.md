@@ -384,6 +384,17 @@ Ship the presentation track first, then show it to the same family and friends a
 
 All twelve open questions above are answered.
 
+#### Decisions after the design review (2026-12-17)
+
+The review in [docs/reviews/2026-12-17/](docs/reviews/2026-12-17/) led the author to narrow Stage UX:
+
+- **The model track moves out.** Stage UX is presentation only. Phases stored as ages, DC stored as % of pay with a match, a single return, CPP from pay and plan file version 3 wait for a later stage that starts after the testers re-test Stage UX; the decisions above are its starting scope.
+- **No tour for now.** Sample is a plain load.
+- **Landing screenshots** of the sample plan's most colourful charts replace the snapshot and its test. Disclaimer versioning is dropped; "About this planner" is a footer link.
+- **Life expectancy** offers ages from one year above the current age, so a death while working stays possible.
+- **Entry aids** that write today's fields: phase ages that store years after retirement, "≈ % of pay" beside DC dollars, and the investment presets first.
+- **The look options are judged in the real app,** after a step that names every colour without changing any; static mockups only for the screens whose layout changes.
+
 #### Proposed order
 
 1. Design amendment, with dated decisions.
