@@ -3,7 +3,7 @@
 // browser. A rule value changed in Settings survives the reload too. Starting
 // a new plan then empties it, and the empty plan is what a reload finds.
 import { expect, test } from '@playwright/test';
-import { tab, waitForResults } from './helpers';
+import { tab, waitForResults, planButton } from './helpers';
 
 test('the sample plan loads, runs and is still there after a reload', async ({ page }) => {
   await page.goto('./');
@@ -27,7 +27,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
 
   // A rule value changed in Settings is part of the saved plan.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await planButton(page, 'Settings');
   await page
     .getByRole('navigation', { name: 'Rule sections' })
     .getByRole('button', { name: /^RRSP, RRIF, LIRA and LIF/ })
@@ -45,7 +45,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   await expect(page.getByRole('button', { name: /Tax year \d+ · 1 value changed/ })).toBeVisible();
 
   // Starting a new plan empties it, Settings changes included, for good.
-  await page.getByRole('button', { name: 'Start a new plan' }).click();
+  await planButton(page, 'Start a new plan');
   await page.getByRole('dialog').getByRole('button', { name: 'Start a new plan' }).click();
   await expect(
     page.getByRole('heading', { name: /Plan your retirement in Ontario/ }),

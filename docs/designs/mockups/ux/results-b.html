@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Results, look B (Clear sky), mockup</title>
+<style>
+  :root {
+    --page: #f4f6fb; --card: #ffffff; --ink: #141b2d; --ink-2: #334155; --muted: #5d6b80;
+    --line: #e3e8f0; --grid: #edf1f7; --primary: #4f46e5; --band-1: #3730a3; --band-2: #6d5dfc;
+    --good: #059669; --warn-soft: #fff7e6; --warn-ink: #8a4b00;
+    --c-registered: #4f46e5; --c-locked: #a78bfa; --c-nonreg: #f59e0b; --c-tfsa: #10b981;
+    --c-work: #cbd5e1; --c-pensions: #0ea5e9; --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { overflow-x: hidden; }
+  nav a { flex: none; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--font); }
+  .band { background: linear-gradient(120deg, var(--band-1), var(--band-2)); color: #fff; padding-bottom: 96px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 16px 32px; }
+  .brand { font-weight: 700; font-size: 17px; display: flex; gap: 10px; align-items: center; }
+  .brand i { width: 24px; height: 24px; border-radius: 7px; background: rgb(255 255 255 / 20%); display: inline-grid; place-items: center; font-style: normal; font-size: 13px; }
+  .who { opacity: 0.8; font-size: 14px; }
+  .grow { flex: 1; }
+  .pill { border: 1px solid rgb(255 255 255 / 35%); background: rgb(255 255 255 / 12%); color: #fff; border-radius: 999px; padding: 7px 15px; font: 500 14px var(--font); }
+  nav { display: flex; gap: 6px; padding: 4px 32px 0; }
+  nav a { padding: 8px 14px; border-radius: 999px; color: rgb(255 255 255 / 78%); font-weight: 500; font-size: 14px; }
+  nav a.on { background: #fff; color: var(--band-1); }
+  .hero { max-width: 1180px; margin: 0 auto; padding: 28px 32px 0; display: flex; gap: 32px; align-items: end; flex-wrap: wrap; }
+  .hero h1 { font-size: 34px; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .hero p { margin: 0; opacity: 0.85; max-width: 560px; }
+  .kpis { display: flex; gap: 12px; margin-left: auto; }
+  .kpi { background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 22%); border-radius: 16px; padding: 12px 16px; min-width: 150px; }
+  .kpi .k { font-size: 12px; opacity: 0.85; } .kpi .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .kpi .s { font-size: 12px; opacity: 0.85; }
+  main { max-width: 1180px; margin: -68px auto 0; padding: 0 32px 56px; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+  .card { background: var(--card); border-radius: 22px; padding: 22px; box-shadow: 0 1px 3px rgb(20 27 45 / 8%), 0 12px 32px rgb(20 27 45 / 8%); }
+  .card h2 { font-size: 17px; margin: 0; }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs span { font-size: 13px; padding: 6px 12px; border-radius: 999px; color: var(--muted); }
+  .tabs span.on { background: #eef0ff; color: var(--primary); font-weight: 600; }
+  svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .side { display: grid; gap: 20px; align-content: start; }
+  .lever { margin-top: 16px; } .lever .t { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+  .lever .t b { color: var(--ink); } .lever input { width: 100%; accent-color: var(--primary); }
+  .primary { width: 100%; margin-top: 18px; background: var(--primary); color: #fff; border: 0; border-radius: 12px; padding: 12px; font: 600 15px var(--font); }
+  .check { background: var(--warn-soft); color: var(--warn-ink); font-size: 14px; }
+  .check b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .check a { color: var(--warn-ink); font-weight: 600; }
+  @media (max-width: 760px) {
+    header { padding: 12px 16px; } .who, .pill.wide { display: none; }
+    nav { padding: 4px 10px 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } nav a { padding: 6px 10px; font-size: 13px; }
+    .band { padding-bottom: 72px; } .hero { padding: 18px 16px 0; gap: 14px; } .hero h1 { font-size: 25px; }
+    .kpis { margin-left: 0; width: 100%; } .kpi { min-width: 0; flex: 1; padding: 10px; } .kpi .v { font-size: 20px; }
+    main { grid-template-columns: minmax(0, 1fr); padding: 0 12px 32px; margin-top: -52px; gap: 12px; }
+    .card { padding: 16px; border-radius: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="band">
+  <header>
+    <div class="brand"><i>R</i>Retirement planner</div>
+    <div class="who">Alex and Sam · Base plan</div>
+    <div class="grow"></div>
+    <button class="pill wide">Scenarios</button>
+    <button class="pill">⋯</button>
+  </header>
+  <nav><a>Household</a><a>Savings</a><a>Assets</a><a>Spending</a><a>Retirement income</a><a>Estate</a><a class="on">Results</a></nav>
+  <section class="hero">
+    <div><h1>Your plan holds up</h1><p>Under these assumptions, spending is covered until Sam turns 96 and the plan passes every stress test.</p></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Years covered</div><div class="v">39/39</div><div class="s">✓ goal met</div></div>
+      <div class="kpi"><div class="k">Left after tax</div><div class="v" id="legacy"></div><div class="s">✓ goal $250k</div></div>
+      <div class="kpi"><div class="k">Stress tests</div><div class="v">3/3</div><div class="s">✓ all passed</div></div>
+    </div>
+  </section>
+</div>
+<main>
+  <section class="card">
+    <div class="head"><h2>Balances</h2><div class="grow"></div>
+      <div class="tabs"><span class="on">Balances</span><span>Income</span><span>Estate</span><span>Stress tests</span></div></div>
+    <svg id="chart"></svg>
+    <div class="legend"><span><i style="background:var(--c-registered)"></i>RRSP / RRIF</span><span><i style="background:var(--c-locked)"></i>LIRA / LIF</span><span><i style="background:var(--c-nonreg)"></i>Non-registered</span><span><i style="background:var(--c-tfsa)"></i>TFSA</span></div>
+  </section>
+  <div class="side">
+    <section class="card">
+      <h2>Try a change</h2>
+      <div class="lever"><div class="t">Alex retires at <b>62</b></div><input type="range" min="62" max="80" value="62" /></div>
+      <div class="lever"><div class="t">Spending a month <b>$5,715</b></div><input type="range" min="3000" max="9000" value="5715" /></div>
+      <div class="lever"><div class="t">Legacy goal <b>$250,000</b></div><input type="range" min="0" max="2000000" value="250000" /></div>
+      <button class="primary">Update the plan</button>
+    </section>
+    <section class="card check"><b>⚠ 1 thing to check</b>Required withdrawals bring in more than you spend from 2042. <a>Review ›</a></section>
+  </div>
+</main>
+<script src="sample-data.js"></script>
+<script src="mockup-charts.js"></script>
+<script>
+  document.getElementById('legacy').textContent = money(SAMPLE.legacy);
+  const phone = innerWidth < 760;
+  drawBalances(document.getElementById('chart'), phone ? 360 : 740, phone ? 260 : 380);
+</script>
+</body>
+</html>

@@ -59,9 +59,13 @@ describe('named colours and fonts (UX3)', () => {
   });
 
   it('defines every named value it uses', () => {
-    const css = readFileSync(join(UI, 'styles.css'), 'utf8');
-    const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
-    const defined = new Set([...root.matchAll(/^\s+--([a-z0-9-]+):/gm)].map((m) => m[1]));
+    // The theme (theme.css, UX13) and the app's own named values (styles.css).
+    const defined = new Set<string>();
+    for (const file of ['theme.css', 'styles.css']) {
+      const css = readFileSync(join(UI, file), 'utf8');
+      const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
+      for (const m of root.matchAll(/^\s+--([a-z0-9-]+):/gm)) defined.add(m[1]!);
+    }
     const used = new Set<string>();
     for (const path of files(UI)) {
       if (!/\.(css|tsx?)$/.test(path)) continue;

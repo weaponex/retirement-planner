@@ -2,7 +2,7 @@
 // marked changed with the default beside it, the header counts it, results
 // update, and Reset restores the default. The rule is in the OAS section (AR2-T1).
 import { expect, test } from '@playwright/test';
-import { enterCouple, openApp, waitForResults } from './helpers';
+import { enterCouple, openApp, waitForResults, planButton } from './helpers';
 
 const KEY = 'federal.oas.recovery.threshold';
 
@@ -13,7 +13,7 @@ test('a changed rule value is marked, counted and can be reset', async ({ page }
   // Every bundled default is validated, so no config notice shows (the unit tests cover it).
   await expect(page.getByRole('note')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await planButton(page, 'Settings');
   await page
     .getByRole('navigation', { name: 'Rule sections' })
     .getByRole('button', { name: /^Old Age Security/ })
@@ -29,7 +29,7 @@ test('a changed rule value is marked, counted and can be reset', async ({ page }
   await expect(page.getByRole('button', { name: /Tax year \d+ · 1 value changed/ })).toBeVisible();
   await waitForResults(page);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await planButton(page, 'Settings');
   await page
     .getByRole('navigation', { name: 'Rule sections' })
     .getByRole('button', { name: /^Old Age Security/ })

@@ -5,7 +5,7 @@
 // year with the keyboard, and check every tab at phone width.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { enterCouple, openApp, tab, waitForResults } from './helpers';
+import { enterCouple, openApp, tab, waitForResults, planButton } from './helpers';
 
 const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Estate', 'Results'];
 
@@ -42,7 +42,7 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
 
   // Export; the plan also saves in the browser a second after the last edit.
   const exported = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await planButton(page, 'Export');
   const file = await (await exported).path();
   expect(
     JSON.parse(await readFile(file, 'utf8')).scenarios[0].inputs.spending.monthlyTotalToday,

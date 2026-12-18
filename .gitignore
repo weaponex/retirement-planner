@@ -7,3 +7,6 @@ dist/
 coverage/
 playwright-report/
 test-results/
+
+# Screenshots and snapshots from the Playwright MCP tool.
+.playwright-mcp/

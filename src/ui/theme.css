@@ -1,0 +1,102 @@
+/*
+ * The app's theme (design: Simpler screens, UX13): shadcn/ui's Modern Minimal
+ * with a darker blue for contrast and chart colours from four hue families,
+ * as approved in docs/designs/mockups/ux/shadcn-d.html. Tailwind's theme and
+ * utilities only: no Preflight reset, so screens not yet rebuilt keep their
+ * look. styles.css maps its own named values (UX3) onto these variables.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+:root {
+  --background: #ffffff;
+  --foreground: #333333;
+  --card: #ffffff;
+  --card-foreground: #333333;
+  --popover: #ffffff;
+  --popover-foreground: #333333;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #eff6ff;
+  --secondary-foreground: #1e3a8a;
+  --muted: #f3f6fa;
+  --muted-foreground: #5b6472;
+  --accent: #e0f2fe;
+  --accent-foreground: #1e3a8a;
+  --destructive: #dc2626;
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #2563eb;
+  --chart-1: #1d4ed8;
+  --chart-2: #38bdf8;
+  --chart-3: #f59e0b;
+  --chart-4: #10b981;
+  --chart-5: #e0245e;
+  --sidebar: #f5f8fc;
+  --sidebar-foreground: #333333;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0ecff;
+  --sidebar-accent-foreground: #1e3a8a;
+  --sidebar-border: #e5e7eb;
+  --radius: 0.5rem;
+  --app-font: 'Inter', system-ui, sans-serif;
+  /* The goal tiles (UX13): a blue tint, a blue top bar, navy numbers, green badges. */
+  --tile-from: #e8f0ff;
+  --tile-to: #ffffff;
+  --tile-line: #c7d7fb;
+  --tile-ink: #1e3a8a;
+  --tile-shadow: 0 1px 2px rgb(30 58 138 / 6%), 0 8px 20px -6px rgb(30 58 138 / 18%);
+  --met-bg: #dcfce7;
+  --met-line: #86efac;
+  --met-ink: #166534;
+  --missed-bg: #fee2e2;
+  --missed-line: #fca5a5;
+  --missed-ink: #991b1b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-tile-ink: var(--tile-ink);
+  --color-tile-line: var(--tile-line);
+  --color-met: var(--met-ink);
+  --color-met-bg: var(--met-bg);
+  --color-met-line: var(--met-line);
+  --color-missed: var(--missed-ink);
+  --color-missed-bg: var(--missed-bg);
+  --color-missed-line: var(--missed-line);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--app-font);
+}

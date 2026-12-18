@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Results, look A (Evergreen), mockup</title>
+<style>
+  :root {
+    --page: #f3efe6; --card: #fffdf8; --ink: #1f2a24; --ink-2: #3c4842; --muted: #66706a;
+    --line: #e4ddcf; --grid: #ece6da; --primary: #0f5c4f; --primary-soft: #e2efe9; --accent: #e9a03b;
+    --good: #2f7d4f; --good-soft: #e5f2e8; --warn-soft: #fbefd9; --warn-ink: #7a4a07;
+    --c-registered: #0f5c4f; --c-locked: #6b8f71; --c-nonreg: #e9a03b; --c-tfsa: #8fcfb0;
+    --c-work: #cfc7b6; --c-pensions: #2a9d8f; --font: 'Segoe UI', system-ui, sans-serif;
+    --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { overflow-x: hidden; }
+  nav a { flex: none; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--font); }
+  header { display: flex; align-items: center; gap: 16px; padding: 18px 32px; }
+  .brand { font: 700 18px var(--display); letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+  .brand i { width: 26px; height: 26px; border-radius: 8px; background: var(--primary); display: inline-block; position: relative; }
+  .brand i::after { content: ''; position: absolute; inset: 7px 6px 6px 7px; border: 2.5px solid #fff; border-top: 0; border-right: 0; }
+  .who { color: var(--muted); font-size: 14px; }
+  .who b { color: var(--ink-2); font-weight: 600; }
+  .grow { flex: 1; }
+  .ghost { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 16px; font: 500 14px var(--font); color: var(--ink); }
+  nav { display: flex; gap: 4px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+  nav a { padding: 10px 14px; color: var(--muted); text-decoration: none; font-weight: 500; border-bottom: 2.5px solid transparent; }
+  nav a.on { color: var(--ink); border-color: var(--primary); }
+  main { max-width: 1040px; margin: 0 auto; padding: 36px 32px 64px; display: grid; gap: 28px; }
+  .verdict h1 { font: 700 40px/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 10px; }
+  .verdict p { margin: 0; font-size: 17px; color: var(--ink-2); max-width: 720px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .tile { background: var(--card); border-radius: 18px; padding: 20px 22px; box-shadow: 0 1px 2px rgb(31 42 36 / 6%), 0 8px 24px rgb(31 42 36 / 6%); }
+  .tile .k { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+  .tile .ok { color: var(--good); font-weight: 600; }
+  .tile .big { font: 700 34px var(--display); letter-spacing: -0.02em; margin: 6px 0 2px; }
+  .tile .sub { font-size: 13px; color: var(--muted); }
+  .bar { height: 8px; border-radius: 99px; background: var(--grid); margin-top: 12px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--good); }
+  .card { background: var(--card); border-radius: 20px; padding: 24px; box-shadow: 0 1px 2px rgb(31 42 36 / 6%), 0 8px 24px rgb(31 42 36 / 6%); }
+  .card h2 { font: 600 20px var(--display); margin: 0; }
+  .card-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .seg { display: inline-flex; background: var(--page); border-radius: 999px; padding: 4px; }
+  .seg span { padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+  .seg span.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+  svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+  .levers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 8px; }
+  .lever .t { display: flex; justify-content: space-between; font-size: 14px; }
+  .lever .t b { font: 600 16px var(--display); }
+  .lever input { width: 100%; accent-color: var(--primary); margin-top: 8px; }
+  .primary { background: var(--primary); color: #fff; border: 0; border-radius: 999px; padding: 11px 22px; font: 600 15px var(--font); }
+  .check { display: flex; align-items: center; gap: 12px; background: var(--warn-soft); color: var(--warn-ink); border-radius: 14px; padding: 14px 18px; font-size: 14px; }
+  .check b { font-weight: 600; }
+  .check a { margin-left: auto; color: var(--warn-ink); font-weight: 600; }
+  @media (max-width: 760px) {
+    header { padding: 14px 16px; } .who, .ghost.wide { display: none; }
+    nav { padding: 0 8px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } nav a { padding: 10px 10px; font-size: 14px; }
+    main { padding: 20px 16px 40px; gap: 18px; }
+    .verdict h1 { font-size: 28px; } .verdict p { font-size: 15px; }
+    .tiles, .levers { grid-template-columns: 1fr; gap: 10px; }
+    .tile { padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+    .tile .big { font-size: 26px; margin: 0; grid-row: 1 / 3; grid-column: 2; }
+    .tile .bar { display: none; } .card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>Retirement planner</div>
+  <div class="who"><b>Alex and Sam</b> · Base plan</div>
+  <div class="grow"></div>
+  <button class="ghost wide">Scenarios</button>
+  <button class="ghost">⋯</button>
+</header>
+<nav>
+  <a>Household</a><a>Savings</a><a>Assets</a><a>Spending</a><a>Retirement income</a><a>Estate</a><a class="on">Results</a>
+</nav>
+<main>
+  <section class="verdict">
+    <h1>Under these assumptions, the plan holds up.</h1>
+    <p>Spending is covered every year until Sam turns 96, about <b id="legacy"></b> is left after tax, and the plan passes all three stress tests.</p>
+  </section>
+  <section class="tiles">
+    <div class="tile"><div class="k">Spending covered <span class="ok">✓ Met</span></div><div class="big">39 of 39</div><div class="sub">years, 2026 to 2064</div><div class="bar"><span style="width:100%"></span></div></div>
+    <div class="tile"><div class="k">Left after tax <span class="ok">✓ Met</span></div><div class="big" id="legacy2"></div><div class="sub">goal $250k · today's dollars</div><div class="bar"><span style="width:100%"></span></div></div>
+    <div class="tile"><div class="k">Stress tests <span class="ok">✓ Met</span></div><div class="big">3 of 3</div><div class="sub">stagflation · bad timing · lifestyle creep</div><div class="bar"><span style="width:100%"></span></div></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Your savings over time</h2><div class="grow"></div>
+      <div class="seg"><span class="on">Balances</span><span>Income</span><span>Estate</span><span>Stress tests</span></div></div>
+    <svg id="chart"></svg>
+    <div class="legend"><span><i style="background:var(--c-registered)"></i>RRSP / RRIF</span><span><i style="background:var(--c-locked)"></i>LIRA / LIF</span><span><i style="background:var(--c-nonreg)"></i>Non-registered</span><span><i style="background:var(--c-tfsa)"></i>TFSA</span></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Try a change</h2></div>
+    <div class="levers">
+      <div class="lever"><div class="t">Alex retires at <b>62</b></div><input type="range" min="62" max="80" value="62" /></div>
+      <div class="lever"><div class="t">Spending a month <b>$5,715</b></div><input type="range" min="3000" max="9000" value="5715" /></div>
+      <div class="lever"><div class="t">Legacy goal <b>$250,000</b></div><input type="range" min="0" max="2000000" value="250000" /></div>
+    </div>
+    <div style="margin-top:18px"><button class="primary">Update the plan</button></div>
+  </section>
+  <section class="check"><span>⚠</span><span><b>1 thing to check:</b> required withdrawals bring in more than you spend from 2042.</span><a>Review ›</a></section>
+</main>
+<script src="sample-data.js"></script>
+<script src="mockup-charts.js"></script>
+<script>
+  const L = money(SAMPLE.legacy);
+  document.getElementById('legacy').textContent = L;
+  document.getElementById('legacy2').textContent = L;
+  const phone = innerWidth < 760;
+  drawBalances(document.getElementById('chart'), phone ? 360 : 980, phone ? 260 : 340);
+</script>
+</body>
+</html>

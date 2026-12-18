@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Results, shadcn/ui with the Violet Bloom theme, mockup</title>
+<style>
+  /* tweakcn theme "Violet Bloom" (shadcn MCP), light mode. */
+  :root {
+    --background: #fdfdfd;
+    --foreground: #000000;
+    --card: #fdfdfd;
+    --card-foreground: #000000;
+    --primary: #7033ff;
+    --primary-foreground: #ffffff;
+    --secondary: #edf0f4;
+    --secondary-foreground: #080808;
+    --muted: #f5f5f5;
+    --muted-foreground: #525252;
+    --accent: #e2ebff;
+    --accent-foreground: #1e69dc;
+    --destructive: #e54b4f;
+    --border: #e7e7ee;
+    --chart-1: #4ac885;
+    --chart-2: #7033ff;
+    --chart-3: #fd822b;
+    --chart-4: #3276e4;
+    --chart-5: #747474;
+    --sidebar: #f5f8fb;
+    --sidebar-foreground: #000000;
+    --sidebar-primary: #7033ff;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ebebeb;
+    --sidebar-accent-foreground: #000000;
+    --sidebar-border: #ebebeb;
+    --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    --radius: 1.4rem;
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --shadow-xs: 0 2px 3px 0 rgb(0 0 0 / 16%);
+    --shadow-sm: 0 2px 3px 0 rgb(0 0 0 / 16%);
+    --tracking: -0.025em;
+    /* For mockup-charts.js */
+    --axis: var(--muted-foreground);
+    --grid: var(--border);
+    --line-ink: var(--foreground);
+    --c-registered: var(--chart-2);
+    --c-locked: var(--chart-4);
+    --c-nonreg: var(--chart-3);
+    --c-tfsa: var(--chart-1);
+  }
+</style>
+<link rel="stylesheet" href="shadcn.css" />
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo">R</span><span>Retirement planner<span class="sb-sub">Alex and Sam · Base plan</span></span></div>
+    <div class="sb-group">Your plan</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 6 1.5 6 4"/></svg>Household</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9H4z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Savings</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Assets</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Spending</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg>Retirement income</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>Estate</div>
+    <div class="sb-item on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</div>
+    <div class="sb-foot"><div class="sb-group">Plan</div><div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Scenarios</div><div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Settings</div></div>
+  </aside>
+  <div>
+    <div class="topbar"><span class="phone-brand"><span class="sb-logo">R</span>Alex and Sam</span><span class="crumb">Alex and Sam › <b>Results</b></span><div class="grow"></div><button class="btn btn-outline btn-sm">Export</button><button class="btn btn-outline btn-sm">⋯</button></div>
+    <nav class="phone-nav"><span>Household</span><span>Savings</span><span>Assets</span><span>Spending</span><span>Retirement income</span><span>Estate</span><span class="on">Results</span></nav>
+    <main class="page">
+      <section class="verdict"><h1>Under these assumptions, the plan holds up</h1><p>Today's dollars · deaths at the target ages (Alex 94, Sam 96) · the same return every year.</p></section>
+      <section class="section-cards">
+        <div class="card"><div class="card-header"><div class="card-desc">Spending covered</div><div class="card-action"><span class="badge badge-outline">✓ Met</span></div><div class="stat">39 of 39 years</div></div><div class="card-footer"><div class="footer-strong">Every year to 2064</div><div class="footer-muted">until Sam reaches 96</div></div></div>
+        <div class="card"><div class="card-header"><div class="card-desc">Left after tax</div><div class="card-action"><span class="badge badge-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>9× goal</span></div><div class="stat" id="legacy"></div></div><div class="card-footer"><div class="footer-strong">Goal $250,000 · Met</div><div class="footer-muted">after final-return tax and probate</div></div></div>
+        <div class="card"><div class="card-header"><div class="card-desc">Stress tests</div><div class="card-action"><span class="badge badge-outline">✓ Met</span></div><div class="stat">3 of 3 passed</div></div><div class="card-footer"><div class="footer-strong">Stagflation · Bad timing · Lifestyle creep</div><div class="footer-muted">spending and legacy hold in each</div></div></div>
+      </section>
+      <section class="card">
+        <div class="card-header"><div class="card-title">Savings over time</div><div class="card-desc">End-of-year balances, today's dollars</div>
+          <div class="card-action chart-tabs"><div class="tabs-list"><span class="tabs-trigger on">Balances</span><span class="tabs-trigger">Income</span><span class="tabs-trigger">Estate</span><span class="tabs-trigger">Stress tests</span></div></div></div>
+        <div class="card-content"><svg class="chart" id="chart"></svg></div>
+        <div class="legend"><span><i style="background:var(--c-registered)"></i>RRSP / RRIF</span><span><i style="background:var(--c-locked)"></i>LIRA / LIF</span><span><i style="background:var(--c-nonreg)"></i>Non-registered</span><span><i style="background:var(--c-tfsa)"></i>TFSA</span></div>
+      </section>
+      <section class="card">
+        <div class="card-header"><div class="card-title">Try a change</div><div class="card-desc">Move a slider, then update the plan</div><div class="card-action"><button class="btn btn-default">Update the plan</button></div></div>
+        <div class="card-content levers">
+          <div class="lever"><div class="t">Alex retires at <b>62</b></div><div class="slider"><div class="slider-track"><div class="slider-range" style="width:2%"></div></div><div class="slider-thumb" style="left:2%"></div></div></div>
+          <div class="lever"><div class="t">Spending a month <b>$5,715</b></div><div class="slider"><div class="slider-track"><div class="slider-range" style="width:45%"></div></div><div class="slider-thumb" style="left:45%"></div></div></div>
+          <div class="lever"><div class="t">Legacy goal <b>$250,000</b></div><div class="slider"><div class="slider-track"><div class="slider-range" style="width:12%"></div></div><div class="slider-thumb" style="left:12%"></div></div></div>
+        </div>
+      </section>
+      <div class="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><div class="alert-title">1 thing to check</div><button class="btn btn-outline btn-sm" style="grid-row:1/span 2;grid-column:3">Review</button><div class="alert-desc">Required withdrawals bring in more than you spend from 2042.</div></div>
+    </main>
+  </div>
+</div>
+<script src="sample-data.js"></script>
+<script src="mockup-charts.js"></script>
+<script>
+  document.getElementById('legacy').textContent = money(SAMPLE.legacy);
+  const phone = innerWidth < 760;
+  drawBalances(document.getElementById('chart'), phone ? 360 : 860, phone ? 250 : 320);
+</script>
+</body>
+</html>

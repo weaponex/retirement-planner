@@ -15,8 +15,8 @@ import type { TabId } from '../state/store';
 import { bundledConfig } from './config';
 import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice, TaxYearChip } from './results/ConfigNotice';
-import { ResultsBadge } from './results/ResultsBadge';
 import { ResultsBar } from './results/ResultsBar';
+import { AppSidebar } from './AppSidebar';
 import { CreateScenario, ManageScenarios } from './scenarios/ManageScenarios';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { AssetsTab } from './tabs/AssetsTab';
@@ -666,83 +666,73 @@ export function App() {
       ?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [view]);
 
+  // The sidebar holds the tabs (UX14); the landing page and Settings have none.
+  const sidebar = view !== 'settings' && !welcome;
   return (
-    <div className="app">
-      <header className="app-header">
-        <span className="app-name display">Retirement planner</span>
-        {view === 'settings' ? (
-          <>
-            <span className="header-crumb">Settings</span>
-            <ScenarioControl withDot />
-            <span className="spacer" />
-            <button
-              type="button"
-              className="btn back-to-plan"
-              aria-label="Back to plan"
-              onClick={() => setView('household')}
-            >
-              <span className="wide-only">Back to plan</span>
-              <span className="phone-only">‹ Plan</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <HouseholdNames />
-            {!welcome && <ScenarioControl withDot={householdNames !== null} />}
-            <PlanMenu>
-              <TaxYearChip />
+    <div className={sidebar ? 'app with-sidebar' : 'app'}>
+      {sidebar && <AppSidebar tabs={TABS} />}
+      <div className="app-body">
+        <header className="app-header">
+          <span className="app-name display">Retirement planner</span>
+          {view === 'settings' ? (
+            <>
+              <span className="header-crumb">Settings</span>
+              <ScenarioControl withDot />
               <span className="spacer" />
-              <NewPlanButton className="btn menu-new" onCleared={() => setStarted(false)} />
-              <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
-              <ImportButton
-                label="Import"
-                className="btn menu-import"
-                onLoaded={() => setStarted(true)}
-              />
-              {/* The landing page offers only Sample, New and Import (SC17). */}
-              {!welcome && (
-                <>
-                  <ExportButton className="btn menu-export" />
-                  <button
-                    type="button"
-                    className="btn menu-settings"
-                    onClick={() => setView('settings')}
-                  >
-                    Settings
-                  </button>
-                  <p className="note phone-only">
-                    Export saves this plan as a file on this device. The file is not encrypted.
-                  </p>
-                </>
-              )}
-            </PlanMenu>
-          </>
-        )}
-      </header>
-      {view !== 'settings' && !welcome && (
-        <nav className="tabs" aria-label="Plan">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-current={view === t.id ? 'page' : undefined}
-              className={view === t.id ? 'tab-button active' : 'tab-button'}
-              onClick={() => setView(t.id)}
-            >
-              {t.label}
-              {t.id === 'results' && <ResultsBadge />}
-            </button>
-          ))}
-        </nav>
-      )}
-      <SaveNotices />
-      <ConfigNotice />
-      <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
-      {!welcome && BAR_TABS.has(view) && <ResultsBar />}
-      <footer className="app-footer">
-        <NotKeptNote />
-        <span className="app-version">Version {__APP_VERSION__}</span>
-      </footer>
+              <button
+                type="button"
+                className="btn back-to-plan"
+                aria-label="Back to plan"
+                onClick={() => setView('household')}
+              >
+                <span className="wide-only">Back to plan</span>
+                <span className="phone-only">‹ Plan</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <HouseholdNames />
+              {!welcome && <ScenarioControl withDot={householdNames !== null} />}
+              {/* In view until step UX-3 turns it into notices (UX7); on a phone, hidden. */}
+              <TaxYearChip />
+              <PlanMenu>
+                <span className="spacer" />
+                <NewPlanButton className="btn menu-new" onCleared={() => setStarted(false)} />
+                <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
+                <ImportButton
+                  label="Import"
+                  className="btn menu-import"
+                  onLoaded={() => setStarted(true)}
+                />
+                {/* The landing page offers only Sample, New and Import (SC17). */}
+                {!welcome && (
+                  <>
+                    <ExportButton className="btn menu-export" />
+                    <button
+                      type="button"
+                      className="btn menu-settings"
+                      onClick={() => setView('settings')}
+                    >
+                      Settings
+                    </button>
+                    <p className="note phone-only">
+                      Export saves this plan as a file on this device. The file is not encrypted.
+                    </p>
+                  </>
+                )}
+              </PlanMenu>
+            </>
+          )}
+        </header>
+        <SaveNotices />
+        <ConfigNotice />
+        <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
+        {!welcome && BAR_TABS.has(view) && <ResultsBar />}
+        <footer className="app-footer">
+          <NotKeptNote />
+          <span className="app-version">Version {__APP_VERSION__}</span>
+        </footer>
+      </div>
       {firstRun && <FirstRunDialog onClose={() => setFirstRun(false)} />}
     </div>
   );

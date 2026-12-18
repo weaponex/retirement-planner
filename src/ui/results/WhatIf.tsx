@@ -38,7 +38,8 @@ export const TEST_PURPOSE: Record<TestId, string> = {
 };
 
 /** The stress tests, without the plan as entered. */
-const stressTestsOnly = (all: StressTestOutcome[]) => all.filter((o) => o.id !== 'plan');
+/** The stress tests, without the plan itself. */
+export const stressTestsOnly = (all: StressTestOutcome[]) => all.filter((o) => o.id !== 'plan');
 
 /** A difference from the plan, signed, or "—" for the plan itself. */
 function versus(o: StressTestOutcome, plan: StressTestOutcome): string {
@@ -90,6 +91,11 @@ export function WhatIfGoal({
         )}
       </div>
       <p className="goal-title">Pass the stress test</p>
+      {runs !== undefined && (
+        <p className="goal-stat num">
+          {runs.length - failed.length} of {runs.length} passed
+        </p>
+      )}
       {stressTests === undefined ? (
         <p className="note">Working out the what-ifs…</p>
       ) : stressTests === null ? (

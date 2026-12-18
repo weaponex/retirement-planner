@@ -16,6 +16,15 @@ export async function openApp(page: Page) {
   await page.getByRole('button', { name: 'New', exact: true }).click();
 }
 
+/** Clicks a plan button (New, Sample, Import, Export, Settings), opening the ⋯ menu first when it is folded (PH1, UX14). */
+export async function planButton(page: Page, name: string) {
+  const toggle = page.getByRole('button', { name: 'Plan menu' });
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
 export async function tab(page: Page, name: string) {
   await page.getByRole('navigation', { name: 'Plan' }).getByRole('button', { name }).click();
 }

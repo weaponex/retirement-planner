@@ -42,7 +42,7 @@ import { STRATEGIES } from '../content/explanations';
 import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
 import { DollarsChoice, type Dollars } from '../results/DollarsChoice';
-import { Goals } from '../results/Goals';
+import { Goals, Verdict } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
 import { type TestId, WhatIfPanel } from '../results/WhatIf';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
@@ -369,6 +369,7 @@ function ResultsBody({ result }: { result: Result }) {
   return (
     <>
       <UpdatingState>
+        <Verdict result={result} />
         {banner && <div className="banner-bad">{banner}</div>}
         <Goals
           result={result}

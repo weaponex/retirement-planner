@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Results, look C (Sunset), mockup</title>
+<style>
+  :root {
+    --page: #fbf7f2; --card: #ffffff; --ink: #2b1d2a; --ink-2: #4a3546; --muted: #6f5e69;
+    --line: #e8dcd1; --grid: #f0e7de; --primary: #7a1f4a; --accent: #e0703a;
+    --good: #3d7a3a; --warn-soft: #fdeee4; --warn-ink: #8a3a12;
+    --c-registered: #7a1f4a; --c-locked: #c06b93; --c-nonreg: #e0703a; --c-tfsa: #2f6f8f;
+    --c-work: #d9cdc2; --c-pensions: #7fb7d1; --font: 'Segoe UI', system-ui, sans-serif;
+    --serif: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { overflow-x: hidden; }
+  nav a { flex: none; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 var(--font); }
+  header { display: flex; align-items: baseline; gap: 18px; padding: 22px 40px 14px; border-bottom: 2px solid var(--ink); }
+  .brand { font: italic 700 24px var(--serif); }
+  .who { color: var(--muted); font-size: 14px; }
+  .grow { flex: 1; }
+  .link { color: var(--primary); font-weight: 600; font-size: 14px; margin-left: 18px; }
+  nav { display: flex; gap: 26px; padding: 12px 40px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  nav a { color: var(--muted); } nav a.on { color: var(--primary); font-weight: 700; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+  main { max-width: 1160px; margin: 0 auto; padding: 40px 40px 64px; display: grid; grid-template-columns: 1fr 300px; gap: 48px; }
+  .kicker { text-transform: uppercase; letter-spacing: 0.14em; font-size: 12px; color: var(--accent); font-weight: 700; }
+  h1 { font: 400 46px/1.08 var(--serif); margin: 8px 0 14px; letter-spacing: -0.01em; }
+  h1 em { color: var(--primary); font-style: italic; }
+  .lede { font-size: 18px; color: var(--ink-2); margin: 0 0 28px; max-width: 640px; }
+  h2 { font: 400 26px var(--serif); margin: 0; }
+  .chart-head { display: flex; align-items: baseline; gap: 18px; border-top: 1px solid var(--line); padding-top: 22px; margin-bottom: 10px; flex-wrap: wrap; }
+  .chart-head span { font-size: 14px; color: var(--muted); } .chart-head span.on { color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--accent); }
+  svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--ink-2); margin-top: 8px; flex-wrap: wrap; }
+  .legend i { width: 14px; height: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+  aside { border-left: 1px solid var(--line); padding-left: 28px; display: grid; gap: 26px; align-content: start; }
+  .stat .n { font: 400 44px/1 var(--serif); color: var(--primary); }
+  .stat .l { font-size: 14px; color: var(--ink-2); margin-top: 6px; } .stat .l b { color: var(--good); }
+  .levers h3 { font: 400 22px var(--serif); margin: 0 0 8px; }
+  .lever { margin-top: 12px; font-size: 14px; } .lever .t { display: flex; justify-content: space-between; } .lever input { width: 100%; accent-color: var(--primary); }
+  .primary { margin-top: 16px; background: var(--primary); color: #fff; border: 0; padding: 11px 20px; font: 600 15px var(--font); border-radius: 4px; }
+  .check { background: var(--warn-soft); color: var(--warn-ink); padding: 14px 16px; border-left: 4px solid var(--accent); font-size: 14px; }
+  @media (max-width: 760px) {
+    header { padding: 14px 16px 10px; } .who, .link.wide { display: none; } .brand { font-size: 20px; }
+    nav { padding: 10px 16px; gap: 16px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+    main { grid-template-columns: 1fr; padding: 24px 16px 40px; gap: 28px; }
+    h1 { font-size: 32px; } .lede { font-size: 16px; margin-bottom: 18px; }
+    aside { border-left: 0; padding-left: 0; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .stat .n { font-size: 28px; } .stat .l { font-size: 12px; } .levers, .check { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Retirement planner</div>
+  <div class="who">Alex and Sam · Base plan</div>
+  <div class="grow"></div>
+  <a class="link wide">Scenarios</a><a class="link">More ⋯</a>
+</header>
+<nav><a>Household</a><a>Savings</a><a>Assets</a><a>Spending</a><a>Retirement income</a><a>Estate</a><a class="on">Results</a></nav>
+<main>
+  <section>
+    <div class="kicker">Results · today's dollars</div>
+    <h1>Under these assumptions, the plan <em>holds up</em>.</h1>
+    <p class="lede">Spending is covered every year until Sam turns 96, and about <b id="legacy"></b> is left after tax, well above the $250,000 goal.</p>
+    <div class="chart-head"><h2>Savings over time</h2><div class="grow"></div><span class="on">Balances</span><span>Income</span><span>Estate</span><span>Stress tests</span></div>
+    <svg id="chart"></svg>
+    <div class="legend"><span><i style="background:var(--c-registered)"></i>RRSP / RRIF</span><span><i style="background:var(--c-locked)"></i>LIRA / LIF</span><span><i style="background:var(--c-nonreg)"></i>Non-registered</span><span><i style="background:var(--c-tfsa)"></i>TFSA</span></div>
+  </section>
+  <aside>
+    <div class="stat"><div class="n">39/39</div><div class="l">years of spending covered <b>✓</b></div></div>
+    <div class="stat"><div class="n" id="legacy2"></div><div class="l">left after tax <b>✓</b></div></div>
+    <div class="stat"><div class="n">3/3</div><div class="l">stress tests passed <b>✓</b></div></div>
+    <div class="levers"><h3>Try a change</h3>
+      <div class="lever"><div class="t">Alex retires at <b>62</b></div><input type="range" min="62" max="80" value="62" /></div>
+      <div class="lever"><div class="t">Spending a month <b>$5,715</b></div><input type="range" min="3000" max="9000" value="5715" /></div>
+      <div class="lever"><div class="t">Legacy goal <b>$250,000</b></div><input type="range" min="0" max="2000000" value="250000" /></div>
+      <button class="primary">Update the plan</button></div>
+    <div class="check"><b>1 thing to check.</b> Required withdrawals bring in more than you spend from 2042. <a style="color:inherit;font-weight:600">Review ›</a></div>
+  </aside>
+</main>
+<script src="sample-data.js"></script>
+<script src="mockup-charts.js"></script>
+<script>
+  const L = money(SAMPLE.legacy);
+  document.getElementById('legacy').textContent = L;
+  document.getElementById('legacy2').textContent = L;
+  const phone = innerWidth < 760;
+  drawBalances(document.getElementById('chart'), phone ? 360 : 780, phone ? 260 : 380);
+</script>
+</body>
+</html>

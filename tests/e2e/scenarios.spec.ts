@@ -5,7 +5,7 @@
 // all. On a phone the controls fit and the comparison has no sideways scroll.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { tab, waitForResults } from './helpers';
+import { tab, waitForResults, planButton } from './helpers';
 
 const head = (page: Page) => page.locator('.app-header .scenario-name-head');
 
@@ -77,14 +77,14 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
 
   // Export and import every scenario.
   const exported = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await planButton(page, 'Export');
   const file = await (await exported).path();
   const saved = JSON.parse(await readFile(file, 'utf8'));
   expect(saved.scenarios.map((s: { name: string }) => s.name)).toEqual([
     'Keep the cottage',
     'Sell the cottage',
   ]);
-  await page.getByRole('button', { name: 'Start a new plan' }).click();
+  await planButton(page, 'Start a new plan');
   await page.getByRole('dialog').getByRole('button', { name: 'Start a new plan' }).click();
   await page.locator('input[type="file"]').first().setInputFiles(file);
   await expect(head(page)).toHaveText('Sell the cottage');

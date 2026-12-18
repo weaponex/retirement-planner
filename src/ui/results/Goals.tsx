@@ -2,10 +2,11 @@
 // summary row that sat under them was removed on 2026-12-15 (RA8).
 import type { Result } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
+import { estateMoney } from '../charts/charts';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import { DollarsChoice, type Dollars } from './DollarsChoice';
-import { type TestId, WhatIfGoal } from './WhatIf';
+import { stressTestsOnly, type TestId, WhatIfGoal, whatIfFailures } from './WhatIf';
 
 const THOUSAND = 1000;
 /** A goal mark this close to the left has its label start at the mark, with no $0. */
@@ -44,6 +45,9 @@ export function SpendingGoal({ result }: { result: Result }) {
         <GoalPill met={g.met} />
       </div>
       <p className="goal-title">Spending covered every year</p>
+      <p className="goal-stat num">
+        {g.yearsCovered} of {g.yearsTotal} years
+      </p>
       <p>
         {g.met ? (
           <>
@@ -117,6 +121,7 @@ export function LegacyGoal({
       <p className="goal-title">
         {noGoal ? 'What you leave behind' : `Leave ${money(g.goalToday)} after tax`}
       </p>
+      <p className="goal-stat num">{estateMoney(g.afterTaxLegacyToday)}</p>
       <p>
         Projected after-tax legacy: <b>{money(g.afterTaxLegacyToday)}</b>
         {noGoal ? (
@@ -173,6 +178,28 @@ export function LegacyGoal({
         </button>
       </p>
     </article>
+  );
+}
+
+/**
+ * The one-line verdict above the goal tiles (UX14), worded conditionally: the
+ * plan holds up when every goal worked out so far is met.
+ */
+export function Verdict({ result }: { result: Result }) {
+  const stressTests = usePlan((s) => s.stressTests);
+  const goalToday = result.goals.legacy.goalToday;
+  const runs = stressTests ? stressTestsOnly(stressTests) : undefined;
+  const missed = [
+    !result.goals.spending.met,
+    result.goals.legacy.status === 'missed',
+    runs !== undefined && runs.some((o) => whatIfFailures(o, goalToday).length > 0),
+  ].filter(Boolean).length;
+  return (
+    <h1 className={missed === 0 ? 'verdict' : 'verdict missed'}>
+      {missed === 0
+        ? 'Under these assumptions, the plan holds up'
+        : `Under these assumptions, the plan falls short on ${missed} of 3 goals`}
+    </h1>
   );
 }
 
