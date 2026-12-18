@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Landing page, blue shadcn look, mockup</title>
+<style>
+  /* tweakcn theme "Modern Minimal, darker blue, mixed chart hues" (shadcn MCP), light mode. */
+  :root {
+    --background: #ffffff;
+    --foreground: #333333;
+    --card: #ffffff;
+    --card-foreground: #333333;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary: #eff6ff;
+    --secondary-foreground: #1e3a8a;
+    --muted: #f3f6fa;
+    --muted-foreground: #5b6472;
+    --accent: #e0f2fe;
+    --accent-foreground: #1e3a8a;
+    --destructive: #ef4444;
+    --border: #e5e7eb;
+    --chart-1: #1d4ed8;
+    --chart-2: #38bdf8;
+    --chart-3: #f59e0b;
+    --chart-4: #10b981;
+    --chart-5: #e0245e;
+    --sidebar: #f5f8fc;
+    --sidebar-foreground: #333333;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e0ecff;
+    --sidebar-accent-foreground: #1e3a8a;
+    --sidebar-border: #e5e7eb;
+    --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+    --radius: 0.5rem;
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --shadow-xs: 0 4px 8px -1px rgb(0 0 0 / 8%);
+    --shadow-sm: 0 4px 8px -1px rgb(0 0 0 / 8%);
+    --tracking: 0em;
+    /* For mockup-charts.js */
+    --axis: var(--muted-foreground);
+    --grid: var(--border);
+    --line-ink: var(--foreground);
+    --c-registered: var(--chart-1);
+    --c-locked: var(--chart-2);
+    --c-nonreg: var(--chart-3);
+    --c-tfsa: var(--chart-4);
+  }
+</style>
+<style>
+  /* The goal tiles stand out from the page: a blue tint, a stronger edge, a coloured top bar and deep-blue numbers. */
+  .section-cards .card {
+    background: linear-gradient(to bottom, #e8f0ff, #ffffff 75%);
+    border-color: #c7d7fb;
+    border-top: 4px solid var(--primary);
+    box-shadow: 0 1px 2px rgb(30 58 138 / 6%), 0 8px 20px -6px rgb(30 58 138 / 18%);
+  }
+  .section-cards .card-desc { color: #1e3a8a; font-weight: 600; }
+  .section-cards .stat { color: #1e3a8a; font-size: 28px; white-space: nowrap; }
+  .section-cards .badge-outline { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
+  @media (max-width: 760px) {
+    /* Short tiles: a steadier tint, and the badge stays beside the label. */
+    .section-cards .card { background: linear-gradient(to bottom, #e3ecff, #f4f8ff); }
+    .section-cards .card-header .card-desc { grid-column: 1; }
+    .section-cards .card-header .stat { grid-column: 1 / -1; }
+    .section-cards .card-action { grid-row: 1; }
+  }
+</style>
+<link rel="stylesheet" href="shadcn.css" />
+<style>
+  .page { max-width: 1060px; }
+  h1.title { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .sub { color: var(--muted-foreground); margin: 2px 0 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  label.f { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+  .ctl { gap: 6px; height: 36px; border: 1px solid var(--input, #d1d5db); border-radius: calc(var(--radius) - 2px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #fff; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .ctl .u { color: var(--muted-foreground); }
+  .hint { font-size: 13px; color: var(--muted-foreground); font-weight: 400; }
+  .info { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 12px; color: var(--primary); margin-left: 4px; cursor: pointer; }
+  .seg2 { display: inline-flex; background: var(--muted); padding: 3px; border-radius: var(--radius-lg); }
+  .seg2 span { padding: 5px 12px; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; color: color-mix(in srgb, var(--foreground) 60%, transparent); }
+  .seg2 span.on { background: #fff; color: var(--foreground); box-shadow: var(--shadow-sm); }
+  .fold { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .fold b { font-weight: 600; } .fold .s { color: var(--muted-foreground); } .fold .chev { margin-left: auto; color: var(--muted-foreground); }
+  .tile { border: 1px solid #c7d7fb; border-top: 4px solid var(--primary); border-radius: var(--radius-xl); padding: 14px 16px; background: linear-gradient(to bottom, #e8f0ff, #fff 80%); }
+  .tile.plain { border: 1px solid var(--border); border-top-width: 1px; background: #fff; }
+  .tile .k { font-size: 13px; font-weight: 600; color: #1e3a8a; } .tile .v { font-size: 24px; font-weight: 600; color: #1e3a8a; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .tile .s { font-size: 13px; color: var(--muted-foreground); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t thead th { vertical-align: bottom; font-weight: 600; }
+  table.t thead th small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: 12px; }
+  table.t tr.sub td { color: var(--muted-foreground); font-size: 13px; padding-top: 4px; padding-bottom: 4px; }
+  table.t tr.sub td:first-child { padding-left: 24px; }
+  table.t tr.total td { font-weight: 600; border-top: 2px solid var(--foreground); }
+  .fine { font-size: 13px; color: var(--muted-foreground); padding: 0 24px; }
+  .link { color: var(--primary); font-weight: 500; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 760px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; gap: 12px; } .grid4 { grid-template-columns: 1fr 1fr; gap: 8px; }
+    h1.title { font-size: 21px; } .fine { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div style="min-height:100vh;background:linear-gradient(to bottom,#eef4ff,#fff 420px)">
+  <div class="topbar" style="border:0;max-width:1100px;margin:0 auto"><span class="sb-logo">R</span><b style="margin-left:8px">Retirement planner</b><div class="grow"></div><span class="hint">Ontario · free · stays in your browser</span></div>
+  <main class="page" style="max-width:1100px;margin:0 auto;gap:28px">
+    <section class="land-hero" style="display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center">
+      <div>
+        <p class="hint" style="font-weight:600;color:var(--primary);margin:0 0 6px">Hi there</p>
+        <h1 style="font-size:40px;line-height:1.1;letter-spacing:-0.02em;margin:0 0 14px">Sketch your retirement, year by year.</h1>
+        <p style="font-size:17px;color:#4b5563;margin:0 0 18px">Tell the planner about your savings, home and spending. It works out, for each year, what to draw from which account, the tax, and what's left. Then try a different choice and see what changes, so you can ask an advisor better questions.</p>
+        <div class="row" style="gap:12px"><button class="btn btn-default" style="height:42px;padding:0 20px">Start a new plan</button><button class="btn btn-outline" style="height:42px">Look around with a sample</button></div>
+        <p class="hint" style="margin-top:10px">By starting, you agree this is a learning tool, not advice.</p>
+      </div>
+      <div class="card" style="padding:16px 0;gap:10px"><div class="card-header"><div class="card-title">Sample plan</div><div class="card-desc">Savings over time</div></div><div class="card-content"><svg class="chart" id="chart"></svg></div></div>
+    </section>
+    <section class="grid3">
+      <div class="tile"><div class="k">Compare</div><div class="v" style="font-size:18px">Up to 3 scenarios</div><div class="s">Sell the cottage or keep it, retire at 62 or 65, side by side.</div></div>
+      <div class="tile"><div class="k">Stress test</div><div class="v" style="font-size:18px">Three bad-luck tests</div><div class="s">Lower returns with inflation, a fall at retirement, higher spending.</div></div>
+      <div class="tile"><div class="k">See the levers</div><div class="v" style="font-size:18px">Tax, CPP, OAS, RRIF</div><div class="s">Withdrawal order, start ages, pension splitting and the estate.</div></div>
+    </section>
+    <section class="card"><div class="card-header"><div class="card-title">What it covers</div></div><div class="card-content row" style="gap:8px"><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Household</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Savings and pensions</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Home and other assets</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Spending in stages</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">CPP, OAS and GIS</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Withdrawal order</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Taxes</span><span class="badge badge-secondary" style="font-size:13px;padding:4px 10px">Estate and legacy</span></div></section>
+    <section class="grid3">
+      <div class="card" style="gap:10px"><div class="card-header"><div class="card-title">Look around</div><div class="card-desc">A made-up couple, Alex and Sam, already filled in.</div></div><div class="card-content"><button class="btn btn-outline">Sample</button></div></div>
+      <div class="card" style="gap:10px"><div class="card-header"><div class="card-title">Start your own</div><div class="card-desc">Just you, or the two of you? Then your names.</div></div><div class="card-content"><button class="btn btn-default">New</button></div></div>
+      <div class="card" style="gap:10px"><div class="card-header"><div class="card-title">Back again?</div><div class="card-desc">Open a plan file you exported earlier.</div></div><div class="card-content"><button class="btn btn-outline">Import</button></div></div>
+    </section>
+    <section class="alert" style="grid-template-columns:16px 1fr"><span>⚠</span><div class="alert-title">What it's not</div><div class="alert-desc">Not financial advice, and not precise enough for urgent or critical decisions. Use it alongside other views of your options. Ontario only; it assumes the same return every year.</div></section>
+    <p class="hint" style="text-align:center">Version stage-ux · About this planner</p>
+  </main>
+</div>
+<script src="sample-data.js"></script>
+<script src="mockup-charts.js"></script>
+<script>drawBalances(document.getElementById('chart'), innerWidth < 760 ? 360 : 520, innerWidth < 760 ? 220 : 260);</script>
+<style>.card-header{grid-template-columns:1fr}@media (max-width:760px){.land-hero{grid-template-columns:1fr !important} .land-hero h1{font-size:30px !important}}</style>
+</body>
+</html>

@@ -1270,7 +1270,7 @@ The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-
 | Step | Contents | Exit |
 |---|---|---|
 | UX-1 | Named colours and fonts, same values (UX3) | Every check green; the author compares before and after screenshots of each tab |
-| UX-2 | Looks compared (done in mockups, 2026-12-18); Tailwind, shadcn/ui and the blue theme added; the app shell and Results rebuilt (UX13, UX14); layout mockups and text lists for the other screens | The author's dated approval of the look and each mockup page |
+| UX-2 | Done 2026-12-18. Looks compared (in mockups); Tailwind, shadcn/ui and the blue theme added; the app shell and Results rebuilt (UX13, UX14); layout mockups and text lists for the other screens | The author's dated approval of the look and each mockup page |
 | UX-3 | Text: keep / move / remove, ⓘ notes, FP Canada wording, names, notices (UX7, UX10, UX11) | Screens match the approved text lists |
 | UX-4 | Landing page, New steps, screenshots, About link (UX4 to UX6) | Landing e2e passes with no network request |
 | UX-5 | Shared mark; Household switch and age pickers (UX8, UX9) | Accessible-description and picker tests pass |
@@ -1947,6 +1947,8 @@ From the mockups, for every screen:
 *   **Asset-class colours:** Canadian `#1E40AF`, U.S. `#3B6FD8`, international `#7FA3EA`, emerging `#B9CDF4`, bonds `#0F766E`, cash `#A8A59C`. **Income sources:** work `#C9C6BE`, workplace pension `#7C3AED`, CPP `#0F766E`, OAS `#5EBFB3`, RRSP/RRIF/LIF `#1E40AF`, non-registered `#D97706`, TFSA `#16A34A`, rent `#CA8A04`, sales `#A16207` (Stage A).
 
 #### Where the mockups are overridden
+
+**Stage UX approvals (author, 2026-12-18):** the blue look ([shadcn-d.html](mockups/ux/shadcn-d.html), UX13) and the layouts of Results ([shadcn-d.html](mockups/ux/shadcn-d.html), UX14), Spending ([spending.html](mockups/ux/spending.html)), the Assets Home form ([assets-home.html](mockups/ux/assets-home.html)), Household ([household.html](mockups/ux/household.html)) and the landing page ([landing.html](mockups/ux/landing.html)), and the text lists for every screen ([text-lists.md](mockups/ux/text-lists.md)). They override the 2026-11-19 mockups for these screens' look, layout and wording; text quoted in a UX decision still wins. Step UX-2 is complete.
 
 Later decisions win over the mockups (`Assets.html` was updated for A4 and A10 on 2026-11-26): "Let the planner pick" (its card and its options row) is cut; the after-tax stock-share figure in the placement comparison is cut; the spouse's death age is labelled "Life expectancy target", not "Plan to age"; the screens say "the same return every year", not "steady average returns"; the fee levels show their values (0.20%, 0.60%, 2.00%), not "[fee]"; the LIF maximum table is the FSRA table now in the config; the warnings on Results arrive in stage 6, and Load sample plan, Import, Export and the saving and import messages in stage 7. The strategy cards colour only the after-tax legacy difference, and not when tax and legacy move in opposite directions (SR1-M12); the mockup coloured both. The Assets tab is one open card with an editor in labelled groups and a button per kind, not `Assets.html`'s closed section, packed editor and kind menu (author, 2026-12-01; see [Assets tab and the changes to other tabs](#assets-tab-and-the-changes-to-other-tabs-stage-a)). The mockups' "[Mockup: …]" notes are not part of the app.
 

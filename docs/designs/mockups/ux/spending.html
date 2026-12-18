@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spending, blue shadcn look, mockup</title>
+<style>
+  /* tweakcn theme "Modern Minimal, darker blue, mixed chart hues" (shadcn MCP), light mode. */
+  :root {
+    --background: #ffffff;
+    --foreground: #333333;
+    --card: #ffffff;
+    --card-foreground: #333333;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary: #eff6ff;
+    --secondary-foreground: #1e3a8a;
+    --muted: #f3f6fa;
+    --muted-foreground: #5b6472;
+    --accent: #e0f2fe;
+    --accent-foreground: #1e3a8a;
+    --destructive: #ef4444;
+    --border: #e5e7eb;
+    --chart-1: #1d4ed8;
+    --chart-2: #38bdf8;
+    --chart-3: #f59e0b;
+    --chart-4: #10b981;
+    --chart-5: #e0245e;
+    --sidebar: #f5f8fc;
+    --sidebar-foreground: #333333;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e0ecff;
+    --sidebar-accent-foreground: #1e3a8a;
+    --sidebar-border: #e5e7eb;
+    --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+    --radius: 0.5rem;
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --shadow-xs: 0 4px 8px -1px rgb(0 0 0 / 8%);
+    --shadow-sm: 0 4px 8px -1px rgb(0 0 0 / 8%);
+    --tracking: 0em;
+    /* For mockup-charts.js */
+    --axis: var(--muted-foreground);
+    --grid: var(--border);
+    --line-ink: var(--foreground);
+    --c-registered: var(--chart-1);
+    --c-locked: var(--chart-2);
+    --c-nonreg: var(--chart-3);
+    --c-tfsa: var(--chart-4);
+  }
+</style>
+<style>
+  /* The goal tiles stand out from the page: a blue tint, a stronger edge, a coloured top bar and deep-blue numbers. */
+  .section-cards .card {
+    background: linear-gradient(to bottom, #e8f0ff, #ffffff 75%);
+    border-color: #c7d7fb;
+    border-top: 4px solid var(--primary);
+    box-shadow: 0 1px 2px rgb(30 58 138 / 6%), 0 8px 20px -6px rgb(30 58 138 / 18%);
+  }
+  .section-cards .card-desc { color: #1e3a8a; font-weight: 600; }
+  .section-cards .stat { color: #1e3a8a; font-size: 28px; white-space: nowrap; }
+  .section-cards .badge-outline { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
+  @media (max-width: 760px) {
+    /* Short tiles: a steadier tint, and the badge stays beside the label. */
+    .section-cards .card { background: linear-gradient(to bottom, #e3ecff, #f4f8ff); }
+    .section-cards .card-header .card-desc { grid-column: 1; }
+    .section-cards .card-header .stat { grid-column: 1 / -1; }
+    .section-cards .card-action { grid-row: 1; }
+  }
+</style>
+<link rel="stylesheet" href="shadcn.css" />
+<style>
+  .page { max-width: 1060px; }
+  h1.title { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .sub { color: var(--muted-foreground); margin: 2px 0 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  label.f { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+  .ctl { gap: 6px; height: 36px; border: 1px solid var(--input, #d1d5db); border-radius: calc(var(--radius) - 2px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #fff; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .ctl .u { color: var(--muted-foreground); }
+  .hint { font-size: 13px; color: var(--muted-foreground); font-weight: 400; }
+  .info { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 12px; color: var(--primary); margin-left: 4px; cursor: pointer; }
+  .seg2 { display: inline-flex; background: var(--muted); padding: 3px; border-radius: var(--radius-lg); }
+  .seg2 span { padding: 5px 12px; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; color: color-mix(in srgb, var(--foreground) 60%, transparent); }
+  .seg2 span.on { background: #fff; color: var(--foreground); box-shadow: var(--shadow-sm); }
+  .fold { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .fold b { font-weight: 600; } .fold .s { color: var(--muted-foreground); } .fold .chev { margin-left: auto; color: var(--muted-foreground); }
+  .tile { border: 1px solid #c7d7fb; border-top: 4px solid var(--primary); border-radius: var(--radius-xl); padding: 14px 16px; background: linear-gradient(to bottom, #e8f0ff, #fff 80%); }
+  .tile.plain { border: 1px solid var(--border); border-top-width: 1px; background: #fff; }
+  .tile .k { font-size: 13px; font-weight: 600; color: #1e3a8a; } .tile .v { font-size: 24px; font-weight: 600; color: #1e3a8a; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .tile .s { font-size: 13px; color: var(--muted-foreground); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t thead th { vertical-align: bottom; font-weight: 600; }
+  table.t thead th small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: 12px; }
+  table.t tr.sub td { color: var(--muted-foreground); font-size: 13px; padding-top: 4px; padding-bottom: 4px; }
+  table.t tr.sub td:first-child { padding-left: 24px; }
+  table.t tr.total td { font-weight: 600; border-top: 2px solid var(--foreground); }
+  .fine { font-size: 13px; color: var(--muted-foreground); padding: 0 24px; }
+  .link { color: var(--primary); font-weight: 500; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 760px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; gap: 12px; } .grid4 { grid-template-columns: 1fr 1fr; gap: 8px; }
+    h1.title { font-size: 21px; } .fine { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo">R</span><span>Retirement planner<span class="sb-sub">Alex and Sam · Base plan</span></span></div>
+    <div class="sb-group">Your plan</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 6 1.5 6 4"/></svg>Household</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9H4z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Savings</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Assets</div>
+    <div class="sb-item on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Spending</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg>Retirement income</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>Estate</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</div>
+    <div class="sb-foot"><div class="sb-group">Plan</div><div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Scenarios</div><div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Settings</div></div>
+  </aside>
+  <div>
+    <div class="topbar"><span class="phone-brand"><span class="sb-logo">R</span>Alex and Sam</span><span class="crumb">Alex and Sam › <b>Spending</b></span><div class="grow"></div><button class="btn btn-outline btn-sm">⋯</button></div>
+    <nav class="phone-nav"><span>Household</span><span>Savings</span><span>Assets</span><span class="on">Spending</span><span>Retirement income</span><span>Estate</span><span>Results</span></nav>
+    <main class="page">
+
+      <section><h1 class="title">Spending</h1><p class="sub">A month, after tax, in today's dollars.</p></section>
+      <section class="grid4">
+        <div class="tile plain"><div class="k">Before retirement</div><div class="v">$9,550<span style="font-size:14px;font-weight:500"> /mo</span></div><div class="s">2026</div></div>
+        <div class="tile"><div class="k">Active years</div><div class="v">$8,765<span style="font-size:14px;font-weight:500"> /mo</span></div><div class="s">2027–2041</div></div>
+        <div class="tile"><div class="k">Slower years</div><div class="v">$4,886<span style="font-size:14px;font-weight:500"> /mo</span></div><div class="s">2042–2051</div></div>
+        <div class="tile"><div class="k">Later years</div><div class="v">$4,359<span style="font-size:14px;font-weight:500"> /mo</span></div><div class="s">2052–2064</div></div>
+      </section>
+      <section class="card">
+        <div class="card-header"><div class="card-title">Total spending</div><div class="card-desc">What the plan spends each month in each stage</div><div class="card-action"><span class="seg2"><span class="on">Summary</span><span>By category</span></span></div></div>
+        <div class="card-content scroll">
+          <table class="t">
+            <thead><tr><th></th><th>Before retirement<small>2026 · Alex 61 · Sam 58</small></th><th>Active years<small>2027–2041 · from Alex 62</small></th><th>Slower years<small>2042–2051 · from Alex 77</small></th><th>Later years<small>2052–2064 · from Alex 87</small></th></tr></thead>
+            <tbody>
+              <tr><td>Living costs</td><td>$6,500</td><td>$5,715</td><td>$3,686</td><td>$3,159</td></tr>
+              <tr><td>Home <span class="hint">· on Assets</span></td><td>$3,050</td><td>$3,050</td><td>$1,200</td><td>$1,200</td></tr>
+              <tr class="sub"><td>Property tax</td><td>$450</td><td>$450</td><td>$450</td><td>$450</td></tr>
+              <tr class="sub"><td>Insurance</td><td>$150</td><td>$150</td><td>$150</td><td>$150</td></tr>
+              <tr class="sub"><td>Upkeep</td><td>$350</td><td>$350</td><td>$350</td><td>$350</td></tr>
+              <tr class="sub"><td>Utilities</td><td>$250</td><td>$250</td><td>$250</td><td>$250</td></tr>
+              <tr class="sub"><td>Mortgage payment</td><td>$1,850</td><td>$1,850</td><td>—</td><td>—</td></tr>
+              <tr class="total"><td>Total a month</td><td>$9,550</td><td>$8,765</td><td>$4,886</td><td>$4,359</td></tr>
+              <tr><td>Total a year</td><td>$114,600</td><td>$105,180</td><td>$58,632</td><td>$52,308</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">Home costs come from the Assets tab and stay the same in every stage; the mortgage payment stops when it's paid off in 2035. <span class="link">Counted in your categories too? Don't add them twice ›</span></p>
+      </section>
+      <section class="card">
+        <div class="card-header"><div class="card-title">Monthly spending, after tax</div><div class="card-desc">Living costs only; home costs come from Assets</div><div class="card-action"><span class="seg2"><span>One total</span><span class="on">By category</span></span></div></div>
+        <div class="card-content grid4">
+          <label class="f">Before retirement <span class="ctl"><span>6,500</span><span class="u">$ /mo</span></span><span class="hint">Until Alex retires.</span></label>
+          <div class="f" style="font-size:14px;font-weight:500">Active years<span class="ctl" style="border:0;padding:0;font-size:22px;font-weight:600">$5,715<span class="u" style="font-size:13px;font-weight:400">/mo, from Alex 62</span></span><span class="hint">Sum of the categories below.</span></div>
+          <label class="f"><span>Slower years <span class="info" title="Opens a note">ⓘ</span></span><span class="row"><span class="ctl"><span>From 77</span><span class="u">▾</span></span><span class="ctl"><span>70%</span><span class="u">kept</span></span></span><span class="hint">Alex 77, Sam 74 · $3,686 /mo</span></label>
+          <label class="f"><span>Later years <span class="info" title="Opens a note">ⓘ</span></span><span class="row"><span class="ctl"><span>From 87</span><span class="u">▾</span></span><span class="ctl"><span>60%</span><span class="u">kept</span></span></span><span class="hint">Alex 87, Sam 84 · $3,159 /mo</span></label>
+        </div>
+        <div class="card-content">
+          <div class="fold"><b>Home</b><span class="s">3 of 6 used</span><span class="chev">$340 /mo ›</span></div>
+          <div class="fold"><b>Getting around</b><span class="s">2 of 3 used</span><span class="chev">$670 /mo ›</span></div>
+          <div class="fold"><b>Insurance</b><span class="s">2 of 4 used</span><span class="chev">$75 /mo ›</span></div>
+          <div class="fold"><b>Food</b><span class="s">2 of 4 used</span><span class="chev">$1,750 /mo ›</span></div>
+          <div class="fold"><b>Travel</b><span class="s">3 of 7 used</span><span class="chev">$1,700 /mo ›</span></div>
+          <div class="fold"><b>Everyday</b><span class="s">4 of 5 used</span><span class="chev">$1,180 /mo ›</span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

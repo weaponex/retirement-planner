@@ -19,3 +19,23 @@ styles and wording. Numbers in them are illustrative.
 | `States.dc.html` | 9. Updating and error states |
 | `Assets.html` | 10. Assets tab (Stage A). Drawn 2026-11-26 and approved by the author; a plain HTML page that opens in any browser, not a canvas file |
 | `Phone.html` | 11. Phone layout for every screen (BD10). Drawn 2026-12-08 with the sample plan and approved by the author the same day (PH1 to PH9); a plain HTML page |
+
+## Stage UX (simpler screens), in `ux/`
+
+Plain HTML pages that open in any browser through a local web server (the charts read
+`sample-data.js`). Numbers come from the sample plan run through the engine.
+
+| File | What it is |
+|---|---|
+| `ux/results-a.html`, `results-b.html`, `results-c.html` | First three Results directions (2026-12-18); not chosen |
+| `ux/shadcn-a.html`, `shadcn-b.html`, `shadcn-c.html` | Results in three shadcn/ui themes (2026-12-18); not chosen |
+| `ux/shadcn-d.html` | Results in the blue look: **approved 2026-12-18** (UX13, UX14) |
+| `ux/spending.html` | Spending: **approved 2026-12-18** |
+| `ux/assets-home.html` | Assets, the Home form: **approved 2026-12-18** |
+| `ux/household.html` | Household: **approved 2026-12-18** |
+| `ux/landing.html` | The landing page: **approved 2026-12-18** |
+| `ux/text-lists.md` | Keep / move / remove for every screen's text: **approved 2026-12-18** |
+| `ux/shadcn.css`, `mockup-charts.js`, `sample-data.js` | Shared styles, chart drawing and sample numbers |
+
+Once approved, these replace the 2026-11-19 mockups' look and these screens' layouts and wording.
+
