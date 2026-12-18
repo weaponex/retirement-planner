@@ -100,23 +100,23 @@ export function useSpouseName(i: 0 | 1): string {
 }
 
 export const CLASS_COLOURS: Record<string, string> = {
-  cad_equity: '#1E40AF',
-  us_equity: '#3B6FD8',
-  intl_equity: '#7FA3EA',
-  em_equity: '#B9CDF4',
-  bonds: '#0F766E',
-  cash: '#A8A59C',
+  cad_equity: 'var(--chart-cad)',
+  us_equity: 'var(--chart-us)',
+  intl_equity: 'var(--chart-intl)',
+  em_equity: 'var(--chart-em)',
+  bonds: 'var(--chart-bonds)',
+  cash: 'var(--chart-cash)',
 };
 
 export const SOURCE_COLOURS: Record<string, string> = {
-  work: '#C9C6BE',
-  db: '#7C3AED',
-  cpp: '#0F766E',
-  oas: '#5EBFB3',
-  gis: '#99D8CF',
-  registered: '#1E40AF',
-  nonreg: '#D97706',
-  tfsa: '#16A34A',
-  rent: '#CA8A04',
-  sales: '#A16207',
+  work: 'var(--chart-work)',
+  db: 'var(--chart-db)',
+  cpp: 'var(--chart-cpp)',
+  oas: 'var(--chart-oas)',
+  gis: 'var(--chart-gis)',
+  registered: 'var(--chart-registered)',
+  nonreg: 'var(--chart-nonreg)',
+  tfsa: 'var(--chart-tfsa)',
+  rent: 'var(--chart-rent)',
+  sales: 'var(--chart-sales)',
 };

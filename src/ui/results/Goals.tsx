@@ -153,7 +153,7 @@ export function LegacyGoal({
               left: at(g.goalToday),
               transform: goalAt < NEAR_LEFT ? undefined : 'translateX(-50%)',
               fontWeight: 600,
-              color: '#1C1C1A',
+              color: 'var(--ink)',
             }}
           >
             Goal {moneyShort(g.goalToday)}

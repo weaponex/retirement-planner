@@ -17,8 +17,8 @@ import { usePlan } from '../../state/react';
 import { planConfig } from '../config';
 
 const HEIGHT = 280;
-const GRID = '#EFEDE8';
-const AXIS = { fontSize: 11, fill: '#6B6964' };
+const GRID = 'var(--line-soft)';
+const AXIS = { fontSize: 11, fill: 'var(--note)' };
 
 export type StressTestNames = Record<StressTestId, string>;
 
@@ -61,10 +61,10 @@ export function useStressTestCombos(): Record<Exclude<StressTestId, 'plan'>, str
 }
 
 export const STRESS_TEST_COLOURS: Record<StressTestId, string> = {
-  plan: '#1F1E1C',
-  stagflation: '#D97706',
-  bad_timing: '#DC2626',
-  lifestyle_creep: '#7C3AED',
+  plan: 'var(--chart-plan)',
+  stagflation: 'var(--chart-stagflation)',
+  bad_timing: 'var(--chart-bad-timing)',
+  lifestyle_creep: 'var(--chart-lifestyle)',
 };
 
 export type StressTestRow = { year: number } & Partial<Record<StressTestId, number>>;
@@ -88,7 +88,12 @@ export function StressTestChart({ outcomes }: { outcomes: StressTestOutcome[] })
     <ResponsiveContainer width="100%" height={HEIGHT}>
       <LineChart data={stressTestRows(outcomes)} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
-        <XAxis dataKey="year" tick={AXIS} tickLine={false} axisLine={{ stroke: '#CFCCC5' }} />
+        <XAxis
+          dataKey="year"
+          tick={AXIS}
+          tickLine={false}
+          axisLine={{ stroke: 'var(--input-line)' }}
+        />
         <YAxis
           tickFormatter={(v: number) => moneyShort(v)}
           width={64}

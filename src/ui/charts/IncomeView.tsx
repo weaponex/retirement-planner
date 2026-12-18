@@ -70,12 +70,12 @@ export const OUT_LINES: Line[] = [
   { key: 'savedToNonreg', label: 'Saved to non-registered', swatch: USE_SWATCH.saved },
 ];
 
-const NEED_SWATCH = '#F4F3EF';
+const NEED_SWATCH = 'var(--swatch-need)';
 
 function Amount({ v, strong }: { v: number; strong?: boolean }) {
   const zero = Math.abs(v) < ZERO;
   return (
-    <td className="num" style={{ color: zero ? '#A8A59C' : undefined }}>
+    <td className="num" style={{ color: zero ? 'var(--note-faint)' : undefined }}>
       {zero ? '—' : strong ? <b>{money(v)}</b> : money(v)}
     </td>
   );
@@ -108,7 +108,7 @@ function LineRow({ line, row }: { line: Line; row: IncomeRow | undefined }) {
             className="swatch"
             style={{
               background: line.swatch ?? (line.key === 'spendNeed' ? NEED_SWATCH : 'transparent'),
-              outline: line.key === 'spendNeed' ? '1px dashed #1C1C1A' : undefined,
+              outline: line.key === 'spendNeed' ? '1px dashed var(--ink)' : undefined,
             }}
           />
         )}
@@ -132,7 +132,10 @@ function InOutBars({ row }: { row: IncomeRow }) {
         {ins.map((l) => (
           <span
             key={l.key}
-            style={{ width: w(row[l.key] as number), background: l.swatch ?? '#E7E5E0' }}
+            style={{
+              width: w(row[l.key] as number),
+              background: l.swatch ?? 'var(--swatch-default)',
+            }}
           />
         ))}
         {row.shortfall > ZERO && (
@@ -155,7 +158,7 @@ function InOutBars({ row }: { row: IncomeRow }) {
             style={{
               width: w(row[l.key] as number),
               background: l.swatch ?? (l.key === 'spendNeed' ? NEED_SWATCH : 'transparent'),
-              outline: l.key === 'spendNeed' ? '1px dashed #1C1C1A' : undefined,
+              outline: l.key === 'spendNeed' ? '1px dashed var(--ink)' : undefined,
               outlineOffset: -1,
             }}
           />

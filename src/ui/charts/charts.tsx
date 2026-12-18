@@ -27,15 +27,15 @@ import {
 
 const HEIGHT = 300;
 export const BALANCE_COLOURS = {
-  registered: '#1E40AF',
-  locked: '#7C3AED',
-  pension: '#0E7490',
-  nonreg: '#D97706',
-  tfsa: '#16A34A',
+  registered: 'var(--chart-registered)',
+  locked: 'var(--chart-locked)',
+  pension: 'var(--chart-pension)',
+  nonreg: 'var(--chart-nonreg)',
+  tfsa: 'var(--chart-tfsa)',
 };
-export const SPOUSE_COLOURS = ['#3B6FD8', '#E8A33D'] as const;
-const GRID = '#EFEDE8';
-const AXIS = { fontSize: 11, fill: '#6B6964' };
+export const SPOUSE_COLOURS = ['var(--chart-spouse-1)', 'var(--chart-spouse-2)'] as const;
+const GRID = 'var(--line-soft)';
+const AXIS = { fontSize: 11, fill: 'var(--note)' };
 const MARGIN = { top: 16, right: 8, left: 0, bottom: 0 };
 const Y_AXIS_WIDTH = 64;
 /** Where the first and last year sit in an area chart, from its edges (for `YearSlider`). */
@@ -48,9 +48,9 @@ function DeathMarker({ year }: { year: number | undefined }) {
   return year ? (
     <ReferenceLine
       x={year}
-      stroke="#1C1C1A"
+      stroke="var(--ink)"
       strokeDasharray="4 3"
-      label={{ value: 'First death', fontSize: 11, position: 'top', fill: '#3F3D39' }}
+      label={{ value: 'First death', fontSize: 11, position: 'top', fill: 'var(--ink-2)' }}
     />
   ) : null;
 }
@@ -72,7 +72,12 @@ export function BalancesChart({
     <ResponsiveContainer width="100%" height={HEIGHT}>
       <AreaChart data={rows} margin={MARGIN}>
         <CartesianGrid stroke={GRID} vertical={false} />
-        <XAxis dataKey="year" tick={AXIS} tickLine={false} axisLine={{ stroke: '#CFCCC5' }} />
+        <XAxis
+          dataKey="year"
+          tick={AXIS}
+          tickLine={false}
+          axisLine={{ stroke: 'var(--input-line)' }}
+        />
         <YAxis
           tickFormatter={axisMoney}
           width={Y_AXIS_WIDTH}
@@ -95,7 +100,7 @@ export function BalancesChart({
           />
         ))}
         <DeathMarker year={deathYear} />
-        {year !== undefined && <ReferenceLine x={year} stroke="#1C1C1A" strokeWidth={1.5} />}
+        {year !== undefined && <ReferenceLine x={year} stroke="var(--ink)" strokeWidth={1.5} />}
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -115,7 +120,12 @@ export function TaxChart({
     <ResponsiveContainer width="100%" height={HEIGHT}>
       <BarChart data={rows} margin={MARGIN}>
         <CartesianGrid stroke={GRID} vertical={false} />
-        <XAxis dataKey="year" tick={AXIS} tickLine={false} axisLine={{ stroke: '#CFCCC5' }} />
+        <XAxis
+          dataKey="year"
+          tick={AXIS}
+          tickLine={false}
+          axisLine={{ stroke: 'var(--input-line)' }}
+        />
         <YAxis
           tickFormatter={axisMoney}
           width={Y_AXIS_WIDTH}
@@ -146,7 +156,11 @@ export function TaxChart({
   );
 }
 
-const STEP_COLOURS = { total: '#1E40AF', add: '#16A34A', less: '#DC2626' };
+const STEP_COLOURS = {
+  total: 'var(--chart-total)',
+  add: 'var(--chart-add)',
+  less: 'var(--chart-less)',
+};
 
 /** The Estate chart's amounts: millions as "$3.42M" so labels fit a phone, else "$400k". */
 export function estateMoney(v: number): string {
@@ -195,7 +209,7 @@ export function EstateWaterfall({ steps, goal }: { steps: WaterfallStep[]; goal:
           tick={slant ? { ...AXIS, textAnchor: 'end' } : AXIS}
           height={slant ? 48 : 30}
           tickLine={false}
-          axisLine={{ stroke: '#CFCCC5' }}
+          axisLine={{ stroke: 'var(--input-line)' }}
         />
         <YAxis
           tickFormatter={estateMoney}
@@ -219,15 +233,15 @@ export function EstateWaterfall({ steps, goal }: { steps: WaterfallStep[]; goal:
           <LabelList
             dataKey="label"
             position="top"
-            style={{ fontSize: phone ? 11 : 12, fontWeight: 600, fill: '#1C1C1A' }}
+            style={{ fontSize: phone ? 11 : 12, fontWeight: 600, fill: 'var(--ink)' }}
           />
         </Bar>
         {goal > 0 && (
           <ReferenceLine
             y={goal}
-            stroke="#1C1C1A"
+            stroke="var(--ink)"
             strokeDasharray="4 3"
-            label={{ value: 'Goal', fontSize: 11, position: 'right', fill: '#3F3D39' }}
+            label={{ value: 'Goal', fontSize: 11, position: 'right', fill: 'var(--ink-2)' }}
           />
         )}
       </BarChart>

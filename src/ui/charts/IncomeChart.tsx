@@ -38,27 +38,33 @@ const SHORT: Record<Source, string> = {
   rent: 'Rent',
   sales: 'Sales',
 };
-const DARK_TEXT: Partial<Record<Source, string>> = { work: '#1C1C1A', oas: '#0B3B36' };
+const DARK_TEXT: Partial<Record<Source, string>> = {
+  work: 'var(--chart-on-work)',
+  oas: 'var(--chart-on-oas)',
+};
 
 /** The stacked sources: a sale is a one-off, so it shows as a marker, not a band (A15). */
 export const STACKED = SOURCES.filter((s) => s !== 'sales');
 /** The money in the stack: every source but sales, then borrowing against property on top (D11). */
 export const gross = (r: IncomeRow) => STACKED.reduce((t, s) => t + r[s], 0) + r.propertyLoan;
 /** Drawn on a HELOC or reverse mortgage (Stage D, D11). */
-export const LOAN_COLOUR = '#9F1239';
+export const LOAN_COLOUR = 'var(--chart-loan)';
 /** The borrowing band's name on the chart. */
 const LOAN_SHORT = 'Borrowed';
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
 
 /** The hatched "where it went" bands, as CSS backgrounds for swatches (A18). */
 export const USE_SWATCH = {
-  costs: 'repeating-linear-gradient(45deg, rgba(120, 113, 108, 0.25) 0 3px, #78716c 3px 5px)',
-  contributions: 'repeating-linear-gradient(-45deg, rgba(71, 85, 105, 0.2) 0 3px, #475569 3px 5px)',
-  tax: 'repeating-linear-gradient(45deg, rgba(220, 38, 38, 0.25) 0 3px, #dc2626 3px 5px)',
-  saved: 'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.6) 0 3px, #15803d 3px 5px)',
-  shortfall: '#fee2e2',
+  costs:
+    'repeating-linear-gradient(45deg, var(--hatch-costs-bg) 0 3px, var(--hatch-costs) 3px 5px)',
+  contributions:
+    'repeating-linear-gradient(-45deg, var(--hatch-contributions-bg) 0 3px, var(--hatch-contributions) 3px 5px)',
+  tax: 'repeating-linear-gradient(45deg, var(--hatch-tax-bg) 0 3px, var(--hatch-tax) 3px 5px)',
+  saved:
+    'repeating-linear-gradient(-45deg, var(--hatch-saved-bg) 0 3px, var(--hatch-saved) 3px 5px)',
+  shortfall: 'var(--shortfall-bg)',
 } as const;
-export const SHORTFALL_EDGE = '#b91c1c';
+export const SHORTFALL_EDGE = 'var(--bad-text)';
 
 /** Where the first and last year sit, from the chart's edges (for `YearSlider`). */
 export function incomeInset(width = WIDTH) {
@@ -142,8 +148,8 @@ export function IncomeChart({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <rect width="6" height="6" fill="#DC2626" fillOpacity="0.35" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#B91C1C" strokeWidth="2.5" />
+          <rect width="6" height="6" fill="var(--hatch-tax)" fillOpacity="0.35" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--bad-text)" strokeWidth="2.5" />
         </pattern>
         <pattern
           id="hCost"
@@ -152,8 +158,8 @@ export function IncomeChart({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <rect width="6" height="6" fill="#78716C" fillOpacity="0.3" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#78716C" strokeWidth="2.5" />
+          <rect width="6" height="6" fill="var(--hatch-costs)" fillOpacity="0.3" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--hatch-costs)" strokeWidth="2.5" />
         </pattern>
         <pattern
           id="hContrib"
@@ -162,8 +168,8 @@ export function IncomeChart({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-45)"
         >
-          <rect width="6" height="6" fill="#475569" fillOpacity="0.25" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#475569" strokeWidth="2" />
+          <rect width="6" height="6" fill="var(--hatch-contributions)" fillOpacity="0.25" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--hatch-contributions)" strokeWidth="2" />
         </pattern>
         <pattern
           id="hSave"
@@ -172,20 +178,20 @@ export function IncomeChart({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-45)"
         >
-          <rect width="6" height="6" fill="#FFFFFF" fillOpacity="0.55" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#15803D" strokeWidth="2" />
+          <rect width="6" height="6" fill="var(--card)" fillOpacity="0.55" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--hatch-saved)" strokeWidth="2" />
         </pattern>
       </defs>
       {grid.map((v) => (
         <g key={v}>
-          <line x1={W0} x2={W1} y1={yOf(v)} y2={yOf(v)} stroke="#EFEDE8" />
+          <line x1={W0} x2={W1} y1={yOf(v)} y2={yOf(v)} stroke="var(--line-soft)" />
           <text
             x="38"
             y={yOf(v)}
             textAnchor="end"
             dominantBaseline="middle"
             fontSize="11"
-            fill="#6B6964"
+            fill="var(--note)"
           >
             {kfmt(v)}
           </text>
@@ -197,7 +203,7 @@ export function IncomeChart({
         textAnchor="end"
         dominantBaseline="middle"
         fontSize="11"
-        fill="#6B6964"
+        fill="var(--note)"
       >
         $0
       </text>
@@ -231,7 +237,7 @@ export function IncomeChart({
           data-shortfall
         />
       )}
-      <path d={line} fill="none" stroke="#1C1C1A" strokeWidth="2" strokeDasharray="6 4" />
+      <path d={line} fill="none" stroke="var(--ink)" strokeWidth="2" strokeDasharray="6 4" />
       {STACKED.map((s, i) => {
         const best = rows.reduce((b, r) => (r[s] > b[s] ? r : b), rows[0]!);
         const h = (best[s] / top) * (H0 - HT);
@@ -247,7 +253,7 @@ export function IncomeChart({
             dominantBaseline="middle"
             fontSize="11"
             fontWeight="600"
-            fill={DARK_TEXT[s] ?? '#FFFFFF'}
+            fill={DARK_TEXT[s] ?? 'var(--chart-on-band)'}
             pointerEvents="none"
           >
             {SHORT[s]}
@@ -267,14 +273,14 @@ export function IncomeChart({
             dominantBaseline="middle"
             fontSize="11"
             fontWeight="600"
-            fill="#FFFFFF"
+            fill="var(--chart-on-band)"
             pointerEvents="none"
           >
             {LOAN_SHORT}
           </text>
         );
       })()}
-      <line x1={W0} x2={W1} y1={yOf(0)} y2={yOf(0)} stroke="#CFCCC5" />
+      <line x1={W0} x2={W1} y1={yOf(0)} y2={yOf(0)} stroke="var(--input-line)" />
       {sales.map((r, i) => {
         const x = xOf(r.year);
         // Close sales take turns on two label rows so they don't overlap.
@@ -309,9 +315,16 @@ export function IncomeChart({
         );
       })}
       {year !== undefined && (
-        <line x1={xOf(year)} x2={xOf(year)} y1="8" y2={yOf(0)} stroke="#1C1C1A" strokeWidth="1.5" />
+        <line
+          x1={xOf(year)}
+          x2={xOf(year)}
+          y1="8"
+          y2={yOf(0)}
+          stroke="var(--ink)"
+          strokeWidth="1.5"
+        />
       )}
-      <text x={xOf(first)} y="290" textAnchor="start" fontSize="11" fill="#6B6964">
+      <text x={xOf(first)} y="290" textAnchor="start" fontSize="11" fill="var(--note)">
         {first}
       </text>
       {[
@@ -345,13 +358,13 @@ export function IncomeChart({
             textAnchor="middle"
             fontSize="11"
             fontWeight={m.short ? 600 : undefined}
-            fill={m.short ? SHORTFALL_EDGE : '#6B6964'}
+            fill={m.short ? SHORTFALL_EDGE : 'var(--note)'}
             {...(m.short ? { 'data-first-short': m.year } : {})}
           >
             {m.year} {m.label}
           </text>
         ))}
-      <text x={xOf(last)} y="290" textAnchor="end" fontSize="11" fill="#6B6964">
+      <text x={xOf(last)} y="290" textAnchor="end" fontSize="11" fill="var(--note)">
         {last}
       </text>
     </svg>
@@ -405,7 +418,7 @@ export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
             y1="3"
             x2="18"
             y2="3"
-            stroke="#1C1C1A"
+            stroke="var(--ink)"
             strokeWidth="2"
             strokeDasharray="4 3"
           />

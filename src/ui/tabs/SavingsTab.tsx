@@ -939,12 +939,20 @@ function EditLink({ ruleKey, label = 'Edit' }: { ruleKey: string; label?: string
 function ShapeDrawing({ points, label }: { points: string; label: string }) {
   return (
     <svg viewBox="0 0 160 48" width="100%" height="48" role="img" aria-label={label}>
-      <line x1="0" y1="44" x2="160" y2="44" stroke="#E3E1DC" strokeWidth="1" />
-      <line x1="70" y1="0" x2="70" y2="48" stroke="#CFCCC5" strokeDasharray="3 3" strokeWidth="1" />
+      <line x1="0" y1="44" x2="160" y2="44" stroke="var(--line)" strokeWidth="1" />
+      <line
+        x1="70"
+        y1="0"
+        x2="70"
+        y2="48"
+        stroke="var(--input-line)"
+        strokeDasharray="3 3"
+        strokeWidth="1"
+      />
       <polyline
         points={points}
         fill="none"
-        stroke="#1E40AF"
+        stroke="var(--chart-total)"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
