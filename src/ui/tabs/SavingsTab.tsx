@@ -13,10 +13,11 @@ import { mixTotal, setMixShare } from '../../state/mix';
 import { possessive } from '../../state/labels';
 import { usePlan } from '../../state/react';
 import { CLASS_COLOURS, RuleValue, Section, useSpouseName } from '../common';
-import { bundledConfig, planConfig } from '../config';
+import { planConfig } from '../config';
 import { SHAPES } from '../content/explanations';
 import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
+import { InfoNote } from '../inputs/Field';
 import { PercentInput, parsePercent, shownPercent } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { FullScreenEditor, usePhone } from '../phone';
@@ -111,10 +112,10 @@ function AccountMix({ a }: { a: Account }) {
         Use this mix for every account, workplace DC pensions included
       </label>
       {shared && (
-        <p className="note">
+        <InfoNote about="the shared mix">
           Every account follows this mix. Changing another account’s mix turns this off; each
           account then keeps the mix it has.
-        </p>
+        </InfoNote>
       )}
       <div>
         <MixBar mix={mix} />
@@ -156,7 +157,6 @@ function AccountMix({ a }: { a: Account }) {
               The mix adds up to {total}%. Make it 100%.
             </p>
           )}
-          <p className="note">Move one slider and the others adjust to keep the total at 100%.</p>
         </div>
       )}
     </div>
@@ -334,7 +334,7 @@ function AccountEditor({ a }: { a: Account }) {
           <CurrencyInput
             path={`${p}.originalCostToday`}
             label="Original cost"
-            hint="What was paid for the investments, for capital gains. Empty: the balance."
+            hint="For capital gains. Blank uses the balance."
           />
         </div>
       )}
@@ -430,8 +430,7 @@ function AccountsSection() {
       ].filter(Boolean)}
     >
       <p className="note">
-        Enter each balance in today’s dollars. Edit an account to change its mix, yearly saving and
-        the rest. A workplace DC pension goes under Workplace pensions.
+        Balances in today’s dollars. A workplace DC pension goes under Workplace pensions.
       </p>
       {accounts.length > 0 && phone && (
         <AccountList
@@ -577,12 +576,10 @@ function DcPension({ a }: { a: Account }) {
         <CurrencyInput
           path={`${p}.annualContributionToday`}
           label="Your yearly contribution, until retiring"
-          hint="Taken from pay."
         />
         <CurrencyInput
           path={`${p}.employerContributionToday`}
           label="Employer’s yearly contribution"
-          hint="Paid in by the employer, not from pay."
         />
         <AgeInput path={`${p}.conversionAge`} label="Becomes a LIF at age" min={55} max={71} />
       </div>
@@ -596,8 +593,10 @@ function DcPension({ a }: { a: Account }) {
       </label>
       <AccountMix a={a} />
       <p className="note">
-        On leaving the employer, a DC pension moves to a LIRA and is drawn as a LIF; the plan holds
-        it that way from the start.{' '}
+        <InfoNote about="how a DC pension is held">
+          On leaving the employer, a DC pension moves to a LIRA and is drawn as a LIF; the plan
+          holds it that way from the start.
+        </InfoNote>{' '}
         <button type="button" className="link" onClick={() => removeAccount(a.id)}>
           Remove this pension
         </button>
@@ -683,11 +682,8 @@ function PensionsSection() {
       title="Workplace pensions"
       summary={summary}
       focusPaths={[...dcs.map((a) => `accounts.${a.id}`), ...dbs.map((d) => `dbPensions.${d.id}`)]}
+      info="A defined benefit pension pays a set amount for life; a defined contribution pension is an invested balance."
     >
-      <p className="intro">
-        A defined benefit pension pays a set amount for life; a defined contribution pension is an
-        invested balance.
-      </p>
       <AddPension />
       {dcs.map((a) => (
         <DcPension key={a.id} a={a} />
@@ -797,7 +793,7 @@ function ReturnRow({ c }: { c: AssetClass }) {
           <span className="unit">%</span>
         </span>
         {override !== undefined && override !== null && (
-          <span className="note">FP Canada: {percent(dflt, 1)}</span>
+          <span className="note">Default {percent(dflt, 1)}</span>
         )}
       </span>
     </div>
@@ -849,14 +845,16 @@ function ReturnsSection() {
       ]}
     >
       <div data-path="investing.returnOverride">
-        <p className="mix-group">Expected return, before fees</p>
+        <p className="mix-group">
+          Expected return, before fees{' '}
+          <InfoNote about="expected returns">
+            Defaults are long-term planning estimates, before fees; sources are in Settings. Each
+            class earns the same return every year.
+          </InfoNote>
+        </p>
         {ASSET_CLASSES.map((c) => (
           <ReturnRow key={c} c={c} />
         ))}
-        <p className="note" style={{ marginTop: 8 }}>
-          Expected returns default to FP Canada’s {bundledConfig().taxYear} long-term estimates,
-          before fees. Each class earns the same return every year.
-        </p>
       </div>
       <div className="tiles">
         <div className="tile">
@@ -876,10 +874,12 @@ function ReturnsSection() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div>
-          <p style={{ fontWeight: 600 }}>Yearly fees</p>
-          <p className="note">
-            What you pay in fund fees and advice, as a share of your savings. Fees compound like
-            returns, so this matters.
+          <p style={{ fontWeight: 600 }}>
+            Yearly fees{' '}
+            <InfoNote about="fees">
+              What you pay in fund fees and advice, as a share of your savings. Fees compound like
+              returns, so this matters. The values behind each choice are set in Settings.
+            </InfoNote>
           </p>
         </div>
         <div className="row" style={{ alignItems: 'center' }}>
@@ -902,10 +902,6 @@ function ReturnsSection() {
             </div>
           )}
         </div>
-        <p className="note">
-          Applied to all your investments. The values behind each choice are set in{' '}
-          <EditLink ruleKey="planning.fee_levels" label="Settings" />.
-        </p>
       </div>
       <label className="check">
         <input
@@ -969,10 +965,8 @@ function ShapeSection() {
     <Section
       title="As you get older"
       summary={[<b key="t">{SHAPES[shapeId].title}</b>, SHAPES[shapeId].text]}
+      info="Whether each account’s stock share stays the same or shifts toward bonds over time. Dashed line on the chart: your first retirement. Each class earns the same return every year, so a safer path shows its lower return but not its protection in a bad market."
     >
-      <p className="intro">
-        Whether each account’s stock share stays the same or shifts toward bonds over time.
-      </p>
       <fieldset className="choice-cards" disabled={!rebalance}>
         <legend style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
           Mix over time
@@ -1002,11 +996,6 @@ function ShapeSection() {
           With rebalancing off, nothing moves money between classes, so a shape has no effect.
         </p>
       )}
-      <p className="note">
-        Dashed line: your first retirement. Each class earns the same return every year, so a safer
-        path shows its lower return but not its protection in a bad market. There is no shape
-        comparison for that reason.
-      </p>
     </Section>
   );
 }
@@ -1014,9 +1003,6 @@ function ShapeSection() {
 export function SavingsTab() {
   return (
     <div className="content">
-      <p className="intro">
-        Open a section to change it. The line beside each title sums up what’s inside.
-      </p>
       <AccountsSection />
       <PensionsSection />
       <ReturnsSection />

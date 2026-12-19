@@ -8,6 +8,7 @@ import { RUN_DELAY_MS } from '../../src/state/store';
 import { bundledConfig } from '../../src/ui/config';
 import { SECTIONS } from '../../src/ui/settings/SettingsScreen';
 import { completePlan, singlePlan } from './helpers/draftPlan';
+import { estateMoney } from '../../src/ui/charts/charts';
 import { renderApp } from './helpers/renderApp';
 
 beforeEach(() => {
@@ -84,13 +85,12 @@ describe('the app shell', () => {
     expect(field.querySelector('.message')!.textContent).toBe('Not entered yet');
   });
 
-  it('shows the household names, the tax-year chip and the notice, both opening Settings', () => {
+  it('shows the household names and the notice, which opens Settings (UX7)', () => {
     markUnchecked('federal.payroll.ei.rate');
     const { store } = renderApp(completePlan());
     expect(screen.getByText('Alex and Sam')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Tax year \d+ · default values/ }));
-    expect(store.getState().view).toBe('settings');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to plan' }));
+    // No tax-year chip: notices show only when they apply.
+    expect(screen.queryByRole('button', { name: /Tax year/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'See Settings' }));
     expect(store.getState().view).toBe('settings');
     expect(screen.queryByRole('button', { name: 'Load sample plan' })).toBeNull();
@@ -196,7 +196,7 @@ describe('Household', () => {
       birthYear: null,
       sexAtBirth: null,
     });
-    expect(s.getByText(/Filled in from FP Canada/)).toBeTruthy();
+    expect(s.getByText(/Filled in once the birth year and sex are set/)).toBeTruthy();
   });
 
   it('shows the CPP default at the start age, takes an estimate, and works out pay from gross', () => {
@@ -205,20 +205,20 @@ describe('Household', () => {
     const s = within(spouse(1));
     const cpp = s.getByLabelText('CPP at 70 (monthly estimate)') as HTMLInputElement;
     expect(cpp.value).not.toBe('');
-    expect(s.getByText(/Default: the average CPP at 65/)).toBeTruthy();
+    expect(s.getByText(/Blank uses the average CPP/)).toBeTruthy();
     fireEvent.focus(cpp);
     expect(cpp.value).toBe('');
     fireEvent.change(cpp, { target: { value: '1,250' } });
     fireEvent.blur(cpp);
     expect(store.getState().inputs.spouses[1]!.cppAtStartToday).toBe(1250);
-    expect(s.queryByText(/Default: the average CPP at 65/)).toBeNull();
+    expect(s.queryByText(/Blank uses the average CPP/)).toBeNull();
     fireEvent.change(s.getByLabelText('Year you arrived in Canada'), { target: { value: '1995' } });
     expect(store.getState().inputs.spouses[1]!.arrivedInCanadaYear).toBe(1995);
     fireEvent.change(s.getByLabelText('Gross yearly pay while working'), {
       target: { value: '90000' },
     });
     expect(store.getState().inputs.spouses[1]!.grossPayToday).toBe(90_000);
-    expect(s.getByText(/Marginal tax rate \d+\.\d% · take-home pay \$[\d,]+ a year/)).toBeTruthy();
+    expect(s.getByText(/Take-home \$[\d,]+ a year · marginal rate \d+\.\d%/)).toBeTruthy();
   });
 
   it('replaces an estimate entered at 65 with one at the start age', () => {
@@ -326,7 +326,7 @@ describe('Savings', () => {
     fireEvent.focus(ret);
     fireEvent.change(ret, { target: { value: '4' } });
     expect(store.getState().inputs.investing.returnOverride).toEqual({ bonds: 0.04 });
-    expect(screen.getByText(/FP Canada: /)).toBeTruthy();
+    expect(screen.getByText(/^Default \d/)).toBeTruthy();
     fireEvent.change(ret, { target: { value: '' } });
     fireEvent.blur(ret);
     expect(store.getState().inputs.investing.returnOverride).toEqual({});
@@ -456,9 +456,10 @@ describe('What if (WI1 to WI11)', () => {
     const list = within(screen.getByRole('list', { name: 'Stress tests' }));
     expect(list.getAllByRole('listitem').map((li) => li.textContent!.replace(/[✓✗]/g, ''))).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Stagflation: Returns 1% lower and inflation 3.5%'),
-        expect.stringContaining('Bad timing: 20% fall at retirement and 5 years longer'),
-        expect.stringContaining('Lifestyle creep: Spending 15% higher and 5 years longer'),
+        // The tile names the tests (UX10); what each changes is on its tab.
+        expect.stringMatching(/^Stagflation/),
+        expect.stringMatching(/^Bad timing/),
+        expect.stringMatching(/^Lifestyle creep/),
       ]),
     );
     const goal = screen.getByText('Pass the stress test').closest('article')!;
@@ -519,7 +520,7 @@ describe('held chart scales', () => {
 
   it('keeps both scales when amounts fall, shares them with Results, and starts again on a load', () => {
     const { store } = renderApp(completePlan());
-    nav('Withdrawals');
+    nav('Retirement income');
     settle();
     const tops = store.getState().chartTops;
     expect(tops.income).toBeGreaterThan(0);
@@ -545,7 +546,7 @@ describe('held chart scales', () => {
 describe('Withdrawals', () => {
   it('shows the setup sections, the cards, each options row and the Learn more dialog', () => {
     const { store } = renderApp(completePlan());
-    nav('Withdrawals');
+    nav('Retirement income');
     open('When to start CPP and OAS');
     fireEvent.change(screen.getByLabelText('Alex: CPP at'), { target: { value: '70' } });
     expect(store.getState().inputs.spouses[0].cppStartAge).toBe(70);
@@ -600,7 +601,7 @@ describe('Withdrawals', () => {
     d = setAt(d, 'spouses.0.oasStartAge', 70);
     d = setAt(d, 'withdrawal.strategyId', 'early_rrsp');
     renderApp(d);
-    nav('Withdrawals');
+    nav('Retirement income');
     expect(screen.getByText(/Draw-down years/)).toBeTruthy();
     expect(screen.getAllByText(/until both of you receive CPP and OAS/).length).toBe(1);
   });
@@ -648,13 +649,15 @@ describe('Results', () => {
     fireEvent.click(screen.getByLabelText('View as table'));
     expect(screen.getByText(/the amounts as they will be then/)).toBeTruthy();
     // Goal 2 shares the choice (RA11): it now shows the legacy in the same dollars.
-    const goal = within(screen.getByText('GOAL 2').closest('article')!);
-    const future = money(estate.afterTaxLegacyToday * estate.toFuture);
-    expect(goal.getByText(future)).toBeTruthy();
-    expect(goal.getByText(/dollars, as the amounts will be then/)).toBeTruthy();
+    const goalCard = screen.getByText('GOAL 2').closest('article')!;
+    const goal = within(goalCard);
+    const stat = () => goalCard.querySelector('.goal-stat')!.textContent;
+    const future = estateMoney(estate.afterTaxLegacyToday * estate.toFuture);
+    expect(stat()).toBe(future);
+    expect(goal.getByText(/dollars, after final-return tax and probate/)).toBeTruthy();
     // Switching back on the goal card switches the chart too.
     fireEvent.click(goal.getByLabelText('Today’s dollars'));
-    expect(goal.getByText(money(estate.afterTaxLegacyToday))).toBeTruthy();
+    expect(stat()).toBe(estateMoney(estate.afterTaxLegacyToday));
     expect((charts.getByLabelText('Today’s dollars') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Change spending' }));
     expect(store.getState().view).toBe('spending');
@@ -746,8 +749,8 @@ describe('Settings', () => {
       screen.getByText(/You’ve changed 1 value from its default: Clawback starts above/),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to plan' }));
-    expect(screen.getByRole('button', { name: /1 value changed/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.getByText(/You changed 1 rule value ·/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Review in Settings' }));
     section('Old Age Security');
     const rowNow = () => document.querySelector(`[data-key="${key}"]`) as HTMLElement;
     const inputNow = () => within(rowNow()).getByLabelText('Clawback starts above');
@@ -827,7 +830,7 @@ describe('the stage 5 review screens', () => {
   it('names what is missing where the Withdrawals chart would be', () => {
     const { store } = renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'New' }));
-    nav('Withdrawals');
+    nav('Retirement income');
     expect(
       screen.getByText(/The chart and the comparison appear once these are filled in/),
     ).toBeTruthy();
@@ -1181,7 +1184,7 @@ describe('Assets (Stage A)', () => {
     nav('Assets');
     for (let i = 0; i < 6; i++) addKind('cottage');
     expect(screen.queryByRole('group', { name: 'Add asset' })).toBeNull();
-    expect(screen.getByText('At most 6 assets.')).toBeTruthy();
+    expect(screen.getByText('Up to 6 assets.')).toBeTruthy();
   });
 
   it('Spending names the asset costs until the user says the amounts leave them out', () => {
@@ -1307,7 +1310,7 @@ describe('one person (Stage S, SS10–SS12)', () => {
     nav('Estate');
     expect(screen.queryByText('When one of you dies')).toBeNull();
     expect(screen.getByText(/Measured after your death/)).toBeTruthy();
-    nav('Withdrawals');
+    nav('Retirement income');
     open('When to start CPP and OAS');
     expect(screen.getByLabelText('Alex: CPP at')).toBeTruthy();
     expect(screen.queryByLabelText(/Spouse 2: CPP at/)).toBeNull();

@@ -168,7 +168,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'points',
     title: () => 'Optimistic returns',
     text: (f) =>
-      `${f.facts.list}: more than half a point above FP Canada's guideline. Results under these returns may be better than the guideline suggests.`,
+      `${f.facts.list}: more than half a point above the planning guideline. Results under these returns may be better than the guideline suggests.`,
     inputPaths: () => ['investing.returnOverride'],
   },
   gis_lost_to_oas_deferral: {

@@ -46,6 +46,7 @@ import { Goals, Verdict } from '../results/Goals';
 import { IntegrityError } from '../results/IntegrityError';
 import { type TestId, WhatIfPanel } from '../results/WhatIf';
 import { StatusLine, UpdatingState } from '../results/UpdatingState';
+import { InfoNote } from '../inputs/Field';
 import { WarningsList } from '../results/WarningsList';
 
 type ChartId = 'balances' | 'income' | 'tax' | 'estate' | TestId;
@@ -237,12 +238,15 @@ function Charts({
               )}
               <Legend items={groups.map((g) => [g.name, BALANCE_COLOURS[g.id]])} />
               <p className="note">
-                Balances at the end of each year. Total {money(total(data.balances[0]))} at the end
-                of {data.balances[0]?.year} and {money(total(data.balances.at(-1)))} at{' '}
-                {single ? 'your death' : 'the second death'}. A LIRA, and a workplace DC pension
-                held as one, cannot be drawn until it becomes a LIF, so those bands show money that
-                is locked until then. A defined benefit pension has no balance; it shows as income
-                under Income by source.
+                Total {money(total(data.balances[0]))} at the end of {data.balances[0]?.year} and{' '}
+                {money(total(data.balances.at(-1)))} at {single ? 'your death' : 'the second death'}
+                .{' '}
+                <InfoNote about="the balances chart">
+                  Balances at the end of each year. A LIRA, and a workplace DC pension held as one,
+                  cannot be drawn until it becomes a LIF, so those bands show money that is locked
+                  until then. A defined benefit pension has no balance; it shows as income under
+                  Income by source.
+                </InfoNote>
               </p>
             </>
           ))}
@@ -267,10 +271,6 @@ function Charts({
                 sliderId="income-year"
                 inLines={inLinesFor(result)}
               />
-              <p className="note">
-                Before tax. The same chart and table as on the Withdrawals tab, for the strategy you
-                chose; there you can compare strategies.
-              </p>
             </>
           ))}
         {chart === 'tax' &&
@@ -296,11 +296,14 @@ function Charts({
                 items={names.map((n, i) => [n, SPOUSE_COLOURS[i as 0 | 1]] as [string, string])}
               />
               <p className="note">
-                Federal and Ontario income tax, including any OAS clawback
-                {single ? '' : ', after pension splitting'}. Tax on the final return and probate are
-                on the Estate chart. Income tax over the plan: {money(incomeTax)}.
-                {paid &&
-                  ' Tax on pay is not included: pay is counted after its income tax and payroll deductions.'}
+                Income tax over the plan: {money(incomeTax)}.{' '}
+                <InfoNote about="the tax chart">
+                  Federal and Ontario income tax, including any OAS clawback
+                  {single ? '' : ', after pension splitting'}. Tax on the final return and probate
+                  are on the Estate chart.
+                  {paid &&
+                    ' Tax on pay is not included: pay is counted after its income tax and payroll deductions.'}
+                </InfoNote>
               </p>
             </>
           ))}
@@ -330,15 +333,17 @@ function Charts({
               <EstateWaterfall steps={data.estate} goal={result.goals.legacy.goalToday * k} />
               <p className="note">
                 At {lastSurvivor === 'You' ? 'your' : `${lastSurvivor}’s`} death in{' '}
-                {result.estate.year},{' '}
-                {dollars === 'today'
-                  ? 'in today’s dollars: each amount is divided by the inflation from now until then.'
-                  : `in ${result.estate.year} dollars: the amounts as they will be then. Debts such as a HELOC don’t grow with inflation, so they look smaller in today’s dollars.`}{' '}
-                The final return’s tax covers {money(result.estate.deemedRegisteredToday * k)} of
-                registered balances and {money(result.estate.deemedGainsToday * k)} of deemed gains.
-                Registered accounts and the TFSA name a beneficiary, so they skip probate;
-                non-registered savings and the home pass through the estate. The home is exempt from
-                capital gains tax.
+                {result.estate.year}.{' '}
+                <InfoNote about="the estate chart">
+                  {dollars === 'today'
+                    ? 'In today’s dollars: each amount is divided by the inflation from now until then.'
+                    : `In ${result.estate.year} dollars: the amounts as they will be then. Debts such as a HELOC don’t grow with inflation, so they look smaller in today’s dollars.`}{' '}
+                  The final return’s tax covers {money(result.estate.deemedRegisteredToday * k)} of
+                  registered balances and {money(result.estate.deemedGainsToday * k)} of deemed
+                  gains. Registered accounts and the TFSA name a beneficiary, so they skip probate;
+                  non-registered savings and the home pass through the estate. The home is exempt
+                  from capital gains tax.
+                </InfoNote>
               </p>
             </>
           ))}
@@ -354,7 +359,7 @@ function Charts({
   );
 }
 
-function ResultsBody({ result }: { result: Result }) {
+function ResultsBody({ result, assumptions }: { result: Result; assumptions: string }) {
   const banner = useShortfallBanner(result);
   const [chart, setChart] = useState<ChartId>('balances');
   // One dollars choice for Goal 2 and the Estate chart (RA11).
@@ -370,6 +375,7 @@ function ResultsBody({ result }: { result: Result }) {
     <>
       <UpdatingState>
         <Verdict result={result} />
+        <p className="note assumptions">{assumptions}</p>
         {banner && <div className="banner-bad">{banner}</div>}
         <Goals
           result={result}
@@ -408,20 +414,19 @@ export function ResultsTab() {
     .map((s, i) => (s.lifeExpectancyTarget !== null ? `${names[i]} ${s.lifeExpectancyTarget}` : ''))
     .filter(Boolean)
     .join(', ');
+  const assumptions = `Today’s dollars · deaths at the target ages${targets ? ` (${targets})` : ''} · the same return every year.`;
   return (
     <div className="content">
       <div className="results-top">
-        <p>
-          All amounts in today’s dollars, assuming deaths at the target ages
-          {targets ? ` (${targets})` : ''} and the same return every year.
-        </p>
         <StatusLine />
       </div>
       {status === 'incomplete' && <MissingList />}
       {status === 'error' && error && <IntegrityError error={error} />}
       {/* With no results to show, the comparison still shows below (SC8). */}
       {many && (status === 'incomplete' || (status === 'error' && error)) && <CompareScenarios />}
-      {status !== 'incomplete' && status !== 'error' && result && <ResultsBody result={result} />}
+      {status !== 'incomplete' && status !== 'error' && result && (
+        <ResultsBody result={result} assumptions={assumptions} />
+      )}
     </div>
   );
 }

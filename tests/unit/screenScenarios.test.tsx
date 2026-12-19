@@ -34,7 +34,18 @@ afterEach(() => {
   expect(errors.splice(0)).toEqual([]);
 });
 
-const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Estate', 'Results'];
+const TABS = [
+  'Household',
+  'Savings',
+  'Assets',
+  'Spending',
+  'Retirement income',
+  'Estate',
+  'Results',
+];
+const TAB_IDS: Record<string, string> = Object.fromEntries(
+  TABS.map((t) => [t, t === 'Retirement income' ? 'withdrawals' : t.toLowerCase()]),
+);
 const nav = (name: string) =>
   fireEvent.click(
     within(screen.getByRole('navigation', { name: 'Plan' })).getByRole('button', {
@@ -85,7 +96,7 @@ describe('random households on screen (screen pressure tests)', { timeout: 60_00
 
     for (const tab of TABS) {
       nav(tab);
-      expect(store.getState().view).toBe(tab.toLowerCase());
+      expect(store.getState().view).toBe(TAB_IDS[tab]);
     }
     act(() => store.getState().setView('settings'));
     expect(screen.getByRole('navigation', { name: 'Rule sections' })).toBeTruthy();
@@ -123,7 +134,7 @@ describe('random households on screen (screen pressure tests)', { timeout: 60_00
     expect(screen.queryByText(/The workbook could not be made/)).toBeNull();
 
     // Withdrawals: the same breakdown for each strategy, and Play runs to the last year.
-    nav('Withdrawals');
+    nav('Retirement income');
     for (const name of ['Fill lower brackets first', 'Early RRSP drawdown', 'Registered last']) {
       fireEvent.click(screen.getByRole('radio', { name }));
       expect(screen.getByRole('radio', { name }).getAttribute('aria-checked')).toBe('true');

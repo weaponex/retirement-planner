@@ -16,15 +16,16 @@ export interface AgeInputProps {
   label: string;
   term?: string | undefined;
   hint?: ReactNode | undefined;
+  info?: ReactNode | undefined;
   min?: number | undefined;
   max?: number | undefined;
 }
 
-export function AgeInput({ path, label, term, hint, min, max }: AgeInputProps) {
+export function AgeInput({ path, label, term, hint, info, min, max }: AgeInputProps) {
   const value = usePlan((s) => getAt(s.inputs, path) as number | null | undefined);
   const setInput = usePlan((s) => s.setInput);
   return (
-    <Field label={label} term={term} hint={hint} path={path}>
+    <Field label={label} term={term} hint={hint} info={info} path={path}>
       {(id) => (
         <input
           id={id}

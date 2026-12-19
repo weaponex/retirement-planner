@@ -12,7 +12,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   await expect(page.locator('.household-names')).toHaveText('Alex and Sam');
   await waitForResults(page);
   await tab(page, 'Results');
-  await expect(page.locator('.goal-card').first()).toContainText('Your spending is covered in all');
+  await expect(page.locator('.goal-card').first()).toContainText('Every year to');
 
   await tab(page, 'Assets');
   await expect(page.getByText('Home', { exact: true }).first()).toBeVisible();
@@ -42,7 +42,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
 
   await page.reload();
   await expect(page.locator('.household-names')).toHaveText('Alex and Sam');
-  await expect(page.getByRole('button', { name: /Tax year \d+ · 1 value changed/ })).toBeVisible();
+  await expect(page.getByText(/You changed 1 rule value ·/)).toBeVisible();
 
   // Starting a new plan empties it, Settings changes included, for good.
   await planButton(page, 'Start a new plan');

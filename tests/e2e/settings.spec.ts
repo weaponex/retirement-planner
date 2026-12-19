@@ -26,7 +26,7 @@ test('a changed rule value is marked, counted and can be reset', async ({ page }
   await expect(page.getByText(/You’ve changed 1 value from its default/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Back to plan' }).click();
-  await expect(page.getByRole('button', { name: /Tax year \d+ · 1 value changed/ })).toBeVisible();
+  await expect(page.getByText(/You changed 1 rule value ·/)).toBeVisible();
   await waitForResults(page);
 
   await planButton(page, 'Settings');
@@ -36,5 +36,5 @@ test('a changed rule value is marked, counted and can be reset', async ({ page }
     .click();
   await page.locator(`[data-key="${KEY}"]`).getByRole('button', { name: 'Reset' }).click();
   await page.getByRole('button', { name: 'Back to plan' }).click();
-  await expect(page.getByRole('button', { name: /Tax year \d+ · default values/ })).toBeVisible();
+  await expect(page.getByText(/You changed .* rule value/)).toHaveCount(0);
 });

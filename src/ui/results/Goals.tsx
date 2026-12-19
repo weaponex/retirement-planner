@@ -6,6 +6,7 @@ import { estateMoney } from '../charts/charts';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import { DollarsChoice, type Dollars } from './DollarsChoice';
+import { InfoNote } from '../inputs/Field';
 import { stressTestsOnly, type TestId, WhatIfGoal, whatIfFailures } from './WhatIf';
 
 const THOUSAND = 1000;
@@ -50,14 +51,10 @@ export function SpendingGoal({ result }: { result: Result }) {
       </p>
       <p>
         {g.met ? (
-          <>
-            Your spending is covered in all <b>{g.yearsTotal} years</b>, from {years[0]} until{' '}
-            {last.name === 'You' ? 'you reach' : `${last.name} reaches`} {last.age} in {last.year}.
-          </>
+          <>Every year to {last.year}</>
         ) : (
           <>
-            Covered in <b>{g.yearsCovered}</b> of {g.yearsTotal} years. Short from{' '}
-            <b>{g.firstShortfallYear}</b>, <b>{money(g.totalShortfallToday)}</b> in total.
+            Short from <b>{g.firstShortfallYear}</b>, <b>{money(g.totalShortfallToday)}</b> in total
           </>
         )}
       </p>
@@ -75,8 +72,10 @@ export function SpendingGoal({ result }: { result: Result }) {
         <span>{years.at(-1)}</span>
       </div>
       <p className="note">
-        Assuming deaths at the target ages and the same return every year. Real markets go up and
-        down, and many sequences of returns would leave you with less than this.{' '}
+        <InfoNote about="this goal">
+          Assuming deaths at the target ages and the same return every year. Real markets go up and
+          down, and many sequences of returns would leave you with less than this.
+        </InfoNote>{' '}
         <button type="button" className="link" onClick={() => setView('spending')}>
           Change spending
         </button>
@@ -122,17 +121,7 @@ export function LegacyGoal({
         {noGoal ? 'What you leave behind' : `Leave ${money(g.goalToday)} after tax`}
       </p>
       <p className="goal-stat num">{estateMoney(g.afterTaxLegacyToday)}</p>
-      <p>
-        Projected after-tax legacy: <b>{money(g.afterTaxLegacyToday)}</b>
-        {noGoal ? (
-          '. No legacy goal is set.'
-        ) : (
-          <>
-            , <b>{money(Math.abs(g.differenceToday))}</b>{' '}
-            {g.differenceToday >= 0 ? 'above' : 'below'} your goal.
-          </>
-        )}
-      </p>
+      <p>{noGoal ? 'No legacy goal set' : `Goal ${money(g.goalToday)}`}</p>
       {setDollars && (
         <DollarsChoice
           legend="Show the legacy in"
@@ -170,9 +159,8 @@ export function LegacyGoal({
       </div>
       <p className="note">
         {dollars === 'today'
-          ? 'In today’s dollars'
-          : `In ${result.estate.year} dollars, as the amounts will be then`}
-        , including the home, after final-return tax and probate.{' '}
+          ? 'After final-return tax and probate.'
+          : `In ${result.estate.year} dollars, after final-return tax and probate.`}{' '}
         <button type="button" className="link" onClick={() => setView('estate')}>
           Change goal
         </button>

@@ -9,6 +9,7 @@ import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { bundledConfig, defaultsByKey } from '../config';
 import { formatRule } from '../rules';
+import { InfoNote } from '../inputs/Field';
 import { ruleName } from './names';
 
 const PERCENT = 100;
@@ -44,6 +45,8 @@ export function plainRuleProblem(problem: string, unit: string): string {
 
 /** The focus value that opens Settings on the values not yet checked. */
 export const FILTER_UNCHECKED = 'filter:unchecked';
+/** The rules-changed notice opens the changed values (UX7). */
+export const FILTER_CHANGED = 'filter:changed';
 
 const pctOf = (v: unknown) => `${Number((Number(v) * PERCENT).toFixed(2))}%`;
 
@@ -632,7 +635,9 @@ function SectionBody({ id }: { id: SectionId }) {
     case 'tax':
       return (
         <>
-          <p className="note">Bracket starts grow with inflation.</p>
+          <p className="note">
+            <InfoNote about="the brackets">Bracket starts grow with inflation.</InfoNote>
+          </p>
           <div className="scroll-x">
             <div className="grid-2 bracket-pair">
               <BracketTable k="federal.tax.brackets" />
@@ -718,10 +723,12 @@ function SectionBody({ id }: { id: SectionId }) {
       return (
         <>
           <p className="note">
-            The stress test runs your plan three times, with two of these changed each time:
-            Stagflation (lower returns and inflation), Bad timing (a market fall at retirement and a
-            longer life) and Lifestyle creep (higher spending and a longer life). A test passes when
-            spending is covered every year and the legacy goal is met.
+            <InfoNote about="the stress test">
+              The stress test runs your plan three times, with two of these changed each time:
+              Stagflation (lower returns and inflation), Bad timing (a market fall at retirement and
+              a longer life) and Lifestyle creep (higher spending and a longer life). A test passes
+              when spending is covered every year and the legacy goal is met.
+            </InfoNote>
           </p>
           <Group title="Stresses">{rows(STRESS)}</Group>
         </>
@@ -792,6 +799,10 @@ export function SettingsScreen() {
       setFilter('unchecked');
       return;
     }
+    if (focus === FILTER_CHANGED) {
+      setFilter('changed');
+      return;
+    }
     const s = sectionOf(focus);
     if (s) {
       setSection(s);
@@ -828,11 +839,7 @@ export function SettingsScreen() {
           <h1 className="display">Rules and assumptions</h1>
           {many && <p className="same-everywhere">Settings apply to every scenario.</p>}
           <p className="intro" style={{ marginTop: 6 }}>
-            The {year} tax and benefit rules from CRA, Service Canada and Ontario, FP Canada’s
-            returns, inflation and life expectancy, and the planner’s own choices, including the
-            stress test. Change any value in a box to try a different assumption; your changes are
-            saved with your plan. In later years, amounts marked “Grows with inflation” rise at your
-            inflation rate.
+            Tax year {year} rules. Change a value to try a different one; Reset puts it back.
           </p>
         </div>
         <button

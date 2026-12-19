@@ -8,7 +8,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 
 ## Interface
 
-- `App.tsx`: the header (the household's names, the tax-year chip, Load sample plan (stage 7,
+- `App.tsx`: the header (the household's names, Load sample plan (stage 7,
   replacing an open plan after a confirm), Start a new plan (an empty plan and the welcome
   screen, after the same confirm), Import,
   Export, which downloads the plan as a file (AR2-X1), Import with its replace and refusal
@@ -41,7 +41,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and
-  "Finding tips…" until the tips arrive), `ConfigNotice` and `TaxYearChip`, `IntegrityError`,
+  "Finding tips…" until the tips arrive), `ConfigNotice` (notices only when they apply, UX7), `IntegrityError`,
   `AuditDownload` (the audit workbook button, A17), `ResultsBar` (stage PH, PH3: the bar at the
   bottom of an input tab on a phone).
 - `phone.tsx` (stage PH, decisions PH1 to PH9): `usePhone` (the 760-pixel media query the styles

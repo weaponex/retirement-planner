@@ -30,7 +30,7 @@ test('a widowed person plans alone', async ({ page }) => {
   await you.getByLabel('Birth year').fill(String(born));
   await you.getByLabel('Sex at birth').selectOption('F');
   await you.getByLabel('Retires at age').fill(String(new Date().getFullYear() - born));
-  await you.getByLabel('CPP at 70 (monthly estimate)').fill('900');
+  await you.getByLabel('CPP at 70 (monthly estimate)', { exact: true }).fill('900');
   await page
     .getByRole('region', { name: 'Paid to you as a survivor' })
     .getByLabel(/^CPP survivor benefit/)

@@ -11,7 +11,7 @@ test('a warning lists its tips, links to an input, and clears when the goal is l
   await openApp(page);
   await enterCouple(page);
   await tab(page, 'Estate');
-  await page.getByLabel('Legacy goal').fill('5000000');
+  await page.getByLabel('Legacy goal', { exact: true }).fill('5000000');
   await waitForResults(page);
 
   const card = page.getByRole('region', { name: 'Warnings' });
@@ -30,7 +30,7 @@ test('a warning lists its tips, links to an input, and clears when the goal is l
   await expect(page.locator(':focus')).toBeVisible();
 
   await tab(page, 'Estate');
-  const goal = page.getByLabel('Legacy goal');
+  const goal = page.getByLabel('Legacy goal', { exact: true });
   await goal.click(); // focus first: focusing redraws the field with its plain value
   await goal.fill('0');
   await expect(goal).toHaveValue('0');

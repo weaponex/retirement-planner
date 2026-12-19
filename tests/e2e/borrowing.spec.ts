@@ -27,7 +27,7 @@ test('a reverse mortgage covers a shortfall, with a warning and a smaller legacy
   await expect(page.getByText(/Reverse mortgage from age 60/)).toBeVisible();
 
   await waitForResults(page);
-  await expect(spending).toContainText('Your spending is covered in all');
+  await expect(spending).toContainText('Every year to');
   await expect(legacy).not.toHaveText(before ?? '');
 
   const warning = page
@@ -38,7 +38,7 @@ test('a reverse mortgage covers a shortfall, with a warning and a smaller legacy
   const first = /first in (\d{4})/.exec((await warning.textContent()) ?? '')![1]!;
 
   // The first year's breakdown counts it as money in; the estate takes off what is owed.
-  await tab(page, 'Withdrawals');
+  await tab(page, 'Retirement income');
   await page.getByRole('slider', { name: 'Year' }).fill(first);
   const breakdown = page.getByRole('table', { name: `${first} breakdown` });
   await expect(

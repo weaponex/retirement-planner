@@ -9,9 +9,9 @@ import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
-import { bundledConfig } from '../config';
 import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
+import { InfoNote } from '../inputs/Field';
 import { ruleValue } from '../rules';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { activeMonthly, laterAboveSlower, phaseMonthly, stageTotals } from './spendingTotals';
@@ -140,8 +140,10 @@ function GroupAmount({
         </span>
       </div>
       <p className="note">
-        Enter one amount for the whole group, or fill in the items below. Entering one clears the
-        other.
+        <InfoNote about="group amounts">
+          Enter one amount for the whole group, or fill in the items below. Entering one clears the
+          other.
+        </InfoNote>
       </p>
     </div>
   );
@@ -324,7 +326,6 @@ function PhaseCard({ i, sp }: { i: 0 | 1; sp: Spending }) {
         {money(monthly)}
         <small> /mo</small>
       </span>
-      <span className="note">{money(monthly * MONTHS)} a year</span>
     </div>
   );
 }
@@ -384,19 +385,19 @@ export function SpendingTab() {
           <WorkingCard />
           <div className="phase-card active">
             <span style={{ fontWeight: 600 }}>Active years</span>
-            <span className="note">From first retirement</span>
             <span className="amount num">
               {money(active)}
               <small> /mo</small>
             </span>
-            <span className="note">{money(active * MONTHS)} a year</span>
           </div>
           <PhaseCard i={0} sp={sp} />
           <PhaseCard i={1} sp={sp} />
         </div>
         <p className="note">
-          Slide left to spend less than in the active years. Categories you set differently for
-          later years keep your amounts.
+          <InfoNote about="slower and later years">
+            Slide left to spend less than in the active years. Categories you set differently for
+            later years keep your amounts.
+          </InfoNote>
         </p>
         {laterAboveSlower(sp) && (
           <p className="strip" role="note">
@@ -405,10 +406,8 @@ export function SpendingTab() {
           </p>
         )}
         <Strip editKey="market.inflation">
-          Spending grows with inflation of <RuleValue ruleKey="market.inflation" /> a year (FP
-          Canada {bundledConfig().taxYear})
+          Spending grows with inflation of <RuleValue ruleKey="market.inflation" /> a year
         </Strip>
-        <p className="note">Survivor spending and the legacy goal are on the Estate tab.</p>
       </section>
       <CareSection />
       <AssetCostsNotice />
@@ -424,22 +423,32 @@ export function SpendingTab() {
 function WorkingCard() {
   const spouses = usePlan((s) => s.inputs.spouses);
   const start = usePlan((s) => s.inputs.planStartYear);
-  const monthly = usePlan((s) => s.inputs.spending.workingMonthlyToday);
   const bothWork =
     start !== null &&
     spouses.every((sp) => sp.retirementYear === null || sp.retirementYear > start);
   if (!bothWork) return null;
+  // Whoever retires first; with no year entered yet, the plain wording.
+  const known = spouses
+    .map((sp, k) => ({
+      y: sp.retirementYear,
+      name: sp.name?.trim() || (spouses.length === 1 ? 'you' : `Spouse ${k + 1}`),
+    }))
+    .filter((x): x is { y: number; name: string } => x.y !== null)
+    .sort((a, b) => a.y - b.y);
+  const until =
+    spouses.length === 1
+      ? 'Until you retire.'
+      : known.length === spouses.length
+        ? `Until ${known[0]!.name} retires.`
+        : 'Until the first of you retires.';
   return (
     <div className="phase-card" data-path="spending.workingMonthlyToday">
       <span style={{ fontWeight: 600 }}>Before retirement</span>
-      <span className="note">
-        Until the first of you retires. Pay after tax and savings cover it.
-      </span>
+      <span className="note">{until}</span>
       <CurrencyInput
         path="spending.workingMonthlyToday"
         label="Living costs while working (monthly)"
       />
-      <span className="note">{money((monthly ?? 0) * MONTHS)} a year</span>
     </div>
   );
 }
@@ -522,8 +531,10 @@ function CareSection() {
       <CareRow i={0} />
       {couple && <CareRow i={1} />}
       <p className="note">
-        The cost starts at Ontario’s long-term care co-payment for a basic room ({money(copay)} a
-        month). Private rooms, retirement homes and care at home usually cost more.
+        <InfoNote about="the care cost">
+          The cost starts at Ontario’s long-term care co-payment for a basic room ({money(copay)} a
+          month). Private rooms, retirement homes and care at home usually cost more.
+        </InfoNote>
       </p>
     </section>
   );
@@ -559,11 +570,6 @@ function TotalSpending() {
   );
   return (
     <Section title="Total spending" summary={summary}>
-      <p className="note">
-        Everything the plan spends each month, in today’s dollars: your living costs, as entered
-        below, and the costs of the assets on the Assets tab. Living costs follow each stage’s
-        share; asset costs don’t.
-      </p>
       <div className="scroll-x">
         <table className="table spend-total" aria-label="Monthly spending in each stage">
           <thead>
@@ -667,14 +673,16 @@ function TotalSpending() {
           Asset costs are as entered on the Assets tab, for what is held when each stage starts. A
           mortgage payment stops when the mortgage is paid off and doesn’t rise with inflation, so
           it is worth a little less each year. HELOC interest is on what is owed today. Each year’s
-          exact amounts are in the Withdrawals breakdown.
+          exact amounts are in the Retirement income breakdown.
         </p>
       )}
       {stages.some((st) => st.id.startsWith('care-')) && (
         <p className="note">
-          {draft.spouses.length > 1
-            ? 'A Care column starts each time who is in care changes. It has living costs at the survivor share while one of you is at home (none when nobody is), what is still held then, and the care cost of everyone in care, so the cost doubles while you are both in care.'
-            : 'Care has no living costs, only what is still held then and the care cost.'}
+          <InfoNote about="the Care column">
+            {draft.spouses.length > 1
+              ? 'A Care column starts each time who is in care changes. It has living costs at the survivor share while one of you is at home (none when nobody is), what is still held then, and the care cost of everyone in care, so the cost doubles while you are both in care.'
+              : 'Care has no living costs, only what is still held then and the care cost.'}
+          </InfoNote>
         </p>
       )}
     </Section>

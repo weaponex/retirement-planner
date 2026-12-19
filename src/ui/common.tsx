@@ -4,15 +4,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePlan } from '../state/react';
 import { formatRuleKey } from './rules';
+import { useInfo } from './inputs/Field';
 
 export function Section({
   title,
   summary,
   defaultOpen = false,
   focusPaths,
+  info,
   children,
 }: {
   title: string;
+  /** How the section works, behind an ⓘ beside the heading (UX10). */
+  info?: ReactNode | undefined;
   /** Input paths inside it: a link to one of them opens the section. */
   focusPaths?: string[] | undefined;
   /** The parts of the line beside the title. */
@@ -23,6 +27,7 @@ export function Section({
   const focus = usePlan((s) => s.focus);
   const wanted = focus !== undefined && (focusPaths?.includes(focus) ?? false);
   const [open, setOpen] = useState(defaultOpen || wanted);
+  const about = useInfo(info, title);
   useEffect(() => {
     if (wanted) setOpen(true);
   }, [wanted, focus]);
@@ -45,7 +50,17 @@ export function Section({
         </span>
         <span className="open-label">{open ? 'Close' : 'Open'}</span>
       </button>
-      {open && <div className="section-body">{children}</div>}
+      {open && (
+        <div className="section-body">
+          {about.button && (
+            <div className="section-info">
+              {about.button}
+              {about.note}
+            </div>
+          )}
+          {children}
+        </div>
+      )}
     </section>
   );
 }

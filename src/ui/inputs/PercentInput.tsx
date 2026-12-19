@@ -27,18 +27,19 @@ export interface PercentInputProps {
   stored: 'fraction' | 'percent';
   term?: string | undefined;
   hint?: ReactNode | undefined;
+  info?: ReactNode | undefined;
   /** Show and enter the value with its sign flipped (a fall typed as a positive number). */
   negate?: boolean | undefined;
 }
 
-export function PercentInput({ path, label, stored, term, hint, negate }: PercentInputProps) {
+export function PercentInput({ path, label, stored, term, hint, info, negate }: PercentInputProps) {
   const raw = usePlan((s) => getAt(s.inputs, path) as number | null | undefined);
   const sign = negate ? -1 : 1;
   const value = raw === null || raw === undefined ? raw : sign * raw;
   const setInput = usePlan((s) => s.setInput);
   const [editing, setEditing] = useState<string | null>(null);
   return (
-    <Field label={label} term={term} hint={hint} path={path}>
+    <Field label={label} term={term} hint={hint} info={info} path={path}>
       {(id) => (
         <span className="with-unit">
           <input

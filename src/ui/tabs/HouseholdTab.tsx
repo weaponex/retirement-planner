@@ -1,7 +1,7 @@
 // Household (design: Screens, Household tab; mockup Main): "Just me" or "The
 // two of us" (S2), one card per person, fields in pairs, and for one person
 // the survivor income already being paid (S1).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { cppAtStartFrom65 } from '../../engine/benefits/residence';
 import { rebaseConfig } from '../../engine/config/load';
@@ -19,7 +19,7 @@ import { Field, TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { useSpouseName } from '../common';
-import { PhoneFold, usePhone } from '../phone';
+import { usePhone } from '../phone';
 
 const MONTHS = [
   'January',
@@ -90,7 +90,7 @@ function RetirementAge({ i }: { i: 0 | 1 }) {
  * The CPP estimate at the age CPP starts (AR-H2). Empty shows the default: the
  * average CPP at 65 moved to the start age.
  */
-function CppEstimate({ i }: { i: 0 | 1 }) {
+function CppEstimate({ i, info }: { i: 0 | 1; info?: ReactNode }) {
   const p = `spouses.${i}`;
   const s = usePlan((st) => st.inputs.spouses[i]!);
   const setInput = usePlan((st) => st.setInput);
@@ -110,10 +110,9 @@ function CppEstimate({ i }: { i: 0 | 1 }) {
       label={`CPP at ${s.cppStartAge} (monthly estimate)`}
       path={`${p}.cppAtStartToday`}
       hint={
-        own === null
-          ? `Default: the average CPP at 65 (${money(average)} a month, Service Canada), adjusted to start at ${s.cppStartAge}. Enter your own estimate to replace it.`
-          : undefined
+        own === null ? `Blank uses the average CPP (${money(average)} a month at 65).` : undefined
       }
+      info={info}
     >
       {(id) => (
         <span className="with-unit">
@@ -140,19 +139,17 @@ function CppEstimate({ i }: { i: 0 | 1 }) {
 
 /** Gross pay, with the marginal rate and take-home pay worked out from it (AR-H5). */
 function GrossPay({ i }: { i: 0 | 1 }) {
-  const single = usePlan((st) => st.inputs.spouses.length === 1);
   const gross = usePlan((st) => st.inputs.spouses[i]!.grossPayToday ?? null);
   const cfg = usePlanConfig();
   const pay = gross === null ? undefined : payFromGross(gross, cfg);
   return (
     <>
       <CurrencyInput path={`spouses.${i}.grossPayToday`} label="Gross yearly pay while working" />
-      <p className="note">
-        {pay
-          ? `Marginal tax rate ${percent(pay.marginalRate, 1)} · take-home pay ${money(pay.afterTax)} a year, after income tax, CPP and EI. `
-          : ''}
-        Used only for the years before {single ? 'you retire' : 'this spouse retires'}.
-      </p>
+      {pay && (
+        <p className="note">
+          Take-home {money(pay.afterTax)} a year · marginal rate {percent(pay.marginalRate, 1)}
+        </p>
+      )}
     </>
   );
 }
@@ -255,16 +252,29 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
           path={`${p}.lifeExpectancyTarget`}
           label="Life expectancy target"
           term="life expectancy target"
+          info={
+            (age !== undefined
+              ? `The default is the age ${who} of ${age} has a 25% chance of reaching.`
+              : 'Filled in once the birth year and sex are set.') +
+            ' A lower age raises the risk of outliving the plan.'
+          }
         />
       </div>
-      <p className="note">
-        {age !== undefined
-          ? `Default: the age ${who} of ${age} has a 25% chance of reaching (FP Canada ${cfg.taxYear}).`
-          : 'Filled in from FP Canada once the birth year and sex are set.'}{' '}
-        A lower age raises the risk of outliving the plan.
-      </p>
       <div className="grid-2">
-        <CppEstimate i={i} />
+        <CppEstimate
+          i={i}
+          info={
+            <>
+              My Service Canada shows the estimate at each start age; it assumes contributions
+              continue to 65.{' '}
+              <a href={CPP_HELP} target="_blank" rel="noopener noreferrer">
+                How to adjust it
+              </a>
+              . The start age is set on the Retirement income tab. OAS counts years in Canada after
+              age {fromAge}; {fullYears} years give the full pension.
+            </>
+          }
+        />
         <AgeInput
           path={`${p}.arrivedInCanadaYear`}
           label="Year you arrived in Canada"
@@ -273,17 +283,6 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
           max={2100}
         />
       </div>
-      <PhoneFold summary="About CPP and OAS estimates">
-        <p className="note">
-          My Service Canada shows the estimate at each start age; it assumes contributions continue
-          to 65.{' '}
-          <a href={CPP_HELP} target="_blank" rel="noopener noreferrer">
-            How to adjust it
-          </a>
-          . The start age is set on the Withdrawals tab. OAS counts years in Canada after age{' '}
-          {fromAge}; {fullYears} years give the full pension.
-        </p>
-      </PhoneFold>
       <GrossPay i={i} />
     </section>
   );
@@ -334,11 +333,6 @@ function HouseholdChoice() {
           </ul>
         </div>
       )}
-      <p className="note">
-        {single
-          ? 'Never married, divorced or widowed. Taxed as one person, with no survivor.'
-          : 'A couple, taxed as two people, with the survivor’s years after the first death.'}
-      </p>
     </section>
   );
 }
@@ -351,14 +345,12 @@ function SurvivorIncome() {
   return (
     <section className="card spouse-card" aria-label="Paid to you as a survivor">
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>Paid to you as a survivor</h2>
-      <p className="note">
-        Leave empty if none. Enter what is paid today, as on the latest statement.
-      </p>
+      <p className="note">As on the latest statement; blank if none.</p>
       <div className="grid-2">
         <CurrencyInput
           path={`${p}.cppMonthlyToday`}
           label="CPP survivor benefit, monthly"
-          hint="Rises with inflation. Once your own CPP starts, the two together are capped at the CPP maximum."
+          info="Rises with inflation. Once your own CPP starts, the two together are capped at the CPP maximum."
         />
         <CurrencyInput
           path={`${p}.dbAnnualToday`}

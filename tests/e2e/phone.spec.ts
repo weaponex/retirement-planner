@@ -7,7 +7,15 @@ import { tab, waitForResults } from './helpers';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
-const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Estate', 'Results'];
+const TABS = [
+  'Household',
+  'Savings',
+  'Assets',
+  'Spending',
+  'Retirement income',
+  'Estate',
+  'Results',
+];
 
 test('the sample plan on a phone', async ({ page }) => {
   await page.goto('./');
@@ -43,7 +51,9 @@ test('the sample plan on a phone', async ({ page }) => {
   const bar = page.getByRole('button', { name: /Open Results$/ });
   await expect(bar).toContainText('Spending covered');
   const box = await bar.boundingBox();
-  expect(box!.y + box!.height).toBeGreaterThan(800);
+  // In view at the bottom: stuck to the screen's edge on a long tab, under the content on a short one.
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(812);
 
   // PH5: a spending group opens full screen; the back gesture closes it.
   await page.getByRole('button', { name: /^Edit Travel/ }).click();
@@ -57,7 +67,7 @@ test('the sample plan on a phone', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Plan' })).toBeVisible();
 
   await bar.click();
-  await expect(page.locator('.goal-card').first()).toContainText('Your spending is covered in all');
+  await expect(page.locator('.goal-card').first()).toContainText('Every year to');
 });
 
 test('every Settings section fits a phone, with nothing cut off on the right', async ({ page }) => {

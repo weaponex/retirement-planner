@@ -8,6 +8,7 @@ import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
+import { InfoNote } from '../inputs/Field';
 import { activeMonthly } from '../tabs/spendingTotals';
 
 const MIN_RETIREMENT_AGE = 40;
@@ -122,9 +123,14 @@ function SpendingSlider({
         onChange={(e) => onMove(Number(e.target.value))}
       />
       <span className="note">
-        {total <= 0
-          ? 'Enter your spending on the Spending tab first.'
-          : 'Living costs in retirement, in today’s dollars. Every category moves by the same share; costs while working, care and asset costs stay.'}
+        {total <= 0 ? (
+          'Enter your spending on the Spending tab first.'
+        ) : (
+          <InfoNote about="the spending slider">
+            Living costs in retirement, in today’s dollars. Every category moves by the same share;
+            costs while working, care and asset costs stay.
+          </InfoNote>
+        )}
       </span>
     </label>
   );
@@ -162,9 +168,6 @@ function LegacySlider({
         aria-label="Legacy goal"
         onChange={(e) => onMove(Number(e.target.value))}
       />
-      <span className="note">
-        The plan leaves {money(projected)} after tax, in today’s dollars.
-      </span>
     </label>
   );
 }
@@ -201,9 +204,7 @@ export function Adjusters({ result }: { result: Result }) {
   return (
     <section className="card adjusters" aria-label="Try a change">
       <h2 className="card-title">Try a change</h2>
-      <p className="note">
-        Move the sliders, then Update to change your plan; the other tabs show the new values.
-      </p>
+      <p className="note">Move a slider, then update the plan.</p>
       <div className="adjuster-grid">
         {([0, 1] as const).slice(0, single ? 1 : 2).map((i) => (
           <RetireSlider

@@ -37,7 +37,7 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
 
   // One change in the copy.
   await tab(page, 'Estate');
-  const goal = page.getByLabel('Legacy goal');
+  const goal = page.getByLabel('Legacy goal', { exact: true });
   await goal.fill('750000');
   await goal.press('Tab');
 
@@ -63,10 +63,10 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
   await page.getByRole('button', { name: 'Manage Scenarios' }).click();
   await dialog.getByRole('button', { name: 'Load Keep the cottage' }).click();
   await tab(page, 'Estate');
-  await expect(page.getByLabel('Legacy goal')).not.toHaveValue(/750,?000/);
+  await expect(page.getByLabel('Legacy goal', { exact: true })).not.toHaveValue(/750,?000/);
   await page.getByRole('button', { name: 'Manage Scenarios' }).click();
   await dialog.getByRole('button', { name: 'Load Sell the cottage' }).click();
-  await expect(page.getByLabel('Legacy goal')).toHaveValue(/750,?000/);
+  await expect(page.getByLabel('Legacy goal', { exact: true })).toHaveValue(/750,?000/);
 
   // A reload finds every scenario.
   await expect

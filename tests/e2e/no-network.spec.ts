@@ -19,7 +19,7 @@ test('a full session makes no request outside the app’s origin', async ({ page
     'Savings',
     'Assets',
     'Spending',
-    'Withdrawals',
+    'Retirement income',
     'Estate',
     'Results',
   ]) {

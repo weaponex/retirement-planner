@@ -3,17 +3,10 @@
 import { useMemo } from 'react';
 import { usePlan } from '../../state/react';
 import type { TabId } from '../../state/store';
+import { TAB_LABELS } from '../tabLabels';
 import { tabFor } from '../../state/labels';
 
-const TAB_NAMES: Record<TabId, string> = {
-  household: 'Household',
-  savings: 'Savings',
-  assets: 'Assets',
-  spending: 'Spending',
-  withdrawals: 'Withdrawals',
-  estate: 'Estate',
-  results: 'Results',
-};
+const TAB_NAMES = TAB_LABELS;
 
 export function MissingSections({ what }: { what: string }) {
   const missing = usePlan((s) => s.missing);

@@ -1,7 +1,7 @@
 // A labelled field (design file 49): the label sits above the input, with an
-// optional glossary tooltip and hint; the message line keeps its height, so a
+// optional ⓘ note (UX10) and hint; the message line keeps its height, so a
 // message never shifts the layout.
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { GLOSSARY } from '../content/glossary';
 import { getAt } from '../../state/draft';
 import { usePlan } from '../../state/react';
@@ -9,15 +9,45 @@ import { isSharedPath } from '../../state/scenarios';
 
 export interface FieldProps {
   label: string;
-  /** A glossary term shown as a tooltip on the label. */
+  /** A glossary term: its meaning opens from the ⓘ, before any `info`. */
   term?: string | undefined;
   hint?: ReactNode | undefined;
+  /** How it works: shown under the input when the ⓘ is opened (UX10). */
+  info?: ReactNode | undefined;
   /** The input path, to show the readiness message for it. */
   path?: string | undefined;
   children: (id: string) => ReactNode;
 }
 
-export function Field({ label, term, hint, path, children }: FieldProps) {
+/** The ⓘ button and its note, shared by fields, section headings and charts (UX10). */
+export function useInfo(info: ReactNode | undefined, about: string) {
+  const [open, setOpen] = useState(false);
+  const noteId = useId();
+  if (info === undefined || info === null || info === '') return { button: null, note: null };
+  const button = (
+    <button
+      type="button"
+      className="info-toggle"
+      aria-expanded={open}
+      aria-controls={noteId}
+      aria-label={`About ${about}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        setOpen(!open);
+      }}
+    >
+      ⓘ
+    </button>
+  );
+  const note = (
+    <span id={noteId} className="info-note" role="note" hidden={!open}>
+      {info}
+    </span>
+  );
+  return { button, note };
+}
+
+export function Field({ label, term, hint, info, path, children }: FieldProps) {
   const id = useId();
   // An empty field shows its message only once it was edited or linked to;
   // a value that breaks a rule shows it at once.
@@ -29,21 +59,26 @@ export function Field({ label, term, hint, path, children }: FieldProps) {
     return !empty || s.focus === path || s.edits.includes(path) ? m.short : undefined;
   });
   const tip = term ? GLOSSARY[term] : undefined;
+  const more =
+    tip && info ? (
+      <>
+        <span>{tip}</span> <span>{info}</span>
+      </>
+    ) : (
+      (tip ?? info)
+    );
+  const { button, note } = useInfo(more, label);
   // With 2 or more scenarios a shared field says so before it is edited (SC3).
   const shared =
     usePlan((s) => s.scenarios.length >= 2) && path !== undefined && isSharedPath(path);
   return (
     <div className="field" data-path={path}>
-      <label htmlFor={id} title={tip}>
-        {label}
-        {tip && (
-          <span className="term" aria-hidden="true">
-            {' '}
-            ⓘ
-          </span>
-        )}
-      </label>
+      <div className="field-label">
+        <label htmlFor={id}>{label}</label>
+        {button}
+      </div>
       {children(id)}
+      {note}
       {(hint || shared) && (
         <div className="hint">
           {hint}
@@ -71,5 +106,16 @@ export function TextInput({ path, label }: { path: string; label: string }) {
         <input id={id} type="text" value={value} onChange={(e) => setInput(path, e.target.value)} />
       )}
     </Field>
+  );
+}
+
+/** An ⓘ on its own, after a heading or label that isn't a field (UX10). */
+export function InfoNote({ about, children }: { about: string; children: ReactNode }) {
+  const { button, note } = useInfo(children, about);
+  return (
+    <span className="info-inline">
+      {button}
+      {note}
+    </span>
   );
 }

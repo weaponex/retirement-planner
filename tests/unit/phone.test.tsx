@@ -80,7 +80,7 @@ describe('the results bar (PH3)', () => {
     expect(bar.textContent).toContain(g.spending.met ? 'Spending covered' : 'Short from');
     expect(bar.textContent).toContain(`legacy ${moneyCompact(g.legacy.afterTaxLegacyToday)}`);
     // Withdrawals has it too (RA7); Results doesn't.
-    nav('Withdrawals');
+    nav('Retirement income');
     expect(screen.getByRole('button', { name: /Open Results$/ })).toBeTruthy();
     // The disclaimer is no longer in the footer (RA7).
     expect(document.querySelector('.app-footer')!.textContent).not.toContain('legal advice');
@@ -180,7 +180,8 @@ describe('folds and strategies (PH6, PH7)', () => {
     const folded = screen.getByRole('region', { name: 'Spouse 2' });
     expect(folded.textContent).toMatch(/Sam/);
     expect(folded.textContent).toMatch(/retires at/);
-    expect(screen.getByText('About CPP and OAS estimates').closest('details')).toBeTruthy();
+    // The CPP note is an ⓘ under the field now (UX10), the same on a phone.
+    expect(screen.getAllByRole('button', { name: /^About CPP at/ }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Open spouse 2' }));
     expect(screen.getByRole('button', { name: 'Open spouse 1' })).toBeTruthy();
     expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Sam');
@@ -189,7 +190,7 @@ describe('folds and strategies (PH6, PH7)', () => {
   it('folds the chart key, and Learn more names what the card leaves off', () => {
     renderApp(sample());
     settle();
-    nav('Withdrawals');
+    nav('Retirement income');
     expect(screen.getByText('Show key').closest('details')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Learn more about Registered last' }));
     const dialog = screen.getByRole('dialog');
@@ -200,7 +201,6 @@ describe('folds and strategies (PH6, PH7)', () => {
     asPhone(false);
     renderApp(sample());
     expect(screen.queryByRole('region', { name: 'Spouse 2' })!.textContent).toMatch(/Name/);
-    expect(screen.queryByText('About CPP and OAS estimates')).toBeNull();
     nav('Savings');
     fireEvent.click(screen.getByRole('button', { name: /^Accounts/ }));
     expect(screen.getByRole('table')).toBeTruthy();

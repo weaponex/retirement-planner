@@ -66,20 +66,18 @@ const NONE: Warning[] = [];
 
 export function WarningsList() {
   const warnings = usePlan((s) => s.result?.warnings ?? NONE);
+  // No warnings: the section stays out of the way (UX10).
+  if (warnings.length === 0) return null;
   return (
     <section className="card" aria-labelledby="warnings-h">
       <h2 id="warnings-h" className="card-title">
         Warnings
       </h2>
-      {warnings.length === 0 ? (
-        <p className="note">No warnings under these assumptions.</p>
-      ) : (
-        <ul className="warnings">
-          {warnings.map((w) => (
-            <WarningItem key={w.id} w={w} />
-          ))}
-        </ul>
-      )}
+      <ul className="warnings">
+        {warnings.map((w) => (
+          <WarningItem key={w.id} w={w} />
+        ))}
+      </ul>
     </section>
   );
 }

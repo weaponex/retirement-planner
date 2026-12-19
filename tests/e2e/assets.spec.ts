@@ -22,7 +22,7 @@ test('a downsize shows in the breakdown and changes the legacy', async ({ page }
   await waitForResults(page);
   await expect(legacy).not.toHaveText(before ?? '');
 
-  await tab(page, 'Withdrawals');
+  await tab(page, 'Retirement income');
   await page.getByRole('slider', { name: 'Year' }).fill('2041');
   const breakdown = page.getByRole('table', { name: '2041 breakdown' });
   await expect(breakdown).toBeVisible();

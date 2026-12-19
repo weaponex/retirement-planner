@@ -86,7 +86,7 @@ export function EstateTab() {
               path="estate.survivorPct"
               label="Survivor’s spending, as a share of the couple’s"
               stored="percent"
-              hint="Default 70%: a single person needs about 71% of a couple’s spending for the same standard of living."
+              info="Default 70%: a single person needs about 71% of a couple’s spending for the same standard of living."
             />
           </div>
           <PhoneFold summary="What the plan does at the first death">

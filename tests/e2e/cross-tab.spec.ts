@@ -9,7 +9,7 @@ test('strategy cards stay in place and the change summary follows', async ({ pag
   await enterCouple(page);
   await waitForResults(page);
 
-  await tab(page, 'Withdrawals');
+  await tab(page, 'Retirement income');
   const cards = page.getByRole('radio');
   await expect(cards).toHaveCount(3);
   await expect(cards.first()).toContainText('Lifetime tax');
@@ -29,7 +29,7 @@ test('strategy cards stay in place and the change summary follows', async ({ pag
 
   await waitForResults(page);
   // Each strategy card shows its lifetime tax and clawback years (RA8).
-  await tab(page, 'Withdrawals');
+  await tab(page, 'Retirement income');
   await expect(page.getByText(/Lifetime tax \$/).first()).toBeVisible();
   await expect(page.getByText(/Clawback years \d+/).first()).toBeVisible();
 });

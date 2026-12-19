@@ -214,7 +214,7 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
 
 /** The tab where an input path is entered (moved from ResultsTab in Stage SC). */
 export function tabFor(path: string): TabId {
-  // Start ages and conversion ages are set on the Withdrawals tab.
+  // Start ages and conversion ages are set on the Retirement income tab.
   if (/.(cppStartAge|oasStartAge|conversionAge)$/.test(path)) return 'withdrawals';
   if (path.startsWith('spouses')) return 'household';
   if (

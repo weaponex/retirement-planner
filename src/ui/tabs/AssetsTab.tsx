@@ -14,6 +14,7 @@ import { usePlan } from '../../state/react';
 import { RuleValue, useSpouseName } from '../common';
 import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput } from '../inputs/CurrencyInput';
+import { InfoNote } from '../inputs/Field';
 import { TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
@@ -174,7 +175,7 @@ function Basics({ a }: { a: Asset }) {
           <CurrencyInput
             path={`${p}.owned.priceToday`}
             label="Price (today’s $)"
-            hint="Rises with inflation to the purchase year."
+            info="Rises with inflation to the purchase year."
           />
           <BuyingCost path={p} />
         </div>
@@ -190,7 +191,7 @@ function BuyingCost({ path }: { path: string }) {
       path={`${path}.buyingCostPct`}
       label="Buying costs"
       stored="fraction"
-      hint="Land transfer tax, legal fees and other closing costs, as a share of the price. Paid with the purchase and added to its original cost."
+      info="Land transfer tax, legal fees and other closing costs, as a share of the price. Paid with the purchase and added to its original cost."
     />
   );
 }
@@ -202,7 +203,7 @@ function SellingCost({ path }: { path: string }) {
       path={`${path}.sellingCostPct`}
       label="Selling costs"
       stored="fraction"
-      hint="Real estate commission, legal fees and other costs, as a share of the sale price. They come off the proceeds and the capital gain."
+      info="Real estate commission, legal fees and other costs, as a share of the sale price. They come off the proceeds and the capital gain."
     />
   );
 }
@@ -357,8 +358,10 @@ function Renewals({ path }: { path: string }) {
     <div className="renewals" role="group" aria-label="Renewals" style={{ marginTop: 12 }}>
       {list.length > 0 && (
         <p className="note" style={{ marginBottom: 8 }}>
-          At each renewal the payment changes so the mortgage is still paid off when it would have
-          been.
+          <InfoNote about="renewals">
+            At each renewal the payment changes so the mortgage is still paid off when it would have
+            been.
+          </InfoNote>
         </p>
       )}
       {list.map((_, k) => (
@@ -498,7 +501,7 @@ function Borrowing({ a }: { a: Asset }) {
             path={`${p}.limitPct`}
             label="Limit"
             stored="fraction"
-            hint="The most that can be owed, as a share of the property’s value each year."
+            hint="As a share of the value each year."
           />
           <PercentInput path={`${p}.rate`} label="Interest rate" stored="fraction" />
           {a.owned === 'now' && (
@@ -521,7 +524,7 @@ function Borrowing({ a }: { a: Asset }) {
             <CurrencyInput
               path={`${p}.investNom`}
               label="Owed today for investments"
-              hint="Borrowed to buy investments that earn income. Its interest is deducted; it is repaid only when the property is sold, or from the estate."
+              info="Borrowed to buy investments that earn income. Its interest is deducted; it is repaid only when the property is sold, or from the estate."
             />
           )}
         </div>
@@ -776,7 +779,7 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
 
 function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => void }) {
   const add = usePlan((s) => s.addOwnedAsset);
-  if (count >= MAX_OWNED_ASSETS) return <p className="note">At most {MAX_OWNED_ASSETS} assets.</p>;
+  if (count >= MAX_OWNED_ASSETS) return <p className="note">Up to {MAX_OWNED_ASSETS} assets.</p>;
   return (
     <div className="row" role="group" aria-label="Add asset">
       <span className="note" style={{ marginRight: 4 }}>
@@ -795,9 +798,6 @@ function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => 
           {KIND_LABELS[k]}
         </button>
       ))}
-      <span className="note" style={{ marginLeft: 4 }}>
-        Up to {MAX_OWNED_ASSETS} assets.
-      </span>
     </div>
   );
 }
@@ -846,9 +846,7 @@ export function AssetsTab() {
           </p>
         </div>
         <p className="note">
-          A home, cottage or rental property you own or plan to buy, in today’s dollars. Rent and
-          costs count in each year’s cash; values count in the estate. A car is a spending category:
-          “Auto payment or lease”.
+          Homes, cottages and rentals, in today’s dollars. A car goes under Spending.
         </p>
         {assets.length > 0 && phone && (
           <div className="phone-list">

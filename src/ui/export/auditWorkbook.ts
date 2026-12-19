@@ -936,7 +936,7 @@ function assumptionsSheet(src: AuditSource): Sheet {
       death ?? 'none: a plan for one person',
       'The year the first spouse reaches the life expectancy target; the survivor’s spending starts the next year',
     ],
-    ['Withdrawal strategy', src.strategyTitle, 'Withdrawals tab'],
+    ['Withdrawal strategy', src.strategyTitle, 'Retirement income tab'],
     [],
     [B('The household')],
     ...sp.flatMap((s, i) => [

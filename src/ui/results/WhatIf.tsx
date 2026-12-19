@@ -74,7 +74,6 @@ export function WhatIfGoal({
 }) {
   const stressTests = usePlan((s) => s.stressTests);
   const names = useStressTestNames();
-  const combos = useStressTestCombos();
   const runs = stressTests ? stressTestsOnly(stressTests) : undefined;
   const failed = runs?.filter((o) => whatIfFailures(o, goalToday).length > 0) ?? [];
   const met = runs !== undefined && failed.length === 0;
@@ -116,9 +115,7 @@ export function WhatIfGoal({
               return (
                 <li key={o.id}>
                   <Mark pass={why.length === 0} />
-                  <span>
-                    <b>{names[o.id]}:</b> {combos[o.id as TestId]}
-                  </span>
+                  <span>{names[o.id]}</span>
                   {why.length > 0 && <span className="what-if-why">{why.join(', ')}</span>}
                 </li>
               );

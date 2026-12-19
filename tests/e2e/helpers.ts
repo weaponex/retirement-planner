@@ -55,7 +55,7 @@ export async function enterCouple(page: Page, c: Couple = {}) {
     // Already retired: retires at this year's age.
     await s.getByLabel('Retires at age').fill(String(Number(year) - born));
     if (c.targets) await s.getByLabel(/^Life expectancy target/).fill(String(c.targets[i]));
-    await s.getByLabel('CPP at 70 (monthly estimate)').fill(cpp);
+    await s.getByLabel('CPP at 70 (monthly estimate)', { exact: true }).fill(cpp);
   }
 
   await tab(page, 'Spending');

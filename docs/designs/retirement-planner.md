@@ -1271,7 +1271,7 @@ The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-
 |---|---|---|
 | UX-1 | Named colours and fonts, same values (UX3) | Every check green; the author compares before and after screenshots of each tab |
 | UX-2 | Done 2026-12-18. Looks compared (in mockups); Tailwind, shadcn/ui and the blue theme added; the app shell and Results rebuilt (UX13, UX14); layout mockups and text lists for the other screens | The author's dated approval of the look and each mockup page |
-| UX-3 | Text: keep / move / remove, ⓘ notes, FP Canada wording, names, notices (UX7, UX10, UX11) | Screens match the approved text lists |
+| UX-3 | Done 2026-12-18. Text: keep / move / remove, ⓘ notes, FP Canada wording, names, notices (UX7, UX10, UX11) | Screens match the approved text lists |
 | UX-4 | Landing page, New steps, screenshots, About link (UX4 to UX6) | Landing e2e passes with no network request |
 | UX-5 | Shared mark; Household switch and age pickers (UX8, UX9) | Accessible-description and picker tests pass |
 | UX-6 | Spending, Savings and Assets layouts; entry aids (UX12); tag `stage-ux` | The by-hand checks in [Stage UX files](#stage-ux-simpler-screens-files) |
@@ -4195,7 +4195,7 @@ Exit: the author's dated approvals.
 | `tests/unit/configNotice.test.tsx` (new) | The rules-changed line counts overridden keys but not `planning.stress.*`, uses the singular for one, links to Settings, and doesn't show on Settings. |
 | `tests/unit/ui.test.tsx`, `phone.test.tsx`, `screenScenarios.test.tsx`, `compareScenarios.test.tsx`; e2e `sample.spec.ts`, `settings.spec.ts`, `assets.spec.ts`, `borrowing.spec.ts`, `cross-tab.spec.ts`, `no-network.spec.ts`, `phone.spec.ts`, `session.spec.ts` | Tab name "Retirement income"; no chip; moved text opened through ⓘ where a test reads it. |
 
-Exit: every check green; each screen matches its approved text list.
+Exit: every check green; each screen matches its approved text list. Built 2026-12-18 with three differences from this table: the tab names live in `src/ui/tabLabels.ts` (`TABS`, `TAB_LABELS`), not `App.tsx`, so the results screens can use them without importing the app; "Same in every scenario" stays until step UX-5 brings its replacement (UX8); and the Spending headers, the asset-costs fine print and the Home form groups, which move text and layout together, are left to step UX-6.
 
 ##### Step UX-4: landing page, New, screenshots, About
 

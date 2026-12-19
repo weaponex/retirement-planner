@@ -11,20 +11,13 @@ import { usePlan } from '../../state/react';
 import { scenarioDifferences } from '../../state/scenarioDifferences';
 import type { ScenarioEntry } from '../../state/scenarios';
 import type { TabId } from '../../state/store';
+import { TAB_LABELS } from '../tabLabels';
 import { usePhone } from '../phone';
 import { nonHomeMonthly } from '../tabs/spendingTotals';
 import { formatDifference } from './differenceFormat';
 import { whatIfFailures } from './WhatIf';
 
-const TAB_NAMES: Record<TabId, string> = {
-  household: 'Household',
-  savings: 'Savings',
-  assets: 'Assets',
-  spending: 'Spending',
-  withdrawals: 'Withdrawals',
-  estate: 'Estate',
-  results: 'Results',
-};
+const TAB_NAMES = TAB_LABELS;
 
 interface Column {
   entry: ScenarioEntry;

@@ -22,6 +22,7 @@ import { MissingSections } from '../results/MissingSections';
 import { OPPOSITE_DIRECTIONS, STRATEGIES } from '../content/explanations';
 import { useToday } from '../hooks';
 import { UpdatingState } from '../results/UpdatingState';
+import { InfoNote } from '../inputs/Field';
 import { ruleValue } from '../rules';
 
 const ORDER: StrategyId[] = ['registered_last', 'fill_brackets', 'early_rrsp'];
@@ -156,6 +157,7 @@ function SetupSections() {
       </Section>
       <Section
         title="Converting RRSP and LIRA"
+        info="Minimum withdrawals start the year after conversion."
         focusPaths={accounts.map((a) => `accounts.${a.id}.conversionAge`)}
         summary={
           owners.length === 0
@@ -163,7 +165,6 @@ function SetupSections() {
             : owners.map((o) => `${names[o]}: ${conv(o)}`)
         }
       >
-        <p className="intro">Minimum withdrawals start the year after conversion.</p>
         {accounts.length === 0 && <p className="note">Add an RRSP or LIRA on the Savings tab.</p>}
         <div className="grid-auto">
           {accounts.map((a) => (
@@ -222,7 +223,12 @@ export function Difference({ vs, isBase }: { vs: Comparison; isBase: boolean }) 
       <span className={legacyClass}>
         {moneyShort(Math.abs(vs.legacyDiffToday))} {vs.legacyDiffToday >= 0 ? 'more' : 'less'} left
       </span>
-      {vs.oppositeDirections && <span className="note"> {OPPOSITE_DIRECTIONS}</span>}
+      {vs.oppositeDirections && (
+        <>
+          {' '}
+          <InfoNote about="why the two figures differ">{OPPOSITE_DIRECTIONS}</InfoNote>
+        </>
+      )}
     </span>
   );
 }
@@ -418,7 +424,12 @@ export function WithdrawalsTab() {
       <SetupSections />
       <section className="card">
         <div>
-          <h2 className="card-title">Which accounts pay for your spending</h2>
+          <h2 className="card-title">
+            Withdrawal order{' '}
+            <InfoNote about="withdrawal order">
+              Advisors call this a decumulation strategy.
+            </InfoNote>
+          </h2>
           <p className="card-sub">
             Pick a strategy to see where each year’s money comes from and what it costs in tax.
             {result &&

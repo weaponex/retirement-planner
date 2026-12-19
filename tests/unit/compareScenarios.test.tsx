@@ -61,7 +61,7 @@ describe('Compare scenarios', () => {
       'Non-home spending, active years',
     ]);
     expect(table.textContent).toMatch(/of 3/);
-    const differs = screen.getByRole('table', { name: 'What differs: Withdrawals' });
+    const differs = screen.getByRole('table', { name: 'What differs: Retirement income' });
     expect(differs.textContent).toContain('CPP start age, Alex');
     expect(table.textContent).not.toContain('Incomplete');
     // Each column's own legacy goal; no note while the goals are equal (SC16).

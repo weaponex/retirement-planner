@@ -11,10 +11,9 @@ import { browserStorage } from '../state/persistence/storage';
 import { usePlan, usePlanStore } from '../state/react';
 import { emptyPlan } from '../state/defaults';
 import { samplePlan } from '../state/samplePlan';
-import type { TabId } from '../state/store';
 import { bundledConfig } from './config';
 import { DISCLAIMER } from './content/disclaimer';
-import { ConfigNotice, TaxYearChip } from './results/ConfigNotice';
+import { ConfigNotice } from './results/ConfigNotice';
 import { ResultsBar } from './results/ResultsBar';
 import { AppSidebar } from './AppSidebar';
 import { CreateScenario, ManageScenarios } from './scenarios/ManageScenarios';
@@ -26,16 +25,9 @@ import { ResultsTab } from './tabs/ResultsTab';
 import { SavingsTab } from './tabs/SavingsTab';
 import { SpendingTab } from './tabs/SpendingTab';
 import { WithdrawalsTab } from './tabs/WithdrawalsTab';
+import { TABS } from './tabLabels';
 
-export const TABS: { id: TabId; label: string }[] = [
-  { id: 'household', label: 'Household' },
-  { id: 'savings', label: 'Savings' },
-  { id: 'assets', label: 'Assets' },
-  { id: 'spending', label: 'Spending' },
-  { id: 'withdrawals', label: 'Withdrawals' },
-  { id: 'estate', label: 'Estate' },
-  { id: 'results', label: 'Results' },
-];
+export { TABS } from './tabLabels';
 
 /** The tabs that show the results bar (PH3, RA6, RA7): every tab but Results. */
 const BAR_TABS = new Set<string>([
@@ -693,8 +685,6 @@ export function App() {
             <>
               <HouseholdNames />
               {!welcome && <ScenarioControl withDot={householdNames !== null} />}
-              {/* In view until step UX-3 turns it into notices (UX7); on a phone, hidden. */}
-              <TaxYearChip />
               <PlanMenu>
                 <span className="spacer" />
                 <NewPlanButton className="btn menu-new" onCleared={() => setStarted(false)} />

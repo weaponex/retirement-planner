@@ -7,7 +7,15 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { enterCouple, openApp, tab, waitForResults, planButton } from './helpers';
 
-const TABS = ['Household', 'Savings', 'Assets', 'Spending', 'Withdrawals', 'Estate', 'Results'];
+const TABS = [
+  'Household',
+  'Savings',
+  'Assets',
+  'Spending',
+  'Retirement income',
+  'Estate',
+  'Results',
+];
 
 /** The Results page's text, to compare two runs of the same plan (a loaded plan has no change summary). */
 async function headline(page: Page) {
@@ -75,7 +83,7 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
   expect(bytes.byteLength).toBeGreaterThan(10_000);
 
   // The year moves with the keyboard and stops at the ends; the breakdown follows.
-  await tab(page, 'Withdrawals');
+  await tab(page, 'Retirement income');
   const slider = page.locator('#year-slider');
   await slider.focus();
   await page.keyboard.press('Home');
