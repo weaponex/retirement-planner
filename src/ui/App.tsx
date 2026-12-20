@@ -1,21 +1,20 @@
-// The app shell (design file 45; mockups Main, FirstRun): the header with the
-// household's names, the tax-year chip and the plan buttons; the tab bar with
-// the Results badge; the welcome screen for an empty plan; the footer
-// disclaimer; the first-run dialog; and (stage 7) the sample plan and the
-// notices about saving in the browser.
+// The app shell (design file 45; UX4, UX14): the header with the household's
+// names, the scenario control and the plan menu; the sidebar of tabs; the
+// landing page and New's steps for an empty plan; the footer with "About this
+// planner"; and (stage 7) the notices about saving in the browser.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { toPlanFile, type PlanFile } from '../state/scenarios';
-import { exportPlan, importPlan } from '../state/persistence/exportImport';
+import { toPlanFile } from '../state/scenarios';
+import { exportPlan } from '../state/persistence/exportImport';
 import { browserStorage } from '../state/persistence/storage';
 import { usePlan, usePlanStore } from '../state/react';
-import { emptyPlan } from '../state/defaults';
-import { samplePlan } from '../state/samplePlan';
-import { bundledConfig } from './config';
 import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice } from './results/ConfigNotice';
 import { ResultsBar } from './results/ResultsBar';
 import { AppSidebar } from './AppSidebar';
+import { About } from './landing/About';
+import { Landing } from './landing/Landing';
+import { NewPlanSteps } from './landing/NewPlanSteps';
+import { ImportButton, NewPlanButton, SampleButton, useEmptyPlan } from './planButtons';
 import { CreateScenario, ManageScenarios } from './scenarios/ManageScenarios';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { AssetsTab } from './tabs/AssetsTab';
@@ -39,165 +38,6 @@ const BAR_TABS = new Set<string>([
   'estate',
 ]);
 
-const SEEN_KEY = 'rp.disclaimer.seen';
-
-function seenDisclaimer(): boolean {
-  try {
-    return localStorage.getItem(SEEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function FirstRunDialog({ onClose }: { onClose(): void }) {
-  return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby="first-run" className="dialog">
-        <h2 id="first-run">Before you start</h2>
-        <p>{DISCLAIMER}</p>
-        <p>
-          Tax and benefit amounts start at {bundledConfig().taxYear} values. You can change them in
-          Settings.
-        </p>
-        <button
-          type="button"
-          className="btn-primary"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() => {
-            try {
-              localStorage.setItem(SEEN_KEY, '1');
-            } catch {
-              // Private windows can refuse storage; the dialog shows again next time.
-            }
-            onClose();
-          }}
-        >
-          I understand
-        </button>
-      </div>
-    </div>
-  );
-}
-
-type ImportState =
-  | { kind: 'idle' }
-  | { kind: 'refused'; message: string }
-  | { kind: 'confirm'; name: string; file: PlanFile };
-
-/**
- * Loads the made-up sample couple (design file 44). A plan already open is
- * replaced only after the user confirms, as for an import.
- */
-function SampleButton({
-  className,
-  onLoaded,
-  label = 'Load sample plan',
-  title = 'A made-up couple, Alex and Sam, to try the planner with',
-}: {
-  className: string;
-  onLoaded(): void;
-  label?: string;
-  title?: string;
-}) {
-  const loadPlan = usePlan((s) => s.loadPlan);
-  const empty = useEmptyPlan();
-  const [confirm, setConfirm] = useState(false);
-  const load = () => {
-    loadPlan(samplePlan(bundledConfig()));
-    setConfirm(false);
-    onLoaded();
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className={className}
-        title={title}
-        onClick={() => (empty ? load() : setConfirm(true))}
-      >
-        {label}
-      </button>
-      {confirm &&
-        createPortal(
-          <div className="dialog-backdrop">
-            <div role="dialog" aria-modal="true" aria-labelledby="sample-title" className="dialog">
-              <h2 id="sample-title">Replace this plan with the sample?</h2>
-              <p>
-                The sample plan, a made-up couple, replaces the plan open now and its copy saved in
-                this browser. Export the plan open now first to keep it.
-                <ReplacesAll />
-              </p>
-              <div className="row">
-                <button type="button" className="btn-primary" onClick={load}>
-                  Replace the plan
-                </button>
-                <button type="button" className="btn" onClick={() => setConfirm(false)}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-
-/**
- * Empties the plan and goes back to the welcome screen. Like the sample and an
- * import, it replaces a plan already open only after the user confirms.
- */
-function NewPlanButton({ className, onCleared }: { className: string; onCleared(): void }) {
-  const loadPlan = usePlan((s) => s.loadPlan);
-  const setView = usePlan((s) => s.setView);
-  const empty = useEmptyPlan();
-  const [confirm, setConfirm] = useState(false);
-  const clear = () => {
-    loadPlan(emptyPlan(bundledConfig()));
-    setView('household');
-    setConfirm(false);
-    onCleared();
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className={className}
-        onClick={() => (empty ? clear() : setConfirm(true))}
-      >
-        Start a new plan
-      </button>
-      {confirm &&
-        createPortal(
-          <div className="dialog-backdrop">
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="new-plan-title"
-              className="dialog"
-            >
-              <h2 id="new-plan-title">Start a new plan?</h2>
-              <p>
-                An empty plan replaces the plan open now and its copy saved in this browser,
-                including any changes in Settings. Export the plan open now first to keep it.
-                <ReplacesAll />
-              </p>
-              <div className="row">
-                <button type="button" className="btn-primary" onClick={clear}>
-                  Start a new plan
-                </button>
-                <button type="button" className="btn" onClick={() => setConfirm(false)}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-
 /**
  * Saving in the browser (stage 7): a notice when a save failed, and the offer
  * when another tab saved the plan.
@@ -214,12 +54,6 @@ function NotKeptNote() {
       This browser may clear saved plans when it needs space; Export keeps a copy.
     </span>
   ) : null;
-}
-
-/** With 2 or more scenarios, a confirmation says every one is replaced. */
-function ReplacesAll() {
-  const n = usePlan((s) => s.scenarios.length);
-  return n >= 2 ? <> This replaces all {n} scenarios in this plan.</> : null;
 }
 
 /** True for Safari (not Chrome, Android, or Chrome or Firefox on iOS). */
@@ -333,126 +167,6 @@ function SaveNotices({
  * Loads an exported plan (AR2-X2). A plan already open is replaced only after
  * the user confirms, since it is not saved anywhere else.
  */
-function ImportButton({
-  label,
-  className,
-  onLoaded,
-  title,
-}: {
-  label: string;
-  className: string;
-  onLoaded(): void;
-  title?: string;
-}) {
-  const loadPlan = usePlan((s) => s.loadPlan);
-  const empty = useEmptyPlan();
-  const input = useRef<HTMLInputElement>(null);
-  const [state, setState] = useState<ImportState>({ kind: 'idle' });
-  const load = (inputs: PlanFile) => {
-    loadPlan(inputs);
-    setState({ kind: 'idle' });
-    onLoaded();
-  };
-  const close = () => setState({ kind: 'idle' });
-  return (
-    <>
-      <button
-        type="button"
-        className={className}
-        title={title}
-        onClick={() => input.current?.click()}
-      >
-        {label}
-      </button>
-      <input
-        ref={input}
-        type="file"
-        accept=".json,application/json"
-        aria-label="Plan file to import"
-        style={{ display: 'none' }}
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          const r = importPlan(await file.text(), file.name);
-          if (!r.ok) setState({ kind: 'refused', message: r.message });
-          else if (empty) load(r.file);
-          else setState({ kind: 'confirm', name: file.name, file: r.file });
-        }}
-      />
-      {state.kind !== 'idle' &&
-        createPortal(
-          <div className="dialog-backdrop">
-            <div role="dialog" aria-modal="true" aria-labelledby="import-title" className="dialog">
-              <h2 id="import-title">
-                {state.kind === 'refused' ? 'The plan could not be imported' : 'Replace this plan?'}
-              </h2>
-              {state.kind === 'refused' ? (
-                <p>{state.message}</p>
-              ) : (
-                <p>
-                  {state.name} replaces the plan open now, and its copy saved in this browser.
-                  Export the plan open now first to keep it.
-                  <ReplacesAll />
-                </p>
-              )}
-              <div className="row">
-                {state.kind === 'confirm' && (
-                  <button type="button" className="btn-primary" onClick={() => load(state.file)}>
-                    Replace the plan
-                  </button>
-                )}
-                <button type="button" className="btn" onClick={close}>
-                  {state.kind === 'confirm' ? 'Cancel' : 'Close'}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-
-function Welcome({ onStart }: { onStart(): void }) {
-  return (
-    <div className="welcome">
-      <h1 className="display">Plan your retirement in Ontario, on your own or as a couple</h1>
-      <p className="lead">
-        Enter your ages, savings, pensions and spending, for one person or two. The planner works
-        out, year by year, how much to withdraw from each account, the tax you pay, and what’s left
-        at the end, in today’s dollars. For a couple, it plans the years after the first death too.
-      </p>
-      <div className="row">
-        <SampleButton
-          className="btn btn-large"
-          onLoaded={onStart}
-          label="Sample"
-          title="Load a made-up couple, Alex and Sam, to see how the planner works"
-        />
-        <button
-          type="button"
-          className="btn-primary"
-          title="Start an empty plan and enter your own details"
-          onClick={onStart}
-        >
-          New
-        </button>
-        <ImportButton
-          label="Import"
-          className="btn btn-large"
-          title="Open a plan file you exported earlier"
-          onLoaded={onStart}
-        />
-      </div>
-      <p className="note">
-        The app cannot send what you enter over the network. Your plan is saved in this browser as
-        you go; Export it to keep a copy anywhere else.
-      </p>
-    </div>
-  );
-}
-
 /** Saves the plan as a file (AR2-X1): the browser downloads it; nothing is sent anywhere. */
 function ExportButton({
   className = 'btn',
@@ -517,18 +231,6 @@ function View() {
     default:
       return <SettingsScreen />;
   }
-}
-
-/** True for a plan with nothing about the household yet, in every scenario. */
-function useEmptyPlan(): boolean {
-  return usePlan((s) =>
-    s.scenarios
-      .map((e) => (e.id === s.openScenarioId ? s.inputs : e.inputs))
-      .every(
-        (d) =>
-          d.accounts.every((a) => !a.balanceToday) && d.spouses.every((x) => x.birthYear === null),
-      ),
-  );
 }
 
 /** "Alex and Sam", or "Alex" for one person, once a name of their own is entered; else null. */
@@ -635,9 +337,11 @@ export function App() {
   const setView = usePlan((s) => s.setView);
   const empty = useEmptyPlan();
   const householdNames = useHouseholdNames();
-  const [started, setStarted] = useState(false);
-  const [firstRun, setFirstRun] = useState(() => !seenDisclaimer());
-  const welcome = empty && !started && view !== 'settings';
+  // 'landing' until the user starts; 'new' while New's steps show (UX4).
+  const [mode, setMode] = useState<'landing' | 'new' | 'started'>('landing');
+  const [about, setAbout] = useState(false);
+  const welcome = empty && mode !== 'started' && view !== 'settings';
+  const setStarted = (on: boolean) => setMode(on ? 'started' : 'landing');
 
   // A link to an input opens its tab, then focuses the field.
   useEffect(() => {
@@ -685,45 +389,58 @@ export function App() {
             <>
               <HouseholdNames />
               {!welcome && <ScenarioControl withDot={householdNames !== null} />}
-              <PlanMenu>
-                <span className="spacer" />
-                <NewPlanButton className="btn menu-new" onCleared={() => setStarted(false)} />
-                <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
-                <ImportButton
-                  label="Import"
-                  className="btn menu-import"
-                  onLoaded={() => setStarted(true)}
-                />
-                {/* The landing page offers only Sample, New and Import (SC17). */}
-                {!welcome && (
-                  <>
-                    <ExportButton className="btn menu-export" />
-                    <button
-                      type="button"
-                      className="btn menu-settings"
-                      onClick={() => setView('settings')}
-                    >
-                      Settings
-                    </button>
-                    <p className="note phone-only">
-                      Export saves this plan as a file on this device. The file is not encrypted.
-                    </p>
-                  </>
-                )}
-              </PlanMenu>
+              {/* The landing page has its own buttons (UX4). */}
+              {!welcome && (
+                <PlanMenu>
+                  <span className="spacer" />
+                  <NewPlanButton className="btn menu-new" onCleared={() => setMode('new')} />
+                  <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
+                  <ImportButton
+                    label="Import"
+                    className="btn menu-import"
+                    onLoaded={() => setStarted(true)}
+                  />
+                  {
+                    <>
+                      <ExportButton className="btn menu-export" />
+                      <button
+                        type="button"
+                        className="btn menu-settings"
+                        onClick={() => setView('settings')}
+                      >
+                        Settings
+                      </button>
+                      <p className="note phone-only">
+                        Export saves this plan as a file on this device. The file is not encrypted.
+                      </p>
+                    </>
+                  }
+                </PlanMenu>
+              )}
             </>
           )}
         </header>
         <SaveNotices />
         <ConfigNotice />
-        <main>{welcome ? <Welcome onStart={() => setStarted(true)} /> : <View />}</main>
+        <main>
+          {!welcome ? (
+            <View />
+          ) : mode === 'new' ? (
+            <NewPlanSteps onBack={() => setMode('landing')} onStarted={() => setMode('started')} />
+          ) : (
+            <Landing onNew={() => setMode('new')} onStarted={() => setMode('started')} />
+          )}
+        </main>
         {!welcome && BAR_TABS.has(view) && <ResultsBar />}
         <footer className="app-footer">
           <NotKeptNote />
           <span className="app-version">Version {__APP_VERSION__}</span>
+          <button type="button" className="link about-link" onClick={() => setAbout(true)}>
+            About this planner
+          </button>
         </footer>
       </div>
-      {firstRun && <FirstRunDialog onClose={() => setFirstRun(false)} />}
+      {about && <About onClose={() => setAbout(false)} />}
     </div>
   );
 }

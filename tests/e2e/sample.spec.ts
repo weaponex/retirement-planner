@@ -7,7 +7,6 @@ import { tab, waitForResults, planButton } from './helpers';
 
 test('the sample plan loads, runs and is still there after a reload', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'I understand' }).click();
   await page.getByRole('button', { name: 'Sample', exact: true }).click();
   await expect(page.locator('.household-names')).toHaveText('Alex and Sam');
   await waitForResults(page);
@@ -47,15 +46,11 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   // Starting a new plan empties it, Settings changes included, for good.
   await planButton(page, 'Start a new plan');
   await page.getByRole('dialog').getByRole('button', { name: 'Start a new plan' }).click();
-  await expect(
-    page.getByRole('heading', { name: /Plan your retirement in Ontario/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who is the plan for?' })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v2') ?? ''))
     .not.toContain('Alex');
   await page.reload();
-  await expect(
-    page.getByRole('heading', { name: /Plan your retirement in Ontario/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Sketch your retirement/ })).toBeVisible();
   await expect(page.locator('.household-names')).toHaveCount(0);
 });

@@ -9,11 +9,19 @@ export interface Couple {
   rrsp?: number;
 }
 
-/** Opens the app, closes the first-run dialog and starts a new plan. */
-export async function openApp(page: Page) {
+/**
+ * Opens the app on the landing page and starts (UX4): `new` (the default) takes
+ * New's two steps for a couple with no names; `sample` loads the sample plan.
+ */
+export async function openApp(page: Page, { start = 'new' }: { start?: 'new' | 'sample' } = {}) {
   await page.goto('./');
-  await page.getByRole('button', { name: 'I understand' }).click();
+  if (start === 'sample') {
+    await page.getByRole('button', { name: 'Sample', exact: true }).click();
+    return;
+  }
   await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('button', { name: /^The two of us/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
 }
 
 /** Clicks a plan button (New, Sample, Import, Export, Settings), opening the ⋯ menu first when it is folded (PH1, UX14). */

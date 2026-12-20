@@ -3193,3 +3193,172 @@ fieldset:disabled .choice-card {
 .info-note[hidden] {
   display: none;
 }
+
+/* The landing page and New's steps (UX4; mockup docs/designs/mockups/ux/landing.html). */
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1128px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 24px 24px 32px;
+  align-self: center;
+}
+.land-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.land-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.land-hero h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  margin: 0;
+}
+.land-kicker {
+  font-size: 12px;
+  color: var(--note);
+  margin: 0;
+}
+.land-greeting {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary);
+  margin: 0;
+}
+.land-chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.land-chart figcaption {
+  display: flex;
+  flex-direction: column;
+}
+.land-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.land-tiles,
+.land-actions,
+.land-more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.land-more {
+  grid-template-columns: repeat(2, 1fr);
+}
+.land-tile,
+.land-action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.land-action > button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.land-tile-title {
+  font-weight: 600;
+  margin: 0;
+}
+.land-tile-sub {
+  font-size: 13px;
+  color: var(--primary);
+  margin: 0;
+}
+.land-badges {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.land-badges li {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--quiet);
+  color: var(--ink-2);
+}
+.land-not {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+}
+.land-not p {
+  margin: 0;
+}
+.land-not p + p {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.new-steps {
+  max-width: 560px;
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+  margin: 24px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.new-steps h1 {
+  font-size: 28px;
+  margin: 0;
+}
+.new-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.new-choice {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--input-line);
+  border-radius: 12px;
+  background: var(--card);
+  cursor: pointer;
+}
+.new-choice:hover,
+.new-choice:focus-visible {
+  border-color: var(--primary);
+}
+.new-names {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.about-link {
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .land-hero,
+  .land-tiles,
+  .land-actions,
+  .land-more,
+  .new-choices {
+    grid-template-columns: 1fr;
+  }
+  .land-hero h1 {
+    font-size: 30px;
+  }
+}

@@ -1272,7 +1272,7 @@ The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-
 | UX-1 | Named colours and fonts, same values (UX3) | Every check green; the author compares before and after screenshots of each tab |
 | UX-2 | Done 2026-12-18. Looks compared (in mockups); Tailwind, shadcn/ui and the blue theme added; the app shell and Results rebuilt (UX13, UX14); layout mockups and text lists for the other screens | The author's dated approval of the look and each mockup page |
 | UX-3 | Done 2026-12-18. Text: keep / move / remove, ⓘ notes, FP Canada wording, names, notices (UX7, UX10, UX11) | Screens match the approved text lists |
-| UX-4 | Landing page, New steps, screenshots, About link (UX4 to UX6) | Landing e2e passes with no network request |
+| UX-4 | Done 2026-12-19. Landing page, New steps, screenshots, About link (UX4 to UX6) | Landing e2e passes with no network request |
 | UX-5 | Shared mark; Household switch and age pickers (UX8, UX9) | Accessible-description and picker tests pass |
 | UX-6 | Spending, Savings and Assets layouts; entry aids (UX12); tag `stage-ux` | The by-hand checks in [Stage UX files](#stage-ux-simpler-screens-files) |
 
@@ -4221,7 +4221,7 @@ Exit: every check green; each screen matches its approved text list. Built 2026-
 | `tests/e2e/landing.spec.ts` (new) | First visit shows the page with images and no network request; New creates a couple with names; Sample loads the sample; About opens; no sideways scroll at 393 px. |
 | `tests/e2e/no-network.spec.ts`, `phone.spec.ts`, `sample.spec.ts`, `scenarios.spec.ts`, `session.spec.ts`, `single.spec.ts` | Start through `openApp` instead of "I understand" and the welcome card. |
 
-Exit: every check green; `landing.spec.ts` passes.
+Exit: every check green; `landing.spec.ts` passes. Built 2026-12-19. Differences from this table: the landing page shows the balances chart beside the greeting and the income and estate charts in a row of their own; `renderApp` still starts on an empty plan, so screen tests take New's steps through a `newPlan` helper; and nothing reads `rp.disclaimer.seen` any more, though starting still sets it.
 
 ##### Step UX-5: shared mark and Household
 

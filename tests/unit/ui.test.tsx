@@ -62,18 +62,19 @@ const section = (title: string) =>
     }),
   );
 const spouse = (i: number) => screen.getByRole('region', { name: `Spouse ${i + 1}` });
+/** New on the landing page, then its two steps: a couple, no names (UX4). */
+const newPlan = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'New' }));
+  fireEvent.click(screen.getByRole('button', { name: /^The two of us/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+};
 
 describe('the app shell', () => {
-  it('opens an empty plan on the welcome screen, then the Household tab', () => {
+  it('opens an empty plan on the landing page, then the Household tab', () => {
     const { store } = renderApp();
-    expect(screen.getByRole('heading', { name: /Plan your retirement in Ontario/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Sketch your retirement/ })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Plan' })).toBeNull();
-    // Sample, New and Import, each with a tooltip that says what it does.
-    const welcome = screen.getByRole('heading', { name: /Plan your retirement/ }).parentElement!;
-    const buttons = within(welcome).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['Sample', 'New', 'Import']);
-    for (const b of buttons) expect(b.getAttribute('title')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     expect(screen.getByRole('region', { name: 'Spouse 1' })).toBeTruthy();
     expect(screen.getByText('Incomplete')).toBeTruthy();
     nav('Results');
@@ -115,7 +116,7 @@ describe('the app shell', () => {
     expect(store.getState().inputs.spouses[0]!.name).toBe('Alex');
   });
 
-  it('starts a new plan after confirming, back on the welcome screen', () => {
+  it('starts a new plan after confirming, on New’s first step', () => {
     const { store } = renderApp(completePlan());
     store.getState().setRule('federal.tfsa.annual_limit', 7500);
     nav('Spending');
@@ -130,7 +131,7 @@ describe('the app shell', () => {
     expect(store.getState().inputs.spouses.every((x) => x.birthYear === null)).toBe(true);
     expect(store.getState().inputs.ruleOverrides).toEqual({});
     expect(store.getState().view).toBe('household');
-    expect(screen.getByRole('heading', { name: /Plan your retirement in Ontario/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Who is the plan for?' })).toBeTruthy();
   });
 
   it('says when the browser can’t keep the plan, and offers another tab’s save (stage 7)', () => {
@@ -150,29 +151,10 @@ describe('the app shell', () => {
   });
 });
 
-describe('the first-run dialog', () => {
-  it('closes and remembers it was seen', () => {
-    renderApp(undefined, { firstRun: true });
-    fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
-    expect(localStorage.getItem('rp.disclaimer.seen')).toBe('1');
-    expect(screen.queryByRole('button', { name: 'I understand' })).toBeNull();
-  });
-
-  it('still closes when storage refuses the flag', () => {
-    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('private window');
-    });
-    renderApp(undefined, { firstRun: true });
-    fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
-    expect(screen.queryByRole('button', { name: 'I understand' })).toBeNull();
-    spy.mockRestore();
-  });
-});
-
 describe('Household', () => {
   it('writes inputs, fills the life expectancy target and explains its default', () => {
     const { store } = renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     const s = within(spouse(0));
     fireEvent.change(s.getByLabelText('Name'), { target: { value: 'Alex' } });
     expect((s.getByLabelText('Retires at age') as HTMLInputElement).disabled).toBe(true);
@@ -201,7 +183,7 @@ describe('Household', () => {
 
   it('shows the CPP default at the start age, takes an estimate, and works out pay from gross', () => {
     const { store } = renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     const s = within(spouse(1));
     const cpp = s.getByLabelText('CPP at 70 (monthly estimate)') as HTMLInputElement;
     expect(cpp.value).not.toBe('');
@@ -239,7 +221,7 @@ describe('Household', () => {
 describe('Savings', () => {
   it('starts with each account, takes balances in the table, and edits an account', () => {
     const { store } = renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     nav('Savings');
     open('Accounts');
     expect(screen.queryByText(/New TFSA room each year/)).toBeNull();
@@ -278,7 +260,7 @@ describe('Savings', () => {
 
   it('adds an account of a chosen type and owner', () => {
     const { store } = renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     nav('Savings');
     open('Accounts');
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
@@ -829,7 +811,7 @@ describe('the stage 5 review screens', () => {
 
   it('names what is missing where the Withdrawals chart would be', () => {
     const { store } = renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     nav('Retirement income');
     expect(
       screen.getByText(/The chart and the comparison appear once these are filled in/),
@@ -881,7 +863,7 @@ describe('the stage 5 review screens', () => {
 describe('the second stage 5 review screens', () => {
   it('uses one account mix for every account from its toggle', () => {
     const { store } = renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     nav('Savings');
     open('Accounts');
     fireEvent.click(screen.getByRole('button', { name: "Edit Spouse 1's RRSP" }));
@@ -909,7 +891,7 @@ describe('the second stage 5 review screens', () => {
 
   it('says the expected return needs a balance while every balance is $0', () => {
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
+    newPlan();
     nav('Savings');
     expect(screen.getByText('Expected return needs an account balance')).toBeTruthy();
     open('Returns and fees');
@@ -943,7 +925,7 @@ describe('Import (AR2-X2)', () => {
   const exported = () =>
     JSON.stringify({ schemaVersion: 1, inputs: setAt(completePlan(), 'spouses.0.name', 'Robin') });
 
-  it('loads a plan from the welcome screen', async () => {
+  it('loads a plan from the landing page', async () => {
     vi.useRealTimers();
     const { store } = renderApp();
     await choose(exported());

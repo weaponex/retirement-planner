@@ -25,7 +25,6 @@ async function createAndClone(page: Page) {
 
 test('create, clone, compare, load, reload, export and import scenarios', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'I understand' }).click();
   // The landing page offers no scenario, Settings or Export.
   await expect(page.getByRole('button', { name: /Scenario/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0);
@@ -86,6 +85,8 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
   ]);
   await planButton(page, 'Start a new plan');
   await page.getByRole('dialog').getByRole('button', { name: 'Start a new plan' }).click();
+  // New's first step; Back shows the landing page with Import (UX4).
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.locator('input[type="file"]').first().setInputFiles(file);
   await expect(head(page)).toHaveText('Sell the cottage');
 });
@@ -95,7 +96,6 @@ test.describe('on a phone', () => {
 
   test('the scenario controls fit and the comparison has no sideways scroll', async ({ page }) => {
     await page.goto('./');
-    await page.getByRole('button', { name: 'I understand' }).click();
     await page.getByRole('button', { name: 'Sample', exact: true }).click();
     await waitForResults(page);
     await createAndClone(page);

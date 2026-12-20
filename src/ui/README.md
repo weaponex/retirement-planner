@@ -8,15 +8,18 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 
 ## Interface
 
-- `App.tsx`: the header (the household's names, Load sample plan (stage 7,
-  replacing an open plan after a confirm), Start a new plan (an empty plan and the welcome
-  screen, after the same confirm), Import,
-  Export, which downloads the plan as a file (AR2-X1), Import with its replace and refusal
-  dialog (AR2-X2), and Settings; on Settings its own header with Back to plan), the save notices
-  (stage 7: a failed save or storage the browser won't keep, and another tab's save to reload or
-  keep), the config notice, the tab
-  bar with the Results badge, the welcome screen for an empty plan, the footer disclaimer and the
-  first-run dialog. `TABS`.
+- `App.tsx`: the header (the household's names, the scenario control, and the plan menu:
+  Start a new plan (after a confirm, New's steps), Load sample plan, Import, Export, which
+  downloads the plan as a file (AR2-X1), and Settings; on Settings its own header with Back to
+  plan), the save notices (stage 7), the config notice, the sidebar of tabs, the landing page
+  and New's steps for an empty plan (UX4), and the footer with "About this planner".
+- `planButtons.tsx`: `SampleButton`, `NewPlanButton`, `ImportButton` (each replacing an open
+  plan only after a confirm, AR2-X2), `ReplacesAll` and `useEmptyPlan` (no birth year, no
+  balance and no name entered, in every scenario).
+- `landing/`: `Landing` (the landing page; its text is in `content/landing.ts`, its images in
+  `landing/shots/`, made by `npm run landing:shots`), `NewPlanSteps` ("Just me" or "The two of
+  us", then the names; Start calls the store's `startPlan`) and `About`.
+- `tabLabels.ts`: `TABS` and `TAB_LABELS`, the tabs' names in order (UX11).
 - `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, an editor per
   kind with its mortgage and events, Add asset up to 6; Stage D: Add asset offers a home, cottage
   or rental only, each with "Borrowing against it" and mortgage renewals; a vehicle or "other"
@@ -85,7 +88,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 
 ## Side Effects
 
-- `App.tsx` reads and writes `rp.disclaimer.seen` in localStorage (failures are ignored) and
+- `landing/Landing.tsx` writes `rp.disclaimer.seen` in localStorage when Sample, New or
+  Import is used (failures are ignored); nothing reads it now. `App.tsx`
   focuses the input a link points to: one frame after the tab opens, the element with that
   `data-path`, whose first input, select or button takes the focus. A `Section` whose
   `focusPaths` holds the link's path opens first. `tabFor` (in `src/state/labels.ts` since Stage SC) sends start ages and conversion ages

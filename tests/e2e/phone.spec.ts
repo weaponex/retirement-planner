@@ -19,7 +19,6 @@ const TABS = [
 
 test('the sample plan on a phone', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'I understand' }).click();
   await page.getByRole('button', { name: 'Sample', exact: true }).click();
   await waitForResults(page);
 
@@ -72,7 +71,6 @@ test('the sample plan on a phone', async ({ page }) => {
 
 test('every Settings section fits a phone, with nothing cut off on the right', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'I understand' }).click();
   // Settings is in the plan menu once a plan is open (SC17).
   await page.getByRole('button', { name: 'Sample', exact: true }).click();
   await page.getByRole('button', { name: 'Plan menu' }).click();

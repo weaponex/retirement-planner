@@ -212,6 +212,8 @@ export interface PlanState {
    * scenario refuses the switch. Returns [] when done.
    */
   setHousehold(to: Household): HouseholdBlock[];
+  /** An empty plan for one person or two, with their names, open on Household (UX4). */
+  startPlan(opts: { people: 1 | 2; names: string[] }): void;
 }
 
 export function statusOf(
@@ -777,6 +779,14 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       setView(view, focus) {
         set({ view, focus });
+      },
+      startPlan({ people, names }) {
+        get().loadPlan(emptyPlan(cfg, now()));
+        if (people === 1) get().setHousehold('single');
+        names.slice(0, people).forEach((n, i) => {
+          if (n.trim()) get().setInput(`spouses.${i}.name`, n.trim());
+        });
+        set({ view: 'household', focus: undefined });
       },
       setHousehold(to) {
         const inputs = get().inputs;
