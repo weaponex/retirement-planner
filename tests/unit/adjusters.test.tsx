@@ -79,7 +79,7 @@ describe('Try a change on Results', () => {
 
     // The other tabs read the same plan.
     nav('Household');
-    const age = document.querySelector('[data-path="spouses.1.retirementYear"] input');
+    const age = document.querySelector('[data-path="spouses.1.retirementYear"] select');
     expect((age as HTMLInputElement).value).toBe('68');
   });
 

@@ -157,7 +157,7 @@ describe('Household', () => {
     newPlan();
     const s = within(spouse(0));
     fireEvent.change(s.getByLabelText('Name'), { target: { value: 'Alex' } });
-    expect((s.getByLabelText('Retires at age') as HTMLInputElement).disabled).toBe(true);
+    expect((s.getByLabelText('Retires at age') as HTMLSelectElement).disabled).toBe(true);
     fireEvent.change(s.getByLabelText('Birth year'), { target: { value: '1961' } });
     fireEvent.change(s.getByLabelText('Birth month'), { target: { value: '4' } });
     expect(s.getByText(/the age a person of 65/)).toBeTruthy();
@@ -166,8 +166,11 @@ describe('Household', () => {
     expect(s.getByText(/the age a man of 65/)).toBeTruthy();
     fireEvent.change(s.getByLabelText('Sex at birth'), { target: { value: 'F' } });
     expect(s.getByText(/the age a woman of 65/)).toBeTruthy();
-    fireEvent.change(s.getByLabelText('Retires at age'), { target: { value: '63' } });
-    expect(store.getState().inputs.spouses[0].retirementYear).toBe(2024);
+    // The picker offers only ages that fit (UX9): "Already retired", then next year's age on.
+    fireEvent.change(s.getByLabelText('Retires at age'), { target: { value: '70' } });
+    expect(store.getState().inputs.spouses[0].retirementYear).toBe(2031);
+    fireEvent.change(s.getByLabelText('Retires at age'), { target: { value: 'retired' } });
+    expect(store.getState().inputs.spouses[0].retirementYear).toBe(2026);
     fireEvent.change(s.getByLabelText('Retires at age'), { target: { value: '' } });
     expect(store.getState().inputs.spouses[0].retirementYear).toBeNull();
     fireEvent.change(s.getByLabelText('Birth month'), { target: { value: '' } });
@@ -1246,17 +1249,26 @@ describe('Assets (Stage A)', () => {
 });
 
 describe('one person (Stage S, SS10–SS12)', () => {
-  it('switches to "Just me", refusing first with a link to what spouse 2 owns', () => {
+  it('removes Spouse 2 after a confirm, refusing first with a link to what spouse 2 owns', () => {
     const { store } = renderApp(setAt(completePlan(), 'spouses.1.name', 'Sam'));
     act(() => store.getState().addAccount('tfsa', 1));
     act(() => store.getState().setInput('accounts.tfsa-1-1.balanceToday', 5_000));
-    fireEvent.click(screen.getByLabelText('Just me'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Sam' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Plan for one person?' })).getByRole('button', {
+        name: 'Remove Sam',
+      }),
+    );
     expect(screen.getByRole('alert').textContent).toContain('owned by spouse 2');
     fireEvent.click(screen.getByRole('button', { name: "Sam's TFSA" }));
     expect(store.getState()).toMatchObject({ view: 'savings', focus: 'accounts.tfsa-1-1' });
     act(() => store.getState().removeAccount('tfsa-1-1'));
     nav('Household');
-    fireEvent.click(screen.getByLabelText('Just me'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Sam' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(store.getState().inputs.spouses).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Sam' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove Sam' }));
     expect(store.getState().inputs.spouses).toHaveLength(1);
     expect(screen.queryByRole('region', { name: 'Spouse 2' })).toBeNull();
     expect(screen.getByRole('region', { name: 'You' })).toBeTruthy();
@@ -1270,7 +1282,7 @@ describe('one person (Stage S, SS10–SS12)', () => {
     });
     expect(within(survivor).getByLabelText(/^Yearly increase/)).toBeTruthy();
     expect(screen.getByText('Alex')).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('The two of us'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a spouse' }));
     expect(screen.getByRole('region', { name: 'Spouse 2' })).toBeTruthy();
   });
 

@@ -1273,7 +1273,7 @@ The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-
 | UX-2 | Done 2026-12-18. Looks compared (in mockups); Tailwind, shadcn/ui and the blue theme added; the app shell and Results rebuilt (UX13, UX14); layout mockups and text lists for the other screens | The author's dated approval of the look and each mockup page |
 | UX-3 | Done 2026-12-18. Text: keep / move / remove, ⓘ notes, FP Canada wording, names, notices (UX7, UX10, UX11) | Screens match the approved text lists |
 | UX-4 | Done 2026-12-19. Landing page, New steps, screenshots, About link (UX4 to UX6) | Landing e2e passes with no network request |
-| UX-5 | Shared mark; Household switch and age pickers (UX8, UX9) | Accessible-description and picker tests pass |
+| UX-5 | Done 2026-12-22. Shared mark; Household switch and age pickers (UX8, UX9) | Accessible-description and picker tests pass |
 | UX-6 | Spending, Savings and Assets layouts; entry aids (UX12); tag `stage-ux` | The by-hand checks in [Stage UX files](#stage-ux-simpler-screens-files) |
 
 Each step deploys when it lands, so each one leaves the app usable. No step removes a way to do something before its replacement is in.
@@ -4243,7 +4243,7 @@ Exit: every check green; `landing.spec.ts` passes. Built 2026-12-19. Differences
 | `tests/e2e/helpers.ts` (`enterCouple`), `tests/e2e/single.spec.ts` | `selectOption` instead of `fill` for the two ages. |
 | `tests/e2e/scenarios.spec.ts`, `phone.spec.ts` | The link and the key. |
 
-Exit: every check green.
+Exit: every check green. Built 2026-12-22. Two choices made while building: retiring at the current age means retiring this year, which is what "Already retired" stores, so the retirement picker lists ages from the current age + 1 (the Results slider, which is for a future retirement, does the same); and "Remove Spouse 2" names the spouse ("Remove Sam") and asks first, saying it applies to every scenario when there are two or more. The shared outline's colour is `--shared` (#7c3aed) in `theme.css`.
 
 ##### Step UX-6: layouts and entry aids (tag `stage-ux`)
 

@@ -26,9 +26,10 @@ export function AgeInput({ path, label, term, hint, info, min, max }: AgeInputPr
   const setInput = usePlan((s) => s.setInput);
   return (
     <Field label={label} term={term} hint={hint} info={info} path={path}>
-      {(id) => (
+      {(id, describedBy) => (
         <input
           id={id}
+          aria-describedby={describedBy}
           type="number"
           inputMode="numeric"
           min={min}

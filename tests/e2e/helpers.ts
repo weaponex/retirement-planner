@@ -47,7 +47,6 @@ export async function enterCouple(page: Page, c: Couple = {}) {
   const [b0, b1] = c.birthYears ?? [1961, 1963];
   await tab(page, 'Household');
   const spouse = (i: number) => page.getByRole('region', { name: `Spouse ${i + 1}` });
-  const year = String(new Date().getFullYear());
   for (const [i, name, born, month, sex, cpp] of [
     [0, 'Alex', b0, '4', 'M', '1400'],
     [1, 'Sam', b1, '9', 'F', '1000'],
@@ -60,9 +59,11 @@ export async function enterCouple(page: Page, c: Couple = {}) {
     await s.getByLabel('Birth month').selectOption(month);
     await s.getByLabel('Birth year').fill(String(born));
     await s.getByLabel('Sex at birth').selectOption(sex);
-    // Already retired: retires at this year's age.
-    await s.getByLabel('Retires at age').fill(String(Number(year) - born));
-    if (c.targets) await s.getByLabel(/^Life expectancy target/).fill(String(c.targets[i]));
+    // Already retired: retires this year (UX9's picker).
+    await s.getByLabel('Retires at age').selectOption('retired');
+    if (c.targets) {
+      await s.getByLabel(/^Life expectancy target/).selectOption(String(c.targets[i]));
+    }
     await s.getByLabel('CPP at 70 (monthly estimate)', { exact: true }).fill(cpp);
   }
 

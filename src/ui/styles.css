@@ -177,6 +177,30 @@ p {
   font-size: 12px;
   color: var(--note);
 }
+/* A field that is the same in every scenario (UX8): an outline and a link mark. */
+.field.shared input,
+.field.shared select {
+  border-color: var(--shared);
+  box-shadow: 0 0 0 1px var(--shared);
+}
+.link-icon {
+  color: var(--shared);
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+.shared-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--note);
+}
+.shared-key .link-icon {
+  margin-left: 0;
+}
+.household-switch {
+  margin-top: 4px;
+}
 .chip {
   font: inherit;
   font-size: 12px;

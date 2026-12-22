@@ -6,6 +6,7 @@ import { GLOSSARY } from '../content/glossary';
 import { getAt } from '../../state/draft';
 import { usePlan } from '../../state/react';
 import { isSharedPath } from '../../state/scenarios';
+import { LinkIcon } from './LinkIcon';
 
 export interface FieldProps {
   label: string;
@@ -16,7 +17,8 @@ export interface FieldProps {
   info?: ReactNode | undefined;
   /** The input path, to show the readiness message for it. */
   path?: string | undefined;
-  children: (id: string) => ReactNode;
+  /** `describedBy`: the hidden "Same in every scenario" for a shared field (UX8). */
+  children: (id: string, describedBy: string | undefined) => ReactNode;
 }
 
 /** The ⓘ button and its note, shared by fields, section headings and charts (UX10). */
@@ -49,6 +51,7 @@ export function useInfo(info: ReactNode | undefined, about: string) {
 
 export function Field({ label, term, hint, info, path, children }: FieldProps) {
   const id = useId();
+  const sharedId = useId();
   // An empty field shows its message only once it was edited or linked to;
   // a value that breaks a rule shows it at once.
   const message = usePlan((s) => {
@@ -68,24 +71,24 @@ export function Field({ label, term, hint, info, path, children }: FieldProps) {
       (tip ?? info)
     );
   const { button, note } = useInfo(more, label);
-  // With 2 or more scenarios a shared field says so before it is edited (SC3).
+  // With 2 or more scenarios a shared field is marked before it is edited (SC3, UX8).
   const shared =
     usePlan((s) => s.scenarios.length >= 2) && path !== undefined && isSharedPath(path);
   return (
-    <div className="field" data-path={path}>
+    <div className={shared ? 'field shared' : 'field'} data-path={path}>
       <div className="field-label">
         <label htmlFor={id}>{label}</label>
+        {shared && <LinkIcon />}
         {button}
       </div>
-      {children(id)}
-      {note}
-      {(hint || shared) && (
-        <div className="hint">
-          {hint}
-          {hint && shared ? ' ' : ''}
-          {shared && <span className="same-everywhere">Same in every scenario</span>}
-        </div>
+      {shared && (
+        <span id={sharedId} className="sr-only">
+          Same in every scenario
+        </span>
       )}
+      {children(id, shared ? sharedId : undefined)}
+      {note}
+      {hint && <div className="hint">{hint}</div>}
       <div className="message" role={message ? 'alert' : undefined}>
         {message ?? ''}
       </div>
@@ -102,8 +105,14 @@ export function TextInput({ path, label }: { path: string; label: string }) {
   const setInput = usePlan((s) => s.setInput);
   return (
     <Field label={label} path={path}>
-      {(id) => (
-        <input id={id} type="text" value={value} onChange={(e) => setInput(path, e.target.value)} />
+      {(id, describedBy) => (
+        <input
+          id={id}
+          type="text"
+          aria-describedby={describedBy}
+          value={value}
+          onChange={(e) => setInput(path, e.target.value)}
+        />
       )}
     </Field>
   );

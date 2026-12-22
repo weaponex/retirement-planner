@@ -1,4 +1,4 @@
-// CUJ 8 (Stage S, SS13): a widowed person plans alone. "Just me" is refused
+// CUJ 8 (Stage S, SS13): a widowed person plans alone. Removing spouse 2 is refused
 // while spouse 2 owns an account, with a link to it; once it is removed, the
 // plan is for one person, with a CPP survivor benefit, one person's tax and no
 // survivor section on the Estate tab.
@@ -13,7 +13,8 @@ test('a widowed person plans alone', async ({ page }) => {
   await openSection(page, 'Accounts');
   await page.getByLabel("Spouse 2's TFSA balance").fill('10000');
   await tab(page, 'Household');
-  await page.getByText('Just me', { exact: true }).click();
+  await page.getByRole('button', { name: 'Remove Spouse 2' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove Spouse 2' }).click();
   const refusal = page.getByRole('alert');
   await expect(refusal).toContainText('owned by spouse 2');
   await refusal.getByRole('button', { name: "Spouse 2's TFSA" }).click();
@@ -21,7 +22,8 @@ test('a widowed person plans alone', async ({ page }) => {
 
   // Now the plan is for one person.
   await tab(page, 'Household');
-  await page.getByText('Just me', { exact: true }).click();
+  await page.getByRole('button', { name: 'Remove Spouse 2' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove Spouse 2' }).click();
   await expect(page.getByRole('region', { name: 'Spouse 2' })).toHaveCount(0);
   const you = page.getByRole('region', { name: 'You' });
   const born = 1958;
@@ -29,7 +31,7 @@ test('a widowed person plans alone', async ({ page }) => {
   await you.getByLabel('Birth month').selectOption('6');
   await you.getByLabel('Birth year').fill(String(born));
   await you.getByLabel('Sex at birth').selectOption('F');
-  await you.getByLabel('Retires at age').fill(String(new Date().getFullYear() - born));
+  await you.getByLabel('Retires at age').selectOption('retired');
   await you.getByLabel('CPP at 70 (monthly estimate)', { exact: true }).fill('900');
   await page
     .getByRole('region', { name: 'Paid to you as a survivor' })

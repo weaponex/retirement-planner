@@ -34,6 +34,12 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
   await expect(page.getByText('Scenario 1')).toHaveCount(0);
   await createAndClone(page);
 
+  // Two scenarios: the key in the header and the mark on shared fields (UX8).
+  await expect(page.locator('.shared-key')).toHaveText('Same in every scenario');
+  await tab(page, 'Household');
+  const name = page.getByRole('region', { name: 'Spouse 1' }).getByLabel('Name');
+  await expect(name).toHaveAccessibleDescription('Same in every scenario');
+
   // One change in the copy.
   await tab(page, 'Estate');
   const goal = page.getByLabel('Legacy goal', { exact: true });

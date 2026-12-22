@@ -32,11 +32,12 @@ export function CurrencyInput({ path, label, term, hint, info, suffix }: Currenc
   const shown = editing ?? (value === null || value === undefined ? '' : commas.format(value));
   return (
     <Field label={label} term={term} hint={hint} info={info} path={path}>
-      {(id) => (
+      {(id, describedBy) => (
         <span className="with-unit">
           <span className="unit">$</span>
           <input
             id={id}
+            aria-describedby={describedBy}
             inputMode="decimal"
             value={shown}
             onFocus={() => setEditing(value === null || value === undefined ? '' : String(value))}

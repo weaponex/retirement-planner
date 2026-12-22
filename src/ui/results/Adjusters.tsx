@@ -9,10 +9,9 @@ import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import { InfoNote } from '../inputs/Field';
+import { retirementAges } from '../../state/ages';
 import { activeMonthly } from '../tabs/spendingTotals';
 
-const MIN_RETIREMENT_AGE = 40;
-const MAX_RETIREMENT_AGE = 80;
 const SPENDING_STEP = 50;
 const SPENDING_MIN_TOP = 5_000;
 const SPENDING_TOP_ROUND = 500;
@@ -54,16 +53,18 @@ function RetireSlider({
   pending: number | undefined;
   onMove: (age: number) => void;
 }) {
-  const s = usePlan((st) => st.inputs.spouses[i]!);
+  const draft = usePlan((st) => st.inputs);
+  const s = draft.spouses[i]!;
   const start = usePlan((st) => st.inputs.planStartYear);
   const name = useSpouseName(i);
   if (s.birthYear === null || s.retirementYear === null || start === null) return null;
   if (s.retirementYear <= start) return null;
   const applied = s.retirementYear - s.birthYear;
   const age = pending ?? applied;
-  const min = Math.max(MIN_RETIREMENT_AGE, start - s.birthYear + 1);
-  const target = s.lifeExpectancyTarget ?? MAX_RETIREMENT_AGE + 1;
-  const max = Math.max(min, Math.min(MAX_RETIREMENT_AGE, target - 1));
+  // The same ages as Household's picker (UX9), from next year on: the slider is for a future retirement.
+  const range = retirementAges(draft, i)!;
+  const min = range.from + 1;
+  const max = Math.max(min, range.to);
   const label = single ? 'Retire sooner or later' : `Retire sooner or later · ${name}`;
   return (
     <label className="adjuster">

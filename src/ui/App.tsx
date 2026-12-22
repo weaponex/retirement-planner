@@ -11,6 +11,7 @@ import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice } from './results/ConfigNotice';
 import { ResultsBar } from './results/ResultsBar';
 import { AppSidebar } from './AppSidebar';
+import { LinkIcon } from './inputs/LinkIcon';
 import { About } from './landing/About';
 import { Landing } from './landing/Landing';
 import { NewPlanSteps } from './landing/NewPlanSteps';
@@ -256,6 +257,7 @@ function HouseholdNames() {
  */
 function ScenarioControl({ withDot }: { withDot: boolean }) {
   const name = usePlan((s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? '');
+  const many = usePlan((s) => s.scenarios.length >= 2);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -270,6 +272,11 @@ function ScenarioControl({ withDot }: { withDot: boolean }) {
         </span>
       )}
       {name && <span className="scenario-name-head">{name}</span>}
+      {many && (
+        <span className="shared-key">
+          <LinkIcon /> Same in every scenario
+        </span>
+      )}
       <button
         ref={button}
         type="button"

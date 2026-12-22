@@ -2,7 +2,7 @@
 // two of us" (S2), one card per person, fields in pairs, and for one person
 // the survivor income already being paid (S1).
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CHOICE_NAMES } from '../results/differenceFormat';
+import { createPortal } from 'react-dom';
 import { cppAtStartFrom65 } from '../../engine/benefits/residence';
 import { rebaseConfig } from '../../engine/config/load';
 import { planValue } from '../../engine/config/read';
@@ -10,15 +10,15 @@ import { MONTHS_PER_YEAR } from '../../engine/constants';
 import { payFromGross } from '../../engine/tax/payroll';
 import { money, percent } from '../../state/format';
 import { usePlan } from '../../state/react';
-import type { Household, HouseholdBlock } from '../../state/store';
+import type { HouseholdBlock } from '../../state/store';
 import { tabFor } from '../../state/labels';
 import { bundledConfig, planConfig } from '../config';
-import { AgeInput, parseWhole } from '../inputs/AgeInput';
+import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { Field, TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
-import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { useSpouseName } from '../common';
+import { LifeExpectancyPicker, RetirementAgePicker } from '../inputs/AgePicker';
 import { usePhone } from '../phone';
 
 const MONTHS = [
@@ -52,40 +52,6 @@ function usePlanConfig() {
   );
 }
 
-/** "Retires at age": the plan keeps the year, the screen shows the age (AR-H1). */
-function RetirementAge({ i }: { i: 0 | 1 }) {
-  const p = `spouses.${i}`;
-  const birthYear = usePlan((st) => st.inputs.spouses[i]!.birthYear);
-  const year = usePlan((st) => st.inputs.spouses[i]!.retirementYear);
-  const setInput = usePlan((st) => st.setInput);
-  return (
-    <Field
-      label="Retires at age"
-      path={`${p}.retirementYear`}
-      hint={birthYear === null ? 'Enter the birth year first.' : undefined}
-    >
-      {(id) => (
-        <input
-          id={id}
-          type="number"
-          inputMode="numeric"
-          min={40}
-          max={80}
-          disabled={birthYear === null}
-          value={birthYear !== null && year !== null ? year - birthYear : ''}
-          onChange={(e) => {
-            const age = parseWhole(e.target.value);
-            setInput(
-              `${p}.retirementYear`,
-              age === null || birthYear === null ? null : birthYear + age,
-            );
-          }}
-        />
-      )}
-    </Field>
-  );
-}
-
 /**
  * The CPP estimate at the age CPP starts (AR-H2). Empty shows the default: the
  * average CPP at 65 moved to the start age.
@@ -114,11 +80,12 @@ function CppEstimate({ i, info }: { i: 0 | 1; info?: ReactNode }) {
       }
       info={info}
     >
-      {(id) => (
+      {(id, describedBy) => (
         <span className="with-unit">
           <span className="unit">$</span>
           <input
             id={id}
+            aria-describedby={describedBy}
             inputMode="decimal"
             value={shown}
             onFocus={() => setEditing(own === null ? '' : String(Math.round(own)))}
@@ -202,7 +169,7 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
       <TextInput path={`${p}.name`} label="Name" />
       <div className="grid-2">
         <Field label="Born" path={`${p}.birthYear`}>
-          {(id) => (
+          {(id, describedBy) => (
             <span className="born">
               <select
                 aria-label="Birth month"
@@ -220,6 +187,7 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
               </select>
               <input
                 id={id}
+                aria-describedby={describedBy}
                 aria-label="Birth year"
                 inputMode="numeric"
                 placeholder="Year"
@@ -235,9 +203,10 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
           )}
         </Field>
         <Field label="Sex at birth" path={`${p}.sexAtBirth`}>
-          {(id) => (
+          {(id, describedBy) => (
             <select
               id={id}
+              aria-describedby={describedBy}
               value={s.sexAtBirth ?? ''}
               onChange={(e) => setInput(`${p}.sexAtBirth`, e.target.value || null)}
             >
@@ -247,11 +216,9 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
             </select>
           )}
         </Field>
-        <RetirementAge i={i} />
-        <AgeInput
-          path={`${p}.lifeExpectancyTarget`}
-          label="Life expectancy target"
-          term="life expectancy target"
+        <RetirementAgePicker i={i} />
+        <LifeExpectancyPicker
+          i={i}
           info={
             (age !== undefined
               ? `The default is the age ${who} of ${age} has a 25% chance of reaching.`
@@ -288,26 +255,41 @@ function SpouseCard({ i }: { i: 0 | 1 }) {
   );
 }
 
-/** "Just me" or "The two of us", with what stops the switch to one person (S2). */
-function HouseholdChoice() {
+/**
+ * "Add a spouse" or "Remove Spouse 2", at the bottom of Household (UX9), with
+ * what stops the switch to one person (S2). Removing asks first; it applies to
+ * every scenario (SC3).
+ */
+function HouseholdSwitch() {
   const single = usePlan((st) => st.inputs.spouses.length === 1);
+  const second = useSpouseName(1);
   const setHousehold = usePlan((st) => st.setHousehold);
   const setView = usePlan((st) => st.setView);
   const openScenario = usePlan((st) => st.openScenario);
   const many = usePlan((st) => st.scenarios.length >= 2);
   const [blocks, setBlocks] = useState<HouseholdBlock[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const remove = () => {
+    setConfirm(false);
+    setBlocks(setHousehold('single'));
+  };
   return (
-    <section className="card" aria-label="Who the plan is for">
-      <SegmentedChoice<Household>
-        legend="Who the plan is for"
-        options={[
-          { value: 'single', label: CHOICE_NAMES.household.single },
-          { value: 'couple', label: CHOICE_NAMES.household.couple },
-        ]}
-        value={single ? 'single' : 'couple'}
-        onChange={(v) => setBlocks(setHousehold(v))}
-      />
-      {many && <p className="hint same-everywhere">Same in every scenario</p>}
+    <section className="household-switch" aria-label="Who the plan is for">
+      {single ? (
+        <p className="note">
+          <button type="button" className="link" onClick={() => setBlocks(setHousehold('couple'))}>
+            Add a spouse
+          </button>{' '}
+          · if you’re planning as a couple
+        </p>
+      ) : (
+        <p className="note">
+          <button type="button" className="link" onClick={() => setConfirm(true)}>
+            Remove {second}
+          </button>{' '}
+          · if you’re planning on your own
+        </p>
+      )}
       {blocks.length > 0 && !single && (
         <div className="household-blocks" role="alert">
           <p>
@@ -333,6 +315,32 @@ function HouseholdChoice() {
           </ul>
         </div>
       )}
+      {confirm &&
+        createPortal(
+          <div className="dialog-backdrop">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="remove-spouse-title"
+              className="dialog"
+            >
+              <h2 id="remove-spouse-title">Plan for one person?</h2>
+              <p>
+                {second}’s details leave the plan{many ? ', in every scenario' : ''}. The plan is
+                then taxed as one person, with no survivor.
+              </p>
+              <div className="row">
+                <button type="button" className="btn-primary" onClick={remove}>
+                  Remove {second}
+                </button>
+                <button type="button" className="btn" onClick={() => setConfirm(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }
@@ -394,11 +402,11 @@ export function HouseholdTab() {
     );
   return (
     <div className="content">
-      <HouseholdChoice />
       <div className="spouse-cards">
         {card(0)}
         {single ? <SurvivorIncome /> : card(1)}
       </div>
+      <HouseholdSwitch />
     </div>
   );
 }

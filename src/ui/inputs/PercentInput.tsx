@@ -40,10 +40,11 @@ export function PercentInput({ path, label, stored, term, hint, info, negate }: 
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <Field label={label} term={term} hint={hint} info={info} path={path}>
-      {(id) => (
+      {(id, describedBy) => (
         <span className="with-unit">
           <input
             id={id}
+            aria-describedby={describedBy}
             inputMode="decimal"
             value={editing ?? shownPercent(value, stored)}
             onFocus={() => setEditing(shownPercent(value, stored))}
