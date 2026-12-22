@@ -446,6 +446,115 @@ The review in [docs/reviews/2026-12-17/](docs/reviews/2026-12-17/) led the autho
 11. Live charts: build-time snapshot or a separate live run? Sample as a tour or a plain load?
 12. How many look-and-feel options, whether parts can be mixed, and whether a second round is allowed.
 
+### Future plans (amendment, 2026-12-22; designed as Stage EV)
+
+Designed 2026-12-22 in [the design](docs/designs/retirement-planner.md) (decisions EV1 to EV16).
+
+**The problem.** Future plans are hidden inside the property cards on the Assets tab: a later purchase, a sale and a downsize. The planner also has no way to model other future events: a renovation, an inheritance, a life insurance payout, or anything users suggest later. The author wants these on their own tab so they are easy to find, without crowding the view of what is owned today.
+
+**The idea as the author framed it.**
+- A new **Future plans** tab between Assets and Estate. It shows every event by year, with an Add button for each kind.
+- The **Assets** tab keeps only the properties owned at the plan start (real estate only) and what they cost every year: value, original cost, growth, property tax, insurance, upkeep, utilities, rent, the mortgage and its renewals, and the HELOC or reverse mortgage.
+- Event kinds in the first version:
+  - **purchase, sale and downsize**, moved from Assets;
+  - **renovation**;
+  - **inheritance**, of cash or a property;
+  - **life insurance**;
+  - a generic **extra cost** and a generic **extra money in**.
+- Every event is timed by a calendar year or by a spouse's age. Results charts get a labelled marker for each event.
+
+Seven review lenses read the idea and the code with no knowledge of this conversation ([full report](docs/reviews/2026-12-22/future_plans_brainstorm_review.md)). They found 8 blockers, 16 majors and 14 minors. The author kept the full scope and settled each blocker below; the points were checked against the code.
+
+#### Problems that blocked building as stated, and how each was settled
+
+1. **How a cost is paid was described wrongly.** A purchase is paid from savings, and what savings can't cover becomes interest-free purchase debt (A9, `src/engine/solver/yearSolve.ts:778`). A HELOC is drawn only for other shortfalls, across properties in list order (D4), and never while anyone works (A28). Settled: purchases keep A9, so no existing result changes. New costs (renovation, extra cost) follow the spending rule:
+   1. savings pay first;
+   2. then any unused HELOC room that is not the borrowed-to-invest part (D20);
+   3. then a **new loan** covers the rest, and a notice says so.
+2. **A planned HELOC draw had no loan model.** Settled: there is no "borrow on purpose" amount. The new loan from point 1 is repaid the way the ordinary HELOC is: from money left over in later years (D3), else at a sale or from the estate. Its rate is the HELOC rate of the property the cost is tied to; otherwise the first property with a HELOC, in list order; with no HELOC at all, the event asks for a rate.
+3. **Goal 1 and the new loan.** A loan that is always there could hide a cost the household can't afford. Settled: Goal 1 passes while the household pays the new loan's interest. A year in which they must borrow more to pay that interest fails Goal 1.
+4. **Moving the stored data would clash with the protected test files.** The reference plans and their independent calculators store sale, downsize and purchase on each property and read them without a loader. Settled with a decision framework: first the user-visible difference, then the risk to existing results, then whether the choice can be undone, then the cost of future kinds, then the cost now. Sale, downsize and purchase **stay stored on each property**; Future plans is a view that edits the same fields, and Assets hides them. Moving them into an event list later stays possible.
+5. **One property list.** A property bought or inherited later stays in the one property list, marked with the year it arrives, and is hidden on Assets. Future plans shows and edits it completely, costs included. Property order and ids, which drive HELOC draw order and the reference column names, don't change.
+6. **New result figures would change the protected reference tables**, whose columns come from every field of a year's result. New figures go into a part of the result the reference tests don't compare.
+7. **Timing.** Saved files use "at the first death" and "when care starts" for sales. One shared "When" serves every event kind: a year, a spouse's age, at the first death, or when care starts.
+8. **Shared and per-scenario events in one list don't fit how shared fields work**, and sharing would block "what if the inheritance never comes?" and "buy the policy or not?". Settled: **every event is per scenario**. The brainstorm assumed an existing "Apply to other scenarios" button; it was deferred in Stage SC (SC4) and never built. The author added a **Copy to other scenarios** button on each event instead (2026-12-22).
+9. **Units.** Every plan amount is in today's dollars. Settled: life insurance payouts and premiums are fixed dollars, as on the policy, with no inflation. Every other event amount is in today's dollars.
+
+#### Event rules settled with the author
+
+- **Renovation:**
+  - the cost, plus a required "adds to value" amount with no default (so nobody assumes $0 by accident);
+  - the added value raises the property's value from that year and grows with it;
+  - on a cottage or rental the full cost is also added to its tax cost.
+- **Inheritance:**
+  - cash or a property, with a named recipient;
+  - cash arrives like sale money (it pays the year's needs and repays HELOCs before anything is saved, D3);
+  - an inherited property enters at its value then, which is also its tax cost, and can be kept or sold in a set year.
+- **Life insurance:**
+  - the amount, who is insured, a yearly premium and an optional end age (term; blank means permanent);
+  - joint policies paying at the first or the second death;
+  - paid tax-free at the insured's death to the survivor, otherwise always to a named beneficiary outside probate;
+  - the Spending "Life insurance" category is removed, and older files move its amount to another spending line so results don't change;
+  - a notice shows when a term policy ends before the insured's planned death.
+- **Early death stress test.** A fourth stress test, "Early death", with its age in Settings like the others. It changes Goal 3 for existing plans, since a plan that passes three tests today can fail the fourth.
+- **Extra cost and extra money in:**
+  - a name, an amount, and optional "repeats every N years until" a year or age;
+  - money in can be taxable as ordinary income of a chosen spouse (no pension credit, no CPP contributions);
+  - repeating money in can "grow with inflation". This reverses O16 (no general other-income stream), dated 2026-12-22.
+- **After a death:** events still happen. An age works out to a calendar year, and money or property for the spouse who died goes to the survivor, or to the estate after the second death.
+- **Results:** labelled markers on the year axis of the Results charts.
+
+#### Problems to settle in the design
+
+- **Order of events within a year:** sales before purchases, as today; where renovations, money in and the new loan fit.
+- **Today's HELOC has no interest test.** It can lend for living costs with no Goal 1 effect, while the new loan fails Goal 1 once it borrows for its own interest. Decide whether the HELOC should follow the same rule; until then this is a known inconsistency.
+- **Rental improvements and interest:** interest on money borrowed to improve a rental is deductible (Income Tax Act s. 20(1)(c)), and the rule needs a cited source in config.
+- **Notices:** an event that can't happen (for example dated after both deaths) shows a notice instead of being skipped silently.
+- **Removing spouse 2** checks every event that names them.
+- **Checks and exports:** the integrity checks, audit workbook and export cover the new fields.
+- **Decisions to record with dates:** the Non-Goal "one-time events such as selling a home" and the inheritance Non-Goal, O16, D1 and D7 (planned draws stay excluded; the new loan is not a planned draw), and D8 (a repeating extra cost can model a vehicle replacement as spending). Decision ids for this amendment use the prefix **EV**.
+- **Chart markers:** one reviewer reports the A15 sale markers no longer exist in the chart code; check before building markers.
+
+#### Smaller points
+
+- Name the sections by what they hold: Property, Money in, Money out, Insurance.
+- A review lens suggests running the G-UX13 re-test with family and friends before adding this much. The author kept the full scope.
+
+#### The ideal final result (inventive lens)
+
+Future plans is a view over one set of records, so nothing is stored twice and no saved file has to change shape. Every event, old or new, is timed the same way and is compared across scenarios like any other input.
+
+#### Goals and non-goals for this amendment
+
+- **Goals:**
+  - Every future event is on one tab, in year order.
+  - The Assets tab shows only what is owned at the plan start and its yearly costs.
+  - Renovations, inheritances, life insurance and generic costs and money in can be modelled.
+  - Old plan files load with the same results, except where the Early death stress test changes Goal 3.
+- **Non-goals:**
+  - Planned HELOC draws (D1 stands).
+  - Moving the stored sale, downsize and purchase data.
+  - Sharing events across scenarios.
+  - Vehicles or other non-real-estate assets.
+
+#### Alternatives weighed
+
+- **A section at the bottom of Assets, or a tab after Household.** Rejected by author: a tab between Assets and Estate.
+- **Only generic cost and money in, or only named kinds.** Rejected by author: both named kinds and generic ones.
+- **A renovation as money spent only, or always adding its full cost to value.** Rejected by author: a required "adds to value" amount.
+- **Paying new costs by the purchase rule (A9 debt), or a choice per event.** Rejected by author: the spending rule with a new loan.
+- **A "borrow on the HELOC" amount, or a scheduled loan.** Rejected by author: a new loan only when savings and HELOC room run out.
+- **Goal 1 always passing, or failing whenever the new loan is used.** Rejected by author: it fails only when interest is borrowed.
+- **A "borrowing rate" setting, or a rate on each event.** Rejected by author: the HELOC's rate.
+- **Moving sale, downsize and purchase into an event list with a converter.** Rejected by author: it rewrites the most-tested engine code and adds a converter to keep forever; storage stays, and Future plans is a view.
+- **Future properties edited on Assets.** Rejected by author: they are edited completely on Future plans.
+- **Inheritance and life insurance shared across scenarios.** Rejected by author after the review: every event is per scenario.
+- **An inflation switch on every amount.** Rejected by author: life insurance fixed, everything else in today's dollars.
+- **Premiums under Spending, or the Spending category kept.** Rejected by author: premiums on the policy and the category removed.
+- **A choice of beneficiary or estate.** Rejected by author: always a named beneficiary.
+- **Events skipped after a death, or a choice per event.** Rejected by author: they still happen.
+- **Limiting taxable money in to one-off amounts.** Rejected by author: O16 is closed, with an inflation option.
+
 ## Goals vs. Non-Goals
 
 * **In-Scope Goals:**

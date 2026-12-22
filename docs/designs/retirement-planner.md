@@ -114,6 +114,37 @@ A first-time tester has to read a lot before knowing what to enter. The features
 Some text prevents real mistakes: spending is after tax and in today's dollars, asset costs must not be counted twice, a later CPP start means bigger payments. Some on-screen items also carry rules the design promised: telling the user which fields every scenario shares (SC3), showing the tax year in use (G9), and having the user acknowledge that the tool is not advice (RA7). This stage changes how those promises are kept, through dated decisions; it doesn't drop them silently.
 
 
+### Future plans (Stage EV)
+
+Source: the "Future plans" amendment of 2026-12-22 in [concepts_brief.md](../../concepts_brief.md), reviewed in [docs/reviews/2026-12-22/](../reviews/2026-12-22/future_plans_brainstorm_review.md).
+
+Stage EV adds a **Future plans** tab between Assets and Estate. It lists, in year order, everything the plan expects to happen later:
+
+* the purchase, sale and downsize of a property, which today are hidden inside the property cards on Assets;
+* five new kinds of event: a **renovation**, an **inheritance** (cash or a property), **life insurance**, an **extra cost** and an **extra money in**.
+
+The Assets tab then shows only the properties owned at the start of the plan and what they cost every year. Nothing already stored in a plan file moves: Future plans edits the same sale, downsize and purchase fields that Assets edits today, so every saved plan opens with the same results. The stage also adds a fourth stress test, **Early death**, so a life insurance policy has a case in which it pays.
+
+#### Future plans are hard to find
+
+Since Stage A a property can be bought in a later year, sold (in a set year, at the first death, or when care starts) or downsized. Each of these is a field inside that property's card on the Assets tab. To see what the plan expects to happen in 2031, a user opens every card and reads every field. The testers' main complaint about Stage UX was too much on each screen (Stage UX, "What the testers said"); the Assets tab now mixes "what we own" with "what we will do", and the second is the harder to find.
+
+#### Common future events can't be entered
+
+The plan has no way to enter a one-time cost or a one-time amount of money coming in. The design lists an inheritance as a Non-Goal ("Other life events"), and decision O16 left out a general "other income" stream. Users ask about:
+
+* **A renovation:** a new roof or kitchen in a known year. Today the only workaround is to raise spending for one year, which the Spending tab can't do: spending is a monthly amount per phase.
+* **An inheritance:** money or a property expected from a parent. It can be large enough to change whether the plan passes.
+* **Life insurance:** a payout at a death. The survivor's plan can depend on it, and its premiums are a real cost. Today the premium can only be entered as the Spending "Life insurance" category, and the payout not at all.
+* **Anything else:** a wedding, a gift to a child, part-time income for a few years, selling a business.
+
+#### What a plain list would get wrong
+
+* **Units.** Every amount in the plan is in today's dollars and grows with inflation. A life insurance payout is a fixed number on the policy: a $500,000 policy pays $500,000 in 2055, not about $900,000.
+* **How a cost is paid.** A cost the household can't afford must not vanish into estate debt; the plan must say when a cost needs borrowing, and fail Goal 1 when the borrowing gets out of hand.
+* **Deaths.** The plan uses one fixed death age per spouse. A term policy that ends before that age never pays in the plan, so it looks like premiums for nothing; the plan needs a case where a spouse dies early.
+* **Saved data.** The protected test plans and their independent calculators read sale, downsize and purchase from each property. Moving those fields would change files the rules protect.
+
 ## Goals
 
 ### Product goals
@@ -194,6 +225,23 @@ Three words are used for on-screen text throughout Stage UX:
 *   **G-UX13. A re-test.** After `stage-ux`, the testers try the app again. Stage UX succeeds if a first-time tester reaches a result without help and doesn't call the screens busy. The re-test also decides which input changes go into the later stage (UX1).
 
 
+### Future plans goals (Stage EV)
+
+* **G-EV1. One place for future events.** A Future plans tab between Assets and Estate lists every event of the open scenario in the order of the year it happens, with that year shown. An Add button offers each kind, grouped as Property (purchase, sale, downsize, renovation, inherited property), Money in (inheritance in cash, extra money in), Money out (extra cost) and Insurance (life insurance).
+* **G-EV2. Assets shows what is owned now.** The Assets tab shows only properties owned at the plan start, with their value, original cost, growth, yearly costs, rent, mortgage and renewals, and HELOC or reverse mortgage. A property bought or inherited later, and every sale and downsize, are shown and edited only on Future plans.
+* **G-EV3. No stored data moves.** Sale, downsize and purchase stay stored on each property, and a property bought or inherited later stays in the one property list. A plan file or saved plan from before Stage EV opens with identical results, except for Goal 3 (G-EV8) and the removed Spending category (G-EV9). The protected reference tables don't change.
+* **G-EV4. New event kinds.** A user can enter:
+  * a **renovation** on a property: its cost and a required "adds to value" amount; on a cottage or rental the cost also raises its tax cost;
+  * an **inheritance** of cash, with a recipient, or of a property, entered with every property field and kept or sold in a set year;
+  * **life insurance:** the amount, who is insured (one spouse, or both on a joint policy paying at the first or second death), a yearly premium and an optional end age, all in fixed dollars as on the policy, paid tax-free to the survivor or else to a named beneficiary outside probate;
+  * an **extra cost** and an **extra money in:** a name, an amount, optionally repeating every N years until a year or age; money in can be taxable as one spouse's ordinary income and, when it repeats, can grow with inflation.
+* **G-EV5. One way to time events.** Every event is timed by a year, a spouse's age, the first death, or the start of care. An event timed by the age of a spouse who has died still happens in that calendar year; money or property for that spouse goes to the survivor, or to the estate after the second death.
+* **G-EV6. Costs the household can't pay are visible.** A renovation or extra cost is paid from savings, then from unused HELOC room (not the borrowed-to-invest part), then by a new loan at the HELOC's rate. A notice names each event that needed a new loan. Goal 1 still passes while the household pays the new loan's interest; a year in which interest has to be borrowed fails Goal 1.
+* **G-EV7. Events are per scenario.** Every event belongs to one scenario. Compare scenarios lists events that differ. Each event has a **Copy to other scenarios** button that copies it, with its id, to the scenarios the user ticks (EV16).
+* **G-EV8. Early death.** A fourth stress test, "Early death", has the insured spouse (or, with no policy, the older spouse) die at an age set in Settings. Goal 3 reads "x of 4".
+* **G-EV9. Premiums counted once.** The Spending "Life insurance" category is removed. An older file's amount in it moves to another spending line, so its results don't change.
+* **G-EV10. Events on the charts.** Each event has a labelled marker on the year axis of the Results charts.
+
 ## Non-Goals
 
 *   **Other provinces and Quebec.** Version 1 is Ontario only. No Ontario-specific values are hard-coded in the engine, so other provinces can be added later; Quebec (QPP, separate tax system) is not part of that promise.
@@ -205,7 +253,7 @@ Three words are used for on-screen text throughout Stage UX:
 *   **Commuted value of DB pensions** (taking a lump sum instead of the pension).
 *   **Tax features:** alternative minimum tax, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
 *   **Employment income detail.** Payroll deductions are modelled from gross pay (item AR-H5 of the stage 5 review), and working years have a cash flow (G14). RRSP and DC pension contributions from pay are deducted, and pay earns the Canada employment amount (amended 2026-12-11, goldfish review E12); RRSP room is not checked against the pension adjustment.
-*   **Other life events:** annuity purchases, random lifespans, the odds of needing long-term care, an inheritance. (Selling and buying a home or other asset is in scope since Stage A; a planned care period since Stage C.)
+*   **Other life events:** annuity purchases, random lifespans, the odds of needing long-term care. (An inheritance was listed here until 2026-12-22; Stage EV adds it, EV3.) (Selling and buying a home or other asset is in scope since Stage A; a planned care period since Stage C.)
 
 **Added by the Assets amendment (Stage A):**
 
@@ -238,6 +286,17 @@ Three words are used for on-screen text throughout Stage UX:
 *   **A guided tour** (deferred until after the re-test; UX6).
 *   **A theme switcher.** Stage UX picks one look; "Colour themes" above still holds.
 *   **Removing FP Canada as a source.** It stays the named source in Settings, the audit workbook and `config/SOURCES.md` (G9); only guidance text on the tabs stops naming it (UX10).
+
+**Added by future plans (Stage EV):**
+
+* **Borrowing on purpose.** A user can't plan a HELOC draw while savings could pay (D1 stands). The new loan exists only when savings and HELOC room run out.
+* **Moving the stored sale, downsize and purchase fields** into an event list. Possible later; see Alternatives.
+* **Events shared by every scenario.** Every event is per scenario (EV, overturning the brief's first answer).
+* **Vehicles and other non-real-estate assets.** Assets stays real estate only (D8). A repeating extra cost can stand in for replacing a car.
+* **Random lifespans or the odds of dying early.** The Early death stress test uses one set age.
+* **Insurance other than life insurance:** disability, critical illness, long-term care insurance.
+* **Taxable income with its own rules.** Taxable money in is ordinary income only: no pension credit, no CPP contributions, no splitting.
+* **Gifts made during life and their tax,** and probate on a policy paid to the estate.
 
 ## Success Criteria for Version 1
 
@@ -352,6 +411,12 @@ O1–O21 come from [concepts_brief.md](../../concepts_brief.md); O22–O23 arose
 *   **Given**: A couple's plan with a cottage, in one scenario, "Scenario 1".
 *   **When**: The user renames it "Keep the cottage", makes a new scenario from it named "Sell the cottage", and sets the cottage to sell in 2030 there.
 *   **Then**: The header names the open scenario; Results shows Compare scenarios with both columns (spending covered, after-tax legacy against the goal, stress tests passed and lifetime tax, pay included) and one difference, the cottage's sale, under Assets. Switching between them shows each one's own results at once, and a reload or an export and import keeps both.
+
+### CUJ 10: Plan a renovation and an inheritance (Stage EV)
+
+*   **Given**: A couple's plan with a home that has a HELOC, in one scenario.
+*   **When**: On Future plans the user adds a $60,000 kitchen renovation in 2029 that adds $30,000 to the home's value, and a $200,000 cash inheritance for one spouse when that spouse is 70; then copies the inheritance to a second scenario.
+*   **Then**: Both events are listed in year order on Future plans and marked on the Results charts; the home's value rises by $30,000 (in today's dollars) from 2029; if savings can't pay the renovation, the HELOC is drawn and a notice says so; the inheritance shows in both scenarios and is not a difference in Compare scenarios.
 
 ## Technical Plan (Architecture)
 
@@ -619,6 +684,31 @@ Built 2026-12-18 to 2026-12-22. Text quoted in these decisions is used word for 
 | UX13 | **shadcn/ui with Tailwind CSS, in the blue look.** The approved look is the "blue option" mockup ([shadcn-d.html](mockups/ux/shadcn-d.html)): shadcn's Modern Minimal theme with primary #2563eb (white text 5.2:1), chart colours from four hue families, and goal tiles with a blue tint, a blue top bar and navy numbers. The app adopts Tailwind CSS 4 and shadcn/ui components, copied into `src/components/ui/` as source and built on Radix UI. The theme is one block of shadcn variables (`--background`, `--primary`, `--chart-1` and so on); the UX3 named values point at them, so screens not yet rebuilt follow the theme. Screens are rebuilt one at a time; the old stylesheet shrinks as they go. The app's own dialogs stay until the CSP question is settled: Radix Dialog adds a `<style>` element at run time, which `style-src 'self'` blocks. | UX3 (named values in `styles.css` alone); UX2 (looks judged in the real app: the look was chosen from mockups) | Author, 2026-12-18 |
 | UX14 | **Results and the app shell follow the approved mockup.** On a desktop, the tabs move to a sidebar (Household to Results, then Scenarios and Settings), with the household and scenario under the app name; a slim top bar holds Export and ⋯. On a phone, a slim top bar and a scrolling row of tabs. Results shows a one-line verdict ("Under these assumptions, the plan holds up" or the conditional wording when a goal is missed), three goal tiles, one chart card with tabs, a "Try a change" card, and warnings as alert lines. | PH1 (header), the tab row in Screens, the Results layout | Author, 2026-12-18 |
 
+
+#### Decisions for future plans (EV, from 2026-12-22)
+
+Proposed; not built. Settled in the brainstorm and drafting of 2026-12-22 (see the [brief](../../concepts_brief.md), "Future plans", and [docs/reviews/2026-12-22/](../reviews/2026-12-22/future_plans_brainstorm_review.md)).
+
+**Earlier decisions this stage changes (2026-12-22):** the "Other life events" Non-Goal no longer lists an inheritance (EV3); O16 is closed by taxable, repeating money in (EV14); D1 stands, since a new loan is not a draw the user plans (EV6, EV7); A28 keeps its rule for living costs and purchases, but event costs draw savings and HELOC room in working years (EV6); D8 stands, and a repeating extra cost can stand in for replacing a car; WI11's three stress tests become four for a couple (EV12).
+
+| Id | Decision | Source |
+| :-- | :-- | :-- |
+| EV1 | Future plans is a tab between Assets and Estate (tab id `future`). It lists the open scenario's events by the year each happens. | Author, 2026-12-22 |
+| EV2 | Sale, downsize and purchase stay stored on each property (`OwnedAssetInput.owned`, `.sale`, `.downsize`). Future plans edits those fields; Assets stops showing them. A property bought or inherited later stays in `ownedAssets`, hidden on Assets. | Author, 2026-12-22, decision framework |
+| EV3 | New kinds (renovation, inheritance in cash, life insurance, extra cost, extra money in) live in a new per-scenario list, `futureEvents`. An inherited property is an owned asset with a new `owned` form. | Author, 2026-12-22 |
+| EV4 | One timing type, `When`: a year, a spouse's age, the first death, or the start of care. Purchase and downsize also accept the age form; their year form stays, so old files stay valid. | Author, 2026-12-22 |
+| EV5 | An event timed by the age of a spouse who has died still happens in that calendar year; what it pays or gives that spouse goes to the survivor, or to the estate after the second death. | Author, 2026-12-22 |
+| EV6 | Renovation and extra cost are paid from savings, then unused HELOC room (not the D20 investment part), then a new loan. This order holds in every year, working years included: event costs are an exception to A28, which otherwise draws savings only for purchase cash and never draws a HELOC while every living spouse works. Purchases and living costs keep A9 and A28 unchanged. | Author, 2026-12-22 |
+| EV7 | A new loan is interest-only, at the tied property's HELOC rate, else the first property with a HELOC in list order, else a rate on the event. Money left over repays HELOCs first (D3), then new loans, oldest first. A sale of the property a loan's event is tied to repays that loan from the proceeds, as it repays the HELOC (D14). What is left is owed by the estate. | Author, 2026-12-22 |
+| EV8 | Goal 1 passes while the new loans' interest is paid. In a year where interest has to be borrowed, that amount is added to the loan and counted as that year's shortfall, so Goal 1 fails. | Author, 2026-12-22 |
+| EV9 | Life insurance amounts and premiums are fixed dollars. Every other event amount is in today's dollars. | Author, 2026-12-22 |
+| EV10 | A life insurance payout is tax-free. It goes to the surviving spouse as cash; with no survivor it goes to a named beneficiary, outside probate, and adds to the after-tax legacy. | Author, 2026-12-22 |
+| EV11 | Every event is per scenario; none is in `SHARED_PATHS`. | Author, 2026-12-22 (after the review) |
+| EV12 | A fourth stress test, `early_death`, sets one spouse's death age to `planning.stress.early_death_age` when that is earlier than planned. | Author, 2026-12-22 |
+| EV13 | The Spending category `life_insurance` is removed; a file's amount in it moves into `other`. | Author, 2026-12-22 |
+| EV14 | Taxable money in is ordinary income of one spouse. Repeating money in can grow with inflation. This reverses O16. | Author, 2026-12-22 |
+| EV16 | Each event can be copied to other scenarios from its editor, keeping its id. This is the part of the deferred SC4 button that covers events; SC4 for other inputs stays deferred. | Author, 2026-12-22 (after finding SC4 was never built) |
+| EV15 | Event figures go in a new `events` part of each year's row, which the reference tests don't compare. No field is added to `SpouseYear` or `EstateYear`. | Review, 2026-12-22 |
 
 ### Components and data flow
 
@@ -1278,6 +1368,87 @@ The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-
 
 Each step deploys when it lands, so each one leaves the app usable. No step removes a way to do something before its replacement is in.
 
+
+### Future plans (EV)
+
+Decisions EV1 to EV16 (above). The "Future plans" amendment of 2026-12-22 in [concepts_brief.md](../../concepts_brief.md), reviewed in [docs/reviews/2026-12-22/](../reviews/2026-12-22/future_plans_brainstorm_review.md).
+
+#### Data flow
+
+```
+PlanInputs (per scenario)
+  ownedAssets[]  ── owned: now | {purchaseYear | purchaseWhen} | {inherited: When, valueToday}
+  │                 sale: {year} | {atFirstDeath} | {whenCareStarts}   (unchanged)
+  │                 downsize: {year | when, toPriceToday, mortgage?}
+  futureEvents[] ── renovation | inheritance_cash | life_insurance | extra_cost | extra_money_in
+        │
+        ▼  normalizeInputs (units.ts)
+  resolveWhen(): When → calendar year, using birth years and death and care years
+  assetEvents[]   purchase, sale, downsize, inherit, renovation   (sorted)
+  cashEvents[]    inheritance cash, extra cost, extra money in, insurance payouts and premiums
+        │
+        ▼  solveYear (yearSolve.ts), each year
+  1. assets.startOfYear: sales, then inherits and purchases, then renovations
+  2. cash events of the year: money in (cash, or taxable by spouse), premiums, costs
+  3. need = living + asset costs + premiums + event costs + new-loan interest
+  4. withdrawal solve
+  5. a shortfall goes to purchases first (A9), then event costs, then loan interest, then living
+       event costs  → HELOC room, working years too (EV6) → new loan (notice)
+       loan interest → added to the loan, counted as shortfall (EV8)
+  6. money left over repays HELOCs (D3), then new loans, then is saved
+     (a sale repays the new loans tied to the property sold, EV7)
+        │
+        ▼  YearRow.events (new; not in reference files)  ─→ Results notices, chart markers
+```
+
+#### Plan inputs
+
+* **`When`:** `{ year }`, `{ age, spouse }`, `{ atFirstDeath: true }` or `{ whenCareStarts: true }`. `resolveWhen` lives in `src/engine/units.ts` and is used by the engine and by the Future plans list, so the screen and the run always agree on a year. An age resolves to `birthYear + age` whether or not that spouse is still alive (EV5). A `When` that resolves to no year (care never starts) or to a year after the plan ends gives a notice, not a silent skip.
+* **Owned assets:** `owned` gains `{ purchaseWhen, priceToday, mortgage? }` beside the existing `{ purchaseYear, … }` (EV4), and `{ inherited: When, valueToday, recipient }`. `downsize` gains `when` beside `year`. Nothing existing is renamed.
+* **`futureEvents`:** a list, at most 20 items, each with an id that is never reused (`ev-<n>`, the next number kept in the scenario, as SC5 does for accounts), a `kind`, and that kind's fields:
+  * `renovation`: `assetId`, `when`, `costToday`, `addsToValueToday` (required), optional `rate` (used only if no property has a HELOC).
+  * `inheritance_cash`: `when`, `amountToday`, `recipient` (a spouse).
+  * `life_insurance`: `insured` (`0`, `1`, or `joint_first` / `joint_second`), `amount` and `premiumYear` (fixed dollars), optional `endAge` (of the insured; of the older spouse on a joint policy).
+  * `extra_cost`: `name`, `when`, `amountToday`, optional `repeat: { everyYears, until: When }`, optional `assetId` (ties it to a property's HELOC), optional `rate`.
+  * `extra_money_in`: `name`, `when`, `amountToday`, `recipient`, `taxable`, optional `repeat`, and `growsWithInflation` (repeat only; default on).
+* **Saved files.** All new fields are optional, so the file stays version 2 and every older file is still valid. Opening a file moves a `life_insurance` spending amount into `other` (EV13), adding the two categories' amounts phase by phase.
+
+#### Engine
+
+* **Normalizing.** `normalizeAssets` resolves every `When` and builds `assetEvents` with two new kinds: `inherit` (like a purchase with no cash out; the value is also the tax cost) and `renovation` (adds `addsToValue` to the value; on a cottage or rental also adds the cost to the tax cost). A new `normalizeEvents` builds `cashEvents` in nominal dollars: today's dollars × inflation to that year, except life insurance (fixed) and repeats with `growsWithInflation` off (fixed from their first year).
+* **The year.**
+  * **Money in:** tax-free amounts join the cash the year starts with, like sale proceeds. A taxable amount is added to that spouse's taxable income, so it is taxed with everything else.
+  * **Premiums** are paid every year the policy is in force: while the insured is alive and before the end age; on a joint first-death policy, while both are alive; on a second-death policy, while either is.
+  * **The payout** is in the insured's death year (first death for a joint first-death policy, second for a second-death policy), only if the policy is still in force then. With a survivor it is that spouse's cash; otherwise it goes to the estate (EV10).
+  * **Paying event costs** follows the order in the data flow in every year (EV6). In a working year, savings are drawn for event costs as they are for purchase cash, and the HELOC lends for the part of event costs savings can't cover; living costs in that year still follow A28.
+  * **New loans** are kept in `PlanState.eventLoans`, one per event, each with its balance and monthly rate. Interest on each January 1 balance is part of the year's need. A loan records the property its event is tied to, if any; a sale of that property repays it.
+  * **Rental renovations:** interest on a new loan for a rental renovation is deductible by the owners (ITA s. 20(1)(c)), as D20 does for money borrowed to invest. The rule is cited in `config/SOURCES.md`; it has no value of its own.
+* **Second death.** New loans still owed reduce the estate. They are not secured on real property, so they don't reduce the probate base (Ontario's rule, as in decision 22 of the Assets amendment). A payout with no survivor adds to the after-tax legacy and is not in the probate base.
+* **The row.** `YearRow.events` holds the year's money in, taxable money in by spouse, premiums, payouts, event costs, new-loan draws, interest, interest added to loans, repayments and balances, and the ids of events that happened. Estate figures from events are folded into existing estate totals, which are 0 when a plan has no events, so the protected reference tables don't change (EV15).
+* **Stress tests.** `runStressTests` adds `early_death` after the existing three. It is run only for a couple. The spouse who dies early is the insured on the first single-life policy, or the older spouse when there is none. The test sets that spouse's life expectancy target to `planning.stress.early_death_age` when that is lower. The test passes when Goal 1 holds and the legacy goal is met, like the others.
+
+#### Screens
+
+* **Future plans tab (new).**
+  * A list in year order. Each row shows the year (and the age, when timed by age), the kind, a short description and the amount, and opens the event's editor.
+  * An **Add** menu groups the kinds as Property, Money in, Money out and Insurance.
+  * A bought or inherited property's editor has every property field (value, growth, costs, rent, mortgage, HELOC); its sale or downsize is a further row.
+  * A sale of a property owned now is added from here and names that property.
+* **Assets tab.** It shows only `owned: 'now'` properties and drops the purchase, sale and downsize fields from their cards. A line under the list reads "Sales, downsizes and future purchases are on Future plans", with a link.
+* **Spending tab.** "Life insurance" is gone from Insurance and banking.
+* **Results.**
+  * The income chart's markers, today only sales (A15), include every event.
+  * New notices: an event cost that needed a new loan (event and amount), interest added to a loan (year), a term policy that ends before the insured's planned death, and an event that can't happen.
+  * Goal 3 reads "x of 4", or "x of 3" for one person.
+* **Settings.** It gains "Early death: age" beside the other stress test sizes.
+* **Saved scenarios.**
+  * Compare scenarios lists events that differ, matched by id.
+  * The sale, downsize and purchase fields are grouped under Future plans instead of Assets.
+  * Each event's editor has **Copy to other scenarios** (EV16): a list of the other scenarios to tick, each marked "has it", "has a different version" or "doesn't have it". Copying replaces that event in a ticked scenario, or adds it. A renovation or tied cost whose property the target lacks is not copied there, and the list says why. Copying a bought or inherited property copies its sale or downsize with it.
+
+#### Config
+
+`planning.stress.early_death_age`: a new key, starting unvalidated, with its value and source set by the author like the other stress test sizes. It is added to the design's Config contract, `src/engine/config/keys.ts` and `config/SOURCES.md` together.
 
 ### Results and comparisons (O13)
 
@@ -2653,6 +2824,69 @@ These were weighed in the brainstorm and the drafting of 2026-12-17 (the "Simple
 *   **Decision:** an inline fold (UX10), from the review.
 
 
+### Future plans (decided 2026-12-22, Stage EV)
+
+#### Where future events live
+
+* **A section at the bottom of the Assets tab.** No new tab, and events stay near the properties they change. Rejected by author: events would still be mixed with what is owned now, which is the problem this stage solves.
+* **A tab right after Household,** so life events come before money details. Rejected by author: most events change a property or savings, so they read best after Assets.
+* **Showing sale, downsize and purchase in both places:** editable on Future plans and read-only on Assets. Rejected by author: Assets shows only what is owned now.
+
+#### How the data is stored
+
+* **Move sale, downsize and purchase into one event list, with a converter for older files.** The stored data would match the screen and every kind would be stored the same way. Rejected by author after weighing it with a decision framework (user-visible difference, risk to existing results, whether the choice can be undone, cost of later kinds, cost now):
+  * the user sees no difference;
+  * it rewrites the most-tested engine code (sales, downsizes, purchases, the sale at first death or when care starts, HELOC draw order and the reference column names);
+  * the converter must stay exact for good, for every old file and protected test plan;
+  * it is hard to undo once files are saved in the new shape, while keeping storage leaves the move possible later.
+* **Future and inherited properties kept inside their events,** with only plan-start properties in `ownedAssets`. Rejected: the engine needs one property list in a fixed order (HELOC draws, reference column names), and deleting a purchase would orphan its sale.
+* **Future properties edited on Assets** with a "From 2031" label. Rejected by author: every future property is edited completely on Future plans.
+* **Age timing for purchase and downsize converted to a year when entered,** with no change to stored fields. Rejected by author: a corrected birth year would leave the event at its old year. Purchase and downsize gain an age form instead (EV4).
+* **No age timing for purchase and downsize.** Rejected by author: every event kind is timed the same way.
+
+#### Which events
+
+* **Only named kinds** (purchase, sale, downsize, renovation, inheritance, life insurance). Rejected by author: users need a way to enter what has no kind of its own.
+* **Only a generic cost and money in,** with renovations and inheritances entered as those. Rejected by author: a renovation's added value and tax cost, and an inheritance's property form, need their own fields.
+* **Planned HELOC draws, inherited property, life insurance and chart markers deferred** to a later slice, as the review suggested. Rejected by author: the full scope goes in this stage.
+
+#### How a renovation works
+
+* **Money spent only, with no change in value or tax cost.** Rejected by author: a large addition or new kitchen wouldn't show in the estate or the sale price.
+* **The full cost always added to value.** Rejected by author: it assumes every dollar spent comes back on sale.
+* **"Adds to value" blank meaning $0.** Rejected by author: it quietly assumes the renovation adds nothing, which lowers a cottage's or rental's taxable gain on paper. The field is required.
+
+#### How costs are paid
+
+* **The purchase rule (A9) for every new cost:** savings, then interest-free purchase debt settled from the estate. Rejected by author: a cost the household can't afford would never show as missed spending, only as a smaller estate.
+* **A choice of rule on each event.** Rejected by author: one order for every event cost.
+* **A "borrow on the HELOC" amount, or a loan with a repayment schedule.** Rejected by author: borrowing happens only when savings and HELOC room run out (D1 stands).
+* **No new loan, with what is missing counted as a shortfall.** Rejected by author: the household would borrow in real life; the plan shows the loan and fails Goal 1 only when interest has to be borrowed.
+* **Goal 1 failing whenever a new loan is used, or never.** Rejected by author: a loan whose interest is paid is affordable; borrowing to pay interest is not.
+* **One "borrowing rate" in Settings, or a rate on every event.** Rejected by author: the HELOC's rate, with a rate on the event only when no property has a HELOC.
+* **Event costs following A28 in working years** (from that year's income only, or savings but never the HELOC). Rejected by author: savings, then HELOC room, then a new loan, in every year (EV6).
+
+#### Inheritance and life insurance
+
+* **Cash only, or cash with a choice of account.** Rejected by author: an inheritance can be a property, and cash is saved the way a surplus is.
+* **Inheritance and life insurance shared by every scenario.** Rejected by author after the review: shared items inside a list are a new mechanism, and sharing blocks "what if the inheritance never comes?" and "buy the policy or not?". Every event is per scenario (EV11).
+* **An inflation switch on every amount, or on inheritance only.** Rejected by author: life insurance is fixed dollars; every other event amount is in today's dollars.
+* **Premiums left under Spending, or the Spending category kept and renamed.** Rejected by author: premiums are on the policy, and the category is removed so they can't be counted twice (EV13).
+* **A choice of named beneficiary or the estate, or always the estate.** Rejected by author: always a named beneficiary, outside probate.
+* **Only a notice for a term policy that ends before the planned death, or only an Early death stress test.** Rejected by author: both.
+
+#### Generic events and deaths
+
+* **One-time only, tax-free money in.** Rejected by author: amounts can repeat, money in can be taxable, and every event can be timed by age.
+* **Taxable money in limited to one-off amounts, so O16 stands.** Rejected by author: O16 is closed, with a "grows with inflation" option for repeating money in (EV14).
+* **Events timed by a dead spouse's age not happening, or a choice per event.** Rejected by author: they still happen (EV5).
+* **Results showing nothing new, or adding an "Events" line to the year-by-year table.** Rejected by author: labelled markers on the charts.
+
+#### How events reach other scenarios
+
+* **Clone a scenario or enter the event again.** Nothing new to build. Rejected by author: an expected inheritance would be entered up to three times.
+* **The full SC4 "Copy to other scenarios" button on every tab, in this stage.** Rejected by author: larger than this stage needs; events get their own copy button (EV16), and SC4 for other inputs stays deferred.
+
 ## Non-Functional Requirements
 
 *   **Privacy and security:**
@@ -2765,13 +2999,13 @@ The terms users see in the app; `src/ui/content/glossary.ts` uses them for toolt
 *   **More withdrawal strategies** (deferred by UX-ALT-B): pension splitting with RRIF layering, and strategies that set CPP and OAS ages.
 *   **Other stress paths:** a lost decade, random returns or lifespans. The stress test (since WI11 three combined tests) is in scope since 2026-12-14; the random runs of Stage R were removed then.
 *   **Other provinces:** new jurisdiction modules and config files; Quebec needs separate pension and tax handling.
-*   **A general "other income" stream:** not needed by the test group (O16); for a public release. (One-person plans were added in Stage S.)
+*   **A general "other income" stream:** not needed by the test group (O16); for a public release. (Closed 2026-12-22 by EV14 for ordinary income: taxable extra money in can repeat and grow with inflation. Income with its own rules, such as an annuity, stays here.) (One-person plans were added in Stage S.)
 *   **Per-category survivor percentages:** survivor spending by category instead of one percentage.
 *   **Random inflation:** inflation that varies by year, linked to returns, to show inflation risk to unindexed income.
 *   **Editable growth-to-safety settings:** user-set points for the shift (placement priority lists no longer apply since AR-S3 gave each account its own mix).
 *   **"Let the planner pick":** a search across strategies and bracket levels that picks the one best meeting a goal.
 *   **"Bad start" variant:** one extra run with low returns in the years after retirement and high returns later, same compound return, to show sequence risk (the Bad timing stress test, WI11, covers a crash at retirement but not a recovery to the same compound return).
-*   **Copy to other scenarios (deferred by SC4):** a button on each input tab listing that tab's differences from the other scenarios, with recent edits ticked, to copy a changed fact to them in one step. Needs a record of edit times and rules for items that exist in only one scenario.
+*   **Copy to other scenarios (deferred by SC4; events since EV16):** a button on each input tab listing that tab's differences from the other scenarios, with recent edits ticked, to copy a changed fact to them in one step. Needs a record of edit times and rules for items that exist in only one scenario.
 *   **DB commuted value comparison, sync between devices, PDF export.**
 *   **Assets (deferred from Stage A):** capital cost allowance on rentals, designating the cottage as the principal residence (and its comparison), probate at the first death, other joint shares and borrowing beyond stage D (BA-1 to BA-3, BA-5, BA-9; A30 added transaction costs and D6 renewals), and plan file compatibility after release (BA-8).
 
@@ -4281,6 +4515,99 @@ Built 2026-12-22. Differences from this table: the Home form's folds are a small
     *   **UX-5:** the Glossary's Scenario row.
     *   **UX-6:** the Status lines.
 
+
+#### Stage EV (future plans) files
+
+Proposed; not built.
+
+##### Order of the work
+
+Stage EV is built in six commits on `main`, each passing every check (`npx tsc -b --noEmit`, `npm run lint`, `npm run format:check`, `npm run config:check`, `npx vitest run`, and the Playwright e2e suite). Commits 1 to 4 change no result for a plan without events; the protected reference tables are checked after each. Commit 5 is the first that changes a result (Goal 3), on purpose.
+
+| Commit | Content | Results change? |
+| :-- | :-- | :-- |
+| EV-1 | `When`, `resolveWhen`, the age form for purchase and downsize; the `futureEvents` schema; the `life_insurance` → `other` move | No |
+| EV-2 | Engine: renovation, inherited property, cash events, new loans, the `events` row part, Goal 1's interest rule | Only for plans with events |
+| EV-3 | Engine: life insurance premiums and payouts | Only for plans with a policy |
+| EV-4 | Screens: the Future plans tab, the Assets and Spending changes, chart markers, notices, scenarios | No |
+| EV-5 | The Early death stress test, its Settings value and config key, "x of 4" | Goal 3, by design |
+| EV-6 | The design and brief updates, the audit workbook, READMEs | No |
+
+##### Engine
+
+* **[src/engine/types.ts](../../src/engine/types.ts).** Add `When`; the `owned` forms `{ purchaseWhen, priceToday, mortgage? }` and `{ inherited, valueToday, recipient }`; `downsize.when`; `FutureEventInput` and its five kinds; `PlanInputs.futureEvents?`. On the normalized side add `AssetEvent` kinds `inherit` and `renovation`, `NormalizedInputs.cashEvents`, `PlanState.eventLoans`, `YearRow.events`, and `'early_death'` in `StressTestId`. Why: every later file reads these shapes. No field is added to `SpouseYear` or `EstateYear` (EV15).
+* **[src/engine/units.ts](../../src/engine/units.ts).** Add `resolveWhen(when, inputs)`, exported for the screens. `normalizeAssets` resolves `purchaseWhen`, `downsize.when` and `inherited`, and adds `inherit` and `renovation` events. The sort stays "by year, then sales before purchases", with inherits beside purchases and renovations last. Add `normalizeEvents` for cash events, in nominal dollars (EV9). Why: one place turns timing into years, for the engine and the screens alike.
+* **[src/engine/assets/step.ts](../../src/engine/assets/step.ts).** In `startOfYear`, a sale also repays the new loans tied to the property, before the proceeds are paid out (EV7). Handle `inherit` (held from that year, value and tax cost equal) and `renovation` (value up by the added value; tax cost up by the cost on a cottage or rental). Its cost is reported to the solver as event cost, not purchase cash. In `loanMonths`, report HELOC room separately for event costs, so the solver can draw it in working years (EV6). Why: these change a property.
+* **[src/engine/solver/yearSolve.ts](../../src/engine/solver/yearSolve.ts).** Add the year's cash events to cash in and to the need. Split the shortfall into purchases (A9), event costs, new-loan interest and living, in that order. Draw HELOC room, then new loans, for event costs in every year. Add unpaid interest to its loan and to `shortfallNom` (EV8). Repay HELOCs, then new loans, from money left over. Fill `row.events`. Why: the year's cash flow is solved here.
+* **[src/engine/solver/incomeAssembly.ts](../../src/engine/solver/incomeAssembly.ts).** Add taxable money in to the recipient's taxable income. Add the deductible interest of a new loan for a rental renovation (ITA s. 20(1)(c)). Why: tax is assembled here.
+* **[src/engine/project/initialState.ts](../../src/engine/project/initialState.ts).** Start `eventLoans` empty.
+* **[src/engine/project/death.ts](../../src/engine/project/death.ts).** Life insurance payouts at each death: to the survivor's cash, or, with no survivor, to the legacy outside probate. New loans still owed reduce the legacy and are not deducted from the probate base. Money or property for a spouse who has died goes to the survivor (EV5).
+* **[src/engine/project/runPath.ts](../../src/engine/project/runPath.ts).** No change to how Goal 1 is read: borrowed interest already counts through `shortfallNom`. Collect the event ids that happened and any that couldn't, for the notices.
+* **[src/engine/stressTests/stressTests.ts](../../src/engine/stressTests/stressTests.ts).** Add `early_death` to `STRESS_TEST_IDS` and `StressSizes`. Run it only for a couple (EV12).
+* **[src/engine/warnings/definitions.ts](../../src/engine/warnings/definitions.ts)** and **[evaluate.ts](../../src/engine/warnings/evaluate.ts).** Four notices: a new loan was needed, interest was borrowed, a term policy ends before the insured's planned death, an event can't happen.
+* **[src/engine/invariants.ts](../../src/engine/invariants.ts).** Extend the household money identity with event money in, event costs, premiums, payouts and new-loan flows.
+* **[src/engine/config/keys.ts](../../src/engine/config/keys.ts).** Add `planning.stress.early_death_age`.
+* **[src/engine/README.md](../../src/engine/README.md), [assets/README.md](../../src/engine/assets/README.md), [solver/README.md](../../src/engine/solver/README.md), [stressTests/README.md](../../src/engine/stressTests/README.md), [warnings/README.md](../../src/engine/warnings/README.md).** Describe the new parts.
+
+##### Config
+
+* **[config/2026/planning.json](../../config/2026/planning.json).** The entry for `planning.stress.early_death_age`, unvalidated, with the value and source the author gives.
+* **[config/SOURCES.md](../../config/SOURCES.md).** The new key, and the cited rule that interest on money borrowed to improve a rental is deductible (ITA s. 20(1)(c)).
+
+##### State and saved files
+
+* **[src/state/persistence/planSchema.ts](../../src/state/persistence/planSchema.ts)** and **[planFileSchema.ts](../../src/state/persistence/planFileSchema.ts).** Accept the new optional fields. The file stays version 2.
+* **[src/state/persistence/exportImport.ts](../../src/state/persistence/exportImport.ts)** and **[storage.ts](../../src/state/persistence/storage.ts).** On load, move `life_insurance` into `other`, phase by phase (EV13).
+* **[src/state/categories.ts](../../src/state/categories.ts).** Remove `life_insurance`.
+* **[src/state/samplePlan.ts](../../src/state/samplePlan.ts).** Move the sample's 60 a month from `life_insurance` to `other`, and add one renovation and one inheritance so the sample shows the tab.
+* **[src/state/store.ts](../../src/state/store.ts).** Add the `future` tab id. Add, update and remove events, with never-reused ids (`ev-<n>`). Removing a property also removes the renovations tied to it. Add `copyEvent(eventId, scenarioIds)` for EV16, which checks each target as Stage SC's copy rules require (the property a renovation needs, the 20-event cap). Removing spouse 2 removes or moves events that name them: a recipient becomes spouse 1, a policy on spouse 2 is removed. The user is told what changed.
+* **[src/state/scenarios.ts](../../src/state/scenarios.ts).** No change to `SHARED_PATHS` (EV11). Event ids come from the existing `nextId` in `store.ts`, which looks across every scenario, so a copied event keeps one id everywhere (SC6).
+* **[src/state/scenarioDifferences.ts](../../src/state/scenarioDifferences.ts), [differenceKinds.ts](../../src/state/differenceKinds.ts), [labels.ts](../../src/state/labels.ts).** Compare events by id. Group sale, downsize, purchase and events under Future plans. Label every new field.
+* **[src/state/readiness.ts](../../src/state/readiness.ts).** An event missing a required field (a renovation's "adds to value") blocks a run with a message naming it.
+
+##### Screens
+
+* **`src/ui/tabs/FuturePlansTab.tsx` (new).** The year-ordered list, the Add menu and the event editors. A property editor reuses the Assets card's field components.
+* **[src/ui/tabs/AssetsTab.tsx](../../src/ui/tabs/AssetsTab.tsx).** Show only `owned: 'now'` properties. Remove the purchase, sale and downsize fields. Add the link line to Future plans.
+* **[src/ui/tabs/SpendingTab.tsx](../../src/ui/tabs/SpendingTab.tsx).** No life insurance line (it follows `categories.ts`).
+* **[src/ui/tabLabels.ts](../../src/ui/tabLabels.ts), [App.tsx](../../src/ui/App.tsx), [AppSidebar.tsx](../../src/ui/AppSidebar.tsx), [phone.tsx](../../src/ui/phone.tsx).** Add Future plans between Assets and Estate.
+* **[src/ui/charts/data.ts](../../src/ui/charts/data.ts), [IncomeChart.tsx](../../src/ui/charts/IncomeChart.tsx), [IncomeView.tsx](../../src/ui/charts/IncomeView.tsx).** Build a marker for every event that happened, alongside the existing sale markers (A15).
+* **[src/ui/results/Goals.tsx](../../src/ui/results/Goals.tsx), [WhatIf.tsx](../../src/ui/results/WhatIf.tsx), [CompareScenarios.tsx](../../src/ui/results/CompareScenarios.tsx), [StressTestChart.tsx](../../src/ui/charts/StressTestChart.tsx).** Count the stress tests run, "x of 4" or "x of 3". Show the Early death panel.
+* **[src/ui/results/WarningsList.tsx](../../src/ui/results/WarningsList.tsx).** Show the four new notices.
+* **[src/ui/settings/SettingsScreen.tsx](../../src/ui/settings/SettingsScreen.tsx)** and **[names.ts](../../src/ui/settings/names.ts).** "Early death: age" beside the other stress test sizes.
+* **[src/ui/export/auditWorkbook.ts](../../src/ui/export/auditWorkbook.ts)** and **[auditFile.ts](../../src/ui/export/auditFile.ts).** An Events sheet with each year's `row.events`, and the new inputs.
+* **[src/ui/content/explanations.ts](../../src/ui/content/explanations.ts)** and **[glossary.ts](../../src/ui/content/glossary.ts).** ⓘ notes for "adds to value", fixed dollars on a policy, and the new loan, following the keep / move / remove rule (UX10).
+* **[src/ui/README.md](../../src/ui/README.md).** Describe the new tab.
+
+##### Tests
+
+* **New: `tests/unit/when.test.ts`.** `resolveWhen` for each form, including a dead spouse's age and care that never starts.
+* **New: `tests/unit/futureEvents.test.ts`.** Each kind's money in a hand-checked year. Renovation value and tax cost on a home and on a rental. An inherited property's tax cost. Repeats, inflation on and off, taxable money in.
+* **New: `tests/unit/eventLoans.test.ts`.** The payment order in a working and a retired year. The rate choice. Repayment order. Interest borrowed, counted as shortfall. What the estate owes, outside the probate base.
+* **New: `tests/unit/lifeInsurance.test.ts`.** Premiums by policy type. Term lapse. Payout to the survivor and to a beneficiary. Joint first and second death.
+* **New: `tests/unit/futurePlansTab.test.tsx`.** The list order, the Add menu, editing a sale from the tab, and Assets no longer showing it.
+* **[tests/unit/stressTests.test.ts](../../tests/unit/stressTests.test.ts).** Early death for a couple; none for one person.
+* **[tests/unit/persistence.test.ts](../../tests/unit/persistence.test.ts)** and **[exportImport.test.ts](../../tests/unit/exportImport.test.ts).** The category move keeps the total spending need in every year. Files with and without events round-trip.
+* **[tests/unit/scenarioDifferences.test.ts](../../tests/unit/scenarioDifferences.test.ts).** Events matched by id, grouped under Future plans.
+* **[tests/unit/scenarioStore.test.ts](../../tests/unit/scenarioStore.test.ts).** Copy to other scenarios: added, replaced, refused for a missing property or a full list; a copied event is no longer a difference.
+* **[tests/unit/invariants.test.ts](../../tests/unit/invariants.test.ts).** The identity with events.
+* **[tests/unit/warnings.test.ts](../../tests/unit/warnings.test.ts).** The four notices.
+* **[tests/unit/auditWorkbook.test.ts](../../tests/unit/auditWorkbook.test.ts).** The Events sheet.
+* **[tests/property/assets.test.ts](../../tests/property/assets.test.ts)** and **[sharedFields.test.ts](../../tests/property/sharedFields.test.ts).** Random event lists keep the identity. No event path is shared.
+* **[tests/reference/referencePlan.test.ts](../../tests/reference/referencePlan.test.ts).** Unchanged. It must keep passing on every commit, which is the check that EV15 holds.
+* **[tests/e2e/assets.spec.ts](../../tests/e2e/assets.spec.ts)** and **new `tests/e2e/future-plans.spec.ts`.** Add a renovation and an inheritance, see the marker and the notice, and move a sale year from the new tab.
+* **Not changed:** every file under `tests/fixtures/`.
+
+##### Documents
+
+* **[docs/designs/retirement-planner.md](retirement-planner.md).** Merge this stage:
+  * Problem, Goals and Non-Goals;
+  * the EV decision table;
+  * a Future plans section beside Saved scenarios and Simpler screens;
+  * the data contracts, the Config contract row and the Screens entry;
+  * dated reversal notes on the "Other life events" Non-Goal (inheritance), O16, D1 (the new loan is not a planned draw), A28 (EV6), D8 (a repeating cost can stand in for a car) and the stress-test count in WI11;
+  * a CUJ: "Plan a renovation and an inheritance".
+* **[concepts_brief.md](../../concepts_brief.md).** Mark the amendment as designed, with this date.
 
 ### Verification Plan
 
