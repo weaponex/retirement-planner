@@ -448,12 +448,14 @@ The review in [docs/reviews/2026-12-17/](docs/reviews/2026-12-17/) led the autho
 
 ### Future plans (amendment, 2026-12-22; designed as Stage EV)
 
-Designed 2026-12-22 in [the design](docs/designs/retirement-planner.md) (decisions EV1 to EV16).
+Designed 2026-12-22 in [the design](docs/designs/retirement-planner.md) (decisions EV1 to EV18).
+
+**Changed in the design review (2026-12-22), where the design wins over the points below:** there is no new loan; an event cost that savings and HELOC room can't cover is a shortfall, and a year whose HELOC must draw to pay interest on money borrowed for event costs fails Goal 1 (EV6 to EV8). Early death runs only for a plan with a policy (EV12). The Spending "Life insurance" line is kept, hidden at $0 (EV13). One `When` type, sales included (EV4). Future plans sits right after Assets (EV1). Each event has a Copy to other scenarios button (EV16). A fifth reference plan checks the stage (EV17).
 
 **The problem.** Future plans are hidden inside the property cards on the Assets tab: a later purchase, a sale and a downsize. The planner also has no way to model other future events: a renovation, an inheritance, a life insurance payout, or anything users suggest later. The author wants these on their own tab so they are easy to find, without crowding the view of what is owned today.
 
 **The idea as the author framed it.**
-- A new **Future plans** tab between Assets and Estate. It shows every event by year, with an Add button for each kind.
+- A new **Future plans** tab right after Assets, before Spending (placed exactly in the design review, 2026-12-22). It shows every event by year, with an Add button for each kind.
 - The **Assets** tab keeps only the properties owned at the plan start (real estate only) and what they cost every year: value, original cost, growth, property tax, insurance, upkeep, utilities, rent, the mortgage and its renewals, and the HELOC or reverse mortgage.
 - Event kinds in the first version:
   - **purchase, sale and downsize**, moved from Assets;
@@ -496,7 +498,7 @@ Seven review lenses read the idea and the code with no knowledge of this convers
   - paid tax-free at the insured's death to the survivor, otherwise always to a named beneficiary outside probate;
   - the Spending "Life insurance" category is removed, and older files move its amount to another spending line so results don't change;
   - a notice shows when a term policy ends before the insured's planned death.
-- **Early death stress test.** A fourth stress test, "Early death", with its age in Settings like the others. It changes Goal 3 for existing plans, since a plan that passes three tests today can fail the fourth.
+- **Early death stress test.** A fourth stress test, "Early death", with its age in Settings like the others. Narrowed after the design review (2026-12-22): it runs only for a plan with a policy, so no saved plan's Goal 3 changes. As first written: it changes Goal 3 for existing plans, since a plan that passes three tests today can fail the fourth.
 - **Extra cost and extra money in:**
   - a name, an amount, and optional "repeats every N years until" a year or age;
   - money in can be taxable as ordinary income of a chosen spouse (no pension credit, no CPP contributions);
@@ -539,7 +541,7 @@ Future plans is a view over one set of records, so nothing is stored twice and n
 
 #### Alternatives weighed
 
-- **A section at the bottom of Assets, or a tab after Household.** Rejected by author: a tab between Assets and Estate.
+- **A section at the bottom of Assets, or a tab after Household.** Rejected by author: a tab right after Assets, before Spending (placed exactly in the design review, 2026-12-22).
 - **Only generic cost and money in, or only named kinds.** Rejected by author: both named kinds and generic ones.
 - **A renovation as money spent only, or always adding its full cost to value.** Rejected by author: a required "adds to value" amount.
 - **Paying new costs by the purchase rule (A9 debt), or a choice per event.** Rejected by author: the spending rule with a new loan.
