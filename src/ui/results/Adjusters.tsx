@@ -127,7 +127,7 @@ function SpendingSlider({
         {total <= 0 ? (
           'Enter your spending on the Spending tab first.'
         ) : (
-          <InfoNote about="the spending slider">
+          <InfoNote about="the spending slider" text="What moves">
             Living costs in retirement, in today’s dollars. Every category moves by the same share;
             costs while working, care and asset costs stay.
           </InfoNote>

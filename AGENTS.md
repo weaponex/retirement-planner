@@ -47,7 +47,8 @@ Follow the stage order and gates in the design's Detailed Implementation Plan, a
 green stage (`stage-0` … `stage-8`, `stage-assets` for the Assets stage, between stages 5
 and 6, `stage-s` for one-person plans, after stage 6, `stage-d` for borrowing against
 property, after `stage-s`, `stage-c` for long-term care, after `stage-d`, `stage-r` for the
-range of outcomes, after `stage-c`, and `stage-sc` for saved scenarios, after `stage-r`).
+range of outcomes, after `stage-c`, `stage-sc` for saved scenarios, after `stage-r`, and `stage-ux` for the simpler screens, after
+`stage-sc`).
 
 ## Git
 

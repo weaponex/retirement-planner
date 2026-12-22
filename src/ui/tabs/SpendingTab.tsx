@@ -12,9 +12,16 @@ import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { InfoNote } from '../inputs/Field';
+import { PhaseAgePicker } from '../inputs/PhaseAgePicker';
 import { ruleValue } from '../rules';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
-import { activeMonthly, laterAboveSlower, phaseMonthly, stageTotals } from './spendingTotals';
+import {
+  activeMonthly,
+  laterAboveSlower,
+  phaseMonthly,
+  stageTotals,
+  stageSpans,
+} from './spendingTotals';
 import { FullScreenEditor, usePhone } from '../phone';
 
 const MONTHS = 12;
@@ -140,7 +147,7 @@ function GroupAmount({
         </span>
       </div>
       <p className="note">
-        <InfoNote about="group amounts">
+        <InfoNote about="group amounts" text="One amount or items">
           Enter one amount for the whole group, or fill in the items below. Entering one clears the
           other.
         </InfoNote>
@@ -291,20 +298,7 @@ function PhaseCard({ i, sp }: { i: 0 | 1; sp: Spending }) {
   return (
     <div className="phase-card" data-path={`spending.phases.${i}.fromYear`}>
       <span style={{ fontWeight: 600 }}>{label}</span>
-      <span className="from-year">
-        From year
-        <input
-          inputMode="numeric"
-          aria-label={`${label} start, years after retiring`}
-          value={phase.fromYear ?? ''}
-          onChange={(e) =>
-            setInput(
-              `spending.phases.${i}.fromYear`,
-              e.target.value.trim() === '' ? null : Number(e.target.value) || null,
-            )
-          }
-        />
-      </span>
+      <PhaseAgePicker i={i} label={label} />
       <label className="note" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {keep === 100 ? 'Same as active years' : `${keep}% of active years`}
         <input
@@ -337,6 +331,7 @@ export function SpendingTab() {
   const active = activeMonthly(sp);
   return (
     <div className="content">
+      <StageTiles />
       <TotalSpending />
       <section className="card" data-path="spending.active">
         <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
@@ -359,42 +354,45 @@ export function SpendingTab() {
           />
         </div>
 
-        {sp.mode === 'one_total' ? (
-          <div className="field" style={{ maxWidth: 360 }} data-path="spending.monthlyTotalToday">
-            <label htmlFor="one-total">Monthly spending in the active years</label>
-            <span className="with-unit">
-              <span className="unit" style={{ fontSize: 20 }}>
-                $
-              </span>
-              <input
-                id="one-total"
-                className="num"
-                inputMode="decimal"
-                style={{ fontSize: 20, minHeight: 48 }}
-                value={sp.monthlyTotalToday ?? ''}
-                onChange={(e) => setInput('spending.monthlyTotalToday', parseMoney(e.target.value))}
-              />
-            </span>
-            <p className="note">Not sure? Switch to “By category” to add it up.</p>
-          </div>
-        ) : (
-          <Groups sp={sp} />
-        )}
+        {sp.mode === 'by_category' && <Groups sp={sp} />}
 
         <div className="phase-cards">
           <WorkingCard />
           <div className="phase-card active">
             <span style={{ fontWeight: 600 }}>Active years</span>
-            <span className="amount num">
-              {money(active)}
-              <small> /mo</small>
-            </span>
+            {sp.mode === 'one_total' ? (
+              <div className="field" data-path="spending.monthlyTotalToday">
+                <label htmlFor="one-total">Monthly spending in the active years</label>
+                <span className="with-unit amount-input">
+                  <span className="unit">$</span>
+                  <input
+                    id="one-total"
+                    className="num"
+                    inputMode="decimal"
+                    value={sp.monthlyTotalToday ?? ''}
+                    onChange={(e) =>
+                      setInput('spending.monthlyTotalToday', parseMoney(e.target.value))
+                    }
+                  />
+                  <small>/mo</small>
+                </span>
+                <p className="note">Not sure? Switch to “By category” to add it up.</p>
+              </div>
+            ) : (
+              <>
+                <span className="amount num">
+                  {money(active)}
+                  <small> /mo</small>
+                </span>
+                <span className="note">Sum of the categories above.</span>
+              </>
+            )}
           </div>
           <PhaseCard i={0} sp={sp} />
           <PhaseCard i={1} sp={sp} />
         </div>
         <p className="note">
-          <InfoNote about="slower and later years">
+          <InfoNote about="slower and later years" text="How the later stages work">
             Slide left to spend less than in the active years. Categories you set differently for
             later years keep your amounts.
           </InfoNote>
@@ -410,7 +408,6 @@ export function SpendingTab() {
         </Strip>
       </section>
       <CareSection />
-      <AssetCostsNotice />
     </div>
   );
 }
@@ -531,7 +528,7 @@ function CareSection() {
       <CareRow i={0} />
       {couple && <CareRow i={1} />}
       <p className="note">
-        <InfoNote about="the care cost">
+        <InfoNote about="the care cost" text="About the cost">
           The cost starts at Ontario’s long-term care co-payment for a basic room ({money(copay)} a
           month). Private rooms, retirement homes and care at home usually cost more.
         </InfoNote>
@@ -557,12 +554,14 @@ function TotalSpending() {
   );
   const byCategory = draft.spending.mode === 'by_category';
   const active = stages.find((st) => st.id === 'active')!;
-  const summary = [
-    ...stages.map((st) => `${st.name} ${money(st.total)}/mo`),
-    ...(active.assetTotal > 0
-      ? [`Active: living ${money(active.living)} + assets ${money(active.assetTotal)}`]
-      : []),
-  ];
+  const spans = stageSpans(draft, stages);
+  // The tiles above show each stage's total; the line says what is in them.
+  const summary =
+    active.assetTotal > 0
+      ? [
+          `Active years: living ${money(active.living)} + home and assets ${money(active.assetTotal)}`,
+        ]
+      : ['Living costs in each stage, a month and a year'];
   const head = (name: string) => (
     <th scope="row" className="spend-sub">
       {name}
@@ -575,11 +574,13 @@ function TotalSpending() {
           <thead>
             <tr>
               <td />
-              {stages.map((st) => (
+              {stages.map((st, k) => (
                 <th key={st.id} scope="col" className="num">
                   {st.name}
-                  <div className="note">{st.startYear === null ? '' : `from ${st.startYear}`}</div>
-                  {st.detail && <div className="note">{st.detail}</div>}
+                  {spans[k]!.years && <div className="note">{spans[k]!.years}</div>}
+                  {(st.detail ?? spans[k]!.ages) && (
+                    <div className="note">{st.detail ?? spans[k]!.ages}</div>
+                  )}
                 </th>
               ))}
             </tr>
@@ -670,15 +671,18 @@ function TotalSpending() {
       </div>
       {assets.length > 0 && (
         <p className="note">
-          Asset costs are as entered on the Assets tab, for what is held when each stage starts. A
-          mortgage payment stops when the mortgage is paid off and doesn’t rise with inflation, so
-          it is worth a little less each year. HELOC interest is on what is owed today. Each year’s
-          exact amounts are in the Retirement income breakdown.
+          Asset costs come from the Assets tab, for what is held when each stage starts.{' '}
+          <InfoNote about="asset costs">
+            A mortgage payment stops when the mortgage is paid off and doesn’t rise with inflation,
+            so it is worth a little less each year. HELOC interest is on what is owed today. Each
+            year’s exact amounts are in the Retirement income breakdown.
+          </InfoNote>
         </p>
       )}
+      <AssetCostsLine />
       {stages.some((st) => st.id.startsWith('care-')) && (
         <p className="note">
-          <InfoNote about="the Care column">
+          <InfoNote about="the Care column" text="About the Care column">
             {draft.spouses.length > 1
               ? 'A Care column starts each time who is in care changes. It has living costs at the survivor share while one of you is at home (none when nobody is), what is still held then, and the care cost of everyone in care, so the cost doubles while you are both in care.'
               : 'Care has no living costs, only what is still held then and the care cost.'}
@@ -698,8 +702,12 @@ const COST_CATEGORIES: Record<string, string[]> = {
   utilitiesYearToday: ['Hydro', 'Gas and fuel'],
 };
 
-/** The overlap notice: assets that carry costs the Spending amounts may already include. */
-function AssetCostsNotice() {
+/**
+ * The overlap line under the table (UX10, the Spending mockup): assets that
+ * carry costs the Spending amounts may already include, with the switch.
+ */
+function AssetCostsLine() {
+  const [open, setOpen] = useState(false);
   const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
   const excluded = usePlan((s) => s.inputs.spending.assetCostsExcluded === true);
   const setExcluded = usePlan((s) => s.setAssetCostsExcluded);
@@ -716,12 +724,18 @@ function AssetCostsNotice() {
   });
   if (lines.length === 0) return null;
   return (
-    <section className="card" aria-label="Asset costs">
+    <div aria-label="Asset costs" role="group">
       {excluded ? (
         <p className="note">
           Your assets’ costs are added to each year’s spending from the Assets tab.{' '}
           <button type="button" className="link" onClick={() => setExcluded(false)}>
             Show which categories
+          </button>
+        </p>
+      ) : !open ? (
+        <p className="note">
+          <button type="button" className="link" onClick={() => setOpen(true)}>
+            Counted in your categories too? Don’t add them twice ›
           </button>
         </p>
       ) : (
@@ -743,6 +757,27 @@ function AssetCostsNotice() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** One tile per stage, with its total a month and its years (the Spending mockup). */
+function StageTiles() {
+  const draft = usePlan((s) => s.inputs);
+  const stages = stageTotals(draft).filter((st) => !st.id.startsWith('care-'));
+  const spans = stageSpans(draft, stages);
+  return (
+    <section className="stage-tiles" aria-label="Spending in each stage">
+      {stages.map((st, k) => (
+        <div key={st.id} className={st.id === 'working' ? 'stage-tile plain' : 'stage-tile'}>
+          <span className="stage-tile-name">{st.name}</span>
+          <span className="stage-tile-amount num">
+            {money(st.total)}
+            <small> /mo</small>
+          </span>
+          <span className="note">{spans[k]!.years || 'Years not set yet'}</span>
+        </div>
+      ))}
     </section>
   );
 }

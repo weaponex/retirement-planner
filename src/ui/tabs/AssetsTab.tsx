@@ -85,6 +85,49 @@ function Group({
   );
 }
 
+/**
+ * A folded row of the Home form (UX6, the Assets mockup): the title and a
+ * one-word status; open when it holds a value, and opened by a link to a field
+ * inside it (any input path starting with one of `prefixes`).
+ */
+function Fold({
+  title,
+  status,
+  holds,
+  prefixes,
+  children,
+}: {
+  title: string;
+  status: string;
+  holds: boolean;
+  prefixes: string[];
+  children: ReactNode;
+}) {
+  const focus = usePlan((s) => s.focus);
+  const wanted = focus !== undefined && prefixes.some((x) => focus.startsWith(x));
+  const [open, setOpen] = useState(holds || wanted);
+  useEffect(() => {
+    if (wanted) setOpen(true);
+  }, [wanted, focus]);
+  return (
+    <div className="asset-fold">
+      <button
+        type="button"
+        className="asset-fold-head"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="asset-fold-title">{title}</span>
+        <span className="note">{status}</span>
+        <span className="chev" aria-hidden="true">
+          {open ? '▾' : '›'}
+        </span>
+      </button>
+      {open && <div className="asset-fold-body">{children}</div>}
+    </div>
+  );
+}
+
 function OwnerChoice({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const names = [useSpouseName(0), useSpouseName(1)];
@@ -333,7 +376,7 @@ function MortgageFields({
           <CurrencyInput path={`${path}.${payment}`} label={paymentLabel} />
         </div>
       )}
-      {present && renews && <Renewals path={`${path}.renewals`} />}
+      {present && renews && <RenewalsFold path={`${path}.renewals`} />}
     </>
   );
 }
@@ -358,7 +401,7 @@ function Renewals({ path }: { path: string }) {
     <div className="renewals" role="group" aria-label="Renewals" style={{ marginTop: 12 }}>
       {list.length > 0 && (
         <p className="note" style={{ marginBottom: 8 }}>
-          <InfoNote about="renewals">
+          <InfoNote about="renewals" text="How renewals work">
             At each renewal the payment changes so the mortgage is still paid off when it would have
             been.
           </InfoNote>
@@ -392,6 +435,20 @@ function Renewals({ path }: { path: string }) {
         </button>
       )}
     </div>
+  );
+}
+
+function RenewalsFold({ path }: { path: string }) {
+  const n = usePlan((s) => (getAt(s.inputs, path) as Renewal[] | undefined)?.length ?? 0);
+  return (
+    <Fold
+      title="Renewals"
+      status={n === 0 ? 'none' : `${n} renewal${n === 1 ? '' : 's'}`}
+      holds={n > 0}
+      prefixes={[path]}
+    >
+      <Renewals path={path} />
+    </Fold>
   );
 }
 
@@ -474,63 +531,70 @@ function Borrowing({ a }: { a: Asset }) {
       ? 'Nothing is paid back while you live there: each month’s interest is added to what is owed, which comes off the estate. Drawn only after any HELOC is used up.'
       : 'Interest is paid each month. Money left over in a year pays down what was borrowed for spending. HELOCs are drawn before any reverse mortgage.';
   return (
-    <Group
-      title="Borrowing against it"
-      note={
-        <>
-          Drawn only once someone has retired, in years savings can’t cover what is needed, up to
-          the limit. Borrowed money isn’t taxed, and interest on money borrowed for spending isn’t
-          deducted. {b && note}
-        </>
-      }
+    <Fold
+      title="Borrow against it"
+      status={b ? LOAN_LABELS[b.kind] : 'none'}
+      holds={!!b}
+      prefixes={[p]}
     >
-      <SegmentedChoice<LoanChoice>
-        legend="Kind of loan"
-        hideLegend
-        options={[
-          { value: 'none', label: CHOICE_NAMES.loanKind.none },
-          { value: 'heloc', label: LOAN_LABELS.heloc },
-          { value: 'reverse_mortgage', label: LOAN_LABELS.reverse_mortgage },
-        ]}
-        value={b?.kind ?? 'none'}
-        onChange={choose}
-      />
-      {b && (
-        <div className="fields-4">
-          <PercentInput
-            path={`${p}.limitPct`}
-            label="Limit"
-            stored="fraction"
-            hint="As a share of the value each year."
-          />
-          <PercentInput path={`${p}.rate`} label="Interest rate" stored="fraction" />
-          {a.owned === 'now' && (
-            <CurrencyInput
-              path={`${p}.balanceNom`}
-              label="Owed on it today"
-              hint="From the statement; empty means nothing."
+      <Group
+        title="Borrowing against it"
+        note={
+          <>
+            Drawn only once someone has retired, in years savings can’t cover what is needed, up to
+            the limit. Borrowed money isn’t taxed, and interest on money borrowed for spending isn’t
+            deducted. {b && note}
+          </>
+        }
+      >
+        <SegmentedChoice<LoanChoice>
+          legend="Kind of loan"
+          hideLegend
+          options={[
+            { value: 'none', label: CHOICE_NAMES.loanKind.none },
+            { value: 'heloc', label: LOAN_LABELS.heloc },
+            { value: 'reverse_mortgage', label: LOAN_LABELS.reverse_mortgage },
+          ]}
+          value={b?.kind ?? 'none'}
+          onChange={choose}
+        />
+        {b && (
+          <div className="fields-4">
+            <PercentInput
+              path={`${p}.limitPct`}
+              label="Limit"
+              stored="fraction"
+              hint="As a share of the value each year."
             />
-          )}
-          {b.kind === 'reverse_mortgage' && (
-            <AgeInput
-              path={`${p}.fromAge`}
-              label="Opens from age"
-              hint="The youngest owner’s age when the lender allows it."
-              min={18}
-              max={110}
-            />
-          )}
-          {b.kind === 'heloc' && a.owned === 'now' && (
-            <CurrencyInput
-              path={`${p}.investNom`}
-              label="Owed today for investments"
-              info="Borrowed to buy investments that earn income. Its interest is deducted; it is repaid only when the property is sold, or from the estate."
-            />
-          )}
-        </div>
-      )}
-      {b?.kind === 'heloc' && (b.investNom ?? 0) > 0 && <InvestOwner a={a} path={p} />}
-    </Group>
+            <PercentInput path={`${p}.rate`} label="Interest rate" stored="fraction" />
+            {a.owned === 'now' && (
+              <CurrencyInput
+                path={`${p}.balanceNom`}
+                label="Owed on it today"
+                hint="From the statement; empty means nothing."
+              />
+            )}
+            {b.kind === 'reverse_mortgage' && (
+              <AgeInput
+                path={`${p}.fromAge`}
+                label="Opens from age"
+                hint="The youngest owner’s age when the lender allows it."
+                min={18}
+                max={110}
+              />
+            )}
+            {b.kind === 'heloc' && a.owned === 'now' && (
+              <CurrencyInput
+                path={`${p}.investNom`}
+                label="Owed today for investments"
+                info="Borrowed to buy investments that earn income. Its interest is deducted; it is repaid only when the property is sold, or from the estate."
+              />
+            )}
+          </div>
+        )}
+        {b?.kind === 'heloc' && (b.investNom ?? 0) > 0 && <InvestOwner a={a} path={p} />}
+      </Group>
+    </Fold>
   );
 }
 
@@ -593,67 +657,81 @@ function Selling({ a }: { a: Asset }) {
     if (v === 'care') setInput(`${p}.sale`, { whenCareStarts: true });
     if (v === 'downsize') setInput(`${p}.downsize`, { year: null, toPriceToday: null });
   };
+  const status = {
+    keep: 'not planned',
+    year: 'in a set year',
+    downsize: 'downsize',
+    first_death: 'at the first death',
+    care: 'when care starts',
+  }[current];
   return (
-    <Group
-      title="Selling"
-      note="Sold only in the year you set, never to cover a shortfall. The sale first pays that year’s needs; the rest goes to the TFSA, then non-registered savings."
+    <Fold
+      title="Sell or downsize"
+      status={status}
+      holds={current !== 'keep'}
+      prefixes={[`${p}.sale`, `${p}.downsize`, `${p}.sellingCostPct`]}
     >
-      <SegmentedChoice<Selling>
-        legend="Selling"
-        hideLegend
-        options={[
-          { value: 'keep', label: CHOICE_NAMES.sale.keep },
-          { value: 'year', label: CHOICE_NAMES.sale.year },
-          ...(a.kind === 'home'
-            ? [{ value: 'downsize' as const, label: CHOICE_NAMES.sale.downsize }]
-            : []),
-          // One person has no first death (S2).
-          ...(single
-            ? []
-            : [{ value: 'first_death' as const, label: CHOICE_NAMES.sale.first_death }]),
-          ...(realEstate && (anyCare || current === 'care')
-            ? [{ value: 'care' as const, label: CHOICE_NAMES.sale.care }]
-            : []),
-        ]}
-        value={current}
-        onChange={choose}
-      />
-      {current === 'year' && (
-        <div className="fields-3">
-          <AgeInput path={`${p}.sale.year`} label="Sale year" />
-          <SellingCost path={p} />
-        </div>
-      )}
-      {current === 'first_death' && (
-        <div className="fields-3">
-          <SellingCost path={p} />
-        </div>
-      )}
-      {current === 'care' && (
-        <>
-          <p className="note">{careSaleNote(careSaleYear(draft))}</p>
+      <Group
+        title="Selling"
+        note="Sold only in the year you set, never to cover a shortfall. The sale first pays that year’s needs; the rest goes to the TFSA, then non-registered savings."
+      >
+        <SegmentedChoice<Selling>
+          legend="Selling"
+          hideLegend
+          options={[
+            { value: 'keep', label: CHOICE_NAMES.sale.keep },
+            { value: 'year', label: CHOICE_NAMES.sale.year },
+            ...(a.kind === 'home'
+              ? [{ value: 'downsize' as const, label: CHOICE_NAMES.sale.downsize }]
+              : []),
+            // One person has no first death (S2).
+            ...(single
+              ? []
+              : [{ value: 'first_death' as const, label: CHOICE_NAMES.sale.first_death }]),
+            ...(realEstate && (anyCare || current === 'care')
+              ? [{ value: 'care' as const, label: CHOICE_NAMES.sale.care }]
+              : []),
+          ]}
+          value={current}
+          onChange={choose}
+        />
+        {current === 'year' && (
+          <div className="fields-3">
+            <AgeInput path={`${p}.sale.year`} label="Sale year" />
+            <SellingCost path={p} />
+          </div>
+        )}
+        {current === 'first_death' && (
           <div className="fields-3">
             <SellingCost path={p} />
           </div>
-        </>
-      )}
-      {current === 'downsize' && a.downsize && (
-        <>
-          <div className="fields-3">
-            <AgeInput path={`${p}.downsize.year`} label="Downsize year" />
-            <CurrencyInput
-              path={`${p}.downsize.toPriceToday`}
-              label="New home’s price (today’s $)"
-            />
-          </div>
-          <div className="fields-3">
-            <SellingCost path={p} />
-            <BuyingCost path={p} />
-          </div>
-          <NewMortgage path={`${p}.downsize.mortgage`} present={!!a.downsize.mortgage} />
-        </>
-      )}
-    </Group>
+        )}
+        {current === 'care' && (
+          <>
+            <p className="note">{careSaleNote(careSaleYear(draft))}</p>
+            <div className="fields-3">
+              <SellingCost path={p} />
+            </div>
+          </>
+        )}
+        {current === 'downsize' && a.downsize && (
+          <>
+            <div className="fields-3">
+              <AgeInput path={`${p}.downsize.year`} label="Downsize year" />
+              <CurrencyInput
+                path={`${p}.downsize.toPriceToday`}
+                label="New home’s price (today’s $)"
+              />
+            </div>
+            <div className="fields-3">
+              <SellingCost path={p} />
+              <BuyingCost path={p} />
+            </div>
+            <NewMortgage path={`${p}.downsize.mortgage`} present={!!a.downsize.mortgage} />
+          </>
+        )}
+      </Group>
+    </Fold>
   );
 }
 
@@ -681,9 +759,10 @@ function Editor({ a }: { a: Asset }) {
       <Rent a={a} />
       <Costs a={a} />
       <Mortgage a={a} />
-      <Borrowing a={a} />
       <Replacement a={a} />
+      {/* The rarely used parts fold (the Assets mockup). */}
       <Selling a={a} />
+      <Borrowing a={a} />
     </div>
   );
 }

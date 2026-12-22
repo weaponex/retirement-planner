@@ -382,3 +382,37 @@ export function nonHomeMonthly(draft: PlanDraft): number | undefined {
     .reduce((t, a) => t + (active.assets[a.id] ?? []).reduce((u, x) => u + x.monthly, 0), 0);
   return active.total - (active.groups.home ?? 0) - homeAssets;
 }
+
+/**
+ * Each stage's header lines (UX6, the Spending mockup): its years ("2027–2041",
+ * to the next stage or the last death; "from 2055" for a care stage) and every
+ * spouse's age when it starts ("Alex 62 · Sam 59"). Empty while the year is unknown.
+ */
+export function stageSpans(
+  draft: PlanDraft,
+  stages: StageTotal[],
+): { years: string; ages: string }[] {
+  const ends = draft.spouses.map((s) =>
+    s.birthYear === null || s.lifeExpectancyTarget === null
+      ? null
+      : s.birthYear + s.lifeExpectancyTarget,
+  );
+  const last = ends.some((e) => e === null) ? null : Math.max(...(ends as number[]));
+  const plain = stages.filter((st) => !st.id.startsWith('care-'));
+  return stages.map((st) => {
+    if (st.startYear === null) return { years: '', ages: '' };
+    const ages = draft.spouses
+      .map((s, i) =>
+        s.birthYear === null ? '' : `${nameOf(draft, i)} ${st.startYear! - s.birthYear}`,
+      )
+      .filter(Boolean)
+      .join(' · ');
+    if (st.id.startsWith('care-')) return { years: `from ${st.startYear}`, ages };
+    const k = plain.indexOf(st);
+    const next = plain.slice(k + 1).find((x) => x.startYear !== null)?.startYear ?? null;
+    const end = next !== null ? next - 1 : last;
+    const years =
+      end === null || end <= st.startYear ? String(st.startYear) : `${st.startYear}–${end}`;
+    return { years, ages };
+  });
+}

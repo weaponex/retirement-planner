@@ -263,7 +263,7 @@ Seven review lenses read the idea and the code with no knowledge of this convers
 
 What is shared is worked out by comparing the scenarios, not stored, so nothing can conflict. A difference can't be missed, and keeping a fact the same everywhere costs one action, not one per scenario.
 
-### Simpler screens (amendment, 2026-12-17; designed as Stage UX)
+### Simpler screens (amendment, 2026-12-17; built as Stage UX)
 
 **What it is.** A redesign of how the app looks and reads, so it feels simpler. Family and friends who tried it found it "busy, complicated, too much to read". What the app can do stays the same, and it stays Ontario only. A few changes go beyond presentation and change how inputs are entered (see "Changes that touch the numbers" below). Nothing is built until the author has seen detailed mockups and several look-and-feel options; today's look is too plain. Success is the author's judgement.
 

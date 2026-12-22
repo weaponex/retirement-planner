@@ -72,7 +72,7 @@ export function SpendingGoal({ result }: { result: Result }) {
         <span>{years.at(-1)}</span>
       </div>
       <p className="note">
-        <InfoNote about="this goal">
+        <InfoNote about="this goal" text="Assumptions">
           Assuming deaths at the target ages and the same return every year. Real markets go up and
           down, and many sequences of returns would leave you with less than this.
         </InfoNote>{' '}

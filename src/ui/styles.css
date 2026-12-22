@@ -496,7 +496,7 @@ p {
 }
 .info-toggle {
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
   padding: 2px 4px;
   border: 0;
@@ -984,9 +984,70 @@ fieldset:disabled .choice-card {
   flex-direction: column;
   gap: 6px;
 }
+/* No outline on the Active tile (UX10): the amounts carry it. */
 .phase-card.active {
-  border: 2px solid var(--ink);
-  padding: 15px;
+  background: var(--quiet);
+  border-color: transparent;
+}
+/* Typed amounts in a tile read like the worked-out ones. */
+.phase-card .with-unit input {
+  font-size: 24px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.phase-card .with-unit .unit {
+  font-size: 20px;
+}
+.amount-input small {
+  font-size: 13px;
+  color: var(--label);
+  margin-left: 4px;
+}
+.from-age {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--label);
+}
+.from-age select {
+  width: auto;
+  min-height: 30px;
+}
+.stage-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.stage-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--tile-line);
+  border-top: 4px solid var(--primary);
+  background: linear-gradient(180deg, var(--tile-from), var(--tile-to));
+}
+.stage-tile.plain {
+  border-top-color: var(--line);
+  background: var(--card);
+  border-color: var(--line);
+}
+.stage-tile-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--tile-ink);
+}
+.stage-tile-amount {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--tile-ink);
+}
+.stage-tile-amount small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--label);
 }
 .phase-card .amount {
   font-size: 24px;
@@ -996,18 +1057,6 @@ fieldset:disabled .choice-card {
   font-size: 13px;
   font-weight: 400;
   color: var(--label);
-}
-.from-year {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--label);
-}
-.from-year input {
-  width: 56px;
-  min-height: 28px;
-  padding: 2px 6px;
 }
 /* Results: Try a change (RA1–RA4) */
 .adjuster-grid {
@@ -3385,4 +3434,36 @@ fieldset:disabled .choice-card {
   .land-hero h1 {
     font-size: 30px;
   }
+}
+.mix-detail > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--link);
+  margin-bottom: 6px;
+}
+/* Folded rows of the Home form (UX6, the Assets mockup). */
+.asset-fold {
+  border-top: 1px solid var(--line);
+}
+.asset-fold-head {
+  font: inherit;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.asset-fold-title {
+  font-weight: 600;
+}
+.asset-fold-head .chev {
+  margin-left: auto;
+  color: var(--note);
+}
+.asset-fold-body {
+  padding-bottom: 12px;
 }

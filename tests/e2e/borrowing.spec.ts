@@ -19,6 +19,7 @@ test('a reverse mortgage covers a shortfall, with a warning and a smaller legacy
 
   await tab(page, 'Assets');
   await page.getByRole('button', { name: /^Edit / }).click();
+  await page.getByRole('button', { name: /^Borrow against it/ }).click();
   const loan = page.getByRole('group', { name: 'Borrowing against it' });
   await loan.getByText('Reverse mortgage', { exact: true }).click();
   await loan.getByLabel('Limit').fill('55');

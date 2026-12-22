@@ -112,7 +112,7 @@ function AccountMix({ a }: { a: Account }) {
         Use this mix for every account, workplace DC pensions included
       </label>
       {shared && (
-        <InfoNote about="the shared mix">
+        <InfoNote about="the shared mix" text="How the shared mix works">
           Every account follows this mix. Changing another account’s mix turns this off; each
           account then keeps the mix it has.
         </InfoNote>
@@ -121,7 +121,13 @@ function AccountMix({ a }: { a: Account }) {
         <MixBar mix={mix} />
         <div className="mix-totals">{mixTotals(mix)}</div>
       </div>
-      {a.mixId === 'custom' && (
+      {/* The presets lead; the six classes fold below, open for a custom mix (UX12). */}
+      <details
+        className="mix-detail"
+        open={a.mixId === 'custom'}
+        key={a.mixId === 'custom' ? 'c' : 'p'}
+      >
+        <summary>Mix by asset class</summary>
         <div>
           {ASSET_CLASSES.map((c) => (
             <div key={c} className="mix-row two">
@@ -158,7 +164,7 @@ function AccountMix({ a }: { a: Account }) {
             </p>
           )}
         </div>
-      )}
+      </details>
     </div>
   );
 }
@@ -563,6 +569,10 @@ function DcPension({ a }: { a: Account }) {
   const setInput = usePlan((s) => s.setInput);
   const names = [useSpouseName(0), useSpouseName(1)];
   const p = `accounts.${a.id}`;
+  const gross = usePlan((s) => s.inputs.spouses[a.owner]?.grossPayToday ?? null);
+  // "≈ 4% of pay" beside each contribution while gross pay is entered (UX12).
+  const ofPay = (v: number | null | undefined) =>
+    gross !== null && gross > 0 && v ? `≈ ${percent(v / gross, 1)} of pay` : undefined;
   return (
     <div
       className="card"
@@ -576,10 +586,12 @@ function DcPension({ a }: { a: Account }) {
         <CurrencyInput
           path={`${p}.annualContributionToday`}
           label="Your yearly contribution, until retiring"
+          hint={ofPay(a.annualContributionToday)}
         />
         <CurrencyInput
           path={`${p}.employerContributionToday`}
           label="Employer’s yearly contribution"
+          hint={ofPay(a.employerContributionToday)}
         />
         <AgeInput path={`${p}.conversionAge`} label="Becomes a LIF at age" min={55} max={71} />
       </div>
@@ -593,7 +605,7 @@ function DcPension({ a }: { a: Account }) {
       </label>
       <AccountMix a={a} />
       <p className="note">
-        <InfoNote about="how a DC pension is held">
+        <InfoNote about="how a DC pension is held" text="How it is held">
           On leaving the employer, a DC pension moves to a LIRA and is drawn as a LIF; the plan
           holds it that way from the start.
         </InfoNote>{' '}
@@ -663,7 +675,9 @@ function PensionsSection() {
       : [
           ...dcs.map((a) => (
             <>
-              {names[a.owner]}: DC pension <b>{money(a.balanceToday ?? 0)}</b>
+              {names[a.owner]}: DC pension <b>{money(a.balanceToday ?? 0)}</b> · You{' '}
+              {money(a.annualContributionToday ?? 0)} · Employer{' '}
+              {money(a.employerContributionToday ?? 0)} a year
             </>
           )),
           ...dbs.flatMap((d) => [

@@ -22,7 +22,7 @@ export interface FieldProps {
 }
 
 /** The ⓘ button and its note, shared by fields, section headings and charts (UX10). */
-export function useInfo(info: ReactNode | undefined, about: string) {
+export function useInfo(info: ReactNode | undefined, about: string, text?: string) {
   const [open, setOpen] = useState(false);
   const noteId = useId();
   if (info === undefined || info === null || info === '') return { button: null, note: null };
@@ -32,13 +32,14 @@ export function useInfo(info: ReactNode | undefined, about: string) {
       className="info-toggle"
       aria-expanded={open}
       aria-controls={noteId}
-      aria-label={`About ${about}`}
+      // With visible words, they are the name (WCAG 2.5.3); else "About …".
+      aria-label={text ? undefined : `About ${about}`}
       onClick={(e) => {
         e.stopPropagation();
         setOpen(!open);
       }}
     >
-      ⓘ
+      {text ? `${text} ⓘ` : 'ⓘ'}
     </button>
   );
   const note = (
@@ -119,8 +120,17 @@ export function TextInput({ path, label }: { path: string; label: string }) {
 }
 
 /** An ⓘ on its own, after a heading or label that isn't a field (UX10). */
-export function InfoNote({ about, children }: { about: string; children: ReactNode }) {
-  const { button, note } = useInfo(children, about);
+export function InfoNote({
+  about,
+  text,
+  children,
+}: {
+  about: string;
+  /** Words on the button, for an ⓘ that stands alone (no label beside it). */
+  text?: string;
+  children: ReactNode;
+}) {
+  const { button, note } = useInfo(children, about, text);
   return (
     <span className="info-inline">
       {button}

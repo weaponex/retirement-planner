@@ -636,7 +636,9 @@ function SectionBody({ id }: { id: SectionId }) {
       return (
         <>
           <p className="note">
-            <InfoNote about="the brackets">Bracket starts grow with inflation.</InfoNote>
+            <InfoNote about="the brackets" text="About the brackets">
+              Bracket starts grow with inflation.
+            </InfoNote>
           </p>
           <div className="scroll-x">
             <div className="grid-2 bracket-pair">
@@ -723,7 +725,7 @@ function SectionBody({ id }: { id: SectionId }) {
       return (
         <>
           <p className="note">
-            <InfoNote about="the stress test">
+            <InfoNote about="the stress test" text="How the stress test works">
               The stress test runs your plan three times, with two of these changed each time:
               Stagflation (lower returns and inflation), Bad timing (a market fall at retirement and
               a longer life) and Lifestyle creep (higher spending and a longer life). A test passes

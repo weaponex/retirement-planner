@@ -368,7 +368,7 @@ describe('Spending', () => {
       target: { value: '100' },
     });
     expect(screen.getAllByText('Same as active years').length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByLabelText('Later years start, years after retiring'), {
+    fireEvent.change(screen.getByLabelText('Later years start age'), {
       target: { value: '' },
     });
     expect(store.getState().inputs.spending.phases[1].fromYear).toBeNull();
@@ -395,9 +395,11 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
     expect(store.getState().inputs.spouses[0]!.care!.years).toBe(3);
     expect(screen.getByText(/Care from 2051 to 2053/)).toBeTruthy();
     const head = screen.getByRole('button', { name: /^Total spending/, expanded: false });
-    expect(head.textContent).toContain('Care');
     fireEvent.click(head);
     const table = within(screen.getByRole('table', { name: 'Monthly spending in each stage' }));
+    expect(table.getAllByRole('columnheader').some((h) => h.textContent!.startsWith('Care'))).toBe(
+      true,
+    );
     expect(table.getByRole('row', { name: /^Long-term care/ }).textContent).toContain('$2,129');
     fireEvent.click(screen.getByLabelText('Plan for care, Alex'));
     expect(store.getState().inputs.spouses[0]!.care).toBeUndefined();
@@ -419,6 +421,8 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
     const { store } = renderApp(plan);
     nav('Assets');
     fireEvent.click(screen.getAllByRole('button', { name: /Family home/ })[0]!);
+    // Selling is a folded row of the Home form (UX6).
+    fireEvent.click(screen.getByRole('button', { name: /^Sell or downsize/ }));
     fireEvent.click(screen.getByLabelText('Sell when care starts'));
     expect(store.getState().inputs.ownedAssets[0]!.sale).toEqual({ whenCareStarts: true });
     expect(
@@ -1078,6 +1082,7 @@ describe('Assets (Stage A)', () => {
     expect(store.getState().inputs.ownedAssets[0]!.valueToday).toBe(900_000);
     // The home has no original cost; a downsize is offered.
     expect(screen.queryByLabelText('What was paid for it')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Sell or downsize/ }));
     fireEvent.click(screen.getByLabelText('Downsize'));
     fireEvent.change(screen.getByLabelText('Downsize year'), { target: { value: '2040' } });
     fireEvent.change(screen.getByLabelText('New home’s price (today’s $)'), {
@@ -1113,6 +1118,7 @@ describe('Assets (Stage A)', () => {
     nav('Assets');
     addKind('home');
     const asset = () => store.getState().inputs.ownedAssets[0]!;
+    fireEvent.click(screen.getByRole('button', { name: /^Borrow against it/ }));
     const loan = within(screen.getByRole('group', { name: 'Borrowing against it' }));
     fireEvent.click(loan.getByLabelText('HELOC'));
     expect(asset().borrowing).toEqual({
@@ -1150,6 +1156,7 @@ describe('Assets (Stage A)', () => {
     expect(asset().borrowing).toBeUndefined();
 
     fireEvent.click(screen.getByLabelText('Mortgage today'));
+    fireEvent.click(screen.getByRole('button', { name: /^Renewals/ }));
     const renewals = within(screen.getByRole('group', { name: 'Renewals' }));
     fireEvent.click(renewals.getByRole('button', { name: 'Add renewal' }));
     fireEvent.click(renewals.getByRole('button', { name: 'Add renewal' }));
@@ -1162,6 +1169,29 @@ describe('Assets (Stage A)', () => {
     fireEvent.click(renewals.getByRole('button', { name: 'Remove renewal 2' }));
     fireEvent.click(renewals.getByRole('button', { name: 'Remove renewal 1' }));
     expect(asset().mortgage!.renewals).toBeUndefined();
+  });
+
+  it('opens a folded part of the Home form for a link to a field inside it (UX6)', () => {
+    const plan = setAt(completePlan(), 'ownedAssets', [
+      {
+        id: 'home-1',
+        kind: 'home',
+        name: 'Family home',
+        owner: 'joint',
+        owned: 'now',
+        valueToday: 800_000,
+        growth: { mode: 'inflation' },
+      },
+    ]);
+    const { store } = renderApp(plan);
+    nav('Assets');
+    fireEvent.click(screen.getAllByRole('button', { name: /Family home/ })[0]!);
+    expect(screen.queryByRole('group', { name: 'Borrowing against it' })).toBeNull();
+    act(() => store.getState().setView('assets', 'ownedAssets.home-1.borrowing.rate'));
+    expect(screen.getByRole('group', { name: 'Borrowing against it' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^Borrow against it/ }).getAttribute('aria-expanded'),
+    ).toBe('true');
   });
 
   it('stops at 6 assets', () => {
@@ -1187,17 +1217,18 @@ describe('Assets (Stage A)', () => {
     ]);
     const { store } = renderApp(plan);
     nav('Spending');
-    expect(screen.getByText('Family home')).toBeTruthy();
+    // A line under the Total spending table (UX6); it opens the list.
+    fireEvent.click(screen.getByRole('button', { name: /^Total spending/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Counted in your categories too/ }));
     expect(screen.getByText(/Property tax/, { selector: 'li' })).toBeTruthy();
     fireEvent.click(
       screen.getByRole('button', { name: 'My amounts above already leave these out. Hide this.' }),
     );
     expect(store.getState().inputs.spending.assetCostsExcluded).toBe(true);
-    expect(screen.queryByText('Family home')).toBeNull();
+    expect(screen.queryByText(/Property tax/, { selector: 'li' })).toBeNull();
     // The list can be brought back.
     fireEvent.click(screen.getByRole('button', { name: 'Show which categories' }));
     expect(store.getState().inputs.spending.assetCostsExcluded).toBe(false);
-    expect(screen.getByText('Family home')).toBeTruthy();
   });
 
   it('asks for living costs while both spouses still work', () => {
@@ -1226,10 +1257,12 @@ describe('Assets (Stage A)', () => {
     ]);
     const { store } = renderApp(plan);
     nav('Spending');
-    // Closed: the header line has each stage's total ($5,000 living + $500 property tax).
+    // The tiles show each stage's total ($5,000 living + $500 property tax); the closed
+    // header line says what is in it.
+    const tiles = screen.getByRole('region', { name: 'Spending in each stage' });
+    expect(tiles.textContent).toContain('Active years$5,500 /mo');
     const head = screen.getByRole('button', { name: /^Total spending/, expanded: false });
-    expect(head.textContent).toContain('Active years $5,500/mo');
-    expect(head.textContent).toContain('Active: living $5,000 + assets $500');
+    expect(head.textContent).toContain('Active years: living $5,000 + home and assets $500');
     fireEvent.click(head);
     const table = within(screen.getByRole('table', { name: 'Monthly spending in each stage' }));
     const row = (name: string) => table.getByRole('row', { name: new RegExp(`^${name}`) });

@@ -14,6 +14,8 @@ test('a downsize shows in the breakdown and changes the legacy', async ({ page }
 
   await tab(page, 'Assets');
   await page.getByRole('button', { name: /^Edit / }).click();
+  // Selling is a folded row of the Home form (UX6).
+  await page.getByRole('button', { name: /^Sell or downsize/ }).click();
   await page.getByText('Downsize', { exact: true }).click();
   await page.getByLabel('Downsize year').fill('2041');
   await page.getByLabel('New home’s price (today’s $)').fill('600000');
