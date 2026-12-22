@@ -180,8 +180,7 @@ p {
 /* A field that is the same in every scenario (UX8): an outline and a link mark. */
 .field.shared input,
 .field.shared select {
-  border-color: var(--shared);
-  box-shadow: 0 0 0 1px var(--shared);
+  border-color: var(--shared-soft);
 }
 .link-icon {
   color: var(--shared);

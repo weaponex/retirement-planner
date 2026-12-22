@@ -29,6 +29,7 @@
   --ring: #2563eb;
   /* Shared fields (UX8): its own colour, unlike focus and error; 5.7:1 on white. */
   --shared: #7c3aed;
+  --shared-soft: #c4b5fd;
   --chart-1: #1d4ed8;
   --chart-2: #38bdf8;
   --chart-3: #f59e0b;
