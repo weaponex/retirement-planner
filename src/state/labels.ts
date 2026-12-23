@@ -89,6 +89,7 @@ const ASSET_FIELDS: Record<string, string> = {
   laterSellingCostPct: 'selling costs of the next home',
   housingAfter: 'where you live next',
   'housingAfter.rentMonthlyToday': 'rent you pay',
+  'housingAfter.none': 'no housing costs after leaving it',
   replacement: 'replacement',
   'replacement.priceToday': 'replacement price',
   'replacement.everyYears': 'years between replacements',

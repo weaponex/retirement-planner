@@ -22,7 +22,11 @@ import {
 
 /** "Sold 2041", "Downsize in 2041 to $600,000", "Replacement $45,000 every 10 years". */
 function whatHappens(a: Asset): string {
-  // A sale or downsize of a property owned now is set on Future plans (EV2).
+  // What happens later to a property owned now is set on Future plans (EV2, HC2).
+  if (a.owned === 'now' && a.rentOut) {
+    const w = a.rentOut.when;
+    return `Rented out ${'year' in w ? `in ${w.year ?? '…'}` : 'at an age'}, see Future plans`;
+  }
   if (a.owned === 'now' && (a.sale || a.downsize)) {
     const when = a.downsize
       ? (a.downsize.year ?? (a.downsize.when ? 'at an age' : '…'))
@@ -42,6 +46,10 @@ function whatHappens(a: Asset): string {
   if (a.downsize) {
     parts.push(
       `Downsize in ${a.downsize.year ?? '…'} to ${a.downsize.toPriceToday === null ? '…' : money(a.downsize.toPriceToday)}`,
+    );
+  } else if (a.rentOut) {
+    parts.push(
+      `Rented out ${'year' in a.rentOut.when ? (a.rentOut.when.year ?? '…') : 'at an age'}`,
     );
   } else if (a.sale && 'atFirstDeath' in a.sale) {
     parts.push('Sold at the first death');
@@ -259,7 +267,7 @@ export function AssetsTab() {
           </table>
         )}
         <p className="note">
-          Sales, downsizes and properties bought or inherited later are on{' '}
+          Sales, downsizes, renting out your home, and properties bought or inherited later are on{' '}
           <button type="button" className="link" onClick={() => setView('future')}>
             Future plans
           </button>

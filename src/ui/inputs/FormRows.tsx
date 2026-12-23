@@ -236,3 +236,41 @@ export function CardChoice<T extends string>({
     </div>
   );
 }
+
+/**
+ * One choice of several, each on its own full-width line, with nothing chosen until answered
+ * (Stage HC). A chosen line can hold a field of its own.
+ */
+export function LineChoice<T extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: readonly { value: T; label: string; text: string; more?: ReactNode }[];
+  value: T | undefined;
+  onChange(value: T): void;
+}) {
+  const name = useId();
+  return (
+    <div className="line-choice" role="radiogroup" aria-label={legend}>
+      {options.map((o) => (
+        <div key={o.value} className={o.value === value ? 'selected' : undefined}>
+          <label>
+            <input
+              type="radio"
+              name={name}
+              aria-label={o.label}
+              checked={o.value === value}
+              onChange={() => onChange(o.value)}
+            />
+            <b>{o.label}</b>
+            <span className="note">{o.text}</span>
+          </label>
+          {o.value === value && o.more}
+        </div>
+      ))}
+    </div>
+  );
+}

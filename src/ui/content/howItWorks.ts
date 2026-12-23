@@ -321,6 +321,7 @@ export const LINKS: {
     optimistic_returns: 'none',
     gis_lost_to_oas_deferral: 'none',
     event_no_year: 'none',
+    no_home: 'none',
   },
 };
 

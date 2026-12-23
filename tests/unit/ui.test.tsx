@@ -424,7 +424,7 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
     // A sale is added on Future plans (Stage EV, EV2) and opens in its sheet.
     nav('Future plans');
     fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Sell or downsize' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sell, downsize or rent out' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Family home' }));
     fireEvent.change(screen.getByLabelText('When'), { target: { value: 'whenCareStarts' } });
     expect(store.getState().inputs.ownedAssets[0]!.sale).toEqual({ whenCareStarts: true });
@@ -1104,10 +1104,10 @@ describe('Assets (Stage A)', () => {
     // The home has no original cost; a downsize is offered.
     expect(screen.queryByLabelText('What was paid for it')).toBeNull();
     // Selling and downsizing are on Future plans (Stage EV, EV2), not on Assets.
-    expect(screen.queryByRole('button', { name: /^Sell or downsize/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Sell, downsize or rent/ })).toBeNull();
     nav('Future plans');
     fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Sell or downsize' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sell, downsize or rent out' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Home' }));
     fireEvent.click(screen.getByLabelText('Downsize'));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Year' }), {

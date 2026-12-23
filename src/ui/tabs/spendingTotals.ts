@@ -11,6 +11,7 @@ import {
 import { loanMonthlyRate, monthsLeft } from '../../engine/assets/mortgage';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
+import { leavesHome } from '../../state/homeSteps';
 
 const MONTHS = 12;
 type Spending = PlanDraft['spending'];
@@ -87,6 +88,8 @@ export interface StageTotal {
   /** Each asset's costs held at the stage's start, by asset id. */
   assets: Record<string, AssetCost[]>;
   assetTotal: number;
+  /** Rent for a place to live, once a home is left and none is held (HC5). */
+  housingRent: number;
   /** Long-term care costs a month (the Care stages only, C6), for everyone in care. */
   care: number;
   total: number;
@@ -114,6 +117,26 @@ function heldIn(a: Asset, year: number, careYear?: number, ctx?: TimingContext):
     return false;
   }
   return true;
+}
+
+/** Whether the home has been rented out by January 1 of `year` (HC2). */
+function rentedOutBy(a: Asset, year: number, ctx?: TimingContext): boolean {
+  const from = a.rentOut && yearIn(a.rentOut.when, ctx);
+  return from !== undefined && from <= year;
+}
+
+/** The monthly rent the household pays in `year`: that of the home left last, while none is held. */
+function housingRentIn(draft: PlanDraft, year: number, careYear: number | undefined): number {
+  const homes = (draft.ownedAssets ?? []).filter((a) => a.kind === 'home');
+  if (homes.some((a) => heldIn(a, year, careYear, draft) && !rentedOutBy(a, year, draft))) return 0;
+  const left = homes
+    .flatMap((a) => {
+      const l = leavesHome(a, draft);
+      return l && l.year <= year ? [{ a, year: l.year }] : [];
+    })
+    .sort((x, y) => y.year - x.year)[0];
+  const after = left?.a.housingAfter;
+  return after && 'rentMonthlyToday' in after ? num(after.rentMonthlyToday) : 0;
 }
 
 /** The mortgage or loan payment still running in `year`, and its name. */
@@ -176,7 +199,15 @@ export function assetCostsIn(
     { label: 'Insurance', monthly: num(c.insuranceYearToday) / MONTHS },
     { label: 'Upkeep', monthly: num(c.maintenanceYearToday) / MONTHS },
     { label: 'Utilities', monthly: num(c.utilitiesYearToday) / MONTHS },
-    { label: 'Other rental expenses', monthly: num(a.rent?.otherExpensesYearToday) / MONTHS },
+    {
+      label: 'Other rental expenses',
+      monthly:
+        num(
+          rentedOutBy(a, year, ctx)
+            ? a.rentOut?.otherExpensesYearToday
+            : a.rent?.otherExpensesYearToday,
+        ) / MONTHS,
+    },
   ];
   const loan = loanPayment(a, year, planStart, ctx);
   if (loan) out.push(loan);
@@ -377,6 +408,9 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
       .flat()
       .reduce((s, x) => s + x.monthly, 0);
     const care = careAt?.care ?? 0;
+    // Nobody pays rent while everyone living is in care.
+    const someoneHome = !careAt || careAt.atHome.length > 0;
+    const housingRent = year !== null && someoneHome ? housingRentIn(draft, year, careYear) : 0;
     return {
       id,
       name,
@@ -386,8 +420,9 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
       groups,
       assets,
       assetTotal,
+      housingRent,
       care,
-      total: living + assetTotal + care,
+      total: living + assetTotal + housingRent + care,
     };
   });
 }
@@ -396,16 +431,16 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
  * Spending on everything but the home in the active years, a month in today's
  * dollars (SC19): the Active years total less the Home category group and
  * every cost of a home on the Assets tab (its mortgage and HELOC interest
- * included). With one total for living costs, all of it counts. Undefined
+ * included, until it is rented out) and any rent for a place to live (HC5). With one total for living costs, all of it counts. Undefined
  * while the active years have no start year.
  */
 export function nonHomeMonthly(draft: PlanDraft): number | undefined {
   const active = stageTotals(draft).find((t) => t.id === 'active');
   if (!active || active.startYear === null) return undefined;
   const homeAssets = (draft.ownedAssets ?? [])
-    .filter((a) => a.kind === 'home')
+    .filter((a) => a.kind === 'home' && !rentedOutBy(a, active.startYear!, draft))
     .reduce((t, a) => t + (active.assets[a.id] ?? []).reduce((u, x) => u + x.monthly, 0), 0);
-  return active.total - (active.groups.home ?? 0) - homeAssets;
+  return active.total - (active.groups.home ?? 0) - homeAssets - active.housingRent;
 }
 
 /**

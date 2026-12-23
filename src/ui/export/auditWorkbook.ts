@@ -104,6 +104,8 @@ interface YearMoney {
   tax: number;
   need: number;
   assetCosts: number;
+  /** Rent for a place to live, with no home held (Stage HC). */
+  housingRent: number;
   purchases: number;
   contributions: number;
   savedTfsa: number;
@@ -144,6 +146,7 @@ export function yearMoney(r: YearRow): YearMoney {
     tax: sum(r.spouse.map((s) => s.taxNom)),
     need: r.spendNeedNom,
     assetCosts: sum(assets.map((a) => assetCash(a).costsNom)),
+    housingRent: r.housingRentNom,
     purchases: sum(assets.map((a) => a.purchaseCashNom)),
     // From pay: the employers' DC pension contributions are not (A27).
     contributions:
@@ -178,6 +181,7 @@ const OUT_KEYS = [
   'tax',
   'need',
   'assetCosts',
+  'housingRent',
   'purchases',
   'eventCosts',
   'contributions',
@@ -200,6 +204,7 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   tax: 'Tax (beyond the tax on pay)',
   need: 'Spending need',
   assetCosts: 'Asset costs and mortgage payments',
+  housingRent: 'Rent paid, with no home',
   purchases: 'Purchases',
   contributions: 'Contributions from pay',
   savedTfsa: 'Saved to the TFSA',
@@ -385,6 +390,7 @@ const TODAY_IN: { name: string; cols: (keyof YearMoney)[] }[] = [
 const TODAY_OUT: { name: string; cols: (keyof YearMoney)[] }[] = [
   { name: 'Spending need', cols: ['need'] },
   { name: 'Asset costs and mortgage payments', cols: ['assetCosts'] },
+  { name: 'Rent paid, with no home', cols: ['housingRent'] },
   { name: 'Purchases', cols: ['purchases'] },
   { name: 'Future plans: costs', cols: ['eventCosts'] },
   { name: 'Contributions from pay', cols: ['contributions'] },
@@ -1057,7 +1063,7 @@ function readMeSheet(src: AuditSource): Sheet {
     [B('How the engine works out a year')],
     [
       '1',
-      'The year starts: ages, a first death if there is one (the survivor takes over the accounts), each owned asset’s purchase, sale, mortgage, rent and costs for the year.',
+      'The year starts: ages, a first death if there is one (the survivor takes over the accounts), each owned asset’s purchase, sale, mortgage, rent and costs for the year. A home rented out becomes a rental at its January 1 value: that gain is tax-free, and growth after it is taxed when it is sold.',
     ],
     [
       '2',

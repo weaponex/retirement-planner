@@ -505,6 +505,7 @@ function normalizeAssets(
       otherExpensesYearNom: atPlanStart(
         a.rent?.otherExpensesYearToday ?? a.rentOut?.otherExpensesYearToday ?? 0,
       ),
+      ...(a.housingAfter && { housingAnswered: true as const }),
       ...(a.housingAfter &&
         'rentMonthlyToday' in a.housingAfter && {
           housingRentYearNom: MONTHS_PER_YEAR * atPlanStart(a.housingAfter.rentMonthlyToday),

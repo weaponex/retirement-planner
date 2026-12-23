@@ -7,6 +7,7 @@ import type { Config } from '../config/load';
 import { amount, planObject, planValue } from '../config/read';
 import { optimisticLimit } from '../invest/returns';
 import { ontario } from '../jurisdiction/ontario';
+import { inCare } from '../project/care';
 import { COVERED_TOLERANCE, isShortYear } from '../constants';
 import { deathYear, lastYear } from '../solver/startOfYear';
 import type {
@@ -86,8 +87,10 @@ export class WarningScan {
   private interestOn = new Set<string>();
   private noYear = new Set<string>();
   private readonly homes: Set<string>;
-  private homeSold = false;
-  private noHomeFrom: number | undefined;
+  /** Homes rented out by now (HC2), the home left last, and the first year with none and no answer. */
+  private readonly rentedOut = new Set<string>();
+  private homeLeft: string | undefined;
+  private noHome: { year: number; about: string; leftOut: boolean } | undefined;
   private lastCouple: YearRow | undefined;
   private firstAlone: YearRow | undefined;
   private lastRow: YearRow | undefined;
@@ -108,6 +111,32 @@ export class WarningScan {
         const age = Math.min(a.conversionAge ?? latest, latest);
         return { id: a.id, owner: a.owner, until: unlockYear(inputs, a.owner, age), age };
       });
+  }
+
+  /**
+   * No home held, someone living at home, and no answer about where they live (HC5): the home was
+   * sold and the next one left out (PU5), or it was sold or rented out with nothing after it.
+   */
+  private watchHome(row: YearRow): void {
+    const leftOut = row.events.leftOutAssetIds.some((id) => this.homes.has(id));
+    for (const e of this.inputs.assetEvents) {
+      // A home isn't rented out when the next one can't be paid for (HC4).
+      if (e.kind !== 'rent_out' || e.year !== row.year || leftOut) continue;
+      if ((row.ownedAssets[e.assetId]?.startNom ?? 0) === 0) continue;
+      this.rentedOut.add(e.assetId);
+      this.homeLeft = e.assetId;
+    }
+    for (const [id, a] of Object.entries(row.ownedAssets)) {
+      if (this.homes.has(id) && !this.rentedOut.has(id) && a.saleNom > 0) this.homeLeft = id;
+    }
+    const about = this.homeLeft;
+    if (this.noHome || about === undefined) return;
+    const held = [...this.homes].some(
+      (id) => !this.rentedOut.has(id) && (row.ownedAssets[id]?.endNom ?? 0) > 0,
+    );
+    const atHome = OWNERS.some((o) => row.spouse[o].alive && !inCare(this.inputs, o, row.year));
+    const answered = this.inputs.ownedAssets.find((a) => a.id === about)?.housingAnswered;
+    if (!held && atHome && !answered) this.noHome = { year: row.year, about, leftOut };
   }
 
   add(row: YearRow): void {
@@ -190,14 +219,7 @@ export class WarningScan {
       seen.today += (row.events.leftOutNom[id] ?? 0) / f;
       this.leftOut.set(id, seen);
     }
-    // A home sold, and the next one left out: no home and no rent from here on (PU5).
-    for (const [id, a] of Object.entries(row.ownedAssets)) {
-      if (this.homes.has(id) && a.saleNom > 0) this.homeSold = true;
-    }
-    const noHome = [...this.homes].every((id) => (row.ownedAssets[id]?.endNom ?? 0) === 0);
-    if (this.homeSold && noHome && row.events.leftOutAssetIds.some((id) => this.homes.has(id))) {
-      this.noHomeFrom ??= row.year;
-    }
+    this.watchHome(row);
     if (row.events.interestBorrowedNom > COVERED_TOLERANCE) {
       this.interestYears.push(row.year);
       this.interestToday += row.events.interestBorrowedNom / f;
@@ -332,11 +354,11 @@ export class WarningScan {
         facts: this.leftOutFacts(id, seen.years[0]!),
       });
     }
-    if (this.noHomeFrom !== undefined) {
+    if (this.noHome) {
       out.push({
-        code: 'no_home_after_sale',
-        about: 'household',
-        years: [this.noHomeFrom],
+        code: this.noHome.leftOut ? 'no_home_after_sale' : 'no_home',
+        about: this.noHome.leftOut ? 'household' : this.noHome.about,
+        years: [this.noHome.year],
         measure: 0,
         facts: {},
       });

@@ -19,7 +19,14 @@ import { TextInput } from '../inputs/Field';
 import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
 import { TimingInput } from '../inputs/TimingInput';
 import { Sheet, ToneIcon as Icon, type Tone } from '../EditorSheet';
-import { AssetEditor, KIND_LABELS, Selling } from './PropertyEditor';
+import { AssetEditor, KIND_LABELS, Selling, useBuyNextHome, withoutSteps } from './PropertyEditor';
+import {
+  saleComesFirst,
+  stepOf,
+  stepYear,
+  unansweredHome,
+  type Unanswered,
+} from '../../state/homeSteps';
 import { todayIn } from '../config';
 import { leftOutPart } from '../results/leftOut';
 
@@ -27,7 +34,7 @@ type Asset = PlanDraft['ownedAssets'][number];
 type FutureEvent = NonNullable<PlanDraft['futureEvents']>[number];
 const NO_EVENTS: FutureEvent[] = [];
 
-/** What a card opens: a Future plans event, or a property's purchase, inheritance, sale or downsize. */
+/** What a card opens: a Future plans event, or a property's purchase, inheritance, or what happens to it later. */
 type Target = { eventId: string } | { assetId: string; part: 'acquire' | 'sell' };
 
 interface Card {
@@ -83,6 +90,33 @@ function cardsOf(draft: PlanDraft, names: string[]): Card[] {
         tone: 'p',
         title: `Downsize the ${nameOf(a)}`,
         detail: `To a ${dollars(a.downsize.toPriceToday)} home`,
+      });
+    } else if (a.rentOut) {
+      cards.push({
+        key: `${a.id}-sell`,
+        target: { assetId: a.id, part: 'sell' },
+        year: resolveWhen(a.rentOut.when, draft),
+        tone: 'p',
+        title: `Rent out the ${nameOf(a)}`,
+        detail: `${dollars(a.rentOut.rentMonthlyToday)} a month in rent`,
+      });
+    }
+    // After a downsize or a move, its own row (HC1, HC2).
+    if (a.sale && (a.downsize || a.rentOut)) {
+      const from = stepYear(a, draft);
+      cards.push({
+        key: `${a.id}-later`,
+        target: { assetId: a.id, part: 'sell' },
+        year: resolveWhen(a.sale, draft),
+        tone: 'p',
+        title: a.downsize ? 'Sell the next home' : `Sell the ${nameOf(a)}`,
+        detail: saleComesFirst(a, draft)
+          ? 'Before anything else happens to it'
+          : a.downsize
+            ? 'After the downsize'
+            : from
+              ? `A rental since ${from}`
+              : 'After renting it out',
       });
     } else if (a.sale) {
       const at =
@@ -175,9 +209,21 @@ function useProblems(): { leftOut: Map<string, number>; noYear: Set<string> } {
       const bought = leftOutPart(a, r.year, draft) === 'purchase';
       leftOut.set(`${id}-${bought ? 'acquire' : 'sell'}`, missing(id));
       // Never bought, so never sold either.
-      if (bought) noYear.add(`${id}-sell`);
+      if (bought) {
+        noYear.add(`${id}-sell`);
+        noYear.add(`${id}-later`);
+        // The current home isn't rented out without the next one (HC4).
+        for (const h of a.kind === 'home' ? (draft.ownedAssets ?? []) : []) {
+          if (h.rentOut && resolveWhen(h.rentOut.when, draft) === r.year)
+            noYear.add(`${h.id}-sell`);
+        }
+      }
     }
     for (const id of r.events.noYearIds) noYear.add(id);
+  }
+  // A sale at the first death or when care starts that comes first (HC1).
+  for (const a of draft.ownedAssets ?? []) {
+    if (saleComesFirst(a, draft)) noYear.add(`${a.id}-sell`);
   }
   return { leftOut, noYear };
 }
@@ -457,7 +503,7 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
     const id = addEvent(kind);
     done(id ? { eventId: id } : undefined);
   };
-  const unsold = assets.filter((a) => !a.sale && !a.downsize);
+  const unsold = assets.filter((a) => stepOf(a) === undefined);
   return (
     <div className="fp-add">
       <button
@@ -502,7 +548,7 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
             onClick={() => setSub(sub === 'sell' ? undefined : 'sell')}
           >
             <Icon tone="p" />
-            Sell or downsize
+            Sell, downsize or rent out
           </button>
           {sub === 'sell' &&
             unsold.map((a) => (
@@ -597,19 +643,66 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
   );
 }
 
+/** The home the plan leaves with nowhere to live next, and a button for each answer (HC5). */
+function NoHomeNotice({ home, open }: { home: Unanswered; open(t: Target): void }) {
+  const setInput = usePlan((s) => s.setInput);
+  const buyNext = useBuyNextHome();
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
+  const { asset, year, how } = home;
+  const path = `ownedAssets.${asset.id}.housingAfter`;
+  return (
+    <div className="fp-notice" role="note" aria-labelledby="fp-no-home">
+      <b id="fp-no-home">No home from {year}, and no rent counted</b>
+      <p>
+        Under these assumptions you {how === 'rented' ? 'rent out' : 'sell'} the{' '}
+        {asset.name || KIND_LABELS[asset.kind]} in {year}, and the plan has nowhere else for you to
+        live. Results look better than they would with housing costs.
+      </p>
+      <div className="fp-notice-actions">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setInput(path, { rentMonthlyToday: null });
+            open({ assetId: asset.id, part: 'sell' });
+          }}
+        >
+          Add rent
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            const id = buyNext(asset);
+            if (id) open({ assetId: id, part: 'acquire' });
+          }}
+        >
+          Buy a home
+        </button>
+        <button type="button" className="btn" onClick={() => setInput(path, { none: true })}>
+          {single ? 'I' : 'We'} won’t pay for housing
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "2036 · rent it out, then sell in 2046": the plan for a property so far. */
+function stepsSummary(a: Asset, draft: PlanDraft): string {
+  const what = { sell: 'sell', downsize: 'downsize', rent: 'rent it out' }[stepOf(a) ?? 'sell'];
+  const sold = a.downsize || a.rentOut ? resolveWhen(a.sale, draft) : undefined;
+  return `${stepYear(a, draft) ?? 'Year not set'} · ${what}${sold ? `, then sell in ${sold}` : ''}`;
+}
+
 /** "2031 · $620,000": what a form's heading says it holds so far. */
-function cardSummary(c: Card | undefined, detail: boolean): string | undefined {
+function cardSummary(c: Card | undefined): string | undefined {
   if (!c) return undefined;
-  const parts = [c.year ?? 'Year not set', detail ? c.detail : undefined, c.amount];
+  const parts = [c.year ?? 'Year not set', c.amount];
   return parts.filter((x) => x !== undefined && x !== '—').join(' · ');
 }
 
 function eventSummary(e: FutureEvent, cards: Card[], names: string[]): string | undefined {
-  if (e.kind !== 'life_insurance')
-    return cardSummary(
-      cards.find((c) => c.key === e.id),
-      false,
-    );
+  if (e.kind !== 'life_insurance') return cardSummary(cards.find((c) => c.key === e.id));
   const who = typeof e.insured === 'number' ? names[e.insured] : 'both of you';
   const pays = e.amount === null ? '' : `${dollars(e.amount)} `;
   return `On ${who} · ${pays}${e.endAge ? `to age ${e.endAge}` : 'for life'}`;
@@ -619,7 +712,7 @@ export function FuturePlansTab() {
   const draft = usePlan((s) => s.inputs);
   const removeEvent = usePlan((s) => s.removeFutureEvent);
   const removeAsset = usePlan((s) => s.removeOwnedAsset);
-  const clearInput = usePlan((s) => s.clearInput);
+  const setInput = usePlan((s) => s.setInput);
   const focus = usePlan((s) => s.focus);
   const names = [useSpouseName(0), useSpouseName(1)];
   const [target, setTarget] = useState<Target | undefined>();
@@ -636,6 +729,7 @@ export function FuturePlansTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
   const cards = cardsOf(draft, names);
+  const noHome = unansweredHome(draft);
   const policies = (draft.futureEvents ?? []).filter((e) => e.kind === 'life_insurance');
   const years = [...new Set(cards.map((c) => c.year))].sort(
     (a, b) => (a ?? -Infinity) - (b ?? -Infinity),
@@ -675,6 +769,7 @@ export function FuturePlansTab() {
           </div>
           <AddMenu onAdded={setTarget} />
         </div>
+        {noHome && <NoHomeNotice home={noHome} open={setTarget} />}
         {policies.map((e) => (
           <button
             type="button"
@@ -771,22 +866,20 @@ export function FuturePlansTab() {
         <Sheet
           title={
             target.part === 'sell'
-              ? `${openAsset.kind === 'home' ? 'Sell or downsize' : 'Sell'} the ${openAsset.name || KIND_LABELS[openAsset.kind]}`
+              ? `${openAsset.kind === 'home' ? 'Sell, downsize or rent out' : 'Sell'} the ${openAsset.name || KIND_LABELS[openAsset.kind]}`
               : openAsset.name || KIND_LABELS[openAsset.kind]
           }
-          subtitle={cardSummary(
-            cards.find((c) => c.key === `${openAsset.id}-${target.part}`),
-            target.part === 'sell',
-          )}
+          subtitle={
+            target.part === 'sell'
+              ? stepsSummary(openAsset, draft)
+              : cardSummary(cards.find((c) => c.key === `${openAsset.id}-acquire`))
+          }
           tone="p"
           onClose={() => setTarget(undefined)}
           onRemove={() => {
             setTarget(undefined);
             if (target.part === 'acquire') removeAsset(openAsset.id);
-            else {
-              if (openAsset.sale) clearInput(`ownedAssets.${openAsset.id}.sale`);
-              if (openAsset.downsize) clearInput(`ownedAssets.${openAsset.id}.downsize`);
-            }
+            else setInput(`ownedAssets.${openAsset.id}`, withoutSteps(openAsset));
           }}
         >
           {target.part === 'acquire' ? <AssetEditor a={openAsset} /> : <Selling a={openAsset} />}

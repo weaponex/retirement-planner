@@ -536,6 +536,8 @@ export interface NormalizedOwnedAsset {
   borrowing?: NormalizedPropertyLoan;
   /** A home's yearly rent to live elsewhere once it is left, at plan-start dollars (HC5). */
   housingRentYearNom?: number;
+  /** The plan says where the household lives once this home is left, rent or not (HC5). */
+  housingAnswered?: true;
 }
 
 /** Sorted by year, then sales, then a home rented out (HC2), then purchases. */
@@ -1133,6 +1135,7 @@ export type WarningCode =
   | 'gis_lost_to_oas_deferral'
   | 'event_left_out'
   | 'no_home_after_sale'
+  | 'no_home'
   | 'event_interest_borrowed'
   | 'event_no_year'
   | 'term_ends_before_death'

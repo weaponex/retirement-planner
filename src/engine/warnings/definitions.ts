@@ -203,6 +203,16 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
       `Under these assumptions, the plan has no home from ${f.years[0]}: the current one is sold and the new one can't be paid in full. It counts no rent; rent can be entered as a living cost on Spending.`,
     inputPaths: () => ['spending.monthlyTotalToday'],
   },
+  // Stage HC: a home sold or rented out, and nothing says where the household lives next (HC5).
+  no_home: {
+    code: 'no_home',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'No home, and no rent counted',
+    text: (f) =>
+      `Under these assumptions, the plan has no home from ${f.years[0]} and counts no rent, so results look better than they would with housing costs.`,
+    inputPaths: (f) => [`ownedAssets.${String(f.about)}.housingAfter`],
+  },
   event_interest_borrowed: {
     code: 'event_interest_borrowed',
     basis: 'plan',
@@ -264,6 +274,7 @@ export const ORDER: WarningCode[] = [
   'optimistic_returns',
   'event_left_out',
   'no_home_after_sale',
+  'no_home',
   'event_interest_borrowed',
   'event_no_year',
   'term_ends_before_death',

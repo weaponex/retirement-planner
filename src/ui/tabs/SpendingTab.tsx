@@ -664,6 +664,16 @@ function TotalSpending() {
                     )),
                   ];
                 })}
+                {stages.some((st) => st.housingRent > 0) && (
+                  <tr className="spend-head">
+                    <th scope="row">Rent, once you leave your home</th>
+                    {stages.map((st) => (
+                      <td key={st.id} className="num">
+                        {cell(st.housingRent)}
+                      </td>
+                    ))}
+                  </tr>
+                )}
                 {stages.some((st) => st.care > 0) && (
                   <tr className="spend-head">
                     <th scope="row">Long-term care</th>

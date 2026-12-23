@@ -27,9 +27,22 @@ export function withoutLeftOut(draft: PlanDraft, rows: readonly YearRow[]): Plan
     rows.flatMap((r) => r.events.leftOutAssetIds.map((id) => [id, r.year] as const)),
   );
   if (left.size === 0) return draft;
+  // A home isn't rented out in the year the next one is left out (HC4).
+  const kept = new Set(
+    [...left].flatMap(([id, year]) => {
+      const b = (draft.ownedAssets ?? []).find((x) => x.id === id);
+      return b?.kind === 'home' && leftOutPart(b, year, draft) === 'purchase' ? [year] : [];
+    }),
+  );
   const ownedAssets = (draft.ownedAssets ?? []).flatMap((a) => {
     const year = left.get(a.id);
-    if (year === undefined) return [a];
+    if (year === undefined) {
+      const rented = resolveWhen(a.rentOut?.when, draft);
+      if (rented === undefined || !kept.has(rented)) return [a];
+      const stays = { ...a };
+      delete stays.rentOut;
+      return [stays];
+    }
     if (leftOutPart(a, year, draft) === 'purchase') return [];
     const stays = { ...a };
     delete stays.downsize;

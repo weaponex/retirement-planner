@@ -13,6 +13,7 @@ import { CurrencyInput } from '../inputs/CurrencyInput';
 import { Field, TextInput } from '../inputs/Field';
 import {
   CardChoice,
+  LineChoice,
   ChoiceRow,
   FormSection,
   Nested,
@@ -24,6 +25,16 @@ import {
 import { PercentInput } from '../inputs/PercentInput';
 import { TimingInput, type TimingExtra } from '../inputs/TimingInput';
 import { CHOICE_NAMES } from '../results/differenceFormat';
+import {
+  asksHousing,
+  leavesHome,
+  nextHome,
+  saleComesFirst,
+  stepOf,
+  stepYear,
+  type HomeStep,
+} from '../../state/homeSteps';
+import { downsizeTiming } from '../../engine/units';
 import { careSaleYear } from './spendingTotals';
 
 export type Asset = PlanDraft['ownedAssets'][number];
@@ -72,10 +83,16 @@ function BuyingCost({ path }: { path: string }) {
 }
 
 /** Commission and legal fees on a sale or a downsize (A30). */
-function SellingCost({ path }: { path: string }) {
+function SellingCost({
+  path,
+  field = 'sellingCostPct',
+}: {
+  path: string;
+  field?: 'sellingCostPct' | 'laterSellingCostPct';
+}) {
   return (
     <PercentInput
-      path={`${path}.sellingCostPct`}
+      path={`${path}.${field}`}
       label="Selling costs"
       stored="fraction"
       info="Real estate commission, legal fees and other costs, as a share of the sale price. They come off the proceeds and the capital gain."
@@ -528,7 +545,134 @@ function careSaleNote(year: number | undefined): string {
     : `Sold on January 1, ${year}, when nobody is left living at home.`;
 }
 
-/** The sale or downsize of a property (on Future plans since EV2): which, when, and what it frees up. */
+const HOME_STEPS = [
+  { value: 'sell', label: 'Sell it', text: 'Without buying another home.' },
+  { value: 'downsize', label: 'Downsize', text: 'Sell it and buy another home.' },
+  { value: 'rent', label: 'Rent it out', text: 'Keep it, move out and collect rent.' },
+] as const satisfies readonly { value: HomeStep; label: string; text: string }[];
+
+/** The asset with another first step (HC1, HC2), keeping a year or an age and a later sale. */
+function withStep(a: Asset, step: HomeStep): Asset {
+  const { sale, downsize, rentOut, ...rest } = a;
+  const now = downsize ? downsizeTiming(downsize) : rentOut ? rentOut.when : sale;
+  const when = now && ('year' in now || 'age' in now) ? now : { year: null };
+  if (step === 'sell') return { ...rest, sale: when };
+  const later = (downsize || rentOut) && sale ? { sale } : {};
+  if (step === 'rent') return { ...rest, ...later, rentOut: { when, rentMonthlyToday: null } };
+  return {
+    ...rest,
+    ...later,
+    downsize: { ...('age' in when ? { when } : { year: when.year }), toPriceToday: null },
+  };
+}
+
+/** A property without anything planned for it later. */
+export function withoutSteps(a: Asset): Asset {
+  const next = { ...a };
+  for (const k of ['sale', 'downsize', 'rentOut', 'laterSellingCostPct', 'housingAfter'] as const) {
+    delete next[k];
+  }
+  return next;
+}
+
+/** Adds the home the household moves to in the year it leaves `a` (HC5); returns its id. */
+export function useBuyNextHome(): (a: Asset) => string | undefined {
+  const draft = usePlan((s) => s.inputs);
+  const add = usePlan((s) => s.addOwnedAsset);
+  const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
+  return (a) => {
+    const left = leavesHome(a, draft);
+    const id = left && add('home', 'bought');
+    if (!left || !id) return undefined;
+    // An age stays an age; a sale at the first death gives its year.
+    const t = left.how === 'rented' ? a.rentOut!.when : a.sale!;
+    setInput(`ownedAssets.${id}.owned`, {
+      ...('age' in t ? { purchaseWhen: t } : { purchaseYear: left.year }),
+      priceToday: null,
+    });
+    setInput(`ownedAssets.${id}.name`, 'Next home');
+    if (a.housingAfter) clearInput(`ownedAssets.${a.id}.housingAfter`);
+    return id;
+  };
+}
+
+/** Where the household lives once this home is left (HC5). */
+function HousingAfter({ a }: { a: Asset }) {
+  const draft = usePlan((s) => s.inputs);
+  const setInput = usePlan((s) => s.setInput);
+  const remove = usePlan((s) => s.removeOwnedAsset);
+  const buyNext = useBuyNextHome();
+  const we = draft.spouses.length === 1 ? 'I' : 'We';
+  if (!asksHousing(a)) return null;
+  const path = `ownedAssets.${a.id}.housingAfter`;
+  const left = leavesHome(a, draft);
+  const next = nextHome(a, draft);
+  const priced =
+    next && !(next.owned !== 'now' && 'priceToday' in next.owned && next.owned.priceToday === null);
+  const value = next
+    ? 'buy'
+    : a.housingAfter
+      ? 'none' in a.housingAfter
+        ? 'none'
+        : 'rent'
+      : undefined;
+  const choose = (v: 'rent' | 'buy' | 'none') => {
+    if (v === value) return;
+    if (v === 'buy') return void buyNext(a);
+    // A next home just added, with no price yet, goes; one filled in is removed on its own card.
+    if (next) {
+      if (priced) return;
+      remove(next.id);
+    }
+    setInput(path, v === 'none' ? { none: true } : { rentMonthlyToday: null });
+  };
+  return (
+    <FormSection title={left ? `Where you live from ${left.year}` : 'Where you live next'}>
+      <LineChoice
+        legend="Where you live next"
+        options={[
+          {
+            value: 'rent',
+            label: `${we}’ll pay rent`,
+            text: 'Counted as a cost every year from the move.',
+            more: (
+              <CurrencyInput
+                path={`${path}.rentMonthlyToday`}
+                label="Rent you pay"
+                suffix="/ month"
+                hint={IN_TODAYS}
+              />
+            ),
+          },
+          {
+            value: 'buy',
+            label: `${we}’ll buy another home`,
+            text: left
+              ? 'Adds it to your plan for the same year.'
+              : 'Enter the year above first. It adds a home for the same year.',
+            more: (
+              <p className="note">
+                {priced
+                  ? `${next!.name || 'It'} is in Future plans. To choose something else, remove it there first.`
+                  : 'Added to Future plans. Enter its price there.'}
+              </p>
+            ),
+          },
+          {
+            value: 'none',
+            label: `${we} won’t pay for housing`,
+            text: 'For example, living with family, or rent already in your spending.',
+          },
+        ]}
+        value={value}
+        onChange={choose}
+      />
+    </FormSection>
+  );
+}
+
+/** What happens to a property later (on Future plans since EV2): which step, when, and what it frees up. */
 export function Selling({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const clearInput = usePlan((s) => s.clearInput);
@@ -537,6 +681,8 @@ export function Selling({ a }: { a: Asset }) {
   const p = `ownedAssets.${a.id}`;
   const name = a.name || KIND_LABELS[a.kind];
   const down = a.downsize;
+  const rent = a.rentOut;
+  const step: HomeStep = stepOf(a) ?? 'sell';
   const care = !!a.sale && 'whenCareStarts' in a.sale;
   // C3: real estate can be sold when care starts, once a care period is planned.
   const realEstate = a.kind === 'home' || a.kind === 'cottage' || a.kind === 'rental';
@@ -548,67 +694,121 @@ export function Selling({ a }: { a: Asset }) {
       ? [{ key: 'whenCareStarts', label: 'When care starts' }]
       : []),
   ];
-  // Switching between the two keeps a year or an age already entered.
-  const choose = (v: 'sell' | 'downsize') => {
-    if (v === 'downsize' && !down) {
-      const s = a.sale;
-      clearInput(`${p}.sale`);
-      setInput(`${p}.downsize`, {
-        ...(s && 'age' in s ? { when: s } : { year: s && 'year' in s ? s.year : null }),
-        toPriceToday: null,
-      });
-    }
-    if (v === 'sell' && down) {
-      clearInput(`${p}.downsize`);
-      setInput(`${p}.sale`, down.when ?? { year: down.year ?? null });
-    }
-  };
+  const saleTiming = (
+    <TimingInput
+      path={`${p}.sale`}
+      form="when"
+      extras={extras}
+      under={care ? careSaleNote(careSaleYear(draft)) : undefined}
+    />
+  );
+  const movedIn = rent && stepYear(a, draft);
   const value = assetValue(a);
   const costs = (value ?? 0) * (a.sellingCostPct ?? 0);
   const next = (down?.toPriceToday ?? 0) * (1 + (a.buyingCostPct ?? 0));
   const nextMortgage = down?.mortgage?.balanceToday ?? 0;
   const freed = (value ?? 0) - costs - next + nextMortgage;
   const before = [assetOwed(a) > 0 && 'loans', a.kind !== 'home' && 'tax'].filter(Boolean);
+  const later = (
+    <FormSection title="Later" side="Optional">
+      <SwitchRow
+        label={down ? 'Sell the next home too' : 'Sell it'}
+        checked={!!a.sale}
+        onChange={(on) => (on ? setInput(`${p}.sale`, { year: null }) : clearInput(`${p}.sale`))}
+      />
+      {a.sale && (
+        <Nested label={down ? 'Selling the next home' : 'Selling it'}>
+          {saleTiming}
+          <SellingCost path={p} field={down ? 'laterSellingCostPct' : 'sellingCostPct'} />
+          {saleComesFirst(a, draft) && (
+            <p className="note">
+              This comes first, so the {down ? 'downsize' : 'move'} doesn’t happen in the plan.
+            </p>
+          )}
+        </Nested>
+      )}
+    </FormSection>
+  );
   return (
     <>
       <FormSection
         title="What happens"
-        info="Sold only at the time you set, never to cover a shortfall. The sale first pays that year’s needs, then repays HELOCs on other property, except money borrowed to invest; the rest goes to the TFSA, then non-registered savings."
+        info={
+          rent
+            ? 'It becomes a rental on January 1 of that year. No money changes hands, and its mortgage and HELOC carry on.'
+            : 'Sold only at the time you set, never to cover a shortfall. The sale first pays that year’s needs, then repays HELOCs on other property, except money borrowed to invest; the rest goes to the TFSA, then non-registered savings.'
+        }
       >
         {a.kind === 'home' && (
           <CardChoice
-            legend="Selling"
-            options={[
-              { value: 'sell', label: 'Sell it', text: 'Without buying another home.' },
-              { value: 'downsize', label: 'Downsize', text: 'Sell it and buy another home.' },
-            ]}
-            value={down ? 'downsize' : 'sell'}
-            onChange={choose}
+            legend="What happens"
+            options={HOME_STEPS}
+            value={step}
+            onChange={(v) => {
+              if (v !== step) setInput(p, withStep(a, v));
+            }}
           />
+        )}
+        {rent && a.borrowing?.kind === 'reverse_mortgage' && (
+          <p className="note form-stop" role="alert">
+            A reverse mortgage has to be repaid when you move out, so this home can’t be rented out.
+            Remove the reverse mortgage, or choose to sell or downsize, which repays it.
+          </p>
         )}
         {down ? (
           <TimingInput path={`${p}.downsize`} form="downsize" />
+        ) : rent ? (
+          <TimingInput path={`${p}.rentOut.when`} form="when" />
         ) : (
-          <TimingInput
-            path={`${p}.sale`}
-            form="when"
-            extras={extras}
-            under={care ? careSaleNote(careSaleYear(draft)) : undefined}
-          />
+          saleTiming
         )}
       </FormSection>
-      <FormSection
-        title={`Selling the ${name}`}
-        side={
-          value === null
-            ? undefined
-            : a.owned === 'now'
-              ? `Worth ${money(value)} today`
-              : `${money(value)} when it joins the plan`
-        }
-      >
-        <SellingCost path={p} />
-      </FormSection>
+      {rent && (
+        <>
+          <FormSection title="Renting it out">
+            <CurrencyInput
+              path={`${p}.rentOut.rentMonthlyToday`}
+              label="Rent you collect"
+              suffix="/ month"
+              hint={IN_TODAYS}
+            />
+            <CurrencyInput
+              path={`${p}.rentOut.otherExpensesYearToday`}
+              label="Other rental costs"
+              suffix="/ year"
+              info="Costs you only have as a landlord, such as advertising or a property manager. They come off the rent for tax."
+            />
+            <p className="note">
+              Its mortgage, property tax, insurance and upkeep carry on as entered
+              {a.owned === 'now' ? ' on Assets' : ''}.
+            </p>
+          </FormSection>
+          <HousingAfter a={a} />
+          {later}
+          {a.sale && (
+            <FormSection title="Tax when it’s sold">
+              <p className="note">
+                Its growth {movedIn ? `up to ${movedIn}` : 'before the move'} is tax-free, because
+                it was your home. Its growth after that is taxed as a capital gain.
+              </p>
+            </FormSection>
+          )}
+        </>
+      )}
+      {!rent && (
+        <FormSection
+          title={`Selling the ${name}`}
+          side={
+            value === null
+              ? undefined
+              : a.owned === 'now'
+                ? `Worth ${money(value)} today`
+                : `${money(value)} when it joins the plan`
+          }
+        >
+          <SellingCost path={p} />
+        </FormSection>
+      )}
       {down && (
         <FormSection title="Buying the next one">
           <CurrencyInput path={`${p}.downsize.toPriceToday`} label="Price" hint={IN_TODAYS} />
@@ -622,7 +822,7 @@ export function Selling({ a }: { a: Asset }) {
           />
         </FormSection>
       )}
-      {value !== null && (!down || down.toPriceToday !== null) && (
+      {!rent && value !== null && (!down || down.toPriceToday !== null) && (
         <FormSection
           title={freed < 0 ? 'What it costs' : 'What it frees up'}
           side={a.owned === 'now' ? 'At today’s value' : IN_TODAYS}
@@ -641,6 +841,8 @@ export function Selling({ a }: { a: Asset }) {
           />
         </FormSection>
       )}
+      {down && later}
+      {!rent && <HousingAfter a={a} />}
     </>
   );
 }
@@ -648,20 +850,18 @@ export function Selling({ a }: { a: Asset }) {
 /** A property bought or inherited later can be sold or borrowed against after that. */
 function Later({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
-  const clearInput = usePlan((s) => s.clearInput);
   const p = `ownedAssets.${a.id}`;
-  const planned = !!a.sale || !!a.downsize;
+  const planned = stepOf(a) !== undefined;
   return (
     <>
       <FormSection title="Later" side="Optional">
         <Borrowing a={a} />
         <SwitchRow
-          label={a.kind === 'home' ? 'Sell or downsize it' : 'Sell it'}
+          label={a.kind === 'home' ? 'Sell, downsize or rent it out' : 'Sell it'}
           checked={planned}
           onChange={(on) => {
             if (on) return setInput(`${p}.sale`, { year: null });
-            if (a.sale) clearInput(`${p}.sale`);
-            if (a.downsize) clearInput(`${p}.downsize`);
+            setInput(p, withoutSteps(a));
           }}
         />
       </FormSection>

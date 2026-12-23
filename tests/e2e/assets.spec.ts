@@ -15,7 +15,7 @@ test('a downsize shows in the breakdown and changes the legacy', async ({ page }
   // A downsize is added on Future plans (Stage EV, EV2) and edited in its sheet.
   await tab(page, 'Future plans');
   await page.getByRole('button', { name: '+ Add a future plan' }).click();
-  await page.getByRole('menuitem', { name: 'Sell or downsize' }).click();
+  await page.getByRole('menuitem', { name: 'Sell, downsize or rent out' }).click();
   await page.getByRole('menuitem', { name: 'Home' }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByText('Downsize', { exact: true }).click();
@@ -60,7 +60,7 @@ test('a saved plan whose downsize costs too much opens, and names the price (PU4
   await addAsset(page, 'home', { value: '800000' });
   await tab(page, 'Future plans');
   await page.getByRole('button', { name: '+ Add a future plan' }).click();
-  await page.getByRole('menuitem', { name: 'Sell or downsize' }).click();
+  await page.getByRole('menuitem', { name: 'Sell, downsize or rent out' }).click();
   await page.getByRole('menuitem', { name: 'Home' }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByText('Downsize', { exact: true }).click();
