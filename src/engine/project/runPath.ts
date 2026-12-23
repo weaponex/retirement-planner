@@ -69,7 +69,16 @@ export function runPath(
     // Step 8: the final return and the estate, in the second death year.
     const row: YearRow =
       state.year === end
-        ? { ...solved.row, estate: secondDeath(solved.endState, solved.taxed, inputs, ctx) }
+        ? {
+            ...solved.row,
+            estate: secondDeath(
+              solved.endState,
+              solved.taxed,
+              inputs,
+              ctx,
+              solved.row.events.payoutToBeneficiaryNom,
+            ),
+          }
         : solved.row;
     // Today's-dollar totals: each year's amount ÷ that year's deflator (M5).
     // Lifetime tax includes the final-return tax and probate.

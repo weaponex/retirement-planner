@@ -212,6 +212,15 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
       `Under these assumptions, ${f.facts.event} doesn't happen in the plan: its year is outside the plan, or its property isn't held then.`,
     inputPaths: (f) => [`futureEvents.${String(f.about)}`],
   },
+  term_ends_before_death: {
+    code: 'term_ends_before_death',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'This policy ends before the planned death',
+    text: () =>
+      "Under these assumptions, this life insurance policy ends before the insured's planned death, so in this plan it costs premiums and pays nothing.",
+    inputPaths: (f) => [`futureEvents.${String(f.about)}.endAge`],
+  },
 };
 
 /** The order warnings are listed in (design: the eleven warnings). */
@@ -229,6 +238,7 @@ export const ORDER: WarningCode[] = [
   'event_left_out',
   'event_interest_borrowed',
   'event_no_year',
+  'term_ends_before_death',
   'gis_lost_to_oas_deferral',
 ];
 

@@ -8,7 +8,7 @@ import { differences } from './referencePlan.test';
 
 const DIR = join(import.meta.dirname, '..', 'fixtures', 'reference-plan-events');
 
-describe.skip('future plans reference plan', () => {
+describe('future plans reference plan', () => {
   it('matches every cell of expected-rows.csv (money within $1)', () => {
     const diffs = differences(DIR, { loans: true, gis: true, events: true });
     expect(diffs.slice(0, 40)).toEqual([]);

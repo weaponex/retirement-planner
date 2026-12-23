@@ -323,6 +323,17 @@ export class WarningScan {
     for (const id of this.noYear) {
       out.push({ code: 'event_no_year', about: id, years: [], measure: 0, facts: { event: id } });
     }
+    // A term policy whose end age comes before the insured's planned death pays nothing (EV12).
+    const paid = new Set(
+      this.inputs.cashEvents.filter((e) => e.kind === 'payout').map((e) => e.eventId),
+    );
+    const policies = new Set(
+      this.inputs.cashEvents.filter((e) => e.kind === 'premium').map((e) => e.eventId),
+    );
+    for (const id of policies) {
+      if (paid.has(id)) continue;
+      out.push({ code: 'term_ends_before_death', about: id, years: [], measure: 0, facts: {} });
+    }
     return out;
   }
 }

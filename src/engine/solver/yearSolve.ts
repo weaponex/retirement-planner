@@ -686,6 +686,9 @@ export function advance(state: PlanState, inputs: NormalizedInputs, split: Split
 /** The year's Future plans money and costs (Stage EV, data flow step 2). */
 interface YearEvents {
   moneyIn: number;
+  premiums: number;
+  payoutToSpouse: number;
+  payoutToBeneficiary: number;
   taxableBy: [number, number];
   cashInByOwner: [number, number];
   costs: EventCost[];
@@ -708,6 +711,9 @@ function yearEvents(
   const recipientOf = (o: Owner): Owner => (alive[o] || !alive[other(o)] ? o : other(o));
   const out: YearEvents = {
     moneyIn: 0,
+    premiums: 0,
+    payoutToSpouse: 0,
+    payoutToBeneficiary: 0,
     taxableBy: [0, 0],
     cashInByOwner: [0, 0],
     costs: [...am.renovationCosts],
@@ -721,6 +727,17 @@ function yearEvents(
       out.moneyIn += e.amountNom;
       out.cashInByOwner[r] += e.amountNom;
       if (e.taxable) out.taxableBy[r] += e.amountNom;
+      out.happenedIds.push(e.eventId);
+    } else if (e.kind === 'premium') {
+      // A living cost, fixed dollars, never scaled (EV6); no marker (G-EV10).
+      out.premiums += e.amountNom;
+    } else if (e.kind === 'payout') {
+      if (e.recipient === 'beneficiary') out.payoutToBeneficiary += e.amountNom;
+      else {
+        const r = recipientOf(e.recipient);
+        out.payoutToSpouse += e.amountNom;
+        out.cashInByOwner[r] += e.amountNom;
+      }
       out.happenedIds.push(e.eventId);
     } else if (e.kind === 'cost') {
       if (excluded.has(e.eventId)) continue;
@@ -836,7 +853,7 @@ function solveOneYear(
     owners: new Map(s.accounts.map((a) => [a.id, a.owner])),
     types: new Map(s.accounts.map((a) => [a.id, a.type])),
     medicalNom: careNom,
-    eventCashIn: ev.moneyIn,
+    eventCashIn: ev.moneyIn + ev.payoutToSpouse,
     eventTaxable: ev.taxableBy,
   };
 
@@ -861,7 +878,8 @@ function solveOneYear(
 
   // Step 5: solve for W. The target is the need, the asset costs and purchase
   // cash, and this year's contributions, all paid from the year's cash.
-  const need = spendingNeed(inputs, s, ctx) + careNom;
+  // Premiums are living costs added after the phase, survivor and care scaling (EV6).
+  const need = spendingNeed(inputs, s, ctx) + careNom + ev.premiums;
   const planned = plannedContributions(s, inputs, ctx);
   const contributionTotal = planned.reduce((sum, c) => sum + (c.fromPay ? c.amount : 0), 0);
   // Future plans costs join the target, outside the need (Stage EV).
@@ -1079,9 +1097,9 @@ function solveOneYear(
     events: {
       moneyInNom: ev.moneyIn,
       taxableBySpouseNom: [...ev.taxableBy],
-      premiumsNom: 0,
-      payoutToSpouseNom: 0,
-      payoutToBeneficiaryNom: 0,
+      premiumsNom: ev.premiums,
+      payoutToSpouseNom: ev.payoutToSpouse,
+      payoutToBeneficiaryNom: ev.payoutToBeneficiary,
       // A trial solve may leave part of a cost unpaid; only what was paid counts (EV6).
       costsPaidNom:
         eventCostTotal - Object.values(loans.eventUnmetNom).reduce((sum, v) => sum + v, 0),

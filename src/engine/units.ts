@@ -12,6 +12,8 @@ import type {
   CashEvent,
   EventRepeat,
   EventWhen,
+  FutureEventInput,
+  Owner,
   AssetOwner,
   MortgageRenewal,
   NewMortgage,
@@ -482,6 +484,65 @@ function normalizeAssets(
 }
 
 /**
+ * A life insurance policy's premiums and payout (EV6, EV9, EV10). Premiums are
+ * paid from the plan start while the policy is in force: while the insured is
+ * alive (both, on a joint first-death policy; either, on a second-death
+ * policy), death year included, and in the years before the one in which the
+ * insured (the older spouse on a joint policy) reaches the end age. The payout
+ * is in the insured's death year if the policy is still in force then: to the
+ * survivor, or else to a named beneficiary outside probate.
+ */
+function policyEvents(
+  e: Extract<FutureEventInput, { kind: 'life_insurance' }>,
+  base: { eventId: string; listIndex: number },
+  inputs: PlanInputs,
+): CashEvent[] {
+  const sp = inputs.spouses;
+  const deathYear = sp.map((s) => s.birthYear + s.lifeExpectancyTarget);
+  const couple = sp.length === 2;
+  const older: Owner =
+    couple &&
+    (sp[1]!.birthYear < sp[0].birthYear ||
+      (sp[1]!.birthYear === sp[0].birthYear && sp[1]!.birthMonth < sp[0].birthMonth))
+      ? 1
+      : 0;
+  const firstDeathYear = Math.min(...deathYear);
+  const secondDeathYear = Math.max(...deathYear);
+  const firstDead: Owner = couple && deathYear[1]! < deathYear[0]! ? 1 : 0;
+  const endAgeOf: Owner = typeof e.insured === 'number' ? e.insured : older;
+  const endAge = e.endAge ?? Infinity;
+  const ageIn = (year: number) => year - sp[endAgeOf]!.birthYear;
+  const lastPremium =
+    e.insured === 'joint_first'
+      ? firstDeathYear
+      : e.insured === 'joint_second'
+        ? secondDeathYear
+        : deathYear[e.insured]!;
+  const out: CashEvent[] = [];
+  for (let year = inputs.planStartYear; year <= lastPremium && ageIn(year) < endAge; year++) {
+    out.push({ ...base, year, kind: 'premium', amountNom: e.premiumYear, policyId: e.id });
+  }
+  let year: number;
+  let recipient: Owner | 'beneficiary';
+  if (e.insured === 'joint_first') {
+    year = firstDeathYear;
+    recipient =
+      couple && firstDeathYear < secondDeathYear ? (firstDead === 0 ? 1 : 0) : 'beneficiary';
+  } else if (e.insured === 'joint_second') {
+    year = secondDeathYear;
+    recipient = 'beneficiary';
+  } else {
+    const i = e.insured;
+    const other: Owner = i === 0 ? 1 : 0;
+    year = deathYear[i]!;
+    recipient = couple && deathYear[other]! > deathYear[i]! ? other : 'beneficiary';
+  }
+  if (ageIn(year) < endAge)
+    out.push({ ...base, year, kind: 'payout', amountNom: e.amount, recipient });
+  return out;
+}
+
+/**
  * Each year an event happens: its first year, then every `everyYears` up to and
  * including `until`; one whose first year is after `until` happens once (EV4).
  */
@@ -505,7 +566,7 @@ function occurrences(
  * order. Today's dollars grow with inflation to each year; a repeat of money
  * in with `growsWithInflation: false` stays at its first year's amount. A
  * renovation's cost comes with its asset event; years outside the plan have no
- * effect.
+ * effect. A life insurance policy's premiums and payout are fixed dollars (EV9).
  */
 export function normalizeEvents(inputs: PlanInputs, cfg: Config): CashEvent[] {
   const inflation = planValue(cfg, 'market.inflation');
@@ -539,6 +600,8 @@ export function normalizeEvents(inputs: PlanInputs, cfg: Config): CashEvent[] {
           taxable: e.taxable,
         });
       }
+    } else if (e.kind === 'life_insurance') {
+      out.push(...policyEvents(e, base, inputs));
     } else if (e.kind === 'extra_cost') {
       for (const year of occurrences(e, inputs).filter(inPlan)) {
         out.push({

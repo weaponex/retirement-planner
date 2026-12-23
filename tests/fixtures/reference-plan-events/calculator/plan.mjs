@@ -212,13 +212,18 @@ function monthsFactorFirstYear(birthMonth) {
   return (MONTHS - birthMonth) / MONTHS;
 }
 
+// A spouse's CPP at 65 for a full year, indexed, without the early or late start adjustment.
+function cppAnnualAt65(sp, ctx) {
+  return sp.cppAt65Today * MONTHS * ctx.deflator;
+}
+
 function cppAnnualFull(sp, ctx) {
   const months = (sp.cppStartAge - BENEFIT_REFERENCE_AGE) * MONTHS;
   const adj =
     months < 0
       ? 1 - ctx.plain('federal.cpp.adjust.early_per_month') * -months
       : 1 + ctx.plain('federal.cpp.adjust.late_per_month') * months;
-  return sp.cppAt65Today * MONTHS * ctx.deflator * adj;
+  return cppAnnualAt65(sp, ctx) * adj;
 }
 
 function cppPaid(sp, age, ctx) {
@@ -251,13 +256,30 @@ function oasPaid(sp, age, ctx) {
   return base * startF * (1 + ctx.plain('federal.oas.increase_rate') * f75);
 }
 
-function cppSurvivor(deceased, survivorAge, ownCpp, ctx) {
-  const dec = cppAnnualFull(deceased, ctx); // [N12]
-  const raw =
-    survivorAge >= BENEFIT_REFERENCE_AGE
-      ? ctx.plain('federal.cpp.survivor.pct_65_plus') * dec
-      : ctx.num('federal.cpp.survivor.flat_under_65') +
-        ctx.plain('federal.cpp.survivor.pct_under_65') * dec;
+// The CPP survivor benefit [N12, as amended by the 2026-12-22 rebuild: see NOTES.md]. The
+// deceased's pension is their pension at 65, without their early or late start adjustment. The
+// 65-or-older rate applies to the whole year the survivor turns 65 (row ages). While the
+// survivor's own CPP is paid, the percentage part (not the flat amount) is reduced by the lesser
+// of own_pension_offset of it and the same share of the survivor's own pension at 65, for the
+// months the own pension is paid; then the combined cap applies.
+function cppSurvivor(deceased, survivor, survivorAge, ownCpp, ctx) {
+  const dec = cppAnnualAt65(deceased, ctx);
+  const over65 = survivorAge >= BENEFIT_REFERENCE_AGE;
+  const pct =
+    (over65
+      ? ctx.plain('federal.cpp.survivor.pct_65_plus')
+      : ctx.plain('federal.cpp.survivor.pct_under_65')) * dec;
+  const flat = over65 ? 0 : ctx.num('federal.cpp.survivor.flat_under_65');
+  const ownMonths =
+    survivorAge < survivor.cppStartAge
+      ? 0
+      : survivorAge === survivor.cppStartAge
+        ? MONTHS - survivor.birthMonth
+        : MONTHS;
+  const offset = ctx.plain('federal.cpp.survivor.own_pension_offset');
+  const reduction =
+    Math.min(offset * pct, offset * cppAnnualAt65(survivor, ctx)) * (ownMonths / MONTHS);
+  const raw = flat + pct - reduction;
   const cap = ctx.num('federal.cpp.survivor.max_combined');
   return Math.max(0, Math.min(ownCpp + raw, cap) - ownCpp);
 }
@@ -643,7 +665,7 @@ export function runPlan(inputs, cfgEntries) {
     }
     if (afterFirstDeath && alive[lastDead]) {
       const s = lastDead;
-      fixed[s].cpp += cppSurvivor(sp[firstDead], age[s], fixed[s].cpp, ctx);
+      fixed[s].cpp += cppSurvivor(sp[firstDead], sp[s], age[s], fixed[s].cpp, ctx);
     }
     // Each spouse's operating income from rentals (otherOrdinary, may be < 0).
     // Stage EV: interest on a HELOC's deductible part is taken off its rental owners' operating

@@ -41,6 +41,8 @@ This folder holds the fifth reference plan (design: decision EV17, commit EV-2 o
   - `csv.mjs` (new): the reference file's columns, with and without the Stage EV ones.
   - `check-borrowing.mjs` (new): the borrowing plan through this calculator (see Self-checks).
   - `tax.mjs`, `gis.mjs`, `config.mjs`, `check-tax.mjs`: unchanged copies.
+  - The CPP survivor benefit in `plan.mjs` was changed by the 2026-12-22 rebuild (see the end of
+    this file).
 - `expected-rows.csv`: one row per year, 2026 to 2047 (22 rows, 212 columns).
 
 Notes are numbered `[Exx]` and referred to from the code. `[Axx]`, `[Dxx]`, `[Gx]` and `[Nxx]`
@@ -110,12 +112,13 @@ plan run only**, not the stress tests; the term notice (`term_ends_before_death`
 | Sale of the inherited property; HELOC repaid in full | 2036 | `cottage-1.gainNom` 29,458.51 (= 369,299.46 − 339,840.95, Alex's); the proceeds repay the home's HELOC (32,898.98, event part 6,473.96) and the rest is saved |
 | Term payout to the survivor (EV10) | 2039 | `payoutToSpouseNom` 100,000.00 (fixed dollars, EV9), saved in Alex's accounts; premiums 2,100 |
 | Taxable money in for a spouse who has died (EV5) | 2040 | `taxableBySpouseNom.0` 8,026.23; premiums 900 (the term policy has stopped) |
-| Payout to a beneficiary (EV10) | 2047 | `payoutToBeneficiaryNom` 50,000.00, added to `estate.afterTaxLegacyNom` (2,434,224.67) and not to the probate base |
+| CPP survivor benefit with the own-pension reduction (rebuild 2026-12-22) | 2040 | `spouse.0.cppNom` 20,803.99: Alex's own CPP plus 60% of Jordan's pension at 65, less 40% of that part (the lesser of the two 40% shares); below the combined cap |
+| Payout to a beneficiary (EV10) | 2047 | `payoutToBeneficiaryNom` 50,000.00, added to `estate.afterTaxLegacyNom` (2,406,316.33) and not to the probate base |
 
 **Goal 1** (`isShortYear`): short in 2031 (interest borrowed 1,402.91), 2032 (a cost left out,
 62,632.59 short, and interest borrowed 1,402.91), 2034 and 2035 (interest borrowed 388.44 each).
-`shortfallNom` is 0 in every year. **After-tax legacy:** $2,434,224.67 in 2047 (nominal), with
-the $50,000 payout to the beneficiary; probate $37,776.44.
+`shortfallNom` is 0 in every year. **After-tax legacy:** $2,406,316.33 in 2047 (nominal), with
+the $50,000 payout to the beneficiary; probate $37,302.26.
 
 **Not exercised:** an event timed after the plan ends or on a property not held (`noYearIds`), a
 renovation in a downsize year, several event costs in one year, a repeat of an extra cost, money
@@ -253,3 +256,52 @@ design differently.
 21. **[E21] Taxable money in** is the recipient's `otherOrdinary` income: in total and net income
     (so in next year's income for GIS and in the OAS clawback base), never split. The plan's
     first year has none, so G2's first-year income for GIS doesn't need a reading.
+
+## Rebuild 2026-12-22 (author-approved)
+
+One rebuild under the Stage EV fixture exception in `AGENTS.md`, approved by the author on
+2026-12-22. The calculator's CPP survivor benefit (`cppSurvivor` in `calculator/plan.mjs`)
+predated a design rule; it now follows the "CPP survivor benefit" bullet of
+`docs/designs/retirement-planner.md` (Technical Plan, around line 955), read in full:
+
+- **New: the own-pension reduction.** "While the survivor's own CPP is paid, the percentage part
+  (not the flat amount) is reduced by the lesser of `federal.cpp.survivor.own_pension_offset`
+  (40%) of it and the same share of the survivor's own pension at 65, for the months the own
+  pension is paid" (CPP s. 58(2)(a) and (c)). The calculator takes the lesser of offset × the
+  percentage part and offset × the survivor's own pension at 65 (indexed, without their early or
+  late start adjustment), times the months of the year the own pension is paid / 12 (0 before
+  the start age, 12 − birth month in the start year, 12 after). The flat amount is never
+  reduced. The value is read from `config/2026/federal.json`
+  (`federal.cpp.survivor.own_pension_offset`, 0.4; `config/SOURCES.md`: CPP s. 58(2)(a)(i)(B)(I)
+  and 58(2)(c)(i)(A)); none is typed in. Then the combined cap (`max_combined`) applies as before.
+- **Changed: the deceased's pension is their pension at 65**, "without their early or late start
+  adjustment (CPP s. 58(3) and s. 57(2)(c))". [N12] used the deceased's CPP at their own start
+  age; the calculator now uses `cppAt65Today` × 12, indexed (new helper `cppAnnualAt65`). Jordan
+  starts at 65 here, and so does the borrowing plan's first to die, so no cell changes from this.
+- **Already done, unchanged:** the 65-or-older rate for the whole year the survivor turns 65
+  (ages are row ages, year − birth year, so the test `age >= 65` already covers that year); the
+  base and enhanced parts not split (the calculator has one CPP amount); the cap at
+  `federal.cpp.survivor.max_combined`, not `federal.cpp.max_at_65`.
+
+**What changed in `expected-rows.csv`:** only 2040 to 2047, the years after Jordan's death
+(2039); 2026 to 2039 are byte-identical. Before, Alex's own CPP plus 60% of Jordan's reached the
+combined cap; with the reduction (40% of the percentage part, smaller than 40% of Alex's own
+pension at 65) it stays below the cap. `spouse.0.cppNom` in 2040: 24,585.31 → 20,803.99 (about
+3,800 to 4,400 less each year to 2047). Following from it: Alex's `taxableIncomeNom`, `taxNom`,
+`gisIncomeNom` (from 2041), `realizedGainsNom` and non-registered withdrawals; the
+`nonreg-0-1` and `nonreg-1-1` account columns (`startNom`, `depositsNom`, `drawsNom`,
+`priceReturnNom`, `endNom`) and `balancesEndNom`; `afterTaxCashNom` and `surplusNom`; and in
+2047 the estate (`deemedGainsNom`, `finalReturnTaxNom`, `probateNom` 37,776.44 → 37,302.26,
+`afterTaxLegacyNom` 2,434,224.67 → 2,406,316.33). 9 to 20 cells a year, 140 in all; no column
+was added or removed (22 rows, 212 columns). Goal 1's short years are unchanged.
+
+**Self-checks after the rebuild:** every check in "Self-checks" passes in every year;
+`check-borrowing.mjs`: 27 rows, the file without the Stage EV columns byte-identical (175
+columns, 0 differing cells), 0 of 648 new cells not 0, no event ids (the borrowing plan's
+survivor stays at the combined cap with the reduction, so the rule doesn't bind there);
+`check-tax.mjs`: 21/21 within $1. `npx prettier --write` left every file unchanged and
+`run.mjs` rewrote `expected-rows.csv` byte-identical after it.
+
+As in the first build, **no file under `src/`, `tests/unit/` or `tests/property/` was opened,
+listed or searched, and no git history of those folders was read** during this rebuild. No file
+outside this folder was changed.

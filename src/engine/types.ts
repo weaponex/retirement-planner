@@ -1090,7 +1090,8 @@ export type WarningCode =
   | 'gis_lost_to_oas_deferral'
   | 'event_left_out'
   | 'event_interest_borrowed'
-  | 'event_no_year';
+  | 'event_no_year'
+  | 'term_ends_before_death';
 
 export type WarningUnit = 'years' | 'dollars_today' | 'points';
 

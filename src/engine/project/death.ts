@@ -176,6 +176,8 @@ export function secondDeath(
   taxed: [{ income: TaxableIncome; tax: number }, { income: TaxableIncome; tax: number }],
   inputs: NormalizedInputs,
   ctx: YearContext,
+  /** A life insurance payout to a named beneficiary: outside probate, added to the legacy (EV10). */
+  beneficiaryNom = 0,
 ): EstateYear {
   const [first, second] = deaths(inputs);
   const state =
@@ -190,5 +192,6 @@ export function secondDeath(
     ctx,
     property.deemedGainsNom,
   );
-  return { ...fr, ...estate(state, fr.finalReturnTaxNom, property, ctx) };
+  const e = estate(state, fr.finalReturnTaxNom, property, ctx);
+  return { ...fr, ...e, afterTaxLegacyNom: e.afterTaxLegacyNom + beneficiaryNom };
 }
