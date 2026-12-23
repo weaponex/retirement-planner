@@ -69,7 +69,7 @@ test('a saved plan whose downsize costs too much opens, and names the price (PU4
   await expect(sheet.getByText(/^Use \$800,000 or less/)).toBeVisible();
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v3') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v4') ?? ''))
     .toContain('900000');
 
   await page.reload();

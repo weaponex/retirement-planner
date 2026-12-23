@@ -21,7 +21,7 @@ const nav = (name: string) =>
 function twoScenarios(goalB = 100_000): PlanFile {
   const a = setAt(completePlan(), 'estate.legacyGoalToday', 100_000);
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     scenarios: [
       { id: 's1', name: 'Keep the cottage', inputs: a },
       {
@@ -191,7 +191,7 @@ describe('the scenario bar and Manage Scenarios (SC17, UX17)', () => {
 
   it('treats a lone scenario named "Scenario 1" from before SC17 as no scenario', () => {
     const { store } = renderApp({
-      schemaVersion: 3,
+      schemaVersion: 4,
       scenarios: [{ id: 's1', name: 'Scenario 1', inputs: completePlan() }],
       openScenarioId: 's1',
       meta: {},

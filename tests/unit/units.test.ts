@@ -82,6 +82,7 @@ describe('toDisplay', () => {
     ownedAssets: {},
     assetCashInNom: 0,
     assetCashOutNom: 0,
+    housingRentNom: 0,
     purchaseShortfallNom: 0,
     borrowedNom: 0,
     loanRepaidNom: 0,

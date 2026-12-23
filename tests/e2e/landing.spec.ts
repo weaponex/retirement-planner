@@ -31,7 +31,7 @@ test('the landing page: first visit, New, How this works', async ({ page }) => {
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('.household-names')).toHaveText('Robin and Kai');
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v3') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v4') ?? ''))
     .toContain('Kai');
   await page.reload();
   await expect(page.locator('.household-names')).toHaveText('Robin and Kai');

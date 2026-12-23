@@ -398,7 +398,8 @@ export function downsizeLimits(
  * The owned assets in plan-start dollars and the year-ordered event list (A2):
  * a purchase, a sale year, "sell at the first death" (January 1 of the year
  * after it, if the plan goes on) and a downsize (a sale and a purchase in the
- * same year, keeping the id). Sorted by year, then sales before purchases.
+ * same year, keeping the id), and a home rented out (HC2). Sorted by year, then sales
+ * before purchases.
  */
 function normalizeAssets(
   inputs: PlanInputs,
@@ -447,14 +448,26 @@ function normalizeAssets(
         ...buying,
       });
     }
-    if (a.sale) {
-      const year = yearOf(a.sale);
-      if (year !== undefined && year <= last) {
-        events.push({ year, assetId: a.id, kind: 'sale', ...selling });
-      }
+    const saleYear = a.sale ? yearOf(a.sale) : undefined;
+    if (saleYear !== undefined && saleYear <= last) {
+      // After a downsize, the later sale has its own costs (HC1).
+      const later = a.laterSellingCostPct ? { costPct: a.laterSellingCostPct } : {};
+      events.push({
+        year: saleYear,
+        assetId: a.id,
+        kind: 'sale',
+        ...(a.downsize ? later : selling),
+      });
+    }
+    // A sale at the first death or when care starts can come first: the step then never happens.
+    const beforeSale = (year: number | undefined): year is number =>
+      year !== undefined && (saleYear === undefined || year < saleYear);
+    const rentOutYear = a.rentOut ? yearOf(a.rentOut.when) : undefined;
+    if (beforeSale(rentOutYear) && rentOutYear <= last) {
+      events.push({ year: rentOutYear, assetId: a.id, kind: 'rent_out' });
     }
     const downsizeYear = a.downsize ? yearOf(downsizeTiming(a.downsize)) : undefined;
-    if (a.downsize && downsizeYear !== undefined) {
+    if (a.downsize && beforeSale(downsizeYear)) {
       const f = factor(downsizeYear);
       const priceNom = a.downsize.toPriceToday * f;
       const loan = newMortgage(a.downsize.mortgage, f, priceNom);
@@ -486,8 +499,16 @@ function normalizeAssets(
             ...renewalsOf(a.mortgage.renewals),
           },
         }),
-      rentYearNom: MONTHS_PER_YEAR * atPlanStart(a.rent?.monthlyToday ?? 0),
-      otherExpensesYearNom: atPlanStart(a.rent?.otherExpensesYearToday ?? 0),
+      // A home's own rent counts only once it is rented out (HC2; `startOfYear`).
+      rentYearNom:
+        MONTHS_PER_YEAR * atPlanStart(a.rent?.monthlyToday ?? a.rentOut?.rentMonthlyToday ?? 0),
+      otherExpensesYearNom: atPlanStart(
+        a.rent?.otherExpensesYearToday ?? a.rentOut?.otherExpensesYearToday ?? 0,
+      ),
+      ...(a.housingAfter &&
+        'rentMonthlyToday' in a.housingAfter && {
+          housingRentYearNom: MONTHS_PER_YEAR * atPlanStart(a.housingAfter.rentMonthlyToday),
+        }),
       costsYearNom: atPlanStart(costsYear),
       replacementYearNom: a.replacement
         ? atPlanStart(a.replacement.priceToday) / a.replacement.everyYears
@@ -512,8 +533,10 @@ function normalizeAssets(
       addsToValueNom: e.addsToValueToday * factor(year),
     });
   });
-  // By year, then sales, then purchases and inherits, then renovations in list order.
-  const order = (e: AssetEvent) => (e.kind === 'sale' ? 0 : e.kind === 'renovation' ? 2 : 1);
+  // By year, then sales, then a home rented out, then purchases and inherits, then renovations
+  // in list order.
+  const ORDER = { sale: 0, rent_out: 1, purchase: 2, inherit: 2, renovation: 3 } as const;
+  const order = (e: AssetEvent) => ORDER[e.kind];
   events.sort(
     (x, y) => x.year - y.year || order(x) - order(y) || (x.listIndex ?? 0) - (y.listIndex ?? 0),
   );

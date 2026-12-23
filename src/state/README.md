@@ -116,8 +116,8 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 
 ## Future plans (Stage EV)
 
-- Saves are version 3 under `rp.plan.v3` (EV19). With none there, the app reads `rp.plan.v2`, then
-  `rp.plan.v1`, and leaves the old saves in place; imports accept version 2.
+- Saves are version 4 under `rp.plan.v4` (HC8). With none there, the app reads `rp.plan.v3`, then
+  `rp.plan.v2`, then `rp.plan.v1`, and leaves the old saves in place; imports accept versions 1 to 4.
 - `futureEvents` is a per-scenario list (`ID_LISTS`, ids `ev-<n>` never reused across
   scenarios); `newFutureEvent` makes one. The store's `addFutureEvent`, `removeFutureEvent` and
   `copyToScenarios` (EV16, which refuses a scenario with no room or without the property).

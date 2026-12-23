@@ -188,7 +188,7 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
   if (a.rent && a.rent.otherExpensesYearToday === null) {
     a.rent = without(a.rent, 'otherExpensesYearToday');
   }
-  for (const k of ['mortgage', 'sale', 'downsize', 'replacement'] as const) {
+  for (const k of ['mortgage', 'sale', 'downsize', 'rentOut', 'replacement'] as const) {
     if (k === 'replacement' && a.kind === 'vehicle') continue;
     if (allEmpty(a[k] as object | undefined)) delete a[k];
   }
@@ -210,6 +210,12 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
     if (a.valueToday === null) delete a.valueToday;
     if (a.originalCostPaidNom === null) delete a.originalCostPaidNom;
   }
+  // Stage HC: leftovers of a step that was changed or switched off are not used.
+  if (a.rentOut?.otherExpensesYearToday === null) {
+    a.rentOut = without(a.rentOut, 'otherExpensesYearToday');
+  }
+  if (a.laterSellingCostPct === null || !(a.downsize && a.sale)) delete a.laterSellingCostPct;
+  if (!(a.sale || a.rentOut)) delete a.housingAfter;
   // An empty selling or buying cost means none (A30).
   if (a.sellingCostPct === null) delete a.sellingCostPct;
   if (a.buyingCostPct === null) delete a.buyingCostPct;

@@ -362,6 +362,15 @@ export interface OwnedAssetInput {
   sale?: When;
   /** Home only. Exactly one of `year` and `when` (EV4). */
   downsize?: { year?: number; when?: EventWhen; toPriceToday: number; mortgage?: NewMortgage };
+  /**
+   * Home only: rented out from January 1 of `when` (HC2). With this or a downsize,
+   * `sale` is the later sale (HC1).
+   */
+  rentOut?: { when: EventWhen; rentMonthlyToday: number; otherExpensesYearToday?: number };
+  /** Selling costs of the sale after a downsize, as a share of the price (HC1). */
+  laterSellingCostPct?: number;
+  /** Home only: where the household lives once this home is left for good (HC5). */
+  housingAfter?: { rentMonthlyToday: number } | { none: true };
   /** Vehicle only (A10). */
   replacement?: { priceToday: number; everyYears: number };
   /** Other only. */
@@ -525,14 +534,16 @@ export interface NormalizedOwnedAsset {
   replacementYearNom: number;
   otherUse?: 'personal' | 'investment';
   borrowing?: NormalizedPropertyLoan;
+  /** A home's yearly rent to live elsewhere once it is left, at plan-start dollars (HC5). */
+  housingRentYearNom?: number;
 }
 
-/** Sorted by year, then sales before purchases. */
+/** Sorted by year, then sales, then a home rented out (HC2), then purchases. */
 export interface AssetEvent {
   year: number;
   assetId: string;
   /** Stage EV adds an inherited property and a renovation (EV3). */
-  kind: 'sale' | 'purchase' | 'inherit' | 'renovation';
+  kind: 'sale' | 'rent_out' | 'purchase' | 'inherit' | 'renovation';
   priceNom?: number;
   newMortgage?: NormalizedMortgage;
   /** The sale's selling costs or the purchase's closing costs, as a share of the price (A30). */
@@ -679,6 +690,8 @@ export interface PlanState {
   splitShare: SplitChoice;
   firstDeathYear?: number;
   ownedAssets: OwnedAssetState[];
+  /** The home last sold or rented out: its `housingAfter` applies while no home is held (HC5). */
+  leftHomeId?: string;
   /** Running nominal sum of purchase shortfalls; no interest, never repaid (A9). */
   purchaseDebtNom: number;
 }
@@ -746,8 +759,10 @@ export interface AssetYearAmounts {
   ];
   /** Gross rent + sale proceeds after payoff. */
   cashInNom: number;
-  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement + HELOC interest on the January 1 balance. */
+  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement + HELOC interest on the January 1 balance + housing rent. */
   cashOutNom: number;
+  /** Rent the household pays in a year with no home (HC5). */
+  housingRentNom: number;
   /** Purchase cash out alone. */
   purchaseCashNom: number;
   saleProceedsByOwner: [number, number];
@@ -975,8 +990,10 @@ export interface YearRow {
   ownedAssets: Record<string, OwnedAssetYear>;
   /** Gross rent + sale proceeds after mortgage payoff. */
   assetCashInNom: number;
-  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement + HELOC interest on the January 1 balance. */
+  /** Costs + other expenses + mortgage payments + purchase cash out + vehicle replacement + HELOC interest on the January 1 balance + housing rent. */
   assetCashOutNom: number;
+  /** Of it, rent the household pays in a year with no home (HC5). */
+  housingRentNom: number;
   purchaseShortfallNom: number;
   /** Drawn on HELOCs and reverse mortgages this year (money in; D1). */
   borrowedNom: number;

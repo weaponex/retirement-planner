@@ -222,6 +222,22 @@ const ownedAsset = z
       })
       .strict()
       .optional(),
+    // Stage HC: the home rented out, the sale after a downsize, and where the household lives next.
+    rentOut: z
+      .object({
+        when: eventWhen,
+        rentMonthlyToday: money,
+        otherExpensesYearToday: money.optional(),
+      })
+      .strict()
+      .optional(),
+    laterSellingCostPct: z.number().min(0).max(MAX_TRANSACTION_COST).optional(),
+    housingAfter: z
+      .union([
+        z.object({ rentMonthlyToday: money }).strict(),
+        z.object({ none: z.literal(true) }).strict(),
+      ])
+      .optional(),
     replacement: z
       .object({ priceToday: money, everyYears: int(1, 30) })
       .strict()
@@ -295,7 +311,23 @@ export function assetIssues(
   if (a.kind === 'other' && !a.otherUse) at(['otherUse'], 'Choose personal use or investment');
   if (a.kind !== 'other' && a.otherUse) at(['otherUse'], 'Only an other asset has a use');
   if (a.downsize && a.kind !== 'home') at(['downsize'], 'Only a home can be downsized');
-  if (a.downsize && a.sale) at(['downsize'], 'Choose a sale or a downsize, not both');
+  // Stage HC: one step first (a downsize or renting it out), then an optional sale.
+  if (a.rentOut) {
+    if (a.kind !== 'home') at(['rentOut'], 'Only a home can be rented out');
+    if (a.downsize) at(['rentOut'], 'Choose a downsize or renting it out, not both');
+    if (a.borrowing?.kind === 'reverse_mortgage') {
+      at(
+        ['rentOut'],
+        'A reverse mortgage has to be repaid when you move out, so this home can’t be rented out',
+      );
+    }
+  }
+  if (a.laterSellingCostPct !== undefined && !(a.downsize && a.sale)) {
+    at(['laterSellingCostPct'], 'Only a sale after a downsize has these costs');
+  }
+  if (a.housingAfter && (a.kind !== 'home' || !(a.sale || a.rentOut))) {
+    at(['housingAfter'], 'Only a home that is sold or rented out needs somewhere to live next');
+  }
   // Owned now: a sale or downsize from the start year; bought later: after the purchase year.
   const purchaseYear = a.owned === 'now' ? undefined : resolveWhen(purchaseTiming(a.owned), ctx);
   const earliest = purchaseYear === undefined ? planStartYear : purchaseYear + 1;
@@ -319,10 +351,27 @@ export function assetIssues(
   }
   if (a.sale && ('year' in a.sale || 'age' in a.sale)) {
     const saleYear = resolveWhen(a.sale, ctx);
+    const step = a.downsize
+      ? resolveWhen(downsizeTiming(a.downsize), ctx)
+      : resolveWhen(a.rentOut?.when, ctx);
+    const field = ['sale', 'year' in a.sale ? 'year' : 'age'];
     if (saleYear !== undefined && (saleYear < earliest || saleYear > lastYear)) {
+      at(field, "The sale year must be after the purchase and in the plan's years");
+    } else if (saleYear !== undefined && step !== undefined && saleYear <= step) {
       at(
-        ['sale', 'year' in a.sale ? 'year' : 'age'],
-        "The sale year must be after the purchase and in the plan's years",
+        field,
+        a.downsize
+          ? 'The sale must be in a later year than the downsize'
+          : 'The sale must be in a later year than renting it out',
+      );
+    }
+  }
+  if (a.rentOut) {
+    const rentYear = resolveWhen(a.rentOut.when, ctx);
+    if (rentYear !== undefined && (rentYear < earliest || rentYear > lastYear)) {
+      at(
+        ['rentOut', 'when', 'year' in a.rentOut.when ? 'year' : 'age'],
+        "The year must be after the purchase and in the plan's years",
       );
     }
   }
@@ -440,6 +489,7 @@ function oneOrTwoIssues(
     const timings: [string[], unknown][] = [
       [['sale'], a.sale],
       [['downsize', 'when'], a.downsize?.when],
+      [['rentOut', 'when'], a.rentOut?.when],
       [
         ['owned', 'purchaseWhen'],
         a.owned !== 'now' && 'purchaseWhen' in a.owned ? a.owned.purchaseWhen : undefined,
@@ -470,11 +520,14 @@ function oneOrTwoIssues(
   return out;
 }
 
-/** The years [from, to) a home is held; `to` is its sale year (sold on January 1). */
+/** The years [from, to) a home is lived in; `to` is the year it is sold or rented out (January 1). */
 function heldYears(a: OwnedAssetPlan, ctx: TimingContext, planStartYear: number): [number, number] {
   const from =
     a.owned === 'now' ? planStartYear : (resolveWhen(purchaseTiming(a.owned), ctx) ?? Infinity);
-  const to = a.sale ? (resolveWhen(a.sale, ctx) ?? Infinity) : Infinity;
+  const to = Math.min(
+    resolveWhen(a.sale, ctx) ?? Infinity,
+    resolveWhen(a.rentOut?.when, ctx) ?? Infinity,
+  );
   return [from, to];
 }
 

@@ -82,6 +82,13 @@ const ASSET_FIELDS: Record<string, string> = {
   'downsize.mortgage.balanceToday': 'new mortgage',
   'downsize.mortgage.rate': 'new mortgage rate',
   'downsize.mortgage.paymentMonthlyToday': 'new mortgage payment',
+  rentOut: 'renting it out',
+  'rentOut.when.year': 'year it is rented out',
+  'rentOut.rentMonthlyToday': 'monthly rent',
+  'rentOut.otherExpensesYearToday': 'other rental costs',
+  laterSellingCostPct: 'selling costs of the next home',
+  housingAfter: 'where you live next',
+  'housingAfter.rentMonthlyToday': 'rent you pay',
   replacement: 'replacement',
   'replacement.priceToday': 'replacement price',
   'replacement.everyYears': 'years between replacements',
@@ -254,7 +261,12 @@ export function tabFor(path: string, draft?: PlanDraft): TabId {
   const asset = /^ownedAssets\.([^.]+)(?:\.(.+))?$/.exec(path);
   if (asset) {
     const field = asset[2] ?? '';
-    if (/^(owned|sale|downsize|sellingCostPct|buyingCostPct)(\.|$)/.test(field)) return 'future';
+    if (
+      /^(owned|sale|downsize|rentOut|sellingCostPct|laterSellingCostPct|buyingCostPct|housingAfter)(\.|$)/.test(
+        field,
+      )
+    )
+      return 'future';
     const owned = draft ? getAt(draft, `ownedAssets.${asset[1]}.owned`) : undefined;
     if (owned !== undefined && owned !== 'now') return 'future';
   }

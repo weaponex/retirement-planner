@@ -88,12 +88,14 @@ const LEFT_OUT_FIELDS = ['events.unaffordableNom', 'events.leftOutAssetIds'];
  * `gis`: it has Stage G's `gisNom`, `gainsNom` and `gisIncomeNom` after each `oasNom`.
  * `events`: it has Stage EV's asset and `events` columns (EV17); off, the header is unchanged.
  * `leftOut`: it has Stage PU's two columns at the end (PU7), and no other event figure.
+ * `housing`: it has Stage HC's `housingRentNom` as its last column (HC9).
  */
 export interface ReferenceOptions {
   loans?: boolean;
   gis?: boolean;
   events?: boolean;
   leftOut?: boolean;
+  housing?: boolean;
 }
 
 /**
@@ -147,6 +149,7 @@ export function flatten(
   if (options.loans) header.push('borrowedNom', 'loanRepaidNom', 'loanExtraInterestNom');
   if (options.events) header.push(...EVENT_FIELDS);
   if (options.leftOut) header.push(...LEFT_OUT_FIELDS);
+  if (options.housing) header.push('housingRentNom');
 
   const cells = rows.map((r) =>
     header.map((h) => {
@@ -243,6 +246,17 @@ export function differences(
           : v !== 0,
     );
     if (any) out.push({ column: '(events)', year: String(r.year), expected: '0', engine: 'not 0' });
+  }
+  // A plan whose reference file has no housing rent column pays none (Stage HC).
+  for (const r of options.housing ? [] : rows) {
+    if (r.housingRentNom !== 0) {
+      out.push({
+        column: '(housing rent)',
+        year: String(r.year),
+        expected: '0',
+        engine: 'not 0',
+      });
+    }
   }
   // No reference plan has long-term care (Stage C), so its amounts are 0.
   for (const r of rows) {

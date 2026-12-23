@@ -1,10 +1,10 @@
 // Autosave in the browser (design: Persistence, file 43; stage 7; Saved
-// scenarios, part 1; Stage EV, EV19). The whole plan, every scenario but never
-// results, is saved under `rp.plan.v3` one second after the last change, and
-// loaded on startup. With no v3 save, a version 2 save (`rp.plan.v2`) is read
-// once and written to v3, or else a version 1 save (`rp.plan.v1`) is read,
-// converted and written; v2 and v1 are never written or removed, so an app from
-// before Stage EV still opens the plan as it was before the upgrade. A plan that fails the file
+// scenarios, part 1; EV19 and HC8). The whole plan, every scenario but never
+// results, is saved under `rp.plan.v4` one second after the last change, and
+// loaded on startup. With no v4 save, a version 3 save (`rp.plan.v3`) is read
+// once and written to v4, or else a version 2 (`rp.plan.v2`) or version 1
+// (`rp.plan.v1`) one; the older saves are never written or removed, so an app
+// from before Stage HC still opens the plan as it was before the upgrade. A plan that fails the file
 // check is never saved, and an unreadable save is copied to a backup key before
 // anything else is written; the app then recovers what it can. When another tab
 // saves the plan, this tab offers to reload it or keep its own version. When
@@ -21,16 +21,18 @@ import {
   type ScenarioEntry,
 } from '../scenarios';
 import type { PlanStore, Recovered } from '../store';
-import { importPlan, withIds } from './exportImport';
+import { EXPORT_SCHEMA_VERSION, importPlan, withIds } from './exportImport';
 import { planFileProblem } from './planFileSchema';
 import { draftSchema } from './planSchema';
 
-export const STORAGE_KEY = 'rp.plan.v3';
-/** The version 2 save (SC7), read once when there is no v3 save (EV19). */
+export const STORAGE_KEY = 'rp.plan.v4';
+/** The version 3 save (EV19), read once when there is no v4 save (HC8). */
+export const V3_KEY = 'rp.plan.v3';
+/** The version 2 save (SC7), read when there is no later one. */
 export const V2_KEY = 'rp.plan.v2';
 export const LEGACY_KEY = 'rp.plan.v1';
-export const BACKUP_KEY = 'rp.plan.v3.backup';
-export const BACKUP_KEY_2 = 'rp.plan.v3.backup.2';
+export const BACKUP_KEY = 'rp.plan.v4.backup';
+export const BACKUP_KEY_2 = 'rp.plan.v4.backup.2';
 export const AUTOSAVE_DELAY_MS = 1000;
 
 /** What `importPlan` calls the saved plan in a message. */
@@ -90,7 +92,7 @@ export function recoverPlan(data: unknown): { file?: PlanFile; leftOut: string[]
   if (
     !d ||
     typeof d !== 'object' ||
-    (version !== 2 && version !== 3) ||
+    (version !== 2 && version !== 3 && version !== 4) ||
     !Array.isArray(d.scenarios)
   ) {
     return { leftOut: [] };
@@ -127,7 +129,7 @@ export function recoverPlan(data: unknown): { file?: PlanFile; leftOut: string[]
   if (kept.length === 0) return { leftOut };
   const openId = (kept.find((k) => k.id === raw[anchor]?.id) ?? kept[0]!).id;
   const meta = d.meta && typeof d.meta === 'object' ? (d.meta as PlanFile['meta']) : {};
-  return { file: { schemaVersion: 3, scenarios: kept, openScenarioId: openId, meta }, leftOut };
+  return { file: { schemaVersion: 4, scenarios: kept, openScenarioId: openId, meta }, leftOut };
 }
 
 /** The saved plan at start-up, and what was recovered when it couldn't be read whole. */
@@ -137,9 +139,11 @@ export function readSaved(
 ): { file?: PlanFile; recovered?: Recovered } {
   const text = getItem(storage, STORAGE_KEY);
   if (text === null) {
-    // No version 3 save: read version 2, or else version 1, once, and write it at once (EV19).
+    // No version 4 save: read the latest older one, once, and write it at once (EV19, HC8).
     const old =
-      readSavedText(getItem(storage, V2_KEY)) ?? readSavedText(getItem(storage, LEGACY_KEY));
+      readSavedText(getItem(storage, V3_KEY)) ??
+      readSavedText(getItem(storage, V2_KEY)) ??
+      readSavedText(getItem(storage, LEGACY_KEY));
     if (!old) return {};
     const file: PlanFile = {
       ...old,
@@ -165,7 +169,7 @@ export function readSaved(
     return { recovered: { leftOut: [], message: 'its text is damaged', ...where } };
   }
   const version = (data as { schemaVersion?: unknown })?.schemaVersion;
-  if (typeof version === 'number' && version > 3) {
+  if (typeof version === 'number' && version > EXPORT_SCHEMA_VERSION) {
     return { recovered: { leftOut: [], message: 'a newer version of the app saved it', ...where } };
   }
   const r = recoverPlan(data);

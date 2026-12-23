@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "planStartYear": 2026,
+  "spouses": [
+    {
+      "name": "Harper",
+      "birthYear": 1961,
+      "birthMonth": 4,
+      "sexAtBirth": "F",
+      "retirementYear": 2024,
+      "lifeExpectancyTarget": 82,
+      "cppAt65Today": 1150,
+      "cppStartAge": 65,
+      "oasStartAge": 65,
+      "yearsInCanadaAt65": 40
+    },
+    {
+      "name": "Quinn",
+      "birthYear": 1964,
+      "birthMonth": 9,
+      "sexAtBirth": "M",
+      "retirementYear": 2030,
+      "lifeExpectancyTarget": 90,
+      "grossPayToday": 62000,
+      "cppAt65Today": 950,
+      "cppStartAge": 66,
+      "oasStartAge": 65,
+      "yearsInCanadaAt65": 40
+    }
+  ],
+  "accounts": [
+    {
+      "id": "nonreg-0-1",
+      "owner": 0,
+      "type": "nonreg",
+      "balanceToday": 650000,
+      "annualContributionToday": 0,
+      "positions": {
+        "cad_equity": {
+          "valueToday": 300000,
+          "originalCostToday": 220000
+        },
+        "us_equity": {
+          "valueToday": 250000,
+          "originalCostToday": 170000
+        },
+        "bonds": {
+          "valueToday": 100000,
+          "originalCostToday": 100000
+        }
+      }
+    },
+    {
+      "id": "nonreg-1-1",
+      "owner": 1,
+      "type": "nonreg",
+      "balanceToday": 400000,
+      "annualContributionToday": 0,
+      "positions": {
+        "cad_equity": {
+          "valueToday": 200000,
+          "originalCostToday": 160000
+        },
+        "bonds": {
+          "valueToday": 150000,
+          "originalCostToday": 150000
+        },
+        "cash": {
+          "valueToday": 50000,
+          "originalCostToday": 50000
+        }
+      }
+    },
+    {
+      "id": "rrsp-0-1",
+      "owner": 0,
+      "type": "rrsp",
+      "balanceToday": 420000,
+      "annualContributionToday": 0,
+      "conversionAge": 65
+    },
+    {
+      "id": "rrsp-1-1",
+      "owner": 1,
+      "type": "rrsp",
+      "balanceToday": 380000,
+      "annualContributionToday": 0,
+      "conversionAge": 71
+    },
+    {
+      "id": "tfsa-0-1",
+      "owner": 0,
+      "type": "tfsa",
+      "balanceToday": 95000,
+      "annualContributionToday": 0,
+      "tfsaRoomToday": 12000
+    },
+    {
+      "id": "tfsa-1-1",
+      "owner": 1,
+      "type": "tfsa",
+      "balanceToday": 80000,
+      "annualContributionToday": 0,
+      "tfsaRoomToday": 20000
+    }
+  ],
+  "dbPensions": [],
+  "ownedAssets": [
+    {
+      "id": "home-1",
+      "kind": "home",
+      "name": "Family home",
+      "owner": "joint",
+      "owned": "now",
+      "valueToday": 900000,
+      "growth": {
+        "mode": "inflation_plus",
+        "rate": 0.01
+      },
+      "costs": {
+        "propertyTaxYearToday": 5600,
+        "insuranceYearToday": 1900,
+        "maintenanceYearToday": 3000
+      },
+      "mortgage": {
+        "balanceNom": 210000,
+        "rate": 0.046,
+        "paymentMonthlyNom": 1450,
+        "renewals": [
+          {
+            "year": 2033,
+            "rate": 0.052
+          }
+        ]
+      },
+      "borrowing": {
+        "kind": "heloc",
+        "limitPct": 0.5,
+        "rate": 0.069,
+        "balanceNom": 40000
+      },
+      "rentOut": {
+        "when": {
+          "year": 2028
+        },
+        "rentMonthlyToday": 3600,
+        "otherExpensesYearToday": 2400
+      },
+      "sale": {
+        "year": 2038
+      },
+      "sellingCostPct": 0.05
+    },
+    {
+      "id": "home-2",
+      "kind": "home",
+      "name": "Lakeside house",
+      "owner": "joint",
+      "owned": {
+        "purchaseYear": 2028,
+        "priceToday": 640000
+      },
+      "growth": {
+        "mode": "inflation"
+      },
+      "costs": {
+        "propertyTaxYearToday": 4300,
+        "insuranceYearToday": 1500,
+        "maintenanceYearToday": 2200
+      },
+      "downsize": {
+        "year": 2041,
+        "toPriceToday": 430000
+      },
+      "sale": {
+        "age": 83,
+        "spouse": 1
+      },
+      "sellingCostPct": 0.045,
+      "buyingCostPct": 0.025,
+      "laterSellingCostPct": 0.055,
+      "housingAfter": {
+        "rentMonthlyToday": 2300
+      }
+    }
+  ],
+  "spending": {
+    "mode": "one_total",
+    "monthlyTotalToday": 7000,
+    "categories": {},
+    "phases": [
+      {
+        "fromYear": 15,
+        "keepPct": 85
+      },
+      {
+        "fromYear": 25,
+        "keepPct": 75
+      }
+    ],
+    "assetCostsExcluded": true,
+    "workingMonthlyToday": 7000
+  },
+  "estate": {
+    "survivorPct": 70,
+    "legacyGoalToday": 200000
+  },
+  "investing": {
+    "mixId": "balanced",
+    "mix": {
+      "cad_equity": 20,
+      "us_equity": 25,
+      "intl_equity": 10,
+      "em_equity": 5,
+      "bonds": 35,
+      "cash": 5
+    },
+    "shapeId": "steady",
+    "presetId": "bonds_sheltered_first",
+    "rebalance": true,
+    "feeLevel": "robo"
+  },
+  "withdrawal": {
+    "strategyId": "registered_last",
+    "bracketLevel": "first_bracket"
+  }
+}

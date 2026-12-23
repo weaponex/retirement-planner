@@ -1,4 +1,4 @@
-// The one check on a plan file, version 3 since Stage EV (EV19; design: Saved scenarios, part 1):
+// The one check on a plan file, version 4 since Stage HC (HC8; design: Saved scenarios, part 1):
 // 1 to 3 scenarios, unique ids, valid names, the open scenario present, each
 // draft in shape, and the shared fields equal. Import, start-up, autosave and
 // Export all use it, so a file autosave writes always loads again. Range and
@@ -26,7 +26,7 @@ function sharedLabel(path: string, draft: PlanDraft): string {
 
 export const planFileSchema = z
   .object({
-    schemaVersion: z.literal(3),
+    schemaVersion: z.literal(4),
     scenarios: z
       .array(
         z.object({

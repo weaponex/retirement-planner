@@ -10,7 +10,7 @@ import { completePlan } from './helpers/draftPlan';
 function scenarios(n: number, plan = completePlan()): PlanFile {
   const names = ['Keep the cottage', 'Sell the cottage', 'Retire at 60'];
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     scenarios: names.slice(0, n).map((name, i) => ({
       id: (['s1', 's2', 's3'] as const)[i]!,
       name,
@@ -34,7 +34,7 @@ describe('exportPlan (AR2-X1)', () => {
     expect(file.name).toMatch(/^retirement-plan-Alex-and-Sam-2026-11-25-\d{6}\.json$/);
     const parsed = JSON.parse(file.text);
     expect(parsed).toEqual({
-      schemaVersion: 3,
+      schemaVersion: 4,
       scenarios: [{ id: 's1', name: '', inputs: plan }],
       openScenarioId: 's1',
       meta: {
@@ -56,13 +56,13 @@ describe('exportPlan (AR2-X1)', () => {
   });
 });
 
-describe('version 3 plan files (SC7, EV19)', () => {
-  it('reads a version 2 file unchanged, lifted to version 3', () => {
+describe('version 4 plan files (SC7, EV19, HC8)', () => {
+  it('reads a version 2 file unchanged, lifted to version 4', () => {
     const v2 = { ...scenarios(2), schemaVersion: 2 };
     const r = importPlan(JSON.stringify(v2), 'v2.json');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.file.schemaVersion).toBe(3);
+    expect(r.file.schemaVersion).toBe(4);
     expect(r.file.scenarios).toEqual(scenarios(2).scenarios);
   });
 
@@ -157,8 +157,8 @@ describe('importPlan (AR2-X2)', () => {
     expect(importPlan('{"hello":1}', 'b.json')).toMatchObject({
       message: 'b.json is not a plan file exported from this app.',
     });
-    expect(importPlan(file(completePlan(), 4), 'c.json')).toMatchObject({
-      message: expect.stringContaining('plan version 4); this app reads plan version 3'),
+    expect(importPlan(file(completePlan(), 5), 'c.json')).toMatchObject({
+      message: expect.stringContaining('plan version 5); this app reads plan version 4'),
     });
     expect(importPlan(file({ ...completePlan(), accounts: 'x' }), 'd.json')).toMatchObject({
       message: expect.stringContaining('(accounts)'),
@@ -231,7 +231,7 @@ describe('a plan with no scenario yet (SC17)', () => {
     const plan = completePlan();
     expect(planFileProblem(singleScenario(plan))).toBeUndefined();
     const two: PlanFile = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       scenarios: [
         { id: 's1', name: '', inputs: plan },
         { id: 's2', name: 'Other', inputs: plan },

@@ -24,6 +24,7 @@ import {
   startAutosave,
   STORAGE_KEY,
   V2_KEY,
+  V3_KEY,
   writeSaved,
 } from '../../src/state/persistence/storage';
 import { readyToRun } from '../../src/state/readiness';
@@ -75,7 +76,7 @@ describe('the saved plan', () => {
     expect(writeSaved(storage, asFile(plan))).toBeDefined();
     expect(savedInputs(storage)).toEqual(plan);
     const saved = JSON.parse(storage.getItem(STORAGE_KEY)!);
-    expect(saved).toMatchObject({ schemaVersion: 3, meta: { appVersion: '9.9' } });
+    expect(saved).toMatchObject({ schemaVersion: 4, meta: { appVersion: '9.9' } });
     expect(saved.meta.savedAt).toBe(TODAY.toISOString());
   });
 
@@ -84,7 +85,7 @@ describe('the saved plan', () => {
     expect(readSaved(undefined)).toEqual({});
     expect(readSavedText('{not json')).toBeUndefined();
     const newer = JSON.parse(savedText(asFile(completePlan())));
-    newer.schemaVersion = 4;
+    newer.schemaVersion = 5;
     expect(readSavedText(JSON.stringify(newer))).toBeUndefined();
   });
 
@@ -192,6 +193,23 @@ describe('askToKeep', () => {
   });
 });
 
+describe('a version 3 save (Stage HC, HC8)', () => {
+  it('opens before an older one, is saved as version 4, and stays in place', () => {
+    const storage = memoryStorage();
+    const text = JSON.stringify({ ...asFile(completePlan()), schemaVersion: 3 });
+    storage.setItem(V3_KEY, text);
+    storage.setItem(
+      V2_KEY,
+      JSON.stringify({ ...asFile(samplePlan(cfg, TODAY)), schemaVersion: 2 }),
+    );
+    const { file } = readSaved(storage, { appVersion: '9.9', now: TODAY });
+    expect(file?.schemaVersion).toBe(4);
+    expect(file?.scenarios[0]!.inputs).toEqual(asFile(completePlan()).scenarios[0]!.inputs);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).schemaVersion).toBe(4);
+    expect(storage.getItem(V3_KEY)).toBe(text);
+  });
+});
+
 describe('the sample plan (design file 44)', () => {
   it('is ready to run and covered, for a couple with a home and a mortgage', () => {
     const r = readyToRun(samplePlan(cfg, TODAY), cfg);
@@ -272,11 +290,11 @@ describe('the frozen v1 plan files (tests/fixtures/saved-plans)', () => {
 
   it('refuses a newer plan version, naming both versions', () => {
     const newer = JSON.parse(readFileSync(join(FROZEN, 'v1.json'), 'utf8'));
-    newer.schemaVersion = 4;
+    newer.schemaVersion = 5;
     const r = importPlan(JSON.stringify(newer), 'later.json');
     expect(r).toEqual({
       ok: false,
-      message: expect.stringMatching(/later\.json .*plan version 4.*reads plan version 3/),
+      message: expect.stringMatching(/later\.json .*plan version 5.*reads plan version 4/),
     });
   });
 });
@@ -300,33 +318,33 @@ describe('the saved plan, version 2 (SC7)', () => {
   const v1Text = (inputs: PlanDraft) =>
     JSON.stringify({ schemaVersion: 1, inputs, meta: { savedAt: TODAY.toISOString() } });
 
-  it('reads the v2 key once, writes v3 and leaves v2 untouched (EV19)', () => {
+  it('reads the v2 key once, writes v4 and leaves v2 untouched (EV19)', () => {
     const storage = memoryStorage();
     const v2 = { ...asFile(completePlan()), schemaVersion: 2 };
     const text = JSON.stringify(v2);
     storage.setItem(V2_KEY, text);
     storage.setItem(LEGACY_KEY, v1Text({ ...completePlan(), planStartYear: 2020 }));
     const r = readSaved(storage, { appVersion: '9.9', now: TODAY });
-    expect(r.file?.schemaVersion).toBe(3);
+    expect(r.file?.schemaVersion).toBe(4);
     expect(r.file?.scenarios[0]!.inputs.planStartYear).toBe(completePlan().planStartYear);
     expect(storage.getItem(V2_KEY)).toBe(text);
-    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).schemaVersion).toBe(3);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).schemaVersion).toBe(4);
   });
 
-  it('reads the v1 key when there is no v3 or v2 save (EV19)', () => {
+  it('reads the v1 key when there is no later save (EV19)', () => {
     const storage = memoryStorage();
     storage.setItem(LEGACY_KEY, v1Text(completePlan()));
-    expect(readSaved(storage, { appVersion: '9.9', now: TODAY }).file?.schemaVersion).toBe(3);
+    expect(readSaved(storage, { appVersion: '9.9', now: TODAY }).file?.schemaVersion).toBe(4);
   });
 
-  it('reads the v1 key once, converts it, writes v3 and leaves v1 untouched', () => {
+  it('reads the v1 key once, converts it, writes v4 and leaves v1 untouched', () => {
     const storage = memoryStorage();
     const text = v1Text(completePlan());
     storage.setItem(LEGACY_KEY, text);
     const r = readSaved(storage, { appVersion: '9.9', now: TODAY });
     expect(r.file?.scenarios.map((x) => x.name)).toEqual(['']);
     expect(storage.getItem(LEGACY_KEY)).toBe(text);
-    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).schemaVersion).toBe(3);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).schemaVersion).toBe(4);
     // A version 1 plan opens with identical results.
     const a = readyToRun(completePlan(), cfg);
     const b = readyToRun(r.file!.scenarios[0]!.inputs, cfg);
@@ -482,7 +500,7 @@ describe('recovering an unreadable save (author, 2026-12-16)', () => {
 
   it('starts empty, with the backup kept, for a newer version', () => {
     const storage = memoryStorage();
-    storage.setItem(STORAGE_KEY, JSON.stringify({ ...two(), schemaVersion: 4 }));
+    storage.setItem(STORAGE_KEY, JSON.stringify({ ...two(), schemaVersion: 5 }));
     const r = readSaved(storage, { appVersion: '9.9', now: TODAY });
     expect(r.file).toBeUndefined();
     expect(r.recovered?.message).toBe('a newer version of the app saved it');

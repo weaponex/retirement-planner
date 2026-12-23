@@ -40,7 +40,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   await row.getByLabel('New TFSA room each year').press('Enter');
   await expect(row).toContainText('Changed');
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v3') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v4') ?? ''))
     .toContain('federal.tfsa.annual_limit');
 
   await page.reload();
@@ -52,7 +52,7 @@ test('the sample plan loads, runs and is still there after a reload', async ({ p
   await page.getByRole('dialog').getByRole('button', { name: 'Start a new plan' }).click();
   await expect(page.getByRole('heading', { name: 'Who is the plan for?' })).toBeVisible();
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v3') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v4') ?? ''))
     .not.toContain('Alex');
   await page.reload();
   await expect(page.getByRole('heading', { name: /Sketch your retirement/ })).toBeVisible();

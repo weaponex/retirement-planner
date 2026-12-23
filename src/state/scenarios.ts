@@ -27,9 +27,9 @@ export interface PlanFileMeta {
   lastExportedAt?: string;
 }
 
-/** The saved plan and the export file: version 3 since Stage EV (EV19; version 2, SC7). */
+/** The saved plan and the export file: version 4 since Stage HC (HC8). */
 export interface PlanFile {
-  schemaVersion: 3;
+  schemaVersion: 4;
   scenarios: ScenarioEntry[];
   openScenarioId: ScenarioId;
   meta: PlanFileMeta;
@@ -224,7 +224,7 @@ export function defaultScenarioName(scenarios: readonly { name: string }[]): str
  */
 export function singleScenario(inputs: PlanDraft, meta: PlanFileMeta = {}): PlanFile {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     scenarios: [{ id: 's1', name: '', inputs }],
     openScenarioId: 's1',
     meta,
@@ -246,9 +246,9 @@ export function withLoneDefaultUnnamed(file: PlanFile): PlanFile {
   return { ...file, scenarios: [{ ...only, name: '' }] };
 }
 
-/** True for a plan file (version 3) rather than a lone draft. */
+/** True for a plan file (version 4) rather than a lone draft. */
 export function isPlanFile(plan: PlanDraft | PlanFile): plan is PlanFile {
-  return (plan as PlanFile).schemaVersion === 3 && Array.isArray((plan as PlanFile).scenarios);
+  return (plan as PlanFile).schemaVersion === 4 && Array.isArray((plan as PlanFile).scenarios);
 }
 
 /** The store state `toPlanFile` reads. */
@@ -265,7 +265,7 @@ export function toPlanFile(
   meta: { appVersion: string; disclaimer?: string; now: Date },
 ): PlanFile {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     scenarios: state.scenarios.map((s) =>
       s.id === state.openScenarioId ? { ...s, inputs: state.inputs } : s,
     ),

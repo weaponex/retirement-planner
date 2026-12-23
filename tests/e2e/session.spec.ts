@@ -56,7 +56,7 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
     JSON.parse(await readFile(file, 'utf8')).scenarios[0].inputs.spending.monthlyTotalToday,
   ).toBe(14000);
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v3') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v4') ?? ''))
     .toContain('"monthlyTotalToday":14000');
 
   // Reload: the saved plan comes back, with the same results.
@@ -65,7 +65,7 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
   expect(await headline(page)).toBe(before);
 
   // CUJ 5: the browser's storage is cleared; the plan is gone until the file is imported.
-  await page.evaluate(() => localStorage.removeItem('rp.plan.v3'));
+  await page.evaluate(() => localStorage.removeItem('rp.plan.v4'));
   await page.reload();
   await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
   await page.locator('input[type="file"]').first().setInputFiles(file);

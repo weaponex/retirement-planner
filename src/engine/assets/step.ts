@@ -16,6 +16,7 @@ import type {
   PlanState,
   YearContext,
 } from '../types';
+import { inCare } from '../project/care';
 import { KINDS } from './kinds';
 import { renewedPayment, yearSchedule } from './mortgage';
 import { gainOnSale } from './tax';
@@ -159,7 +160,9 @@ export interface StartOfYear {
  * property loan's limit is set, and a HELOC's interest on the January 1
  * balance is a cost of the year (D2, D19). `excluded` holds the future costs and
  * the properties left out of the year: such a property is not bought (PU1), and
- * one being downsized is not sold either (PU3).
+ * one being downsized is not sold either (PU3). A home rented out becomes a rental, unless the
+ * home bought that year is left out (HC2, HC4); rent for a place to live is a cost while no
+ * home is held (HC5).
  */
 export function startOfYear(
   state: PlanState,
@@ -196,6 +199,12 @@ export function startOfYear(
       .map((e) => e.assetId)
       .filter((id) => events.some((e) => e.kind === 'purchase' && e.assetId === id)),
   );
+  // The home bought to move to can't be paid for: the current one isn't rented out (HC4).
+  const staysHome = events.some(
+    (e) =>
+      e.kind === 'purchase' && excluded.has(e.assetId) && assets.get(e.assetId)?.kind === 'home',
+  );
+  let leftHomeId = state.leftHomeId;
   const heldBefore = new Set([...assets.values()].filter((a) => a.held).map((a) => a.id));
   const purchases: EventCost[] = [];
   const sold: string[] = [];
@@ -224,6 +233,7 @@ export function startOfYear(
         saleProceedsByOwner[o] += a.ownerShares[o] * proceeds;
       }
       sold.push(a.id);
+      if (a.kind === 'home') leftHomeId = a.id;
       assets.set(a.id, {
         ...a,
         held: false,
@@ -238,6 +248,12 @@ export function startOfYear(
         loanEventNom: 0,
         loanEventDeductibleNom: {},
       });
+    } else if (e.kind === 'rent_out') {
+      // The home becomes a rental: no money moves, and its tax cost becomes its value (HC7).
+      // Its mortgage and HELOC stay.
+      if (!a.held || staysHome) continue;
+      leftHomeId = a.id;
+      assets.set(a.id, { ...a, kind: 'rental', costNom: a.valueNom });
     } else if (e.kind === 'inherit') {
       // Like a purchase with no cash out; the value is also the tax cost (EV3). The
       // property's owner inherits, or the survivor once one owner has died (EV5).
@@ -300,15 +316,17 @@ export function startOfYear(
     if (held.held && input) {
       const a = renew(held, state.year);
       if (a !== held) assets.set(a.id, a);
-      amt.rentNom = input.rentYearNom * f;
+      const rented = KINDS[a.kind].incomeProducing;
+      // A home rented out later has no rent before then (HC2).
+      amt.rentNom = rented ? input.rentYearNom * f : 0;
       amt.costsNom = input.costsYearNom * f;
-      amt.otherExpensesNom = input.otherExpensesYearNom * f;
+      amt.otherExpensesNom = rented ? input.otherExpensesYearNom * f : 0;
       amt.replacementNom = input.replacementYearNom * f;
       const s = yearSchedule(a.mortgageBalanceNom, a.rateMonthly, a.paymentMonthlyNom);
       amt.mortgageInterestNom = s.interest;
       amt.mortgagePaymentsNom = s.payments;
       amt.mortgageEndNom = s.endBalance;
-      if (KINDS[a.kind].incomeProducing) {
+      if (rented) {
         amt.operatingIncomeNom =
           amt.rentNom - amt.costsNom - amt.otherExpensesNom - amt.mortgageInterestNom;
         for (const o of [0, 1] as Owner[])
@@ -372,8 +390,17 @@ export function startOfYear(
     });
   }
 
+  // Rent for a place to live, once a home was left and none is held, while someone lives at
+  // home (HC5).
+  const noHome = ![...assets.values()].some((a) => a.held && a.kind === 'home');
+  const atHome = ([0, 1] as Owner[]).some((o) => alive[o] && !inCare(inputs, o, state.year));
+  const housingRentNom =
+    leftHomeId !== undefined && noHome && atHome
+      ? (byId.get(leftHomeId)?.housingRentYearNom ?? 0) * f
+      : 0;
+
   let cashInNom = 0;
-  let cashOutNom = 0;
+  let cashOutNom = housingRentNom;
   let purchaseCashNom = 0;
   for (const a of [...assets.values()]) {
     const amt = perAsset[a.id]!;
@@ -389,9 +416,14 @@ export function startOfYear(
   }
 
   return {
-    state: { ...state, ownedAssets: state.ownedAssets.map((a) => assets.get(a.id)!) },
+    state: {
+      ...state,
+      ownedAssets: state.ownedAssets.map((a) => assets.get(a.id)!),
+      ...(leftHomeId !== undefined && { leftHomeId }),
+    },
     amounts: {
       events,
+      housingRentNom,
       perAsset,
       bySpouse,
       cashInNom,

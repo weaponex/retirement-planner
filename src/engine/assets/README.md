@@ -80,3 +80,14 @@ dollars only.
   a deductible part per rental; repayments come off the parts in proportion, and a sale repays them
   all. Interest on a rental's deductible part is deducted by its owners (EV7).
 - Only this folder changes asset state; the solver passes it the event gaps.
+
+## Changes to the home (Stage HC)
+
+- `startOfYear` turns a home into a rental on its `rent_out` event, after the year's sales and before
+  its purchases (HC2): the state's kind becomes `rental` and its tax cost its value that day (HC7), and
+  no money moves. Always read the kind from the state, never from the inputs. If the home bought that
+  year is left out, the current one isn't rented out (HC4).
+- With a downsize, a sale is the later sale of the new home, with its own selling costs (HC1).
+- While no home is held and a living spouse is at home, the rent of the home left last
+  (`housingAfter`) is part of `cashOutNom`, and is `housingRentNom` alone (HC5).
+- Tests: `tests/unit/homeChanges.test.ts`, `tests/reference/referencePlanHome.test.ts`.

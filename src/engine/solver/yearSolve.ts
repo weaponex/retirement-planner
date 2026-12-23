@@ -1109,6 +1109,7 @@ function solveOneYear(
     ownedAssets: assets.yearRecord(endState, loans.amounts),
     assetCashInNom: am.cashInNom,
     assetCashOutNom: am.cashOutNom,
+    housingRentNom: am.housingRentNom,
     purchaseShortfallNom: purchaseUnmet > PAID_IN_FULL ? purchaseUnmet : 0,
     borrowedNom: loans.borrowedNom,
     loanRepaidNom: loans.repaidNom,

@@ -1063,6 +1063,7 @@ function timingNamesSpouse2(a: NonNullable<PlanDraft['ownedAssets']>[number]): b
   const timings: unknown[] = [
     a.sale,
     a.downsize?.when,
+    a.rentOut?.when,
     a.owned !== 'now' && 'purchaseWhen' in a.owned ? a.owned.purchaseWhen : undefined,
     a.owned !== 'now' && 'inherited' in a.owned ? a.owned.inherited : undefined,
   ];

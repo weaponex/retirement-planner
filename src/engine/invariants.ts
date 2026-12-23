@@ -121,6 +121,18 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
     if (a.loanDrawnNom > tol && a.loanEndNom > a.loanLimitNom + added + tol)
       failed.push(`loan limit ${id}`);
   }
+  // Stage HC: rent for a place to live only with no home held; a home earns no rent, and once
+  // rented out it follows a rental's rules.
+  if (row.housingRentNom > tol && next.ownedAssets.some((a) => a.held && a.kind === 'home'))
+    failed.push('housing rent with a home');
+  for (const a of next.ownedAssets) {
+    const y = row.ownedAssets[a.id];
+    if (!y || !a.held) continue;
+    const net = y.rentNom - y.costsNom - y.otherExpensesNom - y.mortgageInterestNom;
+    if (!close(y.operatingIncomeNom, a.kind === 'rental' ? net : 0))
+      failed.push(`operating income ${a.id}`);
+    if (a.kind === 'home' && y.rentNom > tol) failed.push(`rent on a home ${a.id}`);
+  }
   for (const a of next.ownedAssets) {
     if (!a.held && (Math.abs(a.valueNom) > tol || Math.abs(a.mortgageBalanceNom) > tol))
       failed.push(`asset not held ${a.id}`);

@@ -76,7 +76,7 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
 
   // A reload finds every scenario.
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v3') ?? ''))
+    .poll(() => page.evaluate(() => localStorage.getItem('rp.plan.v4') ?? ''))
     .toContain('Sell the cottage');
   await page.reload();
   await expect(head(page)).toHaveText('Sell the cottage');
