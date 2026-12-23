@@ -60,6 +60,37 @@ describe('stageTotals', () => {
     expect(active!.total).toBeCloseTo(5_600, 6);
   });
 
+  it('counts a yearly cost from Future plans, splitting a stage where it starts or ends (EV23)', () => {
+    const cost = (id: string, more: object) => ({
+      id,
+      kind: 'extra_cost',
+      name: id,
+      when: { year: 2033 },
+      amountToday: 12_000,
+      repeat: { everyYears: 1, until: { year: 2045 } },
+      ...more,
+    });
+    const winters = cost('ev-1', { name: 'Winters away', winters: true });
+    const d = setAt(plan([]), 'futureEvents', [
+      winters,
+      cost('ev-2', { when: { year: 2030 }, repeat: undefined }),
+      cost('ev-3', { repeat: { everyYears: 3, until: { year: 2045 } } }),
+    ]);
+    const months = (x: PlanDraft) => stageTotals(x).map((s) => [s.name, s.startYear, s.total]);
+    expect(months(d)).toEqual([
+      ['Before retirement', 2026, 4_000],
+      ['Active years', 2030, 5_000],
+      ['Active years, with winters away', 2033, 6_000],
+      ['Slower years', 2040, 5_000],
+      ['Slower years, after winters away', 2046, 4_000],
+      ['Later years', 2050, 3_000],
+    ]);
+    // Started with the stage, it needs no column of its own, and Compare scenarios leaves it out.
+    const early = setAt(d, 'futureEvents', [{ ...winters, when: { year: 2030 } }]);
+    expect(months(early)[1]).toEqual(['Active years', 2030, 6_000]);
+    expect(nonHomeMonthly(early)).toBe(5_000);
+  });
+
   it('has no before-retirement stage once someone has retired', () => {
     const d = setAt(plan(), 'spouses.0.retirementYear', 2026);
     expect(stageTotals(d).map((s) => s.id)).toEqual(['active', 'slower', 'later']);

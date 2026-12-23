@@ -559,6 +559,9 @@ function TotalSpending() {
   const assets = (draft.ownedAssets ?? []).filter((a) =>
     stages.some((st) => (st.assets[a.id]?.length ?? 0) > 0),
   );
+  const yearly = [
+    ...new Map(stages.flatMap((st) => st.yearlyCosts).map((c) => [c.id, c])).values(),
+  ];
   const byCategory = draft.spending.mode === 'by_category';
   const spans = stageSpans(draft, stages);
   const head = (name: string) => (
@@ -573,8 +576,8 @@ function TotalSpending() {
           Total spending
         </h2>
         <p className="card-sub">
-          Living costs, life insurance, and the costs of your home and other assets, a month in
-          today’s dollars.
+          Living costs, life insurance, yearly costs from Future plans, and the costs of your home
+          and other assets, a month in today’s dollars.
         </p>
       </div>
       <StageTiles />
@@ -667,6 +670,26 @@ function TotalSpending() {
                     ))}
                   </tr>
                 )}
+                {yearly.map((c) => (
+                  <tr key={c.id} className="spend-head">
+                    <th scope="row">
+                      {c.name}{' '}
+                      <button
+                        type="button"
+                        className="link"
+                        aria-label={`Edit ${c.name} on Future plans`}
+                        onClick={() => setView('future', `futureEvents.${c.id}`)}
+                      >
+                        Edit on Future plans
+                      </button>
+                    </th>
+                    {stages.map((st) => (
+                      <td key={st.id} className="num">
+                        {cell(st.yearlyCosts.find((x) => x.id === c.id)?.monthly)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
                 {stages.some((st) => st.premiums > 0) && (
                   <tr className="spend-head">
                     <th scope="row">Life insurance premiums</th>

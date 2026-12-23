@@ -49,9 +49,10 @@ export function laterAboveSlower(sp: Spending): boolean {
 
 /**
  * A care stage's id carries its first year: one column for each change in who is in care. So
- * does a rent stage's: a stage splits in the year the rent for a place to live changes (HC5).
+ * does a rent or cost stage's: a stage splits in the year the rent for a place to live (HC5) or
+ * a yearly cost from Future plans (EV23) changes.
  */
-export type StageId = PlainStage | `rent-${number}` | `care-${number}`;
+export type StageId = PlainStage | `rent-${number}` | `cost-${number}` | `care-${number}`;
 type PlainStage = 'working' | 'active' | 'slower' | 'later';
 
 /** A retirement phase: active (none), slower (0) or later (1). */
@@ -80,6 +81,14 @@ export interface AssetCost {
   monthly: number;
 }
 
+/** A Future plans cost that comes every year, a month of it. */
+export interface YearlyCost {
+  id: string;
+  name: string;
+  winters: boolean;
+  monthly: number;
+}
+
 export interface StageTotal {
   id: StageId;
   name: string;
@@ -95,12 +104,16 @@ export interface StageTotal {
   assetTotal: number;
   /** Rent for a place to live, once a home is left and none is held (HC5). */
   housingRent: number;
+  /** Costs that come every year from Future plans, such as winters away (EV23). */
+  yearlyCosts: YearlyCost[];
   /** Life insurance premiums due at the stage's start (EV21). */
   premiums: number;
   /** Long-term care costs a month (the Care stages only, C6), for everyone in care. */
   care: number;
   total: number;
 }
+
+const costSum = (costs: YearlyCost[]) => costs.reduce((t, c) => t + c.monthly, 0);
 
 const num = (v: number | null | undefined) => v ?? 0;
 
@@ -145,6 +158,24 @@ function housingRentIn(draft: PlanDraft, year: number, careYear: number | undefi
   const after = left?.a.housingAfter;
   return after && 'rentMonthlyToday' in after ? num(after.rentMonthlyToday) : 0;
 }
+
+/**
+ * The Future plans costs due in `year` that come every year, as entered (EV23). One that
+ * comes once, or every few years, isn't a monthly cost and stays on Future plans.
+ */
+function yearlyCostsIn(draft: PlanDraft, year: number): YearlyCost[] {
+  return (draft.futureEvents ?? []).flatMap((e) => {
+    if (e.kind !== 'extra_cost' || e.repeat?.everyYears !== 1 || !e.amountToday) return [];
+    const from = yearIn(e.when, draft);
+    const until = yearIn(e.repeat.until, draft);
+    if (from === undefined || until === undefined || year < from || year > until) return [];
+    const name = e.name.trim() || 'Extra cost';
+    return [{ id: e.id, name, winters: e.winters === true, monthly: e.amountToday / MONTHS }];
+  });
+}
+
+/** A yearly cost inside a stage's name; one the user named keeps its capitals. */
+const inWords = (c: YearlyCost) => (c.winters ? 'winters away' : c.name);
 
 /** The mortgage or loan payment still running in `year`, and its name. */
 function loanPayment(
@@ -294,7 +325,7 @@ interface CareStage {
  * care year to the last death. Each has the living-costs share then (C2: the
  * survivor share while one spouse is at home, none when nobody is, the
  * survivor share after a first death) and the care cost a month, which adds
- * up while both are in care. A change in the rent paid starts a new one too.
+ * up while both are in care. A change in the rent paid or the yearly costs starts a new one too.
  * Years with nobody in care are left out.
  */
 function careStages(draft: PlanDraft): CareStage[] {
@@ -319,7 +350,8 @@ function careStages(draft: PlanDraft): CareStage[] {
     });
     const atHome = alive.filter((i) => !inCare.includes(i));
     const rent = atHome.length > 0 ? housingRentIn(draft, year, careYear) : 0;
-    const key = `${alive.join()}|${inCare.join()}|${rent}`;
+    const costs = yearlyCostsIn(draft, year).map((c) => c.id);
+    const key = `${alive.join()}|${inCare.join()}|${rent}|${costs.join()}`;
     if (inCare.length > 0 && key !== before) {
       // Someone is in care, so whoever is at home spends at the survivor share.
       const share = atHome.length === 0 ? 0 : survivor;
@@ -344,21 +376,39 @@ function firstRetirement(draft: PlanDraft): number | null {
 }
 
 /**
- * The years within a stage when the rent for a place to live changes (HC5), so its column
- * doesn't hide a move made part way through. Only while someone is out of care: the Care
- * stages show the rest.
+ * The years within a stage when the rent for a place to live (HC5) or the yearly
+ * costs from Future plans (EV23) change, so its column doesn't hide one that starts
+ * or ends part way through, each with what to call the rest of the stage. Only
+ * while someone is out of care: the Care stages show the rest.
  */
-function rentChanges(draft: PlanDraft, from: number, to: number): number[] {
+function changesWithin(
+  draft: PlanDraft,
+  from: number,
+  to: number,
+): { year: number; rent: boolean; what: string }[] {
   const careYear = careSaleYear(draft);
   const periods = carePeriods(draft);
   const caredFor = (y: number) => periods.some((p) => p && p.from <= y && y <= p.to);
-  const out: number[] = [];
-  let before = housingRentIn(draft, from, careYear);
-  for (let y = from + 1; y <= to; y++) {
-    if (caredFor(y)) continue;
-    const rent = housingRentIn(draft, y, careYear);
-    if (rent !== before) out.push(y);
-    before = rent;
+  const out: { year: number; rent: boolean; what: string }[] = [];
+  let rentBefore = housingRentIn(draft, from, careYear);
+  let costsBefore = yearlyCostsIn(draft, from);
+  for (let year = from + 1; year <= to; year++) {
+    if (caredFor(year)) continue;
+    const rent = housingRentIn(draft, year, careYear);
+    const costs = yearlyCostsIn(draft, year);
+    const began = costs.filter((c) => !costsBefore.some((x) => x.id === c.id));
+    const ended = costsBefore.filter((c) => !costs.some((x) => x.id === c.id));
+    const words = [
+      ...(rent !== rentBefore ? [rent > 0 ? 'paying rent' : 'after renting'] : []),
+      ...(began.length > 0
+        ? [`with ${began.map(inWords).join(' and ')}`]
+        : ended.length > 0
+          ? [`after ${ended.map(inWords).join(' and ')}`]
+          : []),
+    ];
+    if (words.length > 0) out.push({ year, rent: rent !== rentBefore, what: words.join(', ') });
+    rentBefore = rent;
+    costsBefore = costs;
   }
   return out;
 }
@@ -378,7 +428,7 @@ function lastDeath(draft: PlanDraft): number | null {
  * works after the start year, A5), then the active, slower and later years
  * (counted from the first retirement). Asset costs are those held at each
  * stage's start, as entered, in today's dollars. A stage splits where the rent
- * for a place to live changes.
+ * for a place to live or a yearly cost from Future plans changes.
  */
 export function stageTotals(draft: PlanDraft): StageTotal[] {
   const sp = draft.spending;
@@ -410,13 +460,12 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
       const next = plain.slice(k + 1).find((x) => x.startYear !== null)?.startYear ?? null;
       const end = next !== null ? next - 1 : last;
       if (st.startYear === null || end === null) return [st];
-      const careYear = careSaleYear(draft);
       return [
         st,
-        ...rentChanges(draft, st.startYear, end).map((year) => ({
-          id: `rent-${year}` as const,
+        ...changesWithin(draft, st.startYear, end).map(({ year, rent, what }) => ({
+          id: rent ? (`rent-${year}` as const) : (`cost-${year}` as const),
           base: st.id,
-          name: `${st.name}, ${housingRentIn(draft, year, careYear) > 0 ? 'paying rent' : 'after renting'}`,
+          name: `${st.name}, ${what}`,
           startYear: year,
         })),
       ];
@@ -481,6 +530,7 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
     // Nobody pays rent while everyone living is in care.
     const someoneHome = !careAt || careAt.atHome.length > 0;
     const housingRent = year !== null && someoneHome ? housingRentIn(draft, year, careYear) : 0;
+    const yearlyCosts = year === null ? [] : yearlyCostsIn(draft, year);
     const premiums = year === null ? 0 : premiumsIn(draft, year) / MONTHS;
     return {
       id,
@@ -492,9 +542,10 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
       assets,
       assetTotal,
       housingRent,
+      yearlyCosts,
       premiums,
       care,
-      total: living + assetTotal + housingRent + premiums + care,
+      total: living + assetTotal + housingRent + costSum(yearlyCosts) + premiums + care,
     };
   });
 }
@@ -513,7 +564,14 @@ export function nonHomeMonthly(draft: PlanDraft): number | undefined {
   const homeAssets = (draft.ownedAssets ?? [])
     .filter((a) => a.kind === 'home')
     .reduce((t, a) => t + (active.assets[a.id] ?? []).reduce((u, x) => u + x.monthly, 0), 0);
-  return active.total - (active.groups.home ?? 0) - homeAssets - active.housingRent;
+  // Yearly costs from Future plans can start after the active years do, so they are left out.
+  return (
+    active.total -
+    (active.groups.home ?? 0) -
+    homeAssets -
+    active.housingRent -
+    costSum(active.yearlyCosts)
+  );
 }
 
 /**

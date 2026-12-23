@@ -1515,7 +1515,9 @@ input.switch:checked::after {
   background: var(--card);
   border-color: var(--line);
 }
+/* Takes the spare height, so the amounts share a line when a name wraps (UX23). */
 .stage-tile-name {
+  flex: 1;
   font-weight: 600;
   font-size: var(--size-body);
   color: var(--tile-ink);
