@@ -4,7 +4,7 @@
 // and get the same results, download the audit workbook, move the
 // year with the keyboard, and check every tab at phone width.
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { enterCouple, openApp, tab, waitForResults, planButton } from './helpers';
 
 const TABS = [
@@ -114,4 +114,43 @@ test('every tab fits a phone screen with no sideways scroll', async ({ page }) =
     );
     expect(wide, name).toBeLessThanOrEqual(1);
   }
+});
+
+test('tabbing into a money box replaces its number; clicking keeps it', async ({ page }) => {
+  await openApp(page);
+  await enterCouple(page);
+  // Moves focus to the control just before `box`, then presses Tab.
+  const tabInto = async (box: Locator) => {
+    await box.evaluate((el) => {
+      const all = [...document.querySelectorAll<HTMLElement>('button, input, select, a[href]')];
+      const before = all.slice(0, all.indexOf(el as HTMLElement)).filter((x) => x.tabIndex >= 0);
+      before.at(-1)!.focus();
+    });
+    await page.keyboard.press('Tab');
+    await expect(box).toBeFocused();
+  };
+  const replaces = async (box: Locator, typed: string) => {
+    await box.blur();
+    await expect(box).toHaveValue(/,/);
+    await tabInto(box);
+    await page.keyboard.type(typed);
+    await expect(box).toHaveValue(typed);
+  };
+  await replaces(page.getByLabel("Alex's RRSP balance"), '7000');
+  // A click puts the cursor in the number, so typing adds to it.
+  const balance = page.getByLabel("Alex's RRSP balance");
+  await balance.blur();
+  await expect(balance).toHaveValue('7,000');
+  await balance.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('5');
+  await expect(balance).toHaveValue('70005');
+
+  await tab(page, 'Household');
+  await replaces(page.getByLabel('CPP at 70 (monthly estimate)', { exact: true }).first(), '900');
+  await tab(page, 'Estate');
+  const goal = page.getByLabel('Legacy goal', { exact: true });
+  await goal.fill('250000');
+  await goal.blur();
+  await replaces(goal, '9000');
 });

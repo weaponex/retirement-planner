@@ -20,6 +20,7 @@ import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { Field, TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
+import { useSelectOnTab } from '../inputs/useSelectOnTab';
 import { useSpouseName } from '../common';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { LifeExpectancyPicker, RetirementAgePicker } from '../inputs/AgePicker';
@@ -76,6 +77,7 @@ function CppEstimate({
   const clearInput = usePlan((st) => st.clearInput);
   const cfg = usePlanConfig();
   const [editing, setEditing] = useState<string | null>(null);
+  const selectOnTab = useSelectOnTab(editing !== null);
   // The loader keeps monthly amounts as yearly ones.
   const average = planValue(cfg, 'federal.cpp.average_at_65') / MONTHS_PER_YEAR;
   const fromAt65 = s.cppAt65Today ?? null;
@@ -107,6 +109,7 @@ function CppEstimate({
             aria-describedby={describedBy}
             inputMode="decimal"
             value={shown}
+            {...selectOnTab}
             onFocus={() => setEditing(own === null ? '' : String(Math.round(own)))}
             onBlur={() => setEditing(null)}
             onChange={(e) => {

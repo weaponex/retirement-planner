@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { getAt } from '../../state/draft';
 import { usePlan } from '../../state/react';
 import { Field } from './Field';
+import { useSelectOnTab } from './useSelectOnTab';
 
 const commas = new Intl.NumberFormat('en-CA', { maximumFractionDigits: 2 });
 
@@ -39,6 +40,7 @@ export function CurrencyInput({
   const value = usePlan((s) => getAt(s.inputs, path) as number | null | undefined);
   const setInput = usePlan((s) => s.setInput);
   const [editing, setEditing] = useState<string | null>(null);
+  const selectOnTab = useSelectOnTab(editing !== null);
   const shown = editing ?? (value === null || value === undefined ? '' : commas.format(value));
   return (
     <Field label={label} term={term} hint={hint} info={info} under={under} path={path}>
@@ -46,6 +48,7 @@ export function CurrencyInput({
         <span className="with-unit">
           <span className="unit">$</span>
           <input
+            {...selectOnTab}
             id={id}
             aria-describedby={describedBy}
             inputMode="decimal"

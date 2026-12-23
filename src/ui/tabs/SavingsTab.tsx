@@ -20,6 +20,7 @@ import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { InfoNote } from '../inputs/Field';
 import { PercentInput, parsePercent, shownPercent } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { useSelectOnTab } from '../inputs/useSelectOnTab';
 import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
 import { EditorPanel } from '../EditorSheet';
 import { usePhone } from '../phone';
@@ -176,6 +177,7 @@ function mixTotals(mix: Mix): string {
 function BalanceCell({ a, label }: { a: Account; label: string }) {
   const setInput = usePlan((s) => s.setInput);
   const [text, setText] = useState<string | null>(null);
+  const selectOnTab = useSelectOnTab(text !== null);
   const value = a.balanceToday;
   const shown =
     text ?? (value === null || value === undefined ? '' : money(value).replace('$', ''));
@@ -188,6 +190,7 @@ function BalanceCell({ a, label }: { a: Account; label: string }) {
         aria-label={label}
         style={{ width: 130 }}
         value={shown}
+        {...selectOnTab}
         onFocus={() => setText(value ? String(value) : '')}
         onBlur={() => setText(null)}
         onChange={(e) => {
