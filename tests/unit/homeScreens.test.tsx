@@ -12,7 +12,12 @@ import { readyToRun } from '../../src/state/readiness';
 import { samplePlan } from '../../src/state/samplePlan';
 import { yearMoney } from '../../src/ui/export/auditWorkbook';
 import { withoutLeftOut } from '../../src/ui/results/leftOut';
-import { nonHomeMonthly, stageSpans, stageTotals } from '../../src/ui/tabs/spendingTotals';
+import {
+  homeCostMonthly,
+  nonHomeMonthly,
+  stageSpans,
+  stageTotals,
+} from '../../src/ui/tabs/spendingTotals';
 import { renderApp } from './helpers/renderApp';
 
 const TODAY = new Date('2026-06-01T00:00:00Z');
@@ -202,7 +207,7 @@ describe('the notice (HC5)', () => {
 describe('totals', () => {
   const early = (more: Partial<Asset>) => withHome(more);
 
-  it('counts rent paid as a home cost, and a rented-out home’s costs as not one', () => {
+  it('counts rent paid and a rented-out home’s costs as outside non-home spending', () => {
     const start = stageTotals(base()).find((s) => s.id === 'active')!.startYear!;
     const rented = early({
       rentOut: rentOut(start),
@@ -212,11 +217,33 @@ describe('totals', () => {
     const before = stageTotals(base()).find((s) => s.id === 'active')!;
     expect(active.housingRent).toBe(2_000);
     expect(active.total).toBeCloseTo(before.total + 2_000, 6);
-    // Its costs move to the non-home side; the rent paid does not.
-    expect(nonHomeMonthly(rented)).toBeCloseTo(nonHomeMonthly(base())! + active.assetTotal, 6);
+    expect(active.assetTotal).toBeGreaterThan(0);
+    expect(nonHomeMonthly(rented)).toBeCloseTo(nonHomeMonthly(base())!, 6);
     const sold = early({ sale: { year: start }, housingAfter: { rentMonthlyToday: 2_000 } });
     expect(nonHomeMonthly(sold)).toBeCloseTo(nonHomeMonthly(base())!, 6);
     expect(before.housingRent).toBe(0);
+  });
+
+  it('averages home costs and rent over the whole retirement (SC20)', () => {
+    const active = stageTotals(base()).find((s) => s.id === 'active')!.startYear!;
+    const end = Math.max(...base().spouses.map((s) => s.birthYear! + s.lifeExpectancyTarget!));
+    const years = end - active + 1;
+    const move = active + 10;
+    const rent = { housingAfter: { rentMonthlyToday: 2_000 } };
+    const at = (m: Partial<Asset>) => homeCostMonthly(withHome(m))!;
+    const free = at({ sale: { year: move } });
+    // Rent counts for every year from the move, however late it is.
+    expect(at({ sale: { year: move }, ...rent }) - free).toBeCloseTo(
+      (2_000 * (end - move + 1)) / years,
+      6,
+    );
+    // Selling and renting it out cost the same to live with: its own costs stop counting.
+    expect(at({ rentOut: rentOut(move), ...rent })).toBeCloseTo(
+      at({ sale: { year: move }, ...rent }),
+      6,
+    );
+    expect(at({})).toBeGreaterThan(free);
+    expect(homeCostMonthly(setAt(base(), 'spouses.0.birthYear', null))).toBeUndefined();
   });
 
   it('starts a new column when the rent starts or stops part way through a stage', () => {

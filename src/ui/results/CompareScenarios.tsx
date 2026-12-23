@@ -15,7 +15,7 @@ import type { ScenarioEntry } from '../../state/scenarios';
 import type { TabId } from '../../state/store';
 import { TAB_LABELS } from '../tabLabels';
 import { usePhone } from '../phone';
-import { nonHomeMonthly } from '../tabs/spendingTotals';
+import { homeCostMonthly, nonHomeMonthly } from '../tabs/spendingTotals';
 import { formatDifference } from './differenceFormat';
 import { withoutLeftOut } from './leftOut';
 import { whatIfFailures } from './WhatIf';
@@ -49,7 +49,7 @@ function retirementText(d: PlanDraft): string {
 /** One column's rows; a state ("Working out…", "Incomplete" and so on) fills every row. */
 function cells(
   c: Column,
-): Record<'retire' | 'spending' | 'legacy' | 'stress' | 'tax' | 'nonHome', Cell> {
+): Record<'retire' | 'spending' | 'legacy' | 'stress' | 'tax' | 'nonHome' | 'home', Cell> {
   // An input, so it shows whatever state the run is in; no age is "best" (UX21).
   const retire: Cell = { text: retirementText(c.entry.inputs) };
   const all = (cell: Cell) => ({
@@ -59,18 +59,21 @@ function cells(
     stress: cell,
     tax: cell,
     nonHome: cell,
+    home: cell,
   });
   if (c.missing && c.missing.length > 0) return all({ text: 'Incomplete', action: 'open' });
   // Worked out from the inputs, so it shows while the run is still going (SC19); once it is
   // done, without a property the run left out (PU1).
-  const n = nonHomeMonthly(
-    c.result && c.current ? withoutLeftOut(c.entry.inputs, c.result.plan.rows) : c.entry.inputs,
-  );
-  const nonHome: Cell =
-    n === undefined ? { text: '—' } : { text: `${money(n)}/mo`, score: Math.round(n) };
+  const inputs =
+    c.result && c.current ? withoutLeftOut(c.entry.inputs, c.result.plan.rows) : c.entry.inputs;
+  const monthly = (n: number | undefined, sign: 1 | -1): Cell =>
+    n === undefined ? { text: '—' } : { text: `${money(n)}/mo`, score: sign * Math.round(n) };
+  const nonHome = monthly(nonHomeMonthly(inputs), 1);
+  // Less spent on a place to live is better (SC20).
+  const home = monthly(homeCostMonthly(inputs), -1);
   if (c.error && c.current)
-    return { ...all({ text: 'Couldn’t work this out', action: 'open' }), nonHome };
-  if (!c.result || !c.current) return { ...all({ text: 'Working out…' }), nonHome };
+    return { ...all({ text: 'Couldn’t work this out', action: 'open' }), nonHome, home };
+  if (!c.result || !c.current) return { ...all({ text: 'Working out…' }), nonHome, home };
   const g = c.result.goals;
   const goal = c.entry.inputs.estate.legacyGoalToday ?? 0;
   const legacy = g.legacy.afterTaxLegacyToday;
@@ -109,6 +112,7 @@ function cells(
       score: -Math.round(s.lifetimeTaxToday + s.payTaxToday),
     },
     nonHome,
+    home,
   };
 }
 
@@ -121,6 +125,7 @@ const ROWS: { key: RowKey; label: string }[] = [
   { key: 'stress', label: 'Stress tests' },
   { key: 'tax', label: 'Lifetime tax, pay included' },
   { key: 'nonHome', label: 'Non-home spending, active years' },
+  { key: 'home', label: 'Home costs and rent, average' },
 ];
 
 /**
@@ -304,9 +309,11 @@ export function CompareScenarios() {
       )}
       <p className="note">
         All in today’s dollars. “Best” marks the strongest scenario in each row: spending covered
-        longest, the largest legacy, the most stress tests passed, the least tax and the most to
-        spend on things other than the home. Non-home spending is the Spending tab’s active-years
-        total a month less the Home costs and the home’s own costs on Assets.
+        longest, the largest legacy, the most stress tests passed, the least tax, the most to spend
+        on things other than the home and the lowest home costs. Non-home spending is the Spending
+        tab’s active-years total a month less the Home costs, the home’s own costs on Assets and any
+        rent you pay. Home costs and rent is the average month from the first retirement to the end
+        of the plan. It leaves out a home once it’s rented out.
         {goals.size > 1 &&
           ' The scenarios have different legacy goals; each is measured against its own.'}
       </p>

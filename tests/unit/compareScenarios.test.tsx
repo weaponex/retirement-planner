@@ -60,6 +60,7 @@ describe('Compare scenarios', () => {
       'Stress tests',
       'Lifetime tax, pay included',
       'Non-home spending, active years',
+      'Home costs and rent, average',
     ]);
     expect(table.textContent).toMatch(/of 3/);
     // The ages come from the inputs; "What differs" starts folded (UX21).
@@ -264,6 +265,7 @@ describe('the best scenario in each row (SC18)', () => {
       stress: cell(s[2]),
       tax: cell(s[3]),
       nonHome: cell(s[4]),
+      home: cell(s[4]),
     },
   });
 

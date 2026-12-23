@@ -2,7 +2,12 @@
 // costs as entered, held at the stage's start.
 import { describe, expect, it } from 'vitest';
 import { setAt, type PlanDraft } from '../../src/state/draft';
-import { assetCostsIn, nonHomeMonthly, stageTotals } from '../../src/ui/tabs/spendingTotals';
+import {
+  assetCostsIn,
+  homeCostMonthly,
+  nonHomeMonthly,
+  stageTotals,
+} from '../../src/ui/tabs/spendingTotals';
 import { completePlan } from './helpers/draftPlan';
 
 type Asset = PlanDraft['ownedAssets'][number];
@@ -230,6 +235,20 @@ describe('nonHomeMonthly (SC19)', () => {
     d = setAt(d, 'spending.categories.hydro.monthlyToday', 200);
     d = setAt(d, 'spending.categories.groceries.monthlyToday', 1_000);
     expect(nonHomeMonthly(d)).toBeCloseTo(1_000, 6);
+  });
+
+  it('drops the Home group to the survivor share, and none with nobody at home (SC20)', () => {
+    let d = setAt(plan([]), 'spending.mode', 'by_category');
+    d = setAt(d, 'spending.categories.hydro.monthlyToday', 200);
+    d = setAt(d, 'spending.phases.0.keepPct', 100);
+    d = setAt(d, 'spending.phases.1.keepPct', 100);
+    d = setAt(d, 'spouses.1.care', { years: 2, monthlyToday: 3_000 });
+    const [a, b] = d.spouses.map((s) => s.birthYear! + s.lifeExpectancyTarget!) as [number, number];
+    expect(b - 2).toBeGreaterThan(a);
+    const from = stageTotals(d).find((s) => s.id === 'active')!.startYear!;
+    const share = d.estate.survivorPct! / 100;
+    const total = 200 * (a - from + 1) + 200 * share * (b - 2 - a);
+    expect(homeCostMonthly(d)).toBeCloseTo(total / (b - from + 1), 6);
   });
 
   it('is undefined while the active years have no start year', () => {

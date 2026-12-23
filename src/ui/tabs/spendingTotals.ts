@@ -496,18 +496,65 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
 
 /**
  * Spending on everything but the home in the active years, a month in today's
- * dollars (SC19): the Active years total less the Home category group and
- * every cost of a home on the Assets tab (its mortgage and HELOC interest
- * included, until it is rented out) and any rent for a place to live (HC5). With one total for living costs, all of it counts. Undefined
- * while the active years have no start year.
+ * dollars (SC19): the Active years total less the Home category group, any rent
+ * for a place to live (HC5) and every cost of a home on the Assets tab, its
+ * mortgage and HELOC interest included, rented out or not. With one total for
+ * living costs, all of it counts. Undefined while the active years have no
+ * start year.
  */
 export function nonHomeMonthly(draft: PlanDraft): number | undefined {
   const active = stageTotals(draft).find((t) => t.id === 'active');
   if (!active || active.startYear === null) return undefined;
   const homeAssets = (draft.ownedAssets ?? [])
-    .filter((a) => a.kind === 'home' && !rentedOutBy(a, active.startYear!, draft))
+    .filter((a) => a.kind === 'home')
     .reduce((t, a) => t + (active.assets[a.id] ?? []).reduce((u, x) => u + x.monthly, 0), 0);
   return active.total - (active.groups.home ?? 0) - homeAssets - active.housingRent;
+}
+
+/**
+ * What a place to live costs, a month in today's dollars, averaged over every
+ * year from the first retirement to the last death (SC20): the Home category
+ * group, the costs of a home until it is sold or rented out, and rent paid. The
+ * group drops to the survivor share as the plan's spending does, and stops with
+ * nobody at home. With one total for living costs, what it holds for the home
+ * can't be told apart. Undefined while a year is missing.
+ */
+export function homeCostMonthly(draft: PlanDraft): number | undefined {
+  const active = stageTotals(draft).find((t) => t.id === 'active');
+  const start = draft.planStartYear;
+  const last = lastDeath(draft);
+  const from = active?.startYear ?? null;
+  if (from === null || start === null || last === null || last < from) return undefined;
+  const sp = draft.spending;
+  const first = firstRetirement(draft)!;
+  const periods = carePeriods(draft);
+  const careYear = careSaleYear(draft);
+  const homes = (draft.ownedAssets ?? []).filter((a) => a.kind === 'home');
+  const survivor = num(draft.estate.survivorPct) / 100;
+  const begun = (year: number, phase: 0 | 1) => {
+    const n = sp.phases[phase].fromYear;
+    return n !== null && year >= first + n;
+  };
+  let sum = 0;
+  for (let year = from; year <= last; year++) {
+    const atHome = draft.spouses.filter((s, i) => {
+      const p = periods[i];
+      return (
+        year <= s.birthYear! + s.lifeExpectancyTarget! && !(p && p.from <= year && year <= p.to)
+      );
+    }).length;
+    const share = atHome === 0 ? 0 : atHome < draft.spouses.length ? survivor : 1;
+    if (sp.mode === 'by_category') {
+      const stage = begun(year, 1) ? 'later' : begun(year, 0) ? 'slower' : 'active';
+      sum += groupMonthly(sp, 'home', stage) * share;
+    }
+    for (const a of homes) {
+      if (rentedOutBy(a, year, draft)) continue;
+      for (const x of assetCostsIn(a, year, start, careYear, draft)) sum += x.monthly;
+    }
+    if (atHome > 0) sum += housingRentIn(draft, year, careYear);
+  }
+  return sum / (last - from + 1);
 }
 
 /**
