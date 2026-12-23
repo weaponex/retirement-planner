@@ -1019,7 +1019,13 @@ export interface IncomeBySourceNom {
 }
 
 /** What if (design: What if): the plan as entered, then the three stress tests (WI11). */
-export type StressTestId = 'plan' | 'stagflation' | 'bad_timing' | 'lifestyle_creep';
+export type StressTestId =
+  | 'plan'
+  | 'stagflation'
+  | 'bad_timing'
+  | 'lifestyle_creep'
+  /** Stage EV (EV12): only for a couple with a single-life or joint first-death policy. */
+  | 'early_death';
 
 /** One run of What if, in that run's today's dollars (WI3). */
 export interface StressTestOutcome {
@@ -1100,7 +1106,8 @@ export type WarningCode =
   | 'event_left_out'
   | 'event_interest_borrowed'
   | 'event_no_year'
-  | 'term_ends_before_death';
+  | 'term_ends_before_death'
+  | 'early_death_skipped';
 
 export type WarningUnit = 'years' | 'dollars_today' | 'points';
 

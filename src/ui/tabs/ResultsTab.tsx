@@ -60,6 +60,8 @@ const CHARTS: { id: ChartId; label: string }[] = [
   { id: 'stagflation', label: 'Stagflation' },
   { id: 'bad_timing', label: 'Bad timing' },
   { id: 'lifestyle_creep', label: 'Lifestyle creep' },
+  // Only when it runs (Stage EV, EV12).
+  { id: 'early_death', label: 'Early death' },
 ];
 
 /** The tab an input path is on. */
@@ -127,6 +129,7 @@ function Charts({
   setDollars: (d: Dollars) => void;
 }) {
   const strategyId = usePlan((s) => s.inputs.withdrawal.strategyId);
+  const stressTests = usePlan((s) => s.stressTests);
   const spouses = usePlan((s) => s.inputs.spouses);
   const both: [string, string] = [useSpouseName(0), useSpouseName(1)];
   const single = spouses.length === 1;
@@ -192,7 +195,9 @@ function Charts({
         </span>
         <span className="spacer" />
         <div className="chart-tabs" role="tablist" aria-label="Chart">
-          {CHARTS.map((c) => (
+          {CHARTS.filter(
+            (c) => c.id !== 'early_death' || stressTests?.some((o) => o.id === 'early_death'),
+          ).map((c) => (
             <button
               key={c.id}
               type="button"
@@ -348,7 +353,10 @@ function Charts({
               </p>
             </>
           ))}
-        {(chart === 'stagflation' || chart === 'bad_timing' || chart === 'lifestyle_creep') && (
+        {(chart === 'stagflation' ||
+          chart === 'bad_timing' ||
+          chart === 'lifestyle_creep' ||
+          chart === 'early_death') && (
           <WhatIfPanel test={chart} table={table} goalToday={result.goals.legacy.goalToday} />
         )}
         <label className="check">

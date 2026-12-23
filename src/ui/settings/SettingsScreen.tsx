@@ -559,7 +559,7 @@ export const SECTIONS: SectionDef[] = [
     id: 'stress',
     title: 'Stress test',
     intro:
-      'The size of each stress in Goal 3, “Pass the stress test”: lower returns, a market fall at retirement, inflation, a longer life and higher spending. The three tests pair them up.',
+      'The size of each stress in Goal 3, “Pass the stress test”: lower returns, a market fall at retirement, inflation, a longer life and higher spending. The three tests pair them up. With a life insurance policy, a fourth test has the insured die at the Early death age.',
     keys: STRESS,
   },
   {

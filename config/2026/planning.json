@@ -4241,5 +4241,21 @@
       "by": "weaponex",
       "on": "2026-12-15"
     }
+  },
+  "planning.stress.early_death_age": {
+    "value": 70,
+    "unit": "age",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "author decision, 2026-12-22",
+      "locator": "docs/designs/retirement-planner.md#decisions-for-future-plans-ev-from-2026-12-22 (EV12): the age the insured dies at in the Early death stress test (70)"
+    },
+    "fetchedOn": "2026-12-23",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-23"
+    }
   }
 }

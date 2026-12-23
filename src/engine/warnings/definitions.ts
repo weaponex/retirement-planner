@@ -221,6 +221,20 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
       "Under these assumptions, this life insurance policy ends before the insured's planned death, so in this plan it costs premiums and pays nothing.",
     inputPaths: (f) => [`futureEvents.${String(f.about)}.endAge`],
   },
+  // Stage EV (EV12): the Early death stress test applies but can't run.
+  early_death_skipped: {
+    code: 'early_death_skipped',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'Early death not run',
+    text: (f) =>
+      `The Early death stress test is skipped because ${String(f.facts.name)} is ${
+        f.facts.reason === 'at_or_below_current_age'
+          ? `already ${String(f.facts.age)} or older`
+          : `planned to die at or before ${String(f.facts.age)}`
+      }.`,
+    inputPaths: () => ['spouses.0.lifeExpectancyTarget'],
+  },
 };
 
 /** The order warnings are listed in (design: the eleven warnings). */
@@ -239,6 +253,7 @@ export const ORDER: WarningCode[] = [
   'event_interest_borrowed',
   'event_no_year',
   'term_ends_before_death',
+  'early_death_skipped',
   'gis_lost_to_oas_deferral',
 ];
 

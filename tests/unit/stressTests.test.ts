@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { runPlan, runStressTests } from '../../src/engine/index';
 import {
   declineYearIndex,
+  earlyDeath,
   scaleRetirementSpending,
 } from '../../src/engine/stressTests/stressTests';
 import { stressTestCombos } from '../../src/ui/charts/StressTestChart';
@@ -93,11 +94,13 @@ describe('stress test sizes from Settings (WI9)', () => {
         inflation: 0.04,
         extraYears: 1,
         spendingIncrease: 0.1,
+        earlyDeathAge: 72,
       }),
     ).toEqual({
       stagflation: 'Returns 2% lower and inflation 4%',
       bad_timing: '25% fall at retirement and 1 year longer',
       lifestyle_creep: 'Spending 10% higher and 1 year longer',
+      early_death: 'Death at 72',
     });
   });
 });
@@ -159,5 +162,73 @@ describe('whatIfFailures (WI7)', () => {
       'short from 2041',
       'legacy $50k below goal',
     ]);
+  });
+});
+
+describe('Early death (Stage EV, EV12)', () => {
+  const policy = (insured: unknown, amount: number, endAge?: number) => ({
+    id: `ev-${amount}`,
+    kind: 'life_insurance',
+    insured,
+    amount,
+    premiumYear: 500,
+    ...(endAge !== undefined && { endAge }),
+  });
+  const withPolicies = (...p: ReturnType<typeof policy>[]) =>
+    ({ ...couplePlan(), futureEvents: p }) as unknown as PlanInputs;
+
+  it('runs for a single-life or joint first-death policy, not otherwise', () => {
+    expect(earlyDeath(couplePlan(), 70)).toBeUndefined();
+    expect(earlyDeath(withPolicies(policy(1, 100_000)), 70)).toEqual({ run: 1 });
+    // A joint first-death policy: the older spouse (born 1961).
+    expect(earlyDeath(withPolicies(policy('joint_first', 100_000)), 70)).toEqual({ run: 0 });
+    expect(earlyDeath(withPolicies(policy('joint_second', 100_000)), 70)).toBeUndefined();
+    const single = { ...withPolicies(policy(0, 100_000)), spouses: [couplePlan().spouses[0]] };
+    expect(earlyDeath(single as unknown as PlanInputs, 70)).toBeUndefined();
+  });
+
+  it('takes the largest policy in force at the age; on a tie the older spouse', () => {
+    expect(earlyDeath(withPolicies(policy(0, 300_000, 68), policy(1, 200_000)), 70)).toEqual({
+      run: 1,
+    });
+    expect(earlyDeath(withPolicies(policy(1, 200_000), policy(0, 200_000)), 70)).toEqual({
+      run: 0,
+    });
+    // A term policy ending at 70 is not in force at 70.
+    expect(earlyDeath(withPolicies(policy(0, 100_000, 70)), 70)).toBeUndefined();
+  });
+
+  it('is skipped at or below the insured’s age now, or at or after the planned death', () => {
+    expect(earlyDeath(withPolicies(policy(0, 100_000)), 65)).toEqual({
+      skip: 'at_or_below_current_age',
+      spouse: 0,
+    });
+    expect(earlyDeath(withPolicies(policy(0, 100_000)), 92)).toEqual({
+      skip: 'at_or_after_planned_death',
+      spouse: 0,
+    });
+  });
+
+  it('adds a fourth run after the three, and a notice when skipped', () => {
+    const plan = withPolicies(policy(1, 250_000));
+    const out = runStressTests(plan);
+    expect(out.map((o) => o.id)).toEqual([
+      'plan',
+      'stagflation',
+      'bad_timing',
+      'lifestyle_creep',
+      'early_death',
+    ]);
+    const s = byId(out);
+    expect(s.early_death.legacyToday).not.toBeCloseTo(s.plan.legacyToday, 0);
+    const skipped = {
+      ...plan,
+      ruleOverrides: { 'planning.stress.early_death_age': { value: 60, defaultTaxYear: 2026 } },
+    } as PlanInputs;
+    expect(runStressTests(skipped).map((o) => o.id)).not.toContain('early_death');
+    const warnings = runPlan(skipped, { revision: 1, appVersion: 't', today: TODAY }).warnings;
+    expect(warnings.find((w) => w.code === 'early_death_skipped')?.text).toBe(
+      'The Early death stress test is skipped because Sam is already 60 or older.',
+    );
   });
 });

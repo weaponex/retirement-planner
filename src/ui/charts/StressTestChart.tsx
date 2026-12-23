@@ -32,6 +32,7 @@ export function stressTestNames(): StressTestNames {
     stagflation: 'Stagflation',
     bad_timing: 'Bad timing',
     lifestyle_creep: 'Lifestyle creep',
+    early_death: 'Early death',
   };
 }
 
@@ -42,6 +43,7 @@ export function stressTestCombos(size: StressSizes): Record<Exclude<StressTestId
     stagflation: `Returns ${pct(size.lowerReturn)} lower and inflation ${pct(size.inflation)}`,
     bad_timing: `${pct(size.marketFall)} fall at retirement and ${longer}`,
     lifestyle_creep: `Spending ${pct(size.spendingIncrease)} higher and ${longer}`,
+    early_death: `Death at ${size.earlyDeathAge}`,
   };
 }
 
@@ -65,6 +67,7 @@ export const STRESS_TEST_COLOURS: Record<StressTestId, string> = {
   stagflation: 'var(--chart-stagflation)',
   bad_timing: 'var(--chart-bad-timing)',
   lifestyle_creep: 'var(--chart-lifestyle)',
+  early_death: 'var(--chart-early-death)',
 };
 
 export type StressTestRow = { year: number } & Partial<Record<StressTestId, number>>;

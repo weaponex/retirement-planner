@@ -118,6 +118,7 @@ export const RULE_NAMES: Record<string, string> = {
   'planning.stress.inflation': 'Inflation',
   'planning.stress.extra_years': 'Years longer',
   'planning.stress.spending_increase': 'Spending higher by',
+  'planning.stress.early_death_age': 'Early death: age',
   'warnings.triggers': 'Warning triggers',
   'warnings.nudge_steps': 'Tip nudge steps',
 };

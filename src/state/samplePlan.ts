@@ -20,7 +20,6 @@ const SPENDING: Record<string, number> = {
   mobile_phone: 110,
   auto_payment: 450,
   auto_gas: 220,
-  life_insurance: 60,
   bank_fees: 15,
   groceries: 1_300,
   restaurants: 450,
@@ -102,8 +101,16 @@ export function samplePlan(cfg: Config, today: Date = new Date()): PlanDraft {
     },
   ]);
 
-  // Future plans (Stage EV): a kitchen in three years, and an inheritance for Sam.
+  // Future plans (Stage EV): a term life policy on Alex (once $60 a month of spending, EV13),
+  // a kitchen in three years, and an inheritance for Sam.
   set('futureEvents', [
+    {
+      ...newFutureEvent('life_insurance', 'ev-3', { year: null }),
+      insured: 0,
+      amount: 250_000,
+      premiumYear: 720,
+      endAge: 75,
+    },
     {
       ...newFutureEvent('renovation', 'ev-1', { year: start + 3, assetId: 'home-1' }),
       costToday: 45_000,

@@ -202,6 +202,7 @@ described. Author decisions, including the market yields (O30), are not fetched.
 | `planning.stress.inflation` | rate | author decision (WI9, 2026-12-15) | What if: inflation every year of the plan (WI4: 3.5%) |
 | `planning.stress.extra_years` | years | author decision (WI9, 2026-12-15) | What if: years added to each person's life expectancy target (WI2: 5) |
 | `planning.stress.spending_increase` | rate | author decision (WI9, 2026-12-15) | What if: how much higher retirement living costs are (WI2: 15%) |
+| `planning.stress.early_death_age` | age | author decision (EV12, 2026-12-22) | Early death stress test: the age the insured dies at (70); validated by the author 2026-12-23 |
 
 ## Warnings
 

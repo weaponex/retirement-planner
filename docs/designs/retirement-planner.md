@@ -844,7 +844,7 @@ The diagram above shows one plan, as built before Stage SC. With saved scenarios
 
 ### Config contract
 
-(Stage EV, designed, not built, adds `planning.stress.early_death_age`: see [Future plans (EV)](#future-plans-ev), Config.)
+(Stage EV added `planning.stress.early_death_age` at commit EV-6, value 70, validated by the author 2026-12-23: see [Future plans (EV)](#future-plans-ev), Config.)
 
 *   **Two kinds of config, one set of files per tax year:**
     *   **Rule values** (`federal.json`, `ontario.json`, `market.json`): sourced from official or published pages and validated by the admin (the author, for now).
@@ -856,7 +856,7 @@ The diagram above shows one plan, as built before Stage SC. With saved scenarios
     *   `federal.*`: federal tax brackets and credits (including the medical expense credit, Stage C), dividends and capital gains, OAS, GIS (Stage G), CPP, RRIF, TFSA and pension splitting;
     *   `ontario.*`: Ontario tax brackets and credits (including the medical expense credit), surtax, Health Premium, Tax Reduction, probate, the LIF maximum table and unlock share, the long-term care basic-room co-payment (Stage C, C5), and GAINS (Stage G);
     *   `market.*`: `market.<class>.geometric_return` and `market.<class>.yield` for each of the six asset-class ids below, `market.inflation` and `market.foreign_withholding_rate`;
-    *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`, `planning.random.volatility` and `planning.random.correlation` (Stage R; unused since WI1, kept in config), and since 2026-12-15 the stress test's sizes `planning.stress.lower_return`, `.market_fall`, `.inflation`, `.extra_years` and `.spending_increase` (WI9)), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`, and the CIA's CPM2014 mortality tables and improvement scale (`planning.mortality.*`, Stage R);
+    *   `planning.*`: the author's planning choices (`planning.shapes`, `planning.presets`, `planning.mixes`, `planning.fee_levels`, `planning.spending_phases`, `planning.survivor_spending`, `planning.override_margin`, `planning.random.volatility` and `planning.random.correlation` (Stage R; unused since WI1, kept in config), and since 2026-12-15 the stress test's sizes `planning.stress.lower_return`, `.market_fall`, `.inflation`, `.extra_years` and `.spending_increase` (WI9), and `.early_death_age` (EV12, Stage EV)), plus FP Canada's life-expectancy tables, `planning.life_expectancy.female` and `.male`, and the CIA's CPM2014 mortality tables and improvement scale (`planning.mortality.*`, Stage R);
     *   `warnings.*`: `warnings.triggers` and `warnings.nudge_steps`.
 
     `src/engine/config/keys.ts` is the authoritative list of keys. [config/SOURCES.md](../../config/SOURCES.md) gives each key's unit, source page and where on the page the value appears, and `config:check` fails unless the two list exactly the same keys. A new key is added to both together. This document names a key only where a rule uses it.

@@ -15,11 +15,16 @@ import {
   lastYearIndex,
   yearOneSaleTax,
 } from './results/compare';
-import { runStressTests as stressTestsOf } from './stressTests/stressTests';
+import {
+  earlyDeath,
+  runStressTests as stressTestsOf,
+  stressSizes,
+} from './stressTests/stressTests';
 import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
 import type { EngineError, PlanInputs, Result, StressTestOutcome, Tips } from './types';
 import { makeDeflator, normalizeInputs, toDisplay } from './units';
+import type { Finding } from './warnings/definitions';
 import { gisDeferralFindings } from './warnings/gisDeferral';
 import { evaluate } from './warnings/evaluate';
 import { computeTips } from './warnings/tips';
@@ -109,9 +114,28 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
       inputs.investing,
       [0, 1].map((o) => inputs.spouses[o]?.name?.trim() || `Spouse ${o + 1}`) as [string, string],
       cfg,
-      gisDeferralFindings(sim.plan.rows, plan, cfg, ontario),
+      [
+        ...gisDeferralFindings(sim.plan.rows, plan, cfg, ontario),
+        ...earlyDeathFindings(inputs, cfg),
+      ],
     ),
   };
+}
+
+/** The Early death stress test applies but is skipped (EV12): a notice. */
+function earlyDeathFindings(inputs: PlanInputs, cfg: Config): Finding[] {
+  const age = stressSizes(cfg).earlyDeathAge;
+  const e = earlyDeath(inputs, age);
+  if (!e || !('skip' in e)) return [];
+  return [
+    {
+      code: 'early_death_skipped',
+      about: e.spouse,
+      years: [],
+      measure: 0,
+      facts: { reason: e.skip, age },
+    },
+  ];
 }
 
 /** What if (the Worker's third message): the plan and the five stress tests (WI1, WI2). */

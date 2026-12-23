@@ -74,7 +74,11 @@ function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax' | 'no
           ? { text: '—' }
           : (() => {
               const passed = tests.filter((o) => whatIfFailures(o, goal).length === 0).length;
-              return { text: `${passed} of ${tests.length}`, score: passed };
+              // Ranked by the share passed: a fourth test (Early death, EV12) earns nothing by itself (SC18).
+              return {
+                text: `${passed} of ${tests.length}`,
+                score: passed / Math.max(1, tests.length),
+              };
             })(),
     // Less tax is better.
     tax: {

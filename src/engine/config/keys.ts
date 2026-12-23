@@ -168,6 +168,8 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'planning.stress.inflation',
     'planning.stress.extra_years',
     'planning.stress.spending_increase',
+    // Stage EV (EV12): the Early death stress test's age.
+    'planning.stress.early_death_age',
   ]),
   ...rule('planning', 'ageTable', [
     'planning.mortality.cpm2014.male',

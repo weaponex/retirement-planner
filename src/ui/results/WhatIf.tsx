@@ -3,6 +3,7 @@
 // fixed returns. Goal 3 is met when every test passes: spending covered every
 // year and the legacy goal met (WI7). Each test's detail, a table and total
 // savings by year, is its own tab of the Charts card (WI8, WI11).
+import { earlyDeath } from '../../engine/stressTests/stressTests';
 import type { StressTestId, StressTestOutcome } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
@@ -16,6 +17,7 @@ import {
   useStressSizes,
 } from '../charts/StressTestChart';
 import { PhoneFold } from '../phone';
+import { useSpouseName } from '../common';
 
 /** Why a stress test fails, or an empty list when it passes (WI7). */
 export function whatIfFailures(o: StressTestOutcome, goalToday: number): string[] {
@@ -35,7 +37,17 @@ export const TEST_PURPOSE: Record<TestId, string> = {
   bad_timing:
     'Can your savings recover from a crash just as you retire and still last a longer life?',
   lifestyle_creep: 'Is your budget too tight for a long, active retirement?',
+  early_death: 'Does the plan hold for the survivor after an early death?',
 };
+
+/** Who dies early in the Early death test, by name, or undefined when it doesn't run (EV12). */
+export function useEarlyDeath(): { name: string; age: number } | undefined {
+  const inputs = usePlan((s) => s.inputs);
+  const size = useStressSizes();
+  const names = [useSpouseName(0), useSpouseName(1)];
+  const e = earlyDeath(inputs, size.earlyDeathAge);
+  return e && 'run' in e ? { name: names[e.run]!, age: size.earlyDeathAge } : undefined;
+}
 
 /** The stress tests, without the plan as entered. */
 /** The stress tests, without the plan itself. */
@@ -75,6 +87,7 @@ export function WhatIfGoal({
   const stressTests = usePlan((s) => s.stressTests);
   const names = useStressTestNames();
   const runs = stressTests ? stressTestsOnly(stressTests) : undefined;
+  const early = useEarlyDeath();
   const failed = runs?.filter((o) => whatIfFailures(o, goalToday).length > 0) ?? [];
   const met = runs !== undefined && failed.length === 0;
   const cls = runs === undefined ? 'goal-card neutral' : met ? 'goal-card' : 'goal-card missed';
@@ -115,7 +128,11 @@ export function WhatIfGoal({
               return (
                 <li key={o.id}>
                   <Mark pass={why.length === 0} />
-                  <span>{names[o.id]}</span>
+                  <span>
+                    {o.id === 'early_death' && early
+                      ? `Early death: ${early.name} dies at ${early.age}`
+                      : names[o.id]}
+                  </span>
                   {why.length > 0 && <span className="what-if-why">{why.join(', ')}</span>}
                 </li>
               );
@@ -205,6 +222,7 @@ export function WhatIfPanel({
   const names = useStressTestNames();
   const combos = useStressTestCombos();
   const size = useStressSizes();
+  const early = useEarlyDeath();
   const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
   if (stressTests === undefined) return <p className="note">Working out the stress tests…</p>;
   if (stressTests === null) {
@@ -214,6 +232,10 @@ export function WhatIfPanel({
   const run = runs.find((o) => o.id === test);
   if (!run) return null;
   const why = whatIfFailures(run, goalToday);
+  const question =
+    test === 'early_death' && early
+      ? `What if ${early.name} dies at ${early.age}?`
+      : TEST_PURPOSE[test];
   const longer = (
     <li>
       <strong>{size.extraYears} years longer:</strong> each of you lives {size.extraYears} more
@@ -223,7 +245,7 @@ export function WhatIfPanel({
   return (
     <>
       <p className="what-if-intro">
-        <Mark pass={why.length === 0} /> <strong>{combos[test]}.</strong> {TEST_PURPOSE[test]}{' '}
+        <Mark pass={why.length === 0} /> <strong>{combos[test]}.</strong> {question}{' '}
         {why.length === 0 ? 'Passes.' : `Fails: ${why.join(', ')}.`}
       </p>
       <StressTestTable outcomes={runs} goalToday={goalToday} />
@@ -277,6 +299,13 @@ export function WhatIfPanel({
               </li>
               {longer}
             </>
+          )}
+          {test === 'early_death' && early && (
+            <li>
+              <strong>Death at {early.age}:</strong> {early.name} dies at {early.age}, the insured
+              on the largest life insurance policy still in force then; the policy pays out and the
+              survivor carries on alone.
+            </li>
           )}
           {test === 'lifestyle_creep' && (
             <>
