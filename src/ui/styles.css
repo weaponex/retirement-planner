@@ -4405,3 +4405,7 @@ input.switch:checked::after {
     columns: 1;
   }
 }
+/* "Why?" beside another link reads as its own link (HW6). */
+.link + .why-link {
+  margin-left: 8px;
+}

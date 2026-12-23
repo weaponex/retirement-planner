@@ -7,6 +7,8 @@
 // "{key}" in a text is a rule value, shown with the plan's own changes, so no
 // dollar amount or percentage is typed here.
 
+import type { StressTestId, WarningCode } from '../../engine/types';
+
 /** What the reader would likely have left over in real life, next to what the planner shows (HW3). */
 export type Direction = 'more' | 'less' | 'either' | 'rule';
 
@@ -275,6 +277,49 @@ export function entryText(e: Entry, single: boolean): EntryText {
   const { title, what, why, life } = e;
   return { title, what, why, life, ...(single && e.single) };
 }
+
+/** The entry a "Why?" link opens, or `none` where the screen's own words are enough. */
+export type EntryLink = EntryId | 'none';
+
+/**
+ * Which results link to which entry (HW6). Every stress test and warning is
+ * listed, so a new one does not compile until someone chooses.
+ */
+export const LINKS: {
+  goals: Record<'spending' | 'legacy' | 'stress', EntryLink>;
+  tests: Record<Exclude<StressTestId, 'plan'>, EntryLink>;
+  /** The Estate chart, while money borrowed to invest is owed at the end. */
+  estateInvestLoan: EntryLink;
+  warnings: Record<WarningCode, EntryLink>;
+} = {
+  goals: { spending: 'borrowing_covers', legacy: 'tax_at_death', stress: 'harsh_tests' },
+  tests: {
+    stagflation: 'harsh_tests',
+    bad_timing: 'harsh_tests',
+    lifestyle_creep: 'harsh_tests',
+    early_death: 'harsh_tests',
+  },
+  estateInvestLoan: 'invest_loan_kept',
+  warnings: {
+    borrows_against_property: 'borrowing_covers',
+    event_left_out: 'all_or_nothing',
+    event_interest_borrowed: 'all_or_nothing',
+    no_home_after_sale: 'all_or_nothing',
+    large_registered_at_second_death: 'tax_at_death',
+    rrif_forced_income: 'one_order',
+    money_locked_in_lira: 'one_order',
+    term_ends_before_death: 'insurance_pays',
+    early_death_skipped: 'insurance_pays',
+    money_runs_out: 'none',
+    oas_clawback: 'none',
+    legacy_missed: 'none',
+    bridge_years: 'none',
+    survivor_tax_jump: 'none',
+    optimistic_returns: 'none',
+    gis_lost_to_oas_deferral: 'none',
+    event_no_year: 'none',
+  },
+};
 
 /** The rest of the page. */
 export const HOW = {

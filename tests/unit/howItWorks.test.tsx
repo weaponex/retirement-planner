@@ -5,8 +5,9 @@
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ORDER } from '../../src/engine/warnings/definitions';
 import { setAt } from '../../src/state/draft';
-import { DIRECTIONS, ENTRIES, entryText, HOW } from '../../src/ui/content/howItWorks';
+import { DIRECTIONS, ENTRIES, entryText, HOW, LINKS } from '../../src/ui/content/howItWorks';
 import { defaultsByKey } from '../../src/ui/config';
 import { completePlan } from './helpers/draftPlan';
 import { renderApp } from './helpers/renderApp';
@@ -152,5 +153,87 @@ describe('the page', () => {
     expect(screen.getByRole('tab', { name: 'Tax by spouse' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+});
+
+describe('the "Why?" links (HW6)', () => {
+  const results = (plan = completePlan()) => {
+    const app = renderApp(plan, { stressTests: true });
+    act(() => app.store.getState().setView('results'));
+    act(() => void vi.advanceTimersByTime(1000));
+    return app;
+  };
+  const why = (scope: HTMLElement) => within(scope).getAllByRole('button', { name: /^Why\? / })[0]!;
+  const title = (id: string) => ENTRIES.find((e) => e.id === id)!.title;
+  /** Follows a link: the page opens with that entry marked and its heading focused. */
+  const follow = (link: HTMLElement, id: string) => {
+    expect(link.getAttribute('aria-label')).toBe(`Why? ${title(id)}`);
+    fireEvent.click(link);
+    expect(document.activeElement).toBe(page().getByRole('heading', { name: title(id) }));
+    expect(document.querySelector('.how-entry.here')!.textContent).toContain(title(id));
+    fireEvent.click(page().getByRole('button', { name: 'Close' }));
+  };
+
+  it('cover every warning code, and name entries that exist', () => {
+    expect(Object.keys(LINKS.warnings).sort()).toEqual([...ORDER].sort());
+    const ids = new Set<string>(['none', ...ENTRIES.map((e) => e.id)]);
+    for (const to of [
+      ...Object.values(LINKS.goals),
+      ...Object.values(LINKS.tests),
+      ...Object.values(LINKS.warnings),
+      LINKS.estateInvestLoan,
+    ]) {
+      expect(ids.has(to)).toBe(true);
+    }
+  });
+
+  it('open the entry from each goal and from a stress test', () => {
+    results();
+    const goals = [...document.querySelectorAll<HTMLElement>('.goal-card')];
+    follow(why(goals[0]!), 'borrowing_covers');
+    follow(why(goals[1]!), 'tax_at_death');
+    follow(why(goals[2]!), 'harsh_tests');
+    fireEvent.click(screen.getByRole('tab', { name: 'Bad timing' }));
+    follow(why(screen.getByRole('tabpanel')), 'harsh_tests');
+    // Back on the same chart.
+    expect(screen.getByRole('tab', { name: 'Bad timing' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+
+  it('show on a warning only when an entry answers it', () => {
+    const { store } = results();
+    const warnings = store.getState().result!.warnings;
+    expect(warnings.length).toBeGreaterThan(0);
+    for (const w of warnings) {
+      const item = document.querySelector<HTMLElement>(`[data-warning="${w.id}"]`)!;
+      const to = LINKS.warnings[w.code];
+      const link = within(item).queryByRole('button', { name: /^Why\? / });
+      if (to === 'none') expect(link).toBeNull();
+      else follow(link!, to);
+    }
+  });
+
+  it('show on the Estate chart only while money borrowed to invest is owed', () => {
+    const home = (investNom?: number) =>
+      setAt(completePlan(), 'ownedAssets', [
+        {
+          id: 'home-1',
+          kind: 'home',
+          name: 'Home',
+          owner: 'joint',
+          owned: 'now',
+          valueToday: 900_000,
+          growth: { mode: 'inflation' },
+          borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06, ...(investNom && { investNom }) },
+        },
+      ]);
+    results(home());
+    fireEvent.click(screen.getByRole('tab', { name: 'Estate' }));
+    expect(within(screen.getByRole('tabpanel')).queryByRole('button', { name: /^Why/ })).toBeNull();
+    cleanup();
+    results(home(50_000));
+    fireEvent.click(screen.getByRole('tab', { name: 'Estate' }));
+    follow(why(screen.getByRole('tabpanel')), 'invest_loan_kept');
   });
 });

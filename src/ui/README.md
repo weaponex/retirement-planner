@@ -17,7 +17,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   plan only after a confirm, AR2-X2), `ReplacesAll` and `useEmptyPlan` (no birth year, no
   balance and no name entered, in every scenario).
 - `howItWorks/` (HW1 to HW11): `HowItWorks`, the page over the app that says what makes the plan
-  a sketch and explains the author's choices; `useOpenHow` opens it, at an entry or the top. Its
+  a sketch and explains the author's choices; `useOpenHow` opens it, at an entry or the top; `WhyLink` is the "Why?"
+  link on goals, stress tests, warnings and the Estate chart (`LINKS` says which has one). Its
   text is in `content/howItWorks.ts`.
 - `landing/`: `Landing` (the landing page; its text is in `content/landing.ts`, its images in
   `landing/shots/`, made by `npm run landing:shots`), `NewPlanSteps` ("Just me" or "The two of

@@ -6,6 +6,8 @@
 import type { Warning } from '../../engine/types';
 import { fieldLabel } from '../../state/labels';
 import { usePlan } from '../../state/react';
+import { LINKS } from '../content/howItWorks';
+import { WhyLink } from '../howItWorks/WhyLink';
 import { tabFor } from '../../state/labels';
 
 function InputLink({ path, children }: { path: string; children?: string }) {
@@ -32,7 +34,8 @@ function WarningItem({ w }: { w: Warning }) {
             {' '}
             <InputLink path={w.inputPaths[0]}>Review returns</InputLink>
           </>
-        )}
+        )}{' '}
+        <WhyLink to={LINKS.warnings[w.code]} />
       </p>
       {w.basis === 'plan' && !tips && <p className="note">Finding tips…</p>}
       {w.basis === 'plan' && tips && list.length > 0 && (

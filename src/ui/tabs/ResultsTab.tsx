@@ -41,7 +41,8 @@ import { IncomeView, inLinesFor, OUT_LINES, planLines } from '../charts/IncomeVi
 import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
-import { HOW } from '../content/howItWorks';
+import { HOW, LINKS } from '../content/howItWorks';
+import { WhyLink } from '../howItWorks/WhyLink';
 import { useOpenHow } from '../howItWorks/context';
 import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
@@ -152,6 +153,10 @@ function Charts({
   const pensionIds = useMemo(
     () => new Set(accounts.filter((a) => a.dcPension).map((a) => a.id)),
     [accounts],
+  );
+  // Owed for investments at the last death (D20, HW6).
+  const investLoanOwed = Object.values(result.plan.rows.at(-1)?.ownedAssets ?? {}).some(
+    (a) => a.loanInvestEndNom > 0.5,
   );
   const data = useMemo(() => {
     const strategy =
@@ -360,6 +365,12 @@ function Charts({
               </p>
             </>
           ))}
+        {chart === 'estate' && investLoanOwed && (
+          <p className="note">
+            Money borrowed to invest is still owed at the end.{' '}
+            <WhyLink to={LINKS.estateInvestLoan} />
+          </p>
+        )}
         {(chart === 'stagflation' ||
           chart === 'bad_timing' ||
           chart === 'lifestyle_creep' ||

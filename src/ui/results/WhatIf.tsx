@@ -3,6 +3,8 @@
 // fixed returns. Goal 3 is met when every test passes: spending covered every
 // year and the legacy goal met (WI7). Each test's detail, a table and total
 // savings by year, is its own tab of the Charts card (WI8, WI11).
+import { LINKS } from '../content/howItWorks';
+import { WhyLink } from '../howItWorks/WhyLink';
 import { earlyDeath } from '../../engine/stressTests/stressTests';
 import type { StressTestId, StressTestOutcome } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
@@ -147,7 +149,8 @@ export function WhatIfGoal({
           onClick={() => onShow((failed[0]?.id ?? 'stagflation') as TestId)}
         >
           Details
-        </button>
+        </button>{' '}
+        <WhyLink to={LINKS.goals.stress} />
       </p>
     </article>
   );
@@ -247,7 +250,8 @@ export function WhatIfPanel({
     <>
       <p className="what-if-intro">
         <Mark pass={why.length === 0} /> <strong>{combos[test]}.</strong> {question}{' '}
-        {why.length === 0 ? 'Passes.' : `Fails: ${why.join(', ')}.`}
+        {why.length === 0 ? 'Passes.' : `Fails: ${why.join(', ')}.`}{' '}
+        <WhyLink to={LINKS.tests[test]} />
       </p>
       <StressTestTable outcomes={runs} goalToday={goalToday} />
       <h3 className="range-sub">Total savings, today’s dollars</h3>

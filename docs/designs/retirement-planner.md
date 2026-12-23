@@ -748,7 +748,7 @@ Designed 2026-12-23, approved by the author and built the same day. Raised while
 
 #### Decisions for the "How this works" page (HW, from 2026-12-23)
 
-Designed and approved by the author 2026-12-23, not built. From the brainstorm in [concepts_brief.md](../../concepts_brief.md) and its [review](../reviews/2026-12-23/how_this_works_brainstorm_review.md). Behaviour: [How this works](#how-this-works-hw). Work: [Stage HW files](#stage-hw-how-this-works-files). Layout: `docs/designs/mockups/ux/how-it-works.html`, approved by the author 2026-12-23.
+Designed and approved by the author 2026-12-23; HW-1 and HW-2 built the same day. From the brainstorm in [concepts_brief.md](../../concepts_brief.md) and its [review](../reviews/2026-12-23/how_this_works_brainstorm_review.md). Behaviour: [How this works](#how-this-works-hw). Work: [Stage HW files](#stage-hw-how-this-works-files). Layout: `docs/designs/mockups/ux/how-it-works.html`, approved by the author 2026-12-23.
 
 | Id | Decision | Source |
 |---|---|---|

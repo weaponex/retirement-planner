@@ -7,6 +7,8 @@ import { estateMoney } from '../charts/charts';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import { DollarsChoice, type Dollars } from './DollarsChoice';
+import { LINKS } from '../content/howItWorks';
+import { WhyLink } from '../howItWorks/WhyLink';
 import { InfoNote } from '../inputs/Field';
 import { stressTestsOnly, type TestId, WhatIfGoal, whatIfFailures } from './WhatIf';
 import { leftOutProperty } from './leftOut';
@@ -100,7 +102,8 @@ export function SpendingGoal({ result }: { result: Result }) {
         </InfoNote>{' '}
         <button type="button" className="link" onClick={() => setView('spending')}>
           Change spending
-        </button>
+        </button>{' '}
+        <WhyLink to={LINKS.goals.spending} />
       </p>
     </article>
   );
@@ -185,7 +188,8 @@ export function LegacyGoal({
           : `In ${result.estate.year} dollars, after final-return tax and probate.`}{' '}
         <button type="button" className="link" onClick={() => setView('estate')}>
           Change goal
-        </button>
+        </button>{' '}
+        <WhyLink to={LINKS.goals.legacy} />
       </p>
     </article>
   );
