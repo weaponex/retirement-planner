@@ -120,7 +120,7 @@ function Basics({ a }: { a: Asset }) {
       }[a.kind];
   const info =
     a.kind === 'home'
-      ? 'Principal residence: no capital gains tax on the home, so no original cost is needed.'
+      ? 'Principal residence: no capital gains tax while you live in it, so no original cost is needed.'
       : a.kind === 'vehicle'
         ? 'A vehicle has no capital gains tax.'
         : 'What was paid sets the capital gain when it is sold.';

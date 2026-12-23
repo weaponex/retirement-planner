@@ -61,8 +61,8 @@ and 6, `stage-s` for one-person plans, after stage 6, `stage-d` for borrowing ag
 property, after `stage-s`, `stage-c` for long-term care, after `stage-d`, `stage-r` for the
 range of outcomes, after `stage-c`, `stage-sc` for saved scenarios, after `stage-r`, `stage-ux` for the simpler screens, after
 `stage-sc`, `stage-ev` for future plans, after `stage-ux`, `stage-pu` for purchases that
-can't be paid, after `stage-ev`, and `stage-hw` for the "How this works" page, after
-`stage-pu`).
+can't be paid, after `stage-ev`, `stage-hw` for the "How this works" page, after
+`stage-pu`, and `stage-hc` for changes to the home, after `stage-hw`).
 
 ## Git
 

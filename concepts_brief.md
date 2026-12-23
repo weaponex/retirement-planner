@@ -906,9 +906,9 @@ Saved scenarios, decisions before drafting (2026-12-15):
 6. **Prerequisite:** accounts, assets and DB pensions get ids that are never reused and are kept when a scenario is copied.
 7. **Settled:** the comparison is a table with one column per scenario, the open one first. Rows: spending covered (or the first short year), after-tax legacy against the goal, stress tests passed (x of 3) and lifetime tax. Under it, the inputs that differ, grouped by tab and folded on a phone. A scenario still calculating says "Working out…"; one with missing inputs says "Incomplete" and names what is missing.
 
-## Selling after a downsize, and renting out the home (2026-12-23)
+## Selling after a downsize, and renting out the home (2026-12-23; built: Stage HC)
 
-From user feedback: how to sell the home after downsizing, and how to turn the home into a rental and sell it later. Both work today only as a sale plus a separate purchase in the same year. Screens approved by the author 2026-12-23: [home-changes.html](docs/designs/mockups/ux/home-changes.html).
+From user feedback: how to sell the home after downsizing, and how to turn the home into a rental and sell it later. Before Stage HC, both worked only as a sale plus a separate purchase in the same year. Screens approved by the author 2026-12-23: [home-changes.html](docs/designs/mockups/ux/home-changes.html).
 
 **Decided by the author, 2026-12-23**
 
