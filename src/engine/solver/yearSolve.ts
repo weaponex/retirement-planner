@@ -17,7 +17,7 @@ import { oasAt } from '../benefits/oas';
 import { paidSurvivorIncome, survivorBenefits } from '../benefits/survivor';
 import { ASSET_CLASSES } from '../config/keys';
 import { plain } from '../config/read';
-import { checkYear, EngineIntegrityError, type YearChecks } from '../invariants';
+import { checkLeftOut, checkYear, EngineIntegrityError, type YearChecks } from '../invariants';
 import { targetHoldings } from '../invest/placement';
 import {
   accountValue,
@@ -552,8 +552,8 @@ export interface SolveOptions {
    * year, to measure the tax on the year-one sale (design: Result contract).
    */
   ignoreRebalanceGains?: boolean;
-  /** Future plans costs left out of this year's solve (EV6). */
-  excludedEventIds?: ReadonlySet<string>;
+  /** Future costs (EV6) and properties (PU1), by id, left out of this year's solve. */
+  excludedIds?: ReadonlySet<string>;
 }
 
 /** The prepared year, with the rebalance gains set to zero when asked. */
@@ -592,6 +592,8 @@ export const noEvents = (): EventsYear => ({
   unaffordableNom: 0,
   happenedIds: [],
   leftOutIds: [],
+  leftOutAssetIds: [],
+  leftOutNom: {},
   noYearIds: [],
 });
 
@@ -760,15 +762,16 @@ function yearEvents(
   return out;
 }
 
-/** An event cost's unmet part at or below this is paid in full (EV6). */
+/** A cost's or purchase's unmet part at or below this is paid in full (EV6, PU1). */
 const PAID_IN_FULL = 1e-6;
 
 /**
- * One year with its Future plans judged (EV6): solved with every event cost;
- * if one can't be paid in full, the year's costs are judged one at a time in
- * list order, each kept that can still be paid in full with those already
- * kept, and the year is solved again without the rest. A left-out cost's
- * "short" figure is what was missing for it in the first solve.
+ * One year with its purchases and Future plans judged (EV6, PU1): solved with
+ * every one; if one can't be paid in full, they are judged one at a time,
+ * purchases first (PU6), each kept that can still be paid in full with those
+ * already kept, and the year is solved again without the rest. A left-out one's
+ * "short" figure is what was missing for it in the first solve, or, if the gap
+ * fell on others there, in its own.
  */
 export function solveYear(
   state: PlanState,
@@ -778,30 +781,42 @@ export function solveYear(
   options: SolveOptions = {},
 ): SolvedYear {
   const attempt = (excluded: ReadonlySet<string>) =>
-    solveOneYear(state, inputs, ctx, variant, { ...options, excludedEventIds: excluded });
+    solveOneYear(state, inputs, ctx, variant, { ...options, excludedIds: excluded });
+  const missing = (r: AttemptedYear, ids: readonly string[]) =>
+    ids.reduce((sum, id) => sum + (r.unmetNom[id] ?? 0), 0);
   const unpaid = (r: AttemptedYear, ids: readonly string[]) =>
-    ids.some((id) => (r.eventUnmetNom[id] ?? 0) > PAID_IN_FULL);
-  const first = attempt(options.excludedEventIds ?? new Set());
-  if (!unpaid(first, first.costIds)) return first.solved;
+    ids.some((id) => (r.unmetNom[id] ?? 0) > PAID_IN_FULL);
+  const first = attempt(options.excludedIds ?? new Set());
+  const all = [...first.purchaseIds, ...first.costIds];
+  if (!unpaid(first, all)) return first.solved;
   const kept: string[] = [];
-  const leftOut: Record<string, number> = {};
-  for (const c of first.costIds) {
-    const trial = attempt(new Set(first.costIds.filter((x) => x !== c && !kept.includes(x))));
-    if (unpaid(trial, [...kept, c])) leftOut[c] = first.eventUnmetNom[c] ?? 0;
-    else kept.push(c);
+  const leftOutNom: Record<string, number> = {};
+  for (const c of all) {
+    const tried = [...kept, c];
+    const trial = attempt(new Set(all.filter((x) => !tried.includes(x))));
+    if (unpaid(trial, tried)) {
+      const atFirst = first.unmetNom[c] ?? 0;
+      leftOutNom[c] = atFirst > PAID_IN_FULL ? atFirst : missing(trial, tried);
+    } else kept.push(c);
   }
-  const final = attempt(new Set(first.costIds.filter((x) => !kept.includes(x))));
+  const { solved } = attempt(new Set(Object.keys(leftOutNom)));
   const events = {
-    ...final.solved.row.events,
-    leftOutIds: Object.keys(leftOut),
-    unaffordableNom: Object.values(leftOut).reduce((a, b) => a + b, 0),
+    ...solved.row.events,
+    leftOutIds: first.costIds.filter((id) => id in leftOutNom),
+    leftOutAssetIds: first.purchaseIds.filter((id) => id in leftOutNom),
+    leftOutNom,
+    unaffordableNom: Object.values(leftOutNom).reduce((a, b) => a + b, 0),
   };
-  return { ...final.solved, row: { ...final.solved.row, events } };
+  const row = { ...solved.row, events };
+  checkLeftOut(state, solved.endState, row, variant.id);
+  return { ...solved, row };
 }
 
 interface AttemptedYear {
   solved: SolvedYear;
-  eventUnmetNom: Record<string, number>;
+  /** What neither savings nor a HELOC could pay of each purchase and future cost, by id. */
+  unmetNom: Record<string, number>;
+  purchaseIds: string[];
   costIds: string[];
 }
 
@@ -817,12 +832,15 @@ function solveOneYear(
   options: SolveOptions = {},
 ): AttemptedYear {
   const returns = ctx.returns ?? classReturns(ctx.cfg, inputs.investing);
-  const excluded = options.excludedEventIds ?? new Set<string>();
+  const excluded = options.excludedIds ?? new Set<string>();
   const p = gainsFor(prepareYear(state, inputs, ctx, variant, excluded), options);
   const s = p.state;
   const am = p.assets;
   const ev = yearEvents(inputs, s, am, excluded);
   const eventCostTotal = ev.costs.reduce((sum, c) => sum + c.amountNom, 0);
+  // Everything judged this year, purchases first (PU6).
+  const costs = [...am.purchaseCosts, ...ev.costs];
+  const costTotal = am.purchaseCashNom + eventCostTotal;
   const eventInterestTotal = Object.values(am.perAsset).reduce(
     (sum, a) => sum + a.eventInterestNom,
     0,
@@ -899,7 +917,7 @@ function solveOneYear(
   // living costs, other asset costs and contributions come from the year's
   // income, and what it can't cover is not covered.
   const working = s.spouses.every((sp) => !sp.alive || sp.working);
-  const fromSavings = am.purchaseCashNom + eventCostTotal + eventInterestTotal;
+  const fromSavings = costTotal + eventInterestTotal;
   const nonPurchase = target - fromSavings;
   const solve = (split: SplitChoice): number => {
     let goal = target;
@@ -938,27 +956,25 @@ function solveOneYear(
     result = evalAt(W, split);
   }
 
-  // Step 6: surplus or shortfall. A shortfall goes to purchases first (A9).
+  // Step 6: surplus or shortfall.
   const surplus = Math.max(0, result.cash - target);
   const short = Math.max(0, target - result.cash);
-  // While working, the gap in what income must cover is not covered, and only
-  // what savings could not add for a purchase is borrowed (A28).
+  // While working, the gap in what income must cover is not covered (A28).
   const livingShort = working
     ? Math.min(short, Math.max(0, nonPurchase - evalAt(0, split).cash))
     : 0;
-  // What savings can't pay goes to purchase cash (A9), then Future plans costs,
-  // then the event parts' interest, then living (EV6, EV8).
-  const purchaseShortfall = Math.min(short - livingShort, am.purchaseCashNom);
-  const eventGapTotal = Math.min(short - livingShort - purchaseShortfall, eventCostTotal);
+  // What savings can't pay falls on purchases and Future plans costs (EV6, PU2),
+  // then on the event parts' interest, then on living (EV8).
+  const costGap = Math.min(short - livingShort, costTotal);
   const interestBorrowed = Math.min(
     eventInterestTotal,
-    Math.max(0, short - livingShort - am.purchaseCashNom - eventCostTotal),
+    Math.max(0, short - livingShort - costTotal),
   );
-  const unfunded = short - purchaseShortfall - eventGapTotal;
-  // The event gap falls on the last costs in list order: savings pay the earlier ones first.
+  const unfunded = short - costGap;
+  // It falls on the last costs in the judging order: savings pay the earlier ones first.
   const eventGaps: EventCost[] = [];
-  let left = eventGapTotal;
-  for (const c of [...ev.costs].reverse()) {
+  let left = costGap;
+  for (const c of [...costs].reverse()) {
     const take = Math.min(left, c.amountNom);
     left -= take;
     if (take > 0) eventGaps.unshift({ ...c, amountNom: take });
@@ -974,6 +990,10 @@ function solveOneYear(
     const a = loans.amounts.perAsset[c.assetId];
     if (a) loans.amounts.perAsset[c.assetId] = { ...a, eventCostNom: a.eventCostNom + c.amountNom };
   }
+  const unmetOf = (list: readonly EventCost[]) =>
+    list.reduce((sum, c) => sum + (loans.eventUnmetNom[c.eventId] ?? 0), 0);
+  // Only in a trial solve: a purchase that can't be paid in full is left out (PU1).
+  const purchaseUnmet = unmetOf(am.purchaseCosts);
   const shortfall = unfunded - gap + loans.shortfallNom;
   const saved = loans.surplusNom;
   const afterDraws = withDraws({ ...base, drawsSoFar: [] }, result.draws);
@@ -1018,7 +1038,6 @@ function solveOneYear(
       ...settled.state,
       accounts,
       spouses: spousesEnd,
-      purchaseDebtNom: settled.state.purchaseDebtNom + purchaseShortfall,
     },
     loans.amounts,
   );
@@ -1090,7 +1109,7 @@ function solveOneYear(
     ownedAssets: assets.yearRecord(endState, loans.amounts),
     assetCashInNom: am.cashInNom,
     assetCashOutNom: am.cashOutNom,
-    purchaseShortfallNom: purchaseShortfall,
+    purchaseShortfallNom: purchaseUnmet > PAID_IN_FULL ? purchaseUnmet : 0,
     borrowedNom: loans.borrowedNom,
     loanRepaidNom: loans.repaidNom,
     loanExtraInterestNom: loans.extraInterestNom,
@@ -1101,8 +1120,7 @@ function solveOneYear(
       payoutToSpouseNom: ev.payoutToSpouse,
       payoutToBeneficiaryNom: ev.payoutToBeneficiary,
       // A trial solve may leave part of a cost unpaid; only what was paid counts (EV6).
-      costsPaidNom:
-        eventCostTotal - Object.values(loans.eventUnmetNom).reduce((sum, v) => sum + v, 0),
+      costsPaidNom: eventCostTotal - unmetOf(ev.costs),
       helocDrawnNom: loans.eventDrawnNom,
       helocEventEndNom: loans.state.ownedAssets.reduce((sum, a) => sum + a.loanEventNom, 0),
       eventInterestNom: eventInterestTotal,
@@ -1110,6 +1128,8 @@ function solveOneYear(
       unaffordableNom: 0,
       happenedIds: ev.happenedIds,
       leftOutIds: [],
+      leftOutAssetIds: [],
+      leftOutNom: {},
       noYearIds: ev.noYearIds,
     },
   };
@@ -1145,7 +1165,8 @@ function solveOneYear(
   const payTaxNom = payTaxes[0]! + payTaxes[1]!;
   return {
     solved: { nextState, row, endState, taxed, payTaxNom },
-    eventUnmetNom: loans.eventUnmetNom,
+    unmetNom: loans.eventUnmetNom,
+    purchaseIds: am.purchaseCosts.map((c) => c.eventId),
     costIds: ev.costs.map((c) => c.eventId),
   };
 }

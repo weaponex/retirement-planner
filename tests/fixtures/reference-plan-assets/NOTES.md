@@ -18,11 +18,14 @@ SA6, OA1):
   - `check-tax.mjs` checks `tax.mjs` against `tests/fixtures/tax-cases.json`: 21/21 within $1.
   - `plan.mjs` and `assets.mjs` check every year, to $0.05, and throw if one fails: each
     account's identity; each asset's value identity and mortgage identity (never below 0); a sold
-    or not-yet-bought asset holds $0; the Stage A household identity (draws + fixed income + pay
+    or not-yet-bought asset holds $0; a left-out property is never held (every amount of its
+    record is 0 in every year) and its year is short; purchase shortfall and purchase debt are 0; the Stage A household identity (draws + fixed income + pay
     after tax + cash yield + `assetCashInNom` − tax − deposits − contributions −
-    (`assetCashOutNom` − `purchaseShortfallNom`) = need − `shortfallNom`); cash meets the solve
+    (`assetCashOutNom` − the unpaid purchase cash, 0 in every row) = need − `shortfallNom`); cash meets the solve
     target unless a shortfall is recorded; no negative balance, cost or TFSA room. All pass.
-- `expected-rows.csv`: one row per year, 2026 to 2051 (26 rows, 212 columns).
+- `expected-rows.csv`: one row per year, 2026 to 2051 (26 rows, 235 columns).
+
+The plan was last rebuilt for Stage PU: see [Stage PU rebuild](#stage-pu-rebuild-2026-12-23).
 
 Notes are numbered `[Axx]` (Stage A) and referred to from the code. Notes carried over from the
 pre-Stage A plan keep their `[Nxx]` numbers. **(high impact)** marks a reading that changes cells
@@ -48,13 +51,14 @@ asset cost), survivor spending 70%, legacy goal $300,000 (not used by the rows).
 Balanced mix (20/25/10/5/35/5), `steady` shape, `bonds_sheltered_first` preset, rebalancing on,
 index-ETF fees, no return override. Strategy `registered_last`. No rule overrides.
 
-### Owned assets (5 of the 6 allowed)
+### Owned assets (6, the most allowed)
 
 | id | Kind, owner | Inputs | What it exercises |
 |---|---|---|---|
 | `home-1` | home, joint | owned now, $1,100,000; growth inflation + 0.5%; property tax $5,000, insurance $1,800, maintenance $2,500 a year; **downsize in 2040 to $650,000 today with a new mortgage of $200,000 today at 4.5%, $1,400/month today** | Costs indexed to inflation; the principal residence (gain 0 on the sale); the downsize shortcut as a sale and a purchase under one id in 2040, with the new home's price and mortgage at the 2040 inflation factor, the costs and growth carried over, cost = price; the sale money paying the purchase and the year, the rest saved 50/50 by owner share; a new mortgage running to the end, deducted in probate and the legacy |
 | `cottage-1` | cottage, Dana | owned now, $420,000, original cost $180,000 (nominal); growth inflation + 1%; property tax $2,500, insurance $900; **mortgage held at the start: $90,000 at 4.4%, $750/month (nominal)**; **sold in 2034** | Half-yearly compounded mortgage schedule; a sale paying off its mortgage on January 1; a personal-use gain ($357,064) taxed to Dana in 2034 (it brings in the OAS clawback); sale money first paying the year, then saved by owner (Dana's TFSA within room, then her non-registered account) |
-| `rental-1` | rental, Sam | **bought in 2028** for $630,000 today with a **new mortgage of $420,000 today at 4.9%, $3,000/month today**; growth with inflation; rent $2,400/month, other expenses $1,500, property tax $4,000, insurance $1,400, maintenance $2,500 a year | Rent and costs indexed; mortgage interest deducted from rent; **one operating-loss year** (2028: −$647.20), after which the operating income grows; the loss larger than Sam's net income (Sam is retired with no benefits yet) kept as a **non-capital loss** ($503.70) and deducted in 2029; the mortgage paid off in 2045 with the last payment capped; the deemed sale at the second death with a capital gain; **the purchase savings can't fully cover**: in 2028 everything available is drawn and $34,933.00 is short, recorded as `purchaseShortfallNom` and carried as purchase debt to the estate |
+| `rental-1` | rental, Sam | **bought in 2028** for $630,000 today with a **new mortgage of $460,000 today at 4.9%, $3,300/month today**; growth with inflation; rent $2,400/month, other expenses $1,500, property tax $4,000, insurance $1,400, maintenance $2,500 a year | **A purchase that savings pay in full (PU2)**: $177,214.97 of cash in 2028, with $9,119.16 of the $215,670.68 available left undrawn; rent and costs indexed; mortgage interest deducted from rent; **two operating-loss years** (2028: −$2,630.85; 2029: −$1,292.20), after which the operating income grows; the losses larger than Sam's net income (Sam is retired with no benefits yet) kept as **non-capital losses** ($2,505.13, then $1,292.20 more: $3,797.33) and deducted in 2030; the mortgage paid off in 2045 with the last payment capped; the deemed sale at the second death with a capital gain |
+| `rental-2` | rental, Dana | **bought in 2036** for $750,000 today with a new mortgage of $100,000 today at 4.9%, $700/month today; growth with inflation; rent $2,800/month, other expenses $1,200, property tax $4,500, insurance $1,500, maintenance $3,000 a year; **sold in 2044** | **A purchase that can't be paid in full, left out (PU1)**: it needs $800,148.84 of cash in 2036 and is $377,180.75 short with everything available ($437,870) drawn. No price, mortgage, rent, costs or later sale: every amount of its record is 0 in every year. 2036 is short through `events.unaffordableNom`, with `shortfallNom` 0 |
 | `vehicle-1` | vehicle, joint | owned now, $32,000; growth fixed −15%; replacement $42,000 every 10 years | A falling value counted in the estate (no tax, not deducted in probate); the yearly replacement cost $4,200 today × the inflation factor (A10) |
 | `other-1` | other, Dana, `otherUse: investment` | owned now, $80,000, original cost $50,000; growth fixed 4%; **sold at the first death** | The first-death handover at cost to Sam, then the "sell at the first death" sale on January 1, 2047 with Sam's $132,301 gain (and a clawback) |
 
@@ -67,18 +71,21 @@ started; a working spouse's other income taxed as `incomeTax(gross + other) − 
 (including a small negative difference from Sam's eligible dividends in 2026–2027, and Dana's
 drained RRSP and realized gains in 2028); contributions of each still-working spouse at year end,
 including Dana's in the mixed years (RRSP, then TFSA within the room the surplus left); a year
-where everything available is drawn (2028); the LIRA's 50% unlock into the RRSP that converts the
+that draws most of what is available for a purchase (2028); a year worked out again without a purchase
+that can't be paid (2036, PU1); the LIRA's 50% unlock into the RRSP that converts the
 same day (2030); pension splitting from Dana (2030–2046); the OAS clawback from a sale gain (Dana
 2034, Sam 2047); the first death with the accounts, the assets and the CPP survivor benefit moving
 to Sam; the final return with deemed registered income, deemed gains on the non-registered account
-and the rental, the probate base of A12, and the after-tax legacy less mortgages and purchase debt.
+and the rental, the probate base of A12, and the after-tax legacy less mortgages.
 
-Not exercised: shortfalls of the need (`shortfallNom` is 0 every year), DB pensions, a rental
+Not exercised: shortfalls of the need (`shortfallNom` is 0 every year), a purchase paid partly from a
+HELOC (PU2), several purchases in one year (PU6), a left-out downsize (PU3), buying costs, DB pensions, a rental
 **capital** loss, a personal-use loss floored at 0, an asset owned now with a held mortgage on the
 home or rental, a non-capital loss older than 20 years, a non-capital loss on the final return, the
 clawback while working, `fill_brackets`, `early_rrsp`, rebalancing off, same-year deaths, spending
 categories and rule overrides. The calculator throws rather than guess for a working spouse with
-negative net income or kept non-capital losses, a deceased spouse still working, a negative final
+negative net income or kept non-capital losses, a loan against an asset, buying costs, future events,
+several purchases in a year in which one can't be paid, a left-out downsize, a deceased spouse still working, a negative final
 return and same-year deaths.
 
 ## Most important readings (high impact)
@@ -107,11 +114,11 @@ return and same-year deaths.
    handover, so the gain is the survivor's and taxed in that year [A10].** The design's order
    (`startOfYear` "hands the deceased's assets to the survivor at their cost …, runs 'sell at the
    first death' sales, then this year's events") gives this. Selling it on the deceased's final
-   first-death return instead would move a $132,301 gain (most of his $44,747.95 tax, including a $5,909.85
+   first-death return instead would move a $132,301 gain (most of his $35,368.87 tax, including a $1,934.44
    clawback) out of Sam's 2047 row.
 5. **Asset gains are in `realizedGainsNom` [A14],** because the design adds them to
    `setup.rebalanceGains`, which is what the row's realized gains report. Dana 2034: $357,064;
-   Sam 2047: $132,957 (with his account gains).
+   Sam 2047: $138,066 (with his account gains).
 6. **The TFSA room is used by the surplus before the contributions [A23].** The surplus is
    deposited in step 6; contributions land in step 7 after the price returns. In 2026 Dana's
    surplus share fills her $8,000 of room, so her $2,000 TFSA contribution goes to
@@ -122,13 +129,14 @@ return and same-year deaths.
    rent as gross rent by owner share. Using gross pay moves about $660 of the 2026 surplus from
    Sam's accounts to Dana's.
 8. **Asset records exist every year for every asset, and `ownerShare0`/`ownerShare1` are shown
-   even when the asset is not held [A17]** (the rental before 2028 shows 0/1, the cottage after
-   2034 1/0, the woodlot after 2047 0/1). These cells are compared exactly; an engine that drops
+   even when the asset is not held [A17]** (the rental before 2028 shows 0/1, the cottage from
+   2034 to 2046 1/0, the woodlot after 2047 0/1; the never-held `rental-2` follows the same rule, A45). These cells are compared exactly; an engine that drops
    the record of an asset not held gives 0/0.
 9. **The non-capital loss [A12].** The floor is tested on the spouse's net income after the
    split; the excess is the amount by which net income is below 0. Sam's 2028 `taxableIncomeNom`
-   is 0 (not −647.20 + his other income), his loss is $503.70, and in 2029 the deduction is
-   min(kept, net income), so his `taxableIncomeNom` is $99.99.
+   is 0 (not −2,630.85 + his other income) and his loss is $2,505.13. In 2029 his net income is below
+   0 again, so nothing is deducted and $1,292.20 joins the kept losses. In 2030 the deduction is
+   min(kept, net income) = $3,797.33, all of it, so his `taxableIncomeNom` is $42,858.11.
 10. Notes carried over from the pre-Stage A plan that still change cells: the split-search tie
     tolerance [N30], contributions after price returns [N05], bisection returning the upper end
     and a surplus only when W = 0 [N27], the LIRA unlock before the RRIF's start balance [N11].
@@ -156,8 +164,8 @@ return and same-year deaths.
   `assets.endOfYear`, in the mixed years too ("the contributions of each spouse still working").
   Routing as before [N05]: an unconverted RRSP or LIRA keeps it; a converted one sends it to the
   owner's non-registered account; a TFSA within room, the rest to non-registered. The total is
-  part of the solve target ("paid out of the year's cash"), so it is paid even in 2028 when
-  everything is drawn (the purchase shortfall absorbs it).
+  part of the solve target ("paid out of the year's cash"), so in 2028 it is paid from the
+  draws with the purchase.
 - **A07. After-tax cash** = CPP + OAS + DB + pay after tax + all draws + non-registered cash
   yield + `assetCashInNom` − tax. The solve target is need + `assetCashOutNom` + contributions.
 - **A20. Payroll (high impact).** CPP = `federal.payroll.cpp.rate` × (min(pay, YMPE) − basic
@@ -174,13 +182,15 @@ return and same-year deaths.
 
 - **A08. Mortgage schedule.** Monthly rate (1 + rate/2)^(1/6) − 1; each month interest = balance
   × that rate, payment = min(payment, balance + interest), so "the last capped at the balance"
-  pays off the balance and that month's interest (rental 2045: $8,961.97 of payments). Capping at
+  pays off the balance and that month's interest (rental 2045: $5,059.96 of payments). Capping at
   the balance alone would differ by the last month's interest (a few dollars).
-- **A09. Shortfall order.** When everything available is drawn and cash is still short of the
-  target, the gap goes first to `purchaseShortfallNom` = min(gap, Σ `purchaseCashNom`), the rest
-  to `shortfallNom`. `PlanState.purchaseDebtNom` adds it up, without interest, never repaid.
+- **A09. Shortfall order (changed by PU).** When everything available is drawn and cash is still
+  short of the target, the gap goes first to the purchase, min(gap, Σ `purchaseCashNom`), the rest
+  to `shortfallNom`. An unpaid part of a purchase leaves the purchase out (A43); there is no
+  purchase debt, and `purchaseShortfallNom` and `estate.purchaseDebtNom` are always 0.
   "Everything available" is the registered-last pool: non-registered, RRSP/RRIF, LIF up to its
-  maximum, TFSA; a LIRA is never drawn, so Dana's DC pension stays intact in 2028.
+  maximum, TFSA; a LIRA is never drawn, so Dana's DC pension stays intact in 2028
+  and can't pay for the rental.
 - **A10. Sell at the first death (high impact):** finding 4. The sale is in the `OwnedAssetYear`
   of 2047 (`saleNom`, `saleProceedsNom`, `gainNom`), with `ownerShare1` = 1.
 - **A11. The handover** on January 1 after the first death: any asset in which the deceased had a
@@ -240,10 +250,8 @@ return and same-year deaths.
   Final-return tax = tax on the full return − the year's step 5 tax.
 - **A19. Probate and legacy (decision A12).** Probate base = end-of-year non-registered balances
   + `propertyNom` (gross end values of the assets held, the vehicle included) − mortgages on real
-  property (every asset except vehicles), not below 0; no deduction for the final-return tax or
-  the purchase debt. After-tax legacy = all account balances + `propertyNom` − `mortgagesNom` −
-  `purchaseDebtNom` − final-return tax − probate. `estate.purchaseDebtNom` = the running purchase
-  debt ($34,933.00).
+  property (every asset except vehicles), not below 0; no deduction for the final-return tax. After-tax legacy = all account balances + `propertyNom` − `mortgagesNom` −
+  final-return tax − probate (`estate.purchaseDebtNom` is 0, PU).
 
 ## Notes carried over from the pre-Stage A plan
 
@@ -355,3 +363,77 @@ $3,000 deduction at her marginal rate.
 
 - **Estate (2051):** final-return tax $394,313.44 (was $393,837.29), probate $60,250.15 (was
   $60,195.28), after-tax legacy $4,306,875.19 (was $4,296,972.82).
+
+## Stage PU rebuild (2026-12-23)
+
+Design decisions PU1 to PU7 (author, 2026-12-23): a purchase that can't be paid in full is left out
+of the plan and its year counts as short, instead of going ahead on interest-free debt. Rebuilt once
+under PU7 by a separate session that read only `AGENTS.md`, the design,
+`docs/units-and-conventions.md`, `config/`, the tax cases and the reference-plan folders. It opened no
+engine code, engine tests or their diffs; one `git diff --stat` run for the whole repository listed
+the names and changed-line counts of engine files another session was editing, not their content.
+`check-tax.mjs` still passes 21/21. The figures in the two dated sections above are those of their
+own rebuilds.
+
+**Inputs.** `rental-1`'s new mortgage goes from $420,000 to $460,000 (today's dollars) and its payment
+from $3,000 to $3,300 a month, at the same 4.9%; it is still paid off in 2045. `rental-2` is new. With
+$450,000 and $3,200 the purchase is $54.32 short; with $455,000 and $3,250 it is paid with about
+$4,500 left; $460,000 leaves $9,119.16, all in the two TFSAs, so in after-tax cash.
+
+**Calculator.** `runPlan` keeps each year's January 1 state, works the year out with every purchase,
+and if one can't be paid in full works it out again from that state without it. With `rental-1`'s new
+mortgage and no `rental-2`, the calculator before this change gives the same rows. `rental-2` changes no
+cell of any other column except 2036's two `events` cells.
+
+### Readings
+
+- **A42. How a purchase is paid (PU2).** From the year's cash and savings only: no asset here has a
+  HELOC, and the calculator throws if one has.
+- **A43. (high impact) Judging and the amount short.**
+  - A purchase is paid in full when its unpaid part is at most $0.000001.
+  - The amount short is the first working-out's: the cash missing from the solve target after
+    everything available is drawn (the registered-last pool of A09), up to the purchase's cash. It
+    includes the tax those draws cause and the year's other needs. The price's cash less the
+    January 1 savings would give a different figure ($362,279 instead of $377,180.75).
+  - The year is short when `shortfallNom` or `events.unaffordableNom` is above the tolerance.
+    `COVERED_TOLERANCE`'s value is in the engine, so the check uses $1. The left-out amount is not
+    added to `shortfallNom`.
+  - EV6's work list takes a left-out cost's amount from the solve that first included it, and PU from
+    the first working-out. With one purchase in the year they are the same.
+- **A44. Columns.** `events.unaffordableNom` (the events plan's name) and `events.leftOutAssetIds` come
+  last, after `purchaseShortfallNom`. The ids are separated by spaces, and the cell is empty when
+  nothing is left out. The design's fifth reference file has no id column; this one was asked for by
+  the rebuild's task.
+- **A45. (exact cells) A never-held property's owner shares.** A record exists every year (A17) with
+  the shares of its entered owner, 1/0, and 0/1 from 2047, because the first-death handover changes
+  the shares of every asset the deceased had a share in, held or not. This is the calculator's
+  existing rule, as for `cottage-1`.
+
+### Rows that changed
+
+910 cells of the existing columns, in every year from 2028; none in 2026 and 2027. All of it comes from
+`rental-1`'s larger mortgage and the end of the purchase debt.
+
+| | Before | After |
+|---|---:|---:|
+| 2028 `purchaseShortfallNom` | 28,825.69 | 0.00 |
+| 2028 `rental-1` `purchaseCashNom` | 218,912.61 | 177,214.97 |
+| 2029 `rental-1` `operatingIncomeNom` | 603.69 | −1,292.20 |
+| 2036 `events.unaffordableNom` | (no column) | 377,180.75 |
+| 2051 final-return tax | 394,313.44 | 379,822.39 |
+| 2051 probate | 60,250.15 | 58,778.73 |
+| 2051 `purchaseDebtNom` | 28,825.69 | 0.00 |
+| 2051 after-tax legacy | 4,306,875.19 | 4,262,987.15 |
+
+The legacy is lower although the debt is gone: the larger mortgage's payments take more from savings
+every year until 2045.
+
+### Found, not changed
+
+- The calculator does not apply A28 (no savings for living costs while every living spouse works).
+  It has no effect here: 2026 and 2027 have a surplus and draw nothing.
+- The calculator does not apply A30's selling costs, and doesn't refuse them; buying costs now throw.
+  This plan has neither.
+- The design's list of what this plan covers says "one operating-loss year" and "a purchase that
+  savings can't fully cover"; it now has two loss years and a left-out purchase. The second loss
+  year follows from the larger mortgage.

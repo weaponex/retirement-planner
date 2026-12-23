@@ -131,7 +131,12 @@ describe('random households (random household tests)', { timeout: TIMEOUT }, () 
           (s) => s.strategyId === inputs.withdrawal.strategyId,
         )!;
         const short = chosen.rows
-          .filter((r) => r.shortfallNom > COVERED_TOLERANCE)
+          // Living costs not covered, or a purchase or future cost left out (isShortYear, PU1).
+          .filter(
+            (r) =>
+              Math.max(r.shortfallNom, r.leftOutNom, r.eventInterestBorrowedNom) >
+              COVERED_TOLERANCE,
+          )
           .map((r) => r.year);
         expect(g.shortYears).toEqual(short);
         expect(g.met).toBe(short.length === 0);

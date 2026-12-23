@@ -180,11 +180,10 @@ export class WarningScan {
 
     // Future plans (Stage EV): left-out costs, interest the HELOC lent on event parts, and
     // events with no effect.
-    const share = row.events.leftOutIds.length > 0 ? row.events.unaffordableNom / f : 0;
     for (const id of row.events.leftOutIds) {
       const seen = this.leftOut.get(id) ?? { years: [], today: 0 };
       seen.years.push(row.year);
-      seen.today += share / row.events.leftOutIds.length;
+      seen.today += (row.events.leftOutNom[id] ?? 0) / f;
       this.leftOut.set(id, seen);
     }
     if (row.events.interestBorrowedNom > COVERED_TOLERANCE) {

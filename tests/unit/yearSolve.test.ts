@@ -129,7 +129,7 @@ describe('solveYear with owned assets (Stage A)', () => {
     expect(sold.accounts['tfsa-1-1']?.depositsNom ?? 0).toBe(0);
   });
 
-  it('a purchase savings cannot cover becomes a purchase shortfall and debt, apart from the need', () => {
+  it('a purchase savings cannot cover is left out, with no debt, apart from the need (PU1)', () => {
     const plan = couplePlan({
       ownedAssets: [
         {
@@ -144,9 +144,12 @@ describe('solveYear with owned assets (Stage A)', () => {
     });
     const inputs = normalized(plan);
     const { row, nextState } = solveYear(initialState(inputs, ctx, variant), inputs, ctx, variant);
-    expect(row.purchaseShortfallNom).toBeGreaterThan(0);
+    expect(row.events.leftOutAssetIds).toEqual(['cottage-1']);
+    expect(row.events.unaffordableNom).toBeGreaterThan(0);
+    expect(row.purchaseShortfallNom).toBe(0);
     expect(row.shortfallNom).toBe(0);
-    expect(nextState.purchaseDebtNom).toBeCloseTo(row.purchaseShortfallNom, 6);
+    expect(nextState.purchaseDebtNom).toBe(0);
+    expect(nextState.ownedAssets[0]!.held).toBe(false);
   });
 
   it('a rental operating loss beyond net income is carried and deducted the next year', () => {

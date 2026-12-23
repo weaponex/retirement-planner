@@ -73,6 +73,10 @@ export function normalizeAssets(inputs, inflation) {
   const assets = [];
   const events = [];
   for (const a of list) {
+    // PU2 pays a purchase from unused HELOC room after savings; no asset here has a loan [A42].
+    if (a.borrowing) throw new Error(`a loan against ${a.id} is not exercised`);
+    if (a.buyingCostPct || a.downsize?.buyingCostPct)
+      throw new Error(`buying costs of ${a.id} are not exercised`);
     const c = a.costs ?? {};
     const st = {
       id: a.id,
@@ -90,6 +94,7 @@ export function normalizeAssets(inputs, inflation) {
       replacementYearToday: a.replacement ? a.replacement.priceToday / a.replacement.everyYears : 0,
       sellAtFirstDeath: !!a.sale?.atFirstDeath,
       held: false,
+      leftOut: false, // its purchase couldn't be paid in full (PU1): never held
       valueNom: 0,
       costNom: 0,
       mortgage: null,
@@ -163,7 +168,8 @@ const zeroAmounts = () => ({
 
 // assets.startOfYear: handover at the first death (year after it), "sell at the first death"
 // sales, this year's events (sales, then purchases), the mortgage schedule, rent and costs.
-// opts: { year, factor, events, handoverFrom?: deceased index, sellAtFirstDeath: bool }
+// opts: { year, factor, events, handoverFrom?: deceased index, sellAtFirstDeath: bool,
+//   leftOutIds: Set of the properties whose purchase this year is left out (PU1) }
 export function startOfYear(assets, opts) {
   const { year, factor } = opts;
   const perAsset = {};
@@ -223,6 +229,14 @@ export function startOfYear(assets, opts) {
   for (const ev of opts.events) {
     if (ev.year !== year) continue;
     const a = assets.find((x) => x.id === ev.assetId);
+    // Left out (PU, "Left out"): no price, new mortgage, rent or costs; the property is never
+    // held, so its later sale has no effect. A left-out downsize (PU3) is not exercised.
+    if (ev.kind === 'purchase' && opts.leftOutIds.has(a.id)) {
+      if (a.held || events.some((e) => e.assetId === a.id))
+        throw new Error(`a downsize left out is not exercised: ${a.id} ${year}`);
+      a.leftOut = true;
+    }
+    if (a.leftOut) continue;
     events.push(ev);
     if (ev.kind === 'sale') {
       if (!a.held) throw new Error(`sale of an asset not held: ${a.id} ${year}`);
@@ -370,5 +384,8 @@ export function checkAssets(year, assets, amounts) {
     if (am.mortgageEndNom < -1e-9) throw new Error(`negative mortgage ${year} ${a.id}`);
     if (!a.held && Math.abs(am.endNom) > 1e-9)
       throw new Error(`unheld asset holds value ${year} ${a.id}`);
+    // A left-out property is never held: every amount of its record is 0 (PU1).
+    if (a.leftOut && (a.held || Object.values(am).some((x) => x !== 0)))
+      throw new Error(`left-out asset in the plan ${year} ${a.id}`);
   }
 }

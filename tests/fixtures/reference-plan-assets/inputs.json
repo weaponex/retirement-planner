@@ -157,9 +157,9 @@
         "purchaseYear": 2028,
         "priceToday": 630000,
         "mortgage": {
-          "balanceToday": 420000,
+          "balanceToday": 460000,
           "rate": 0.049,
-          "paymentMonthlyToday": 3000
+          "paymentMonthlyToday": 3300
         }
       },
       "growth": {
@@ -173,6 +173,36 @@
       "rent": {
         "monthlyToday": 2400,
         "otherExpensesYearToday": 1500
+      }
+    },
+    {
+      "id": "rental-2",
+      "kind": "rental",
+      "name": "Second rental",
+      "owner": 0,
+      "owned": {
+        "purchaseYear": 2036,
+        "priceToday": 750000,
+        "mortgage": {
+          "balanceToday": 100000,
+          "rate": 0.049,
+          "paymentMonthlyToday": 700
+        }
+      },
+      "growth": {
+        "mode": "inflation"
+      },
+      "costs": {
+        "propertyTaxYearToday": 4500,
+        "insuranceYearToday": 1500,
+        "maintenanceYearToday": 3000
+      },
+      "rent": {
+        "monthlyToday": 2800,
+        "otherExpensesYearToday": 1200
+      },
+      "sale": {
+        "year": 2044
       }
     },
     {

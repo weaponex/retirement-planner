@@ -157,7 +157,9 @@ export interface StartOfYear {
  * A sale's selling costs come off its proceeds and its gain; a purchase's
  * closing costs are paid with it and added to its original cost (A30). Each
  * property loan's limit is set, and a HELOC's interest on the January 1
- * balance is a cost of the year (D2, D19).
+ * balance is a cost of the year (D2, D19). `excluded` holds the future costs and
+ * the properties left out of the year: such a property is not bought (PU1), and
+ * one being downsized is not sold either (PU3).
  */
 export function startOfYear(
   state: PlanState,
@@ -187,12 +189,23 @@ export function startOfYear(
   const saleProceedsByOwner: [number, number] = [0, 0];
   const events = inputs.assetEvents.filter((e) => e.year === state.year);
   const renovations = events.filter((e) => e.kind === 'renovation');
+  // A downsize is a sale and a purchase of one property in one year (A2).
+  const downsized = new Set(
+    events
+      .filter((e) => e.kind === 'sale')
+      .map((e) => e.assetId)
+      .filter((id) => events.some((e) => e.kind === 'purchase' && e.assetId === id)),
+  );
+  const heldBefore = new Set([...assets.values()].filter((a) => a.held).map((a) => a.id));
+  const purchases: EventCost[] = [];
   const sold: string[] = [];
 
   for (const e of events) {
     const a = assets.get(e.assetId);
     const amt = perAsset[e.assetId];
-    if (!a || !amt || e.kind === 'renovation') continue;
+    if (!a || !amt || e.kind === 'renovation' || excluded.has(e.assetId)) continue;
+    // Its own purchase was left out in an earlier year: there is no home to downsize.
+    if (downsized.has(e.assetId) && !heldBefore.has(e.assetId)) continue;
     if (e.kind === 'sale') {
       if (!a.held) continue;
       const sellingCost = a.valueNom * (e.costPct ?? 0);
@@ -244,7 +257,15 @@ export function startOfYear(
       const loan = e.newMortgage;
       amt.purchaseNom += price;
       amt.mortgageNewNom += loan?.balanceNom ?? 0;
-      amt.purchaseCashNom += price + closing - (loan?.balanceNom ?? 0);
+      const cash = price + closing - (loan?.balanceNom ?? 0);
+      amt.purchaseCashNom += cash;
+      purchases.push({
+        eventId: a.id,
+        listIndex: inputs.ownedAssets.findIndex((x) => x.id === a.id),
+        amountNom: cash,
+        buysId: a.id,
+        ...(a.kind === 'rental' && { rentalId: a.id }),
+      });
       assets.set(a.id, {
         ...a,
         held: true,
@@ -377,6 +398,12 @@ export function startOfYear(
       cashOutNom,
       purchaseCashNom,
       saleProceedsByOwner,
+      // A downsize first: its sale may pay for the others (PU6).
+      purchaseCosts: purchases.sort(
+        (x, y) =>
+          Number(downsized.has(y.eventId)) - Number(downsized.has(x.eventId)) ||
+          x.listIndex - y.listIndex,
+      ),
       renovationCosts,
       noYearIds,
     },
@@ -450,7 +477,8 @@ function repay(l: Loan, take: number): void {
  * spare cash); a reverse mortgage's is added to its balance. A short month draws
  * HELOCs first, then reverse mortgages, each in list order and up to its limit;
  * then each event gap draws its own property's HELOC, then every other HELOC in
- * list order (never a reverse mortgage), adding to the event part. A month with
+ * list order (never a reverse mortgage), adding to the event part. A property
+ * bought this year never lends for its own purchase (PU2). A month with
  * spare cash repays HELOCs first, in list order, each part in proportion.
  * Totals are worked out from the parts, so a year with no loan activity returns
  * its gap and surplus exactly.
@@ -530,7 +558,7 @@ export function loanMonths(
     for (const g of eventGaps) {
       let want = g.amountNom / MONTHS_PER_YEAR;
       const tied = helocs.filter((l) => l.id === g.assetId);
-      const others = helocs.filter((l) => l.id !== g.assetId);
+      const others = helocs.filter((l) => l.id !== g.assetId && l.id !== g.buysId);
       for (const l of [...tied, ...others]) {
         if (want <= 0) break;
         const d = Math.min(roomOf(l), want);

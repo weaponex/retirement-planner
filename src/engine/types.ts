@@ -555,7 +555,10 @@ export type CashEvent = { year: number; eventId: string; listIndex: number } & (
   | { kind: 'payout'; amountNom: number; recipient: Owner | 'beneficiary' }
 );
 
-/** An event cost the year must pay, in list order (EV6). */
+/**
+ * A future cost the year must pay (EV6), in list order. A purchase's cash (PU1) is one
+ * too, its property's id as `eventId`.
+ */
 export interface EventCost {
   eventId: string;
   listIndex: number;
@@ -564,6 +567,8 @@ export interface EventCost {
   assetId?: string;
   /** A rental's renovation: its HELOC draws are deductible by the rental's owners (EV7). */
   rentalId?: string;
+  /** A purchase (PU1): the property bought, which can't lend for itself (PU2). */
+  buysId?: string;
 }
 
 export interface NormalizedInputs {
@@ -748,6 +753,8 @@ export interface AssetYearAmounts {
   saleProceedsByOwner: [number, number];
   /** This year's renovations to pay, in list order (EV6). */
   renovationCosts: EventCost[];
+  /** The year's purchases as costs to pay, in the order they are judged (PU6). */
+  purchaseCosts: EventCost[];
   /** Future plans events with no effect this year: a renovation on a property not held. */
   noYearIds: string[];
 }
@@ -932,10 +939,14 @@ export interface EventsYear {
   eventInterestNom: number;
   /** Of it, what the HELOC had to lend (EV8); a short year for Goal 1. */
   interestBorrowedNom: number;
-  /** Event costs left out because savings and HELOC room couldn't pay them (EV6). */
+  /** What was missing for the costs (EV6) and purchases (PU1) left out of the plan. */
   unaffordableNom: number;
   happenedIds: string[];
   leftOutIds: string[];
+  /** Properties whose purchase or downsize is left out of the plan this year (PU1, PU3). */
+  leftOutAssetIds: string[];
+  /** What was missing for each cost and property left out, by id; sums to `unaffordableNom`. */
+  leftOutNom: Record<string, number>;
   /** Timing in no plan year, or a property not held. */
   noYearIds: string[];
 }

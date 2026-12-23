@@ -26,6 +26,7 @@ const TIE_TOLERANCE = 1e-6; // [N30]
 const INVARIANT_TOLERANCE = 0.05;
 const NON_CAPITAL_LOSS_YEARS = 20; // config/SOURCES.md, "Rules without numbers" [A13]
 const EPS = 1e-9;
+const PAID_IN_FULL_TOLERANCE = 1e-6; // a purchase's unpaid part at or below this is paid [A43]
 
 const CLASSES = ['cad_equity', 'us_equity', 'intl_equity', 'em_equity', 'bonds', 'cash'];
 const STOCKS = ['cad_equity', 'us_equity', 'intl_equity', 'em_equity'];
@@ -306,9 +307,11 @@ export function runPlan(inputs, cfgEntries) {
   const inflation = ctx0.plain('market.inflation');
   if (inputs.spending.mode !== 'one_total') throw new Error('fixture uses one_total');
   if ((inputs.dbPensions ?? []).length > 0) throw new Error('this fixture has no DB pension');
+  // Other future costs are judged after purchases (PU6); this plan has none.
+  if ((inputs.futureEvents ?? []).length > 0) throw new Error('this fixture has no future events');
 
   // ---- initial state
-  const accounts = inputs.accounts.map((a) => {
+  let accounts = inputs.accounts.map((a) => {
     const acct = {
       id: a.id,
       owner: a.owner,
@@ -356,10 +359,11 @@ export function runPlan(inputs, cfgEntries) {
   }
   accounts.sort(byId);
 
-  const { assets, events } = assetsMod.normalizeAssets(inputs, inflation);
-  let purchaseDebt = 0;
+  const norm = assetsMod.normalizeAssets(inputs, inflation);
+  let assets = norm.assets;
+  const events = norm.events;
 
-  const spouses = [0, 1].map((i) => ({
+  let spouses = [0, 1].map((i) => ({
     carriedLoss: 0,
     nonCapitalLosses: [],
     tfsaRoom: inputs.accounts
@@ -370,7 +374,53 @@ export function runPlan(inputs, cfgEntries) {
   let split = { from: 0, share: 0 };
   const rows = [];
 
+  // Purchases that can't be paid (PU1, PU2, "Judging"): work the year out with every purchase;
+  // if savings can't pay one in full, leave it out and work the year out again from the same
+  // January 1 state. The amount short is the first working-out's [A43].
+  const snapshot = () => structuredClone({ accounts, assets, spouses, split });
+  const restore = (snap) => {
+    ({ accounts, assets, spouses, split } = structuredClone(snap));
+  };
   for (let year = startYear; year <= secondDeathYear; year++) {
+    const snap = snapshot();
+    let res = runYear(year, new Set());
+    let leftOutIds = [];
+    let unaffordable = 0;
+    if (res.purchaseUnpaid > PAID_IN_FULL_TOLERANCE) {
+      if (res.purchaseIds.length !== 1)
+        throw new Error(`judging several purchases in one year is not exercised: ${year}`);
+      leftOutIds = res.purchaseIds;
+      unaffordable = res.purchaseUnpaid;
+      restore(snap);
+      res = runYear(year, new Set(leftOutIds));
+      if (res.purchaseUnpaid !== 0) throw new Error(`a kept purchase not paid in full ${year}`);
+    }
+    res.row.events = { unaffordableNom: unaffordable, leftOutAssetIds: leftOutIds };
+    rows.push(res.row);
+  }
+  checkLeftOut();
+  return rows;
+
+  // Every left-out property is never held, before or after its year, and its year is short
+  // (isShortYear: shortfallNom or events.unaffordableNom above the tolerance; $1 here [A43]).
+  function checkLeftOut() {
+    const isShort = (r) => r.shortfallNom > 1 || r.events.unaffordableNom > 1;
+    for (const r of rows) {
+      if (r.purchaseShortfallNom !== 0 || r.estate.purchaseDebtNom !== 0)
+        throw new Error(`purchase shortfall or debt in ${r.year}`);
+      if (r.events.leftOutAssetIds.length > 0 !== r.events.unaffordableNom > 0)
+        throw new Error(`left-out ids and amount disagree in ${r.year}`);
+      for (const id of r.events.leftOutAssetIds) {
+        if (!isShort(r)) throw new Error(`${id} left out but ${r.year} is not short`);
+        for (const q of rows)
+          for (const [f, x] of Object.entries(q.ownedAssets[id]))
+            if (!f.startsWith('ownerShare') && x !== 0)
+              throw new Error(`left-out ${id} has ${f} ${x} in ${q.year}`);
+      }
+    }
+  }
+
+  function runYear(year, leftOutIds) {
     const yi = year - startYear;
     const ctx = makeCtx(cfgEntries, yi);
     const R = classReturns(inputs, ctx);
@@ -439,6 +489,7 @@ export function runPlan(inputs, cfgEntries) {
       events,
       handoverFrom: year === firstDeathYear + 1 ? firstDead : undefined,
       sellAtFirstDeath: year === firstDeathYear + 1, // [A10]
+      leftOutIds,
     });
 
     const rec = new Map(
@@ -807,11 +858,15 @@ export function runPlan(inputs, cfgEntries) {
     }
     split = { ...current };
 
-    // Shortfall: purchases first, then the need (item 4) [A09].
-    const purchaseCashTotal = sum(Object.values(am.perAsset).map((x) => x.purchaseCashNom));
-    const purchaseShortfall = Math.min(sol.gap, purchaseCashTotal);
-    const shortfall = sol.gap - purchaseShortfall;
-    purchaseDebt += purchaseShortfall;
+    // What savings can't pay: purchases first, then the need (EV6's order) [A09]. A purchase
+    // with an unpaid part is left out and this working-out is thrown away (PU1), so
+    // purchaseShortfallNom is always 0.
+    const purchaseIds = Object.keys(am.perAsset).filter(
+      (id) => am.perAsset[id].purchaseCashNom > 0,
+    );
+    const purchaseCashTotal = sum(purchaseIds.map((id) => am.perAsset[id].purchaseCashNom));
+    const purchaseUnpaid = Math.min(sol.gap, purchaseCashTotal);
+    const shortfall = sol.gap - purchaseUnpaid;
 
     // ---- apply the year's draws
     for (const a of accounts) {
@@ -928,7 +983,7 @@ export function runPlan(inputs, cfgEntries) {
         ev.taxTotal -
         deposits -
         contributions -
-        (am.cashOutNom - purchaseShortfall);
+        (am.cashOutNom - purchaseUnpaid);
       if (Math.abs(lhs - (need - shortfall)) > INVARIANT_TOLERANCE)
         throw new Error(`household identity ${year}: ${lhs} vs ${need - shortfall}`);
       if (Math.abs(contributions - contributionsTotal) > INVARIANT_TOLERANCE)
@@ -939,16 +994,14 @@ export function runPlan(inputs, cfgEntries) {
     }
 
     const estate = year === secondDeathYear ? finalReturn() : undefined;
-    rows.push(
-      finishRow({
-        spendNeed: need,
-        afterTaxCash: ev.cash,
-        surplus,
-        shortfall,
-        purchaseShortfall,
-        estate,
-      }),
-    );
+    const row = finishRow({
+      spendNeed: need,
+      afterTaxCash: ev.cash,
+      surplus,
+      shortfall,
+      estate,
+    });
+    return { row, purchaseIds, purchaseUnpaid };
 
     // ------------------------------------------------------------ shared steps
     function rentOf(i) {
@@ -1038,16 +1091,15 @@ export function runPlan(inputs, cfgEntries) {
         finalReturnTaxNom: finalTax,
         propertyNom: at.propertyNom,
         mortgagesNom: at.mortgagesNom,
-        purchaseDebtNom: purchaseDebt,
+        purchaseDebtNom: 0, // always 0 (PU, "Unchanged")
         probateNom: probate,
-        afterTaxLegacyNom:
-          all + at.propertyNom - at.mortgagesNom - purchaseDebt - finalTax - probate,
+        afterTaxLegacyNom: all + at.propertyNom - at.mortgagesNom - finalTax - probate,
         _probateBase: base,
         _assetDeemedGains: at.deemedGainsNom,
       };
     }
 
-    function finishRow({ spendNeed, afterTaxCash, surplus, shortfall, purchaseShortfall, estate }) {
+    function finishRow({ spendNeed, afterTaxCash, surplus, shortfall, estate }) {
       const acc = {};
       for (const a of accounts) {
         const r = rec.get(a.id);
@@ -1092,12 +1144,12 @@ export function runPlan(inputs, cfgEntries) {
         ownedAssets: assetsMod.yearRecord(assets, am),
         assetCashInNom: am.cashInNom,
         assetCashOutNom: am.cashOutNom,
-        purchaseShortfallNom: purchaseShortfall,
+        purchaseShortfallNom: 0, // always 0 (PU, "Unchanged")
         _diag: {
           W: sol.W,
           target,
           contributions: contributionsTotal,
-          purchaseDebt,
+          available,
           losses: spouses.map((s) => lossTotal(s.nonCapitalLosses)),
           carried: spouses.map((s) => s.carriedLoss),
           split: { ...current },
@@ -1107,5 +1159,4 @@ export function runPlan(inputs, cfgEntries) {
       };
     }
   }
-  return rows;
 }

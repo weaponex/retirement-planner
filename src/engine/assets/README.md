@@ -23,10 +23,11 @@ dollars only.
   personal-use asset sold at a loss; otherwise proceeds less cost.
 - `step.ts`:
   - `initialAssets(inputs)`: the assets held at the plan start;
-  - `startOfYear(state, inputs, ctx) → { state, amounts }`: the first-death handover, the year's
+  - `startOfYear(state, inputs, ctx, excluded?) → { state, amounts }`: the first-death handover, the year's
     events (sales before purchases), then the mortgage schedule, rent and costs at the year's
     dollars; `amounts` (`AssetYearAmounts`) carries the cash in and out, each spouse's rent and
-    sale gains, and each owner's sale proceeds;
+    sale gains, and each owner's sale proceeds, and the purchases in the order they are judged
+    (PU6); `excluded` names the future costs and properties left out of the year;
   - `loanMonths(state, amounts, inputs, gapNom, surplusNom)` (Stage D, D19): the year's gap or
     money left over spread over 12 months; each month charges interest on the opening balance,
     draws HELOCs then reverse mortgages up to their limits, or repays HELOCs; returns what was

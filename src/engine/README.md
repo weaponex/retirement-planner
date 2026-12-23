@@ -104,7 +104,7 @@ Worker calls.
   `normalizeInputs`.
 - `[invariants.ts]` Every year of every run is checked within `INVARIANT_TOLERANCE`: spending met
   or a shortfall recorded, each account's identity, the household identity (with pay, asset cash
-  in and out, contributions and any purchase shortfall), each asset's and each mortgage's
+  in and out, and contributions), each purchase paid in full or left out (`checkLeftOut`, PU1), each asset's and each mortgage's
   identity (a mortgage never below 0; an asset not held holds $0), no negative holding, RRIF/LIF
   limits, and TFSA room. Stage D adds what is borrowed and repaid to the spending check and the
   household identity, and checks each loan: start + interest − paid + drawn − repaid − paid at a

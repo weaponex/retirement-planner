@@ -40,8 +40,8 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 - W is found by bisection between 0 and everything available, to `SOLVER_PRECISION` in at most
   `SOLVER_MAX_STEPS` steps. If everything is not enough, everything is drawn and the shortfall
   recorded.
-- Stage D: once the withdrawal solve is done, the year's gap (what is still short after the
-  purchase shortfall, offered only when not every living spouse works, A28) or its money left over
+- Stage D: once the withdrawal solve is done, the year's gap (what is still short after
+  purchases and future costs, offered only when not every living spouse works, A28) or its money left over
   goes to the assets' `loanMonths`. What it borrows is `borrowedNom`; what it can't cover stays
   `shortfallNom`; what is left after repaying HELOCs is saved as before.
 - The split is solved at last year's choice (no split in the first year), then searched and
@@ -50,8 +50,11 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
   `row.careNom`); `evaluate` puts them as `medicalExpensesNom` on the living spouse's return that
   gives the lower household tax, and the row records each return's claim.
 - The solve's target is the spending need + the assets' cash out + contributions; cash in
-  includes pay after tax and the assets' cash in (rent, sale proceeds). If the year can't be
-  covered, purchases go short first and the shortfall becomes `purchaseDebtNom` (A9).
+  includes pay after tax and the assets' cash in (rent, sale proceeds).
+- Stage PU: a purchase is judged like a future cost (EV6), and before them. What savings can't pay
+  of it is offered to the HELOCs; if it still can't be paid in full, `solveYear` works the year out
+  again without it (`events.leftOutAssetIds`, `leftOutNom`). A downsize is left out whole.
+  `purchaseShortfallNom` and `purchaseDebtNom` stay 0, so the reference files keep their columns.
 - A spouse still working is taxed on their other income as `incomeTax(pay + other) −
   incomeTax(pay)` (A8) and left out of splitting (C2). Contributions come from working, living
   spouses after the price return: a TFSA within its room, the rest to non-registered.

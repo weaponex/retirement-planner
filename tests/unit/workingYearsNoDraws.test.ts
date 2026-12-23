@@ -73,7 +73,7 @@ describe('no savings for living costs while working (A28)', () => {
     expect(r.shortfallNom).toBe(0);
   });
 
-  it('borrows only the purchase cash savings cannot raise, and leaves the living gap not covered', () => {
+  it('leaves out a purchase savings cannot raise, and leaves the living gap not covered (PU1)', () => {
     const plan = working(12_000);
     const broke: PlanInputs = {
       ...plan,
@@ -87,7 +87,8 @@ describe('no savings for living costs while working (A28)', () => {
     };
     const r = run(broke).plan.rows.find((x) => x.year === 2027)!;
     // The price grows with inflation to the purchase year.
-    expect(r.purchaseShortfallNom).toBeCloseTo(50_000 * 1.021, 0);
+    expect(r.events.leftOutNom['cottage-1']).toBeCloseTo(50_000 * 1.021, 0);
+    expect(r.purchaseShortfallNom).toBe(0);
     expect(r.shortfallNom).toBeGreaterThan(0);
   });
 });

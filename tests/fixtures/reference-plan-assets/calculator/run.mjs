@@ -65,6 +65,8 @@ for (const f of ESTATE_FIELDS) header.push(`estate.${f}`);
 for (const id of assetIds)
   for (const f of OWNED_ASSET_FIELDS) header.push(`ownedAssets.${id}.${f}`);
 header.push('assetCashInNom', 'assetCashOutNom', 'purchaseShortfallNom');
+// Stage PU [A44]: the year's left-out amount and the ids of the properties left out.
+header.push('events.unaffordableNom', 'events.leftOutAssetIds');
 
 // Numbers: plain decimals with 2 places; -0.00 is written 0.00 [N01].
 const num = (x) => {
@@ -91,6 +93,7 @@ for (const r of rows) {
   for (const id of assetIds)
     for (const f of OWNED_ASSET_FIELDS) out.push(cell(r.ownedAssets[id]?.[f] ?? 0));
   out.push(cell(r.assetCashInNom), cell(r.assetCashOutNom), cell(r.purchaseShortfallNom));
+  out.push(cell(r.events.unaffordableNom), r.events.leftOutAssetIds.join(' '));
   if (out.length !== header.length) throw new Error('column count');
   lines.push(out.join(','));
 }
@@ -109,7 +112,7 @@ if (process.argv.includes('--summary')) {
             `${x.alive ? 'A' : '-'}${x.age} pay ${k(x.payNom)} tax ${k(x.taxNom)} ti ${k(x.taxableIncomeNom)} rg ${k(x.realizedGainsNom)} sp ${x.splitShare.toFixed(2)}`,
         )
         .join(' | '),
-      `| need ${k(r.spendNeedNom)} in ${k(r.assetCashInNom)} out ${k(r.assetCashOutNom)} cash ${k(r.afterTaxCashNom)} sur ${k(r.surplusNom)} short ${k(r.shortfallNom)} pshort ${k(r.purchaseShortfallNom)} W ${k(r._diag.W)} accts ${k(tot)}`,
+      `| need ${k(r.spendNeedNom)} in ${k(r.assetCashInNom)} out ${k(r.assetCashOutNom)} cash ${k(r.afterTaxCashNom)} sur ${k(r.surplusNom)} short ${k(r.shortfallNom)} left out ${k(r.events.unaffordableNom)} W ${k(r._diag.W)}/${k(r._diag.available)} accts ${k(tot)}`,
       `op ${Object.values(r.ownedAssets)
         .map((a) => k(a.operatingIncomeNom))
         .join('/')}`,

@@ -80,15 +80,20 @@ const EVENT_FIELDS = [
   'events.unaffordableNom',
 ];
 
+/** Stage PU's columns: what the purchases left out were short, and their ids (`leftOut`). */
+const LEFT_OUT_FIELDS = ['events.unaffordableNom', 'events.leftOutAssetIds'];
+
 /**
  * Options for a reference file. `loans`: the file has Stage D's property loan columns.
  * `gis`: it has Stage G's `gisNom`, `gainsNom` and `gisIncomeNom` after each `oasNom`.
  * `events`: it has Stage EV's asset and `events` columns (EV17); off, the header is unchanged.
+ * `leftOut`: it has Stage PU's two columns at the end (PU7), and no other event figure.
  */
 export interface ReferenceOptions {
   loans?: boolean;
   gis?: boolean;
   events?: boolean;
+  leftOut?: boolean;
 }
 
 /**
@@ -141,6 +146,7 @@ export function flatten(
   header.push('assetCashInNom', 'assetCashOutNom', 'purchaseShortfallNom');
   if (options.loans) header.push('borrowedNom', 'loanRepaidNom', 'loanExtraInterestNom');
   if (options.events) header.push(...EVENT_FIELDS);
+  if (options.leftOut) header.push(...LEFT_OUT_FIELDS);
 
   const cells = rows.map((r) =>
     header.map((h) => {
@@ -148,6 +154,7 @@ export function flatten(
       let v: unknown = r;
       for (const part of parts) v = (v as Record<string, unknown> | undefined)?.[part];
       if (typeof v === 'boolean') return String(v);
+      if (h === 'events.leftOutAssetIds') return (v as string[]).join(' ');
       return typeof v === 'number' ? v : 0;
     }),
   );
@@ -219,9 +226,21 @@ export function differences(
   // A plan whose reference file has no Stage EV columns has no events, so every figure is 0.
   for (const r of options.events ? [] : rows) {
     const ev =
-      (r as unknown as { events?: Record<string, number | number[] | string[]> }).events ?? {};
-    const any = Object.values(ev).some((v) =>
-      Array.isArray(v) ? v.some((x) => typeof x === 'number' && x !== 0) : v !== 0,
+      (
+        r as unknown as {
+          events?: Record<string, number | number[] | string[] | Record<string, number>>;
+        }
+      ).events ?? {};
+    // With `leftOut`, its own columns are compared cell by cell instead.
+    const checked = Object.entries(ev).filter(
+      ([k]) => !options.leftOut || !['unaffordableNom', 'leftOutNom'].includes(k),
+    );
+    const any = checked.some(([, v]) =>
+      Array.isArray(v)
+        ? v.some((x) => typeof x === 'number' && x !== 0)
+        : typeof v === 'object'
+          ? Object.keys(v).length > 0 // what was missing for each cost left out (PU1)
+          : v !== 0,
     );
     if (any) out.push({ column: '(events)', year: String(r.year), expected: '0', engine: 'not 0' });
   }
@@ -246,9 +265,10 @@ export function differences(
       const column = header[c]!;
       const field = column.split('.').at(-1)!;
       const engine = typeof got === 'number' ? got.toFixed(2) : String(got);
-      const same = EXACT.has(field)
-        ? engine === want || (typeof got === 'number' && Number(want) === Number(engine))
-        : typeof got === 'number' && Math.abs(got - Number(want)) <= MONEY_TOLERANCE;
+      const same =
+        field === 'leftOutAssetIds' || EXACT.has(field)
+          ? engine === want || (typeof got === 'number' && Number(want) === Number(engine))
+          : typeof got === 'number' && Math.abs(got - Number(want)) <= MONEY_TOLERANCE;
       if (!same) out.push({ column, year: row[0]!, expected: want, engine });
     });
   });

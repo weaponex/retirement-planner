@@ -148,6 +148,31 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
   return failed;
 }
 
+/**
+ * A judged year (PU1): every purchase kept is paid in full, and a property left
+ * out is neither bought nor sold.
+ */
+export function checkLeftOut(
+  prev: PlanState,
+  next: PlanState,
+  row: YearRow,
+  variantId: string,
+): void {
+  const failed = row.events.leftOutAssetIds.filter((id) => {
+    const a = row.ownedAssets[id];
+    return a !== undefined && a.purchaseNom + a.saleNom > INVARIANT_TOLERANCE;
+  });
+  if (row.purchaseShortfallNom > 0 || failed.length > 0) {
+    throw new EngineIntegrityError({
+      year: row.year,
+      variantId,
+      check: ['purchase not paid in full or left out', ...failed].join('; '),
+      before: prev,
+      after: next,
+    });
+  }
+}
+
 /** Throws EngineIntegrityError on the first failed check. */
 export function checkYear(
   prev: PlanState,
