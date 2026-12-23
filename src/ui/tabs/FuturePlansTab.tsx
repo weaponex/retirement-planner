@@ -20,6 +20,8 @@ import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '..
 import { TimingInput } from '../inputs/TimingInput';
 import { Sheet, ToneIcon as Icon, type Tone } from '../EditorSheet';
 import { AssetEditor, KIND_LABELS, Selling } from './PropertyEditor';
+import { todayIn } from '../config';
+import { leftOutPart } from '../results/leftOut';
 
 type Asset = PlanDraft['ownedAssets'][number];
 type FutureEvent = NonNullable<PlanDraft['futureEvents']>[number];
@@ -151,16 +153,30 @@ function cardsOf(draft: PlanDraft, names: string[]): Card[] {
   return cards;
 }
 
-/** The year's problems from the last run: costs left out, and events that don't happen (EV6). */
+/**
+ * The last run's problems: costs and properties left out, with what was missing in today's
+ * dollars, and events that don't happen (EV6, PU1).
+ */
 function useProblems(): { leftOut: Map<string, number>; noYear: Set<string> } {
   const rows = usePlan((s) => s.result?.plan.rows);
+  const draft = usePlan((s) => s.inputs);
   const leftOut = new Map<string, number>();
   const noYear = new Set<string>();
+  const toToday = todayIn(draft.ruleOverrides, rows?.[0]?.year ?? 0);
   for (const r of rows ?? []) {
-    const share = r.events.leftOutIds.length
-      ? r.events.unaffordableNom / r.events.leftOutIds.length
-      : 0;
-    for (const id of r.events.leftOutIds) leftOut.set(id, (leftOut.get(id) ?? 0) + share);
+    const missing = (id: string) => toToday(r.events.leftOutNom[id] ?? 0, r.year);
+    for (const id of r.events.leftOutIds) {
+      leftOut.set(id, (leftOut.get(id) ?? 0) + missing(id));
+    }
+    // A property's card: its purchase, or its downsize (PU1, PU3).
+    for (const id of r.events.leftOutAssetIds) {
+      const a = (draft.ownedAssets ?? []).find((x) => x.id === id);
+      if (!a) continue;
+      const bought = leftOutPart(a, r.year, draft) === 'purchase';
+      leftOut.set(`${id}-${bought ? 'acquire' : 'sell'}`, missing(id));
+      // Never bought, so never sold either.
+      if (bought) noYear.add(`${id}-sell`);
+    }
     for (const id of r.events.noYearIds) noYear.add(id);
   }
   return { leftOut, noYear };
@@ -640,10 +656,9 @@ export function FuturePlansTab() {
       ? (draft.ownedAssets ?? []).find((a) => a.id === target.assetId)
       : undefined;
   const statusOf = (c: Card) => {
-    const id = 'eventId' in c.target ? c.target.eventId : undefined;
-    if (id && leftOut.has(id))
-      return { pill: 'Can’t be paid · left out', note: `${money(leftOut.get(id)!)} short` };
-    if (id && noYear.has(id)) return { pill: 'Doesn’t happen in the plan', note: undefined };
+    if (leftOut.has(c.key))
+      return { pill: 'Can’t be paid · left out', note: `${money(leftOut.get(c.key)!)} short` };
+    if (noYear.has(c.key)) return { pill: 'Doesn’t happen in the plan', note: undefined };
     return undefined;
   };
   return (

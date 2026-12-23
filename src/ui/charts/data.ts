@@ -72,7 +72,7 @@ export interface IncomeRow extends Record<Source, number> {
   interestBorrowed: number;
 }
 
-/** All the money in: every source, sales included, any purchase debt and borrowing against property. */
+/** All the money in: every source, sales included, and borrowing against property. */
 export const moneyIn = (r: IncomeRow) =>
   SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed + r.propertyLoan + r.eventIn;
 /** Where it went: tax, spending, asset costs, purchases, contributions and savings. */
@@ -218,7 +218,8 @@ export function chartMarkers(rows: YearRow[]): { year: number; label: string }[]
   const death = firstDeathYear(rows);
   const out = death ? [{ year: death, label: 'survivor' }] : [];
   for (const r of rows) {
-    const n = r.events.happenedIds.length + r.events.leftOutIds.length;
+    const e = r.events;
+    const n = e.happenedIds.length + e.leftOutIds.length + e.leftOutAssetIds.length;
     if (n === 0 || r.year === death) continue;
     out.push({ year: r.year, label: n === 1 ? 'event' : `${n} events` });
   }
@@ -244,7 +245,6 @@ export function estateSteps(today: Result['estate'], k = 1): WaterfallStep[] {
     propertyToday: today.propertyToday * k,
     mortgagesToday: today.mortgagesToday * k,
     propertyLoansToday: today.propertyLoansToday * k,
-    purchaseDebtToday: today.purchaseDebtToday * k,
     finalReturnTaxToday: today.finalReturnTaxToday * k,
     probateToday: today.probateToday * k,
     lifeInsuranceToday: (today.lifeInsuranceToday ?? 0) * k,
@@ -255,8 +255,7 @@ export function estateSteps(today: Result['estate'], k = 1): WaterfallStep[] {
   const afterMortgages = withProperty - estate.mortgagesToday;
   // What is owed on HELOCs and reverse mortgages, next to the mortgages (D16).
   const afterLoans = afterMortgages - estate.propertyLoansToday;
-  const afterDebt = afterLoans - estate.purchaseDebtToday;
-  const afterTax = afterDebt - estate.finalReturnTaxToday;
+  const afterTax = afterLoans - estate.finalReturnTaxToday;
   const steps: WaterfallStep[] = [
     { name: 'Balances', base: 0, value: start, kind: 'total' },
     { name: 'Property', base: start, value: estate.propertyToday, kind: 'add' },
@@ -267,14 +266,6 @@ export function estateSteps(today: Result['estate'], k = 1): WaterfallStep[] {
       name: 'HELOC and reverse mortgage',
       base: afterLoans,
       value: estate.propertyLoansToday,
-      kind: 'less',
-    });
-  }
-  if (estate.purchaseDebtToday > 0) {
-    steps.push({
-      name: 'Purchase debt',
-      base: afterDebt,
-      value: estate.purchaseDebtToday,
       kind: 'less',
     });
   }

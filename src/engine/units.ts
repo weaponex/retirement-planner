@@ -358,6 +358,43 @@ export function downsizeTiming(d: {
 }
 
 /**
+ * The most each downsize can cost (PU4), by property id: the home's value on
+ * January 1 of the move, as the engine grows it, with what earlier renovations
+ * add, in today's dollars. A home that has not joined the plan by then has none.
+ */
+export function downsizeLimits(
+  inputs: PlanInputs,
+  cfg: Config,
+): Record<string, { year: number; mostToday: number }> {
+  const inflation = planValue(cfg, 'market.inflation');
+  const factor = (year: number) => (1 + inflation) ** (year - inputs.planStartYear);
+  const out: Record<string, { year: number; mostToday: number }> = {};
+  for (const a of inputs.ownedAssets ?? []) {
+    const year = a.downsize && resolveWhen(downsizeTiming(a.downsize), inputs);
+    if (year === undefined) continue;
+    const from =
+      a.owned === 'now' ? inputs.planStartYear : resolveWhen(purchaseTiming(a.owned), inputs);
+    if (from === undefined || from > year) continue;
+    const startToday =
+      a.owned === 'now'
+        ? (a.valueToday ?? 0)
+        : 'inherited' in a.owned
+          ? a.owned.valueToday
+          : a.owned.priceToday;
+    const growth = 1 + growthRate(a.growth, inflation);
+    let valueNom = startToday * factor(from) * growth ** (year - from);
+    for (const e of inputs.futureEvents ?? []) {
+      if (e.kind !== 'renovation' || e.assetId !== a.id) continue;
+      const done = resolveWhen(e.when, inputs);
+      if (done === undefined || done < from || done >= year) continue;
+      valueNom += e.addsToValueToday * factor(done) * growth ** (year - done);
+    }
+    out[a.id] = { year, mostToday: valueNom / factor(year) };
+  }
+  return out;
+}
+
+/**
  * The owned assets in plan-start dollars and the year-ordered event list (A2):
  * a purchase, a sale year, "sell at the first death" (January 1 of the year
  * after it, if the plan goes on) and a downsize (a sale and a purchase in the

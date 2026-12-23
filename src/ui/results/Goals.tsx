@@ -9,6 +9,7 @@ import { useSpouseName } from '../common';
 import { DollarsChoice, type Dollars } from './DollarsChoice';
 import { InfoNote } from '../inputs/Field';
 import { stressTestsOnly, type TestId, WhatIfGoal, whatIfFailures } from './WhatIf';
+import { leftOutProperty } from './leftOut';
 
 const THOUSAND = 1000;
 /** A goal mark this close to the left has its label start at the mark, with no $0. */
@@ -41,12 +42,13 @@ export function SpendingGoal({ result }: { result: Result }) {
   const years = Array.from({ length: g.yearsTotal }, (_, i) => last.year - g.yearsTotal + 1 + i);
   const short = new Set(g.shortYears);
   const inputs = usePlan((s) => s.inputs);
-  // The future plans behind the short years (Stage EV): left out, or interest the HELOC lent.
+  // The future plans behind the short years (Stage EV, PU1): left out, or interest the HELOC lent.
   const eventCauses = [
     ...new Set(
       result.plan.rows
         .filter((r) => short.has(r.year))
         .flatMap((r) => [
+          ...r.events.leftOutAssetIds.map((id) => leftOutProperty(id, r.year, inputs)),
           ...r.events.leftOutIds.map((id) => fieldLabel(`futureEvents.${id}`, inputs)),
           ...(r.events.interestBorrowedNom > 0.5
             ? ['borrowing to pay interest on future plans']
@@ -235,12 +237,6 @@ export function Goals({
         <LegacyGoal result={result} dollars={dollars} setDollars={setDollars} />
         <WhatIfGoal goalToday={result.goals.legacy.goalToday} onShow={onShowWhatIf} />
       </div>
-      {result.estate.purchaseDebtToday > 0 && (
-        <p className="strip" role="note">
-          Purchases short by <b>{money(result.estate.purchaseDebtToday)}</b> in total; see the
-          Estate chart.
-        </p>
-      )}
     </section>
   );
 }

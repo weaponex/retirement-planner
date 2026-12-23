@@ -4,7 +4,7 @@
 // (zero balances, no CPP, no OAS residence, death next year, huge spending).
 // Made-up households only. Not a test file.
 import fc from 'fast-check';
-import { firstYearBudget } from '../../../src/engine/index';
+import { downsizeLimits, firstYearBudget } from '../../../src/engine/index';
 import type {
   AccountInput,
   AssetClass,
@@ -296,8 +296,22 @@ function fitBudget(p: PlanInputs): PlanInputs | undefined {
   return withinBudget(q) ? q : undefined;
 }
 
-/** A plan the app will run: within its working-years budget (A26). */
+/** `p` with its downsize at most what the home would be worth that year (PU4). */
+function fitDownsize(p: PlanInputs): PlanInputs {
+  const limits = downsizeLimits(p);
+  return {
+    ...p,
+    ownedAssets: p.ownedAssets.map((a) => {
+      const most = limits[a.id]?.mostToday;
+      if (!a.downsize || most === undefined || a.downsize.toPriceToday <= most) return a;
+      return { ...a, downsize: { ...a.downsize, toPriceToday: Math.floor(most) } };
+    }),
+  };
+}
+
+/** A plan the app will run: within its working-years budget (A26) and downsize limit (PU4). */
 export const randomPlan: fc.Arbitrary<PlanInputs> = anyPlan
+  .map(fitDownsize)
   .map(fitBudget)
   .filter((p): p is PlanInputs => p !== undefined);
 

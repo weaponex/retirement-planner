@@ -867,25 +867,23 @@ function estateSheet(src: AuditSource): Sheet {
       ['Life insurance paid to a beneficiary (outside probate)', M(e.lifeInsuranceToday)],
       ['less mortgages and loans', M(e.mortgagesToday)],
       ['less HELOCs and reverse mortgages', M(e.propertyLoansToday)],
-      ['less purchase debt', M(e.purchaseDebtToday)],
       ['less tax on the final return', M(e.finalReturnTaxToday)],
       ['less probate', M(e.probateToday)],
       [B('After-tax legacy (engine)'), { v: e.afterTaxLegacyToday, s: STYLE.moneyBold }],
       [
         'Legacy worked out here',
         F(
-          'B2+B3+B4-B5-B6-B7-B8-B9',
+          'B2+B3+B4-B5-B6-B7-B8',
           e.balancesToday +
             e.propertyToday +
             e.lifeInsuranceToday -
             e.mortgagesToday -
             e.propertyLoansToday -
-            e.purchaseDebtToday -
             e.finalReturnTaxToday -
             e.probateToday,
         ),
       ],
-      ['Difference (0)', F('ROUND(B10-B11,0)', 0)],
+      ['Difference (0)', F('ROUND(B9-B10,0)', 0)],
       [],
       ['Registered balances counted as income on the final return', M(e.deemedRegisteredToday)],
       ['Deemed capital gains on the final return', M(e.deemedGainsToday)],
@@ -1079,7 +1077,7 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       '6',
-      'If the accounts that can be drawn run out first: what is missing for a purchase becomes purchase debt (A9); a future plan’s cost can draw a HELOC, and one that still can’t be paid in full is left out (EV6); and once someone has retired, living costs draw a HELOC, then a reverse mortgage, up to its limit (D1, D4). What is still missing is the shortfall (“not covered”). Money not needed first repays HELOCs, except what was borrowed to invest (D3, D21), and the rest is saved: to the TFSA while there is room, then to non-registered.',
+      'If the accounts that can be drawn run out first: a purchase or a future plan’s cost can draw a HELOC, and one that still can’t be paid in full is left out of the plan (EV6, PU1); and once someone has retired, living costs draw a HELOC, then a reverse mortgage, up to its limit (D1, D4). What is still missing is the shortfall (“not covered”). Money not needed first repays HELOCs, except what was borrowed to invest (D3, D21), and the rest is saved: to the TFSA while there is room, then to non-registered.',
     ],
     [
       '7',
@@ -1093,7 +1091,7 @@ function readMeSheet(src: AuditSource): Sheet {
     [B('Reading a shortfall')],
     [
       '',
-      'A year is short for one of four reasons. The accounts that can be drawn are empty or capped (RRSP, non-registered and TFSA used up, and a LIF limited to its yearly maximum) and there is no room left to borrow. Everyone alive still works and the year’s income does not cover living costs, even with savings left. A future plan’s cost can’t be paid in full and is left out. Or a HELOC lends the interest on what was borrowed for future plans; these last two are on the Future plans sheet. For the first two, compare the Year by year “Total out” with “Total in”, then look at the Accounts sheet for that year: the balances that are left show which accounts are locked or empty.',
+      'A year is short for one of four reasons. The accounts that can be drawn are empty or capped (RRSP, non-registered and TFSA used up, and a LIF limited to its yearly maximum) and there is no room left to borrow. Everyone alive still works and the year’s income does not cover living costs, even with savings left. A purchase or a future plan’s cost can’t be paid in full and is left out. Or a HELOC lends the interest on what was borrowed for future plans; these last two are on the Future plans sheet. For the first two, compare the Year by year “Total out” with “Total in”, then look at the Accounts sheet for that year: the balances that are left show which accounts are locked or empty.',
     ],
   ];
   return { name: SHEETS.readMe, rows: lines, widths: [56, 110] };
@@ -1123,7 +1121,8 @@ function eventsSheet(src: AuditSource): Sheet {
   for (const r of src.result.plan.rows) {
     const e = r.events;
     const any =
-      e.happenedIds.length + e.leftOutIds.length + e.noYearIds.length > 0 ||
+      e.happenedIds.length + e.leftOutIds.length + e.leftOutAssetIds.length + e.noYearIds.length >
+        0 ||
       e.premiumsNom > 0 ||
       e.helocEventEndNom > 0;
     if (!any) continue;
@@ -1140,7 +1139,7 @@ function eventsSheet(src: AuditSource): Sheet {
       M(e.interestBorrowedNom),
       M(e.unaffordableNom),
       ids(e.happenedIds),
-      ids(e.leftOutIds),
+      ids([...e.leftOutAssetIds, ...e.leftOutIds]),
       ids(e.noYearIds),
     ]);
   }

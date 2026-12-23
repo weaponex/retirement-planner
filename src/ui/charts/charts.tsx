@@ -175,7 +175,6 @@ const ESTATE_SHORT: Record<string, string> = {
   Property: 'Property',
   Mortgages: 'Mortgage',
   'HELOC and reverse mortgage': 'HELOC',
-  'Purchase debt': 'Debt',
   'Final-return tax': 'Tax',
   Probate: 'Probate',
   'After-tax legacy': 'Legacy',

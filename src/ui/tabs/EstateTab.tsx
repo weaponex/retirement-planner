@@ -52,12 +52,6 @@ function PropertyLines() {
               Owed on HELOCs and reverse mortgages: <b>{money(estate.propertyLoansToday)}</b>
             </li>
           )}
-          {estate.purchaseDebtToday > 0 && (
-            <li>
-              Purchase debt (purchases savings couldn’t cover):{' '}
-              <b>{money(estate.purchaseDebtToday)}</b>
-            </li>
-          )}
         </ul>
       )}
     </div>

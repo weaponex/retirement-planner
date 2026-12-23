@@ -85,6 +85,9 @@ export class WarningScan {
   private interestToday = 0;
   private interestOn = new Set<string>();
   private noYear = new Set<string>();
+  private readonly homes: Set<string>;
+  private homeSold = false;
+  private noHomeFrom: number | undefined;
   private lastCouple: YearRow | undefined;
   private firstAlone: YearRow | undefined;
   private lastRow: YearRow | undefined;
@@ -96,6 +99,7 @@ export class WarningScan {
     this.t = planObject<Triggers>(cfg, 'warnings.triggers');
     this.deflator = makeDeflator(cfg);
     this.end = lastYear(inputs);
+    this.homes = new Set(inputs.ownedAssets.filter((a) => a.kind === 'home').map((a) => a.id));
     this.bridgeEnd = benefitsStartYear(inputs);
     const latest = planValue(cfg, 'federal.rrif.latest_conversion_age');
     this.lockedAccounts = inputs.accounts
@@ -180,11 +184,19 @@ export class WarningScan {
 
     // Future plans (Stage EV): left-out costs, interest the HELOC lent on event parts, and
     // events with no effect.
-    for (const id of row.events.leftOutIds) {
+    for (const id of [...row.events.leftOutAssetIds, ...row.events.leftOutIds]) {
       const seen = this.leftOut.get(id) ?? { years: [], today: 0 };
       seen.years.push(row.year);
       seen.today += (row.events.leftOutNom[id] ?? 0) / f;
       this.leftOut.set(id, seen);
+    }
+    // A home sold, and the next one left out: no home and no rent from here on (PU5).
+    for (const [id, a] of Object.entries(row.ownedAssets)) {
+      if (this.homes.has(id) && a.saleNom > 0) this.homeSold = true;
+    }
+    const noHome = [...this.homes].every((id) => (row.ownedAssets[id]?.endNom ?? 0) === 0);
+    if (this.homeSold && noHome && row.events.leftOutAssetIds.some((id) => this.homes.has(id))) {
+      this.noHomeFrom ??= row.year;
     }
     if (row.events.interestBorrowedNom > COVERED_TOLERANCE) {
       this.interestYears.push(row.year);
@@ -201,6 +213,16 @@ export class WarningScan {
     else if (alive === 1 && this.firstAlone === undefined) this.firstAlone = row;
 
     this.lastRow = row;
+  }
+
+  /** What was left out: a future cost, or a property's purchase or downsize (PU1, PU3). */
+  private leftOutFacts(id: string, year: number): Finding['facts'] {
+    if (!this.inputs.ownedAssets.some((a) => a.id === id)) return { event: id };
+    const sold = this.inputs.assetEvents.some(
+      (e) => e.assetId === id && e.year === year && e.kind === 'sale',
+    );
+    const property = sold ? 'downsize' : 'owned';
+    return { event: `${id}.${property}`, property };
   }
 
   /** The findings for this run, given whether every year was covered. */
@@ -307,7 +329,16 @@ export class WarningScan {
         about: id,
         years: seen.years,
         measure: seen.today,
-        facts: { event: id },
+        facts: this.leftOutFacts(id, seen.years[0]!),
+      });
+    }
+    if (this.noHomeFrom !== undefined) {
+      out.push({
+        code: 'no_home_after_sale',
+        about: 'household',
+        years: [this.noHomeFrom],
+        measure: 0,
+        facts: {},
       });
     }
     if (this.interestYears.length > 0) {
@@ -398,6 +429,8 @@ export function evaluate(
   cfg: Config,
   /** Findings worked out from reruns (the GIS and OAS deferral warning, GS5). */
   rerunFindings: Finding[] = [],
+  /** What to call each future plan and property, by id. */
+  futureNames: Record<string, string> = {},
 ): Warning[] {
   const scan = new WarningScan(inputs, cfg);
   for (const r of rows) scan.add(r);
@@ -414,8 +447,10 @@ export function evaluate(
         : typeof f.facts.owner === 'number'
           ? (f.facts.owner as Owner)
           : undefined;
-    const withName: Finding =
-      spouse === undefined ? f : { ...f, facts: { ...f.facts, name: names[spouse] } };
+    const facts = { ...f.facts };
+    if (spouse !== undefined) facts.name = names[spouse];
+    if (typeof facts.event === 'string') facts.event = futureNames[facts.event] ?? facts.event;
+    const withName: Finding = { ...f, facts };
     const age =
       spouse === undefined ? undefined : (year: number) => year - inputs.spouses[spouse].birthYear;
     const when = collapse(f.years, age);

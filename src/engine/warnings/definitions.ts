@@ -188,7 +188,20 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     title: () => "A future plan can't be paid",
     text: (f, when) =>
       `Under these assumptions, savings and HELOC room can't pay ${f.facts.event}: ${money(f.measure)} short, ${when}, so it is left out of the plan.`,
-    inputPaths: (f) => [`futureEvents.${String(f.about)}`],
+    inputPaths: (f) =>
+      f.facts.property
+        ? [`ownedAssets.${String(f.about)}.${f.facts.property}`]
+        : [`futureEvents.${String(f.about)}`],
+  },
+  // Stage PU (PU5): the home is sold, and the next one can't be paid.
+  no_home_after_sale: {
+    code: 'no_home_after_sale',
+    basis: 'plan',
+    unit: 'years',
+    title: () => 'No home after the sale',
+    text: (f) =>
+      `Under these assumptions, the plan has no home from ${f.years[0]}: the current one is sold and the new one can't be paid in full. It counts no rent; rent can be entered as a living cost on Spending.`,
+    inputPaths: () => ['spending.monthlyTotalToday'],
   },
   event_interest_borrowed: {
     code: 'event_interest_borrowed',
@@ -250,6 +263,7 @@ export const ORDER: WarningCode[] = [
   'borrows_against_property',
   'optimistic_returns',
   'event_left_out',
+  'no_home_after_sale',
   'event_interest_borrowed',
   'event_no_year',
   'term_ends_before_death',

@@ -8,7 +8,7 @@ import type { PlanInputs } from '../engine/types';
 import { deleteAt, getAt, ID_LISTS, setAt, type PlanDraft } from './draft';
 import { fieldLabel } from './labels';
 import { birthYearIssue, planSchema } from './persistence/planSchema';
-import { firstYearBudget } from '../engine/index';
+import { downsizeLimits, firstYearBudget } from '../engine/index';
 import { money } from './format';
 
 export interface Missing {
@@ -242,6 +242,9 @@ function inputPath(draft: PlanDraft, path: (string | number)[]): string {
 /** Within a dollar a year: rounding in the amounts typed. */
 const BUDGET_TOLERANCE = 1;
 
+/** The downsize limit is named to the nearest $1,000 below. */
+const LIMIT_STEP = 1_000;
+
 /**
  * While both spouses work, living costs, asset costs and contributions must fit
  * in the year's income (A26). Shown on "Living costs while working" and on Results.
@@ -259,13 +262,36 @@ function overBudget(inputs: PlanInputs): Missing | undefined {
   };
 }
 
+/** A downsize can't cost more than the home would be worth that year (PU4). */
+function overDownsizeLimit(inputs: PlanInputs): Missing[] {
+  const limits = downsizeLimits(inputs);
+  return inputs.ownedAssets.flatMap((a) => {
+    const limit = limits[a.id];
+    if (!limit || !a.downsize) return [];
+    if (a.downsize.toPriceToday <= limit.mostToday + BUDGET_TOLERANCE) return [];
+    const path = `ownedAssets.${a.id}.downsize.toPriceToday`;
+    // Rounded down, so the amount named is always accepted.
+    const step = limit.mostToday >= LIMIT_STEP ? LIMIT_STEP : 1;
+    const most = money(Math.floor(limit.mostToday / step) * step);
+    const short = `Use ${most} or less: what the home would be worth in ${limit.year}, in today’s dollars`;
+    return [
+      {
+        path,
+        short,
+        message: `${fieldLabel(path, inputs as unknown as PlanDraft)}: ${short}`,
+      },
+    ];
+  });
+}
+
 export function readyToRun(draft: PlanDraft, cfg?: Config): Readiness {
   const filled = fillUnused(draft, cfg);
   const parsed = planSchema.safeParse(filled);
   if (parsed.success) {
     const inputs = parsed.data as PlanInputs;
     const over = overBudget(inputs);
-    return over ? { ready: false, missing: [over] } : { ready: true, inputs };
+    const missing = [...(over ? [over] : []), ...overDownsizeLimit(inputs)];
+    return missing.length > 0 ? { ready: false, missing } : { ready: true, inputs };
   }
   const seen = new Set<string>();
   const missing: Missing[] = [];

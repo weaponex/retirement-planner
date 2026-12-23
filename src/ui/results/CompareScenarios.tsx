@@ -15,6 +15,7 @@ import { TAB_LABELS } from '../tabLabels';
 import { usePhone } from '../phone';
 import { nonHomeMonthly } from '../tabs/spendingTotals';
 import { formatDifference } from './differenceFormat';
+import { withoutLeftOut } from './leftOut';
 import { whatIfFailures } from './WhatIf';
 
 const TAB_NAMES = TAB_LABELS;
@@ -42,8 +43,11 @@ function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax' | 'no
     nonHome: cell,
   });
   if (c.missing && c.missing.length > 0) return all({ text: 'Incomplete', action: 'open' });
-  // Worked out from the inputs, so it shows while the run is still going (SC19).
-  const n = nonHomeMonthly(c.entry.inputs);
+  // Worked out from the inputs, so it shows while the run is still going (SC19); once it is
+  // done, without a property the run left out (PU1).
+  const n = nonHomeMonthly(
+    c.result && c.current ? withoutLeftOut(c.entry.inputs, c.result.plan.rows) : c.entry.inputs,
+  );
   const nonHome: Cell =
     n === undefined ? { text: '—' } : { text: `${money(n)}/mo`, score: Math.round(n) };
   if (c.error && c.current)

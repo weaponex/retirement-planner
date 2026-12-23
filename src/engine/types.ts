@@ -1115,6 +1115,7 @@ export type WarningCode =
   | 'optimistic_returns'
   | 'gis_lost_to_oas_deferral'
   | 'event_left_out'
+  | 'no_home_after_sale'
   | 'event_interest_borrowed'
   | 'event_no_year'
   | 'term_ends_before_death'

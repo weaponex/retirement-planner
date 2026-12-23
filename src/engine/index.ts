@@ -23,7 +23,7 @@ import {
 import { simulate } from './simulate/simulate';
 import { variants } from './simulate/variants';
 import type { EngineError, PlanInputs, Result, StressTestOutcome, Tips } from './types';
-import { makeDeflator, normalizeInputs, toDisplay } from './units';
+import { downsizeLimits as limitsOf, makeDeflator, normalizeInputs, toDisplay } from './units';
 import type { Finding } from './warnings/definitions';
 import { gisDeferralFindings } from './warnings/gisDeferral';
 import { evaluate } from './warnings/evaluate';
@@ -67,6 +67,31 @@ function planConfig(inputs: PlanInputs): Config {
 export function firstYearBudget(inputs: PlanInputs): WorkingBudget | undefined {
   const cfg = planConfig(inputs);
   return workingBudget(normalizeInputs(inputs, cfg), cfg);
+}
+
+/** The most each downsize can cost, in today's dollars, by property id (PU4). */
+export function downsizeLimits(inputs: PlanInputs): ReturnType<typeof limitsOf> {
+  return limitsOf(inputs, planConfig(inputs));
+}
+
+/** What a notice calls each future plan, and each property's purchase and downsize, by id. */
+function futureNames(inputs: PlanInputs): Record<string, string> {
+  const nameOf = (id: string) => {
+    const a = inputs.ownedAssets.find((x) => x.id === id);
+    return a?.name?.trim() || a?.kind || 'a property';
+  };
+  const out: Record<string, string> = {};
+  for (const a of inputs.ownedAssets) {
+    out[`${a.id}.owned`] = `the purchase of ${nameOf(a.id)}`;
+    out[`${a.id}.downsize`] = `the downsize of ${nameOf(a.id)}`;
+  }
+  for (const e of inputs.futureEvents ?? []) {
+    if (e.kind === 'renovation') out[e.id] = `the renovation of ${nameOf(e.assetId)}`;
+    else if (e.kind === 'inheritance_cash') out[e.id] = 'the inheritance';
+    else if (e.kind === 'extra_cost') out[e.id] = e.name?.trim() || 'an extra cost';
+    else if (e.kind === 'extra_money_in') out[e.id] = e.name?.trim() || 'other money in';
+  }
+  return out;
 }
 
 export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
@@ -118,6 +143,7 @@ export function runPlan(inputs: PlanInputs, options: RunOptions): Result {
         ...gisDeferralFindings(sim.plan.rows, plan, cfg, ontario),
         ...earlyDeathFindings(inputs, cfg),
       ],
+      futureNames(inputs),
     ),
   };
 }
