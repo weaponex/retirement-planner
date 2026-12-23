@@ -23,7 +23,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   text is in `content/howItWorks.ts`.
 - `landing/`: `Landing` (the landing page; its text is in `content/landing.ts`, its images in
   `landing/shots/`, made by `npm run landing:shots`), `NewPlanSteps` ("Just me" or "The two of
-  us", then the names; Start calls the store's `startPlan`) and `About`.
+  us", then the names; Start calls the store's `startPlan`).
 - `tabLabels.ts`: `TABS` and `TAB_LABELS`, the tabs' names in order (UX11).
 - `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, Add asset up to 6;
   each asset's form is `PropertyEditor`, shared with Future plans; Stage D: Add asset offers a home, cottage

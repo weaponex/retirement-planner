@@ -1,9 +1,9 @@
 # Canadian Retirement Planner (Ontario, Version 1)
 
 *   **Author:** weaponex
-*   **Status:** Built through stages 0 to 7, A, S, D, C, PH, G, WI, RA, SC, UX, EV and PU (Stage R was built, then removed by WI1). Stage PU (purchases that can't be paid) was designed and built 2026-12-23 (commits PU-1 to PU-3, tag `stage-pu`). Stage EV (future plans) was designed 2026-12-22 and built 2026-12-22 to 2026-12-23 (commits EV-1 to EV-7, tag `stage-ev`); timed on the reference desktop within every Performance target (see Performance, Stage EV check), not yet on the reference phone; EVR-1 to EVR-7 stay open. Stage UX (simpler screens) was built from 2026-12-18 to 2026-12-22; the re-test with the testers (G-UX13) comes next.
+*   **Status:** Built through stages 0 to 7, A, S, D, C, PH, G, WI, RA, SC, UX, EV, PU and HW (Stage R was built, then removed by WI1). Stage HW (the "How this works" page) was designed and built 2026-12-23 (commits HW-1 to HW-4, tag `stage-hw`). Stage PU (purchases that can't be paid) was designed and built 2026-12-23 (commits PU-1 to PU-3, tag `stage-pu`). Stage EV (future plans) was designed 2026-12-22 and built 2026-12-22 to 2026-12-23 (commits EV-1 to EV-7, tag `stage-ev`); timed on the reference desktop within every Performance target (see Performance, Stage EV check), not yet on the reference phone; EVR-1 to EVR-7 stay open. Stage UX (simpler screens) was built from 2026-12-18 to 2026-12-22; the re-test with the testers (G-UX13) comes next.
 *   **Date:** 2026-11-17
-*   **Last revised:** 2026-12-23 (the "How this works" page, Stage HW, designed: [How this works](#how-this-works-hw)); 2026-12-23 (purchases that can't be paid, Stage PU, designed and built: [PU](#purchases-that-cant-be-paid-pu); its markers now read "changed by"); 2026-12-23 (input forms redrawn in one layout, IF1 to IF5); 2026-12-23 (Stage EV built: the "to be changed by" markers now read "changed by"); 2026-12-22 (future plans, Stage EV, designed: [Future plans](#future-plans-ev)); 2026-12-22 (Stage UX built: the "to be replaced by" markers now read "replaced by"); 2026-12-17 (simpler screens, Stage UX: [Simpler screens](#simpler-screens-ux)); 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
+*   **Last revised:** 2026-12-23 (the "How this works" page, Stage HW, designed and built: [How this works](#how-this-works-hw)); 2026-12-23 (purchases that can't be paid, Stage PU, designed and built: [PU](#purchases-that-cant-be-paid-pu); its markers now read "changed by"); 2026-12-23 (input forms redrawn in one layout, IF1 to IF5); 2026-12-23 (Stage EV built: the "to be changed by" markers now read "changed by"); 2026-12-22 (future plans, Stage EV, designed: [Future plans](#future-plans-ev)); 2026-12-22 (Stage UX built: the "to be replaced by" markers now read "replaced by"); 2026-12-17 (simpler screens, Stage UX: [Simpler screens](#simpler-screens-ux)); 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
 *   **Reviews:** one folder per date under [docs/reviews/](../reviews/). Findings still open are in [Known gaps from review](#known-gaps-from-review), which explains their id prefixes. Decisions the author made while the engine was built are recorded in [docs/history/build-decisions.md](../history/build-decisions.md); this document states the rules that resulted.
 *   **Reading rule:** when a later dated decision and older text disagree, the later decision wins; superseded passages are marked with the decision that replaced them ("replaced by A29", "removed by RA8"). A stage whose status is "designed, not built" does not replace built text: "to be replaced by UX7, Stage UX" marks a change still to come, and the passage describes the app as it is until that stage is built.
 *   **Brief:** [concepts_brief.md](../../concepts_brief.md). Open questions O1–O21 come from it; [Open Questions](#open-questions) lists the rest.
@@ -681,7 +681,7 @@ Built 2026-12-18 to 2026-12-22. Text quoted in these decisions is used word for 
 | UX1 | **Presentation only.** Stage UX changes layout, wording, the look, the landing page and notices. It changes no stored input, result, plan file, config value or fixture. The input changes discussed with it move to a later stage that starts after the testers re-test `stage-ux` (G-UX13); the author then decides which go ahead, and each gets its own design. | — | Author, 2026-12-17 (the review moved the model track out) |
 | UX2 | **The looks are judged in the real app.** Step UX-1 names every colour and font without changing any. Then three looks are three sets of values the author can switch between in the preview. Screens whose layout changes (landing page, Household, Spending, Assets Home) also get static layout mockups. The author approves one look, possibly combining parts, and each layout. | The 2026-11-19 mockups' look and those screens' layouts, once approved | Author, 2026-12-17 |
 | UX3 | **One set of named values.** Every colour on screen (hex, `rgb`, `rgba`, `hsl` or a colour name) and every font family is a CSS custom property in `:root`; charts use those properties too. The Excel export, which needs fixed colour values, is exempt. | — | Author, 2026-12-17 |
-| UX4 | **The landing page replaces the welcome card and the first-run dialog.** Starting with Sample, New or Import counts as accepting the line beside the buttons: "By starting, you agree this is a learning tool, not advice." The existing "seen" flag (`rp.disclaimer.seen`) is set by any of the three. An "About this planner" link in the footer opens the page's text again. Exports keep the disclaimer. O20 (the disclaimer and FSRA check) must accept this before the link is shared beyond the testers. | RA7 (dialog part), PH8 (the disclaimer sheet), the `Welcome` card | Author, 2026-12-17 |
+| UX4 | (The footer link and its dialog changed by HW1, Stage HW.) **The landing page replaces the welcome card and the first-run dialog.** Starting with Sample, New or Import counts as accepting the line beside the buttons: "By starting, you agree this is a learning tool, not advice." The existing "seen" flag (`rp.disclaimer.seen`) is set by any of the three. An "About this planner" link in the footer opens the page's text again. Exports keep the disclaimer. O20 (the disclaimer and FSRA check) must accept this before the link is shared beyond the testers. | RA7 (dialog part), PH8 (the disclaimer sheet), the `Welcome` card | Author, 2026-12-17 |
 | UX5 | **Landing screenshots.** The landing page shows screenshots of the sample plan's most colourful charts (income by source, balances, estate), at desktop and phone widths, taken by a browser-test script and committed. They are retaken when those screens change; nothing tests that they match. | — | Author, 2026-12-17 |
 | UX6 | **Sample is a plain load.** Sample loads the made-up couple and opens Household, as today (with today's "replace the open plan?" confirmation when a plan is open). A guided tour is deferred until after the re-test. | — | Author, 2026-12-17 |
 | UX7 | **Notices only when they apply.** The tax-year chip is removed. The out-of-date notice keeps today's trigger (the calendar year is later than the bundled rules' tax year), so the yearly rule refresh each January keeps it hidden. "You changed N rule values · Review in Settings" (singular "1 rule value") shows when `configStatus.overriddenKeys` other than `planning.stress.*` is not empty; its link opens Settings filtered to changed values. Notices don't show on the Settings screen, which states the tax year at its top. | G9 (on-screen part), PH1 (the chip) | Author, 2026-12-17 |
@@ -748,11 +748,11 @@ Designed 2026-12-23, approved by the author and built the same day. Raised while
 
 #### Decisions for the "How this works" page (HW, from 2026-12-23)
 
-Designed and approved by the author 2026-12-23; HW-1 to HW-3 built the same day. From the brainstorm in [concepts_brief.md](../../concepts_brief.md) and its [review](../reviews/2026-12-23/how_this_works_brainstorm_review.md). Behaviour: [How this works](#how-this-works-hw). Work: [Stage HW files](#stage-hw-how-this-works-files). Layout: `docs/designs/mockups/ux/how-it-works.html`, approved by the author 2026-12-23.
+Designed, approved by the author and built 2026-12-23. The author approved every entry's wording and tag, and the rest of the page's text, the same day (HW10). From the brainstorm in [concepts_brief.md](../../concepts_brief.md) and its [review](../reviews/2026-12-23/how_this_works_brainstorm_review.md). Behaviour: [How this works](#how-this-works-hw). Work: [Stage HW files](#stage-hw-how-this-works-files). Layout: `docs/designs/mockups/ux/how-it-works.html`, approved by the author 2026-12-23.
 
 | Id | Decision | Source |
 |---|---|---|
-| HW1 | **One page, "How this works", replaces "About this planner".** It says what makes the plan a sketch, how a year is worked out, 14 choices the author made with the reason for each, and what is not in the planner. To amend UX4 (the footer link and its dialog). | Author, 2026-12-23 |
+| HW1 | **One page, "How this works", replaces "About this planner".** It says what makes the plan a sketch, how a year is worked out, 14 choices the author made with the reason for each, and what is not in the planner. Amends UX4 (the footer link and its dialog). | Author, 2026-12-23 |
 | HW2 | **The author's reasons only.** Every "Why" is the author's own, or a reason already recorded in this document. A missing one is asked for, never invented. | Author, 2026-12-23 |
 | HW3 | **"More" and "less" compare the money the reader would have left over** in real life with what the planner shows. A choice about how years are counted is tagged "A scoring rule, not a forecast". An entry tagged "Could go either way" says what would push it each way. | Author, 2026-12-23 |
 | HW4 | **Each direction that can be tested is tested with a worked case, then the author approves every tag.** One that can't be backed up becomes "Could go either way". | Author, 2026-12-23 |
@@ -1379,7 +1379,7 @@ The decisions are [UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-
         |
         v
   Landing page (text + screenshots, UX4, UX5)
-     Sample | New (one person or two, names) | Import        footer: About this planner
+     Sample | New (one person or two, names) | Import        footer: How this works (HW1)
         |
         v
   Tabs, header and Settings
@@ -1562,7 +1562,7 @@ Designed and built 2026-12-23 (PU1 to PU7). It replaces the parts of A9 and of o
 
 ### How this works (HW)
 
-Designed 2026-12-23, not built (HW1 to HW11). No engine result, input, saved plan or `config/` value changes.
+Designed and built 2026-12-23 (HW1 to HW11). No engine result, input, saved plan or `config/` value changes.
 
 **The page,** top to bottom, as in the approved mockup:
 
@@ -1591,7 +1591,7 @@ Designed 2026-12-23, not built (HW1 to HW11). No engine result, input, saved pla
 | 13 | `harsh_tests` | WI3, WI11, EV12, EV20 | rule | Always: how many tests run |
 | 14 | `insurance_pays` | EV9, EV10, EV20 | either | A policy is entered: when it ends, if before the planned death |
 
-Entry 5's direction, and every "less", is reasoning until HW4's check. A mark says what is in the plan, never whether the result is good.
+The directions were checked in HW-4 (result below). A mark says what is in the plan, never whether the result is good.
 
 <a id="how-this-works-links"></a>**Links.** Each reads "Why?" with a full name for screen readers ("Why? Money borrowed to invest is never paid down"), and opens the page at that entry with its heading focused. A typed map in the content file gives every goal, stress test and warning code an entry or `none`, so a new code doesn't compile until someone chooses.
 
@@ -1619,6 +1619,8 @@ Entry 5's direction, and every "less", is reasoning until HW4's check. A mark sa
 *   **Entry 5:** compare each fixed order with one switch between orders at the best year. If no switch beats the best order by more than $1,000, the tag becomes "Could go either way".
 *   **Entry 6:** work out probate at the first death on assets owned by one person, with the rate in `config/`.
 *   **Entry 7:** work out by hand a non-registered account whose interest and dividends are taxed each year, for a bond-heavy and a stock-heavy mix, and compare with the planner's.
+
+**Result (2026-12-23):** entries 5, 6 and 7 keep their tags; entries 3 and 4 became "Could go either way". The figures are in [how_this_works_directions.md](../reviews/2026-12-23/how_this_works_directions.md).
 
 **Alternatives turned down by the author (2026-12-23):** fewer entries (nine); tags about goals overall, which mix three measures; a menu item or a tab of its own; links from the goals only.
 
@@ -3408,7 +3410,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | UX | Simpler screens, designed 2026-12-17, built 2026-12-22 ([decisions UX1 to UX12](#decisions-for-the-simpler-screens-ux-from-2026-12-17), [Stage UX files](#stage-ux-simpler-screens-files)): steps UX-1 to UX-6, tagged `stage-ux`; then a re-test with the testers | Step UX-1: this design's review (2026-12-17); steps UX-3 to UX-6: the author's approval of the look and the mockups in step UX-2 |
 | EV | Future plans, designed 2026-12-22 ([decisions EV1 to EV20](#decisions-for-future-plans-ev-from-2026-12-22), [Future plans (EV)](#future-plans-ev), [Stage EV files](#stage-ev-future-plans-files)): commits EV-1 to EV-7, tagged `stage-ev` | The author's go-ahead after this design's review (2026-12-22); before EV-3, the author's approval of the fifth reference plan; before EV-5, the author's approval of the Future plans mockup; before EV-6, the author's validation of `planning.stress.early_death_age` (value 70, decided 2026-12-22). Not gated on the G-UX13 re-test: the author chose to build Stage EV first, so the re-test covers Future plans too (2026-12-22) |
 | PU | Purchases that can't be paid, designed 2026-12-23 ([decisions PU1 to PU7](#decisions-for-purchases-that-cant-be-paid-pu-from-2026-12-23), [Stage PU files](#stage-pu-purchases-files)): commits PU-1 to PU-3, tagged `stage-pu` | The author's approval of this design; the author's approval of the rebuilt assets reference plan before PU-1 is committed. Built before the "How this works" page |
-| HW | The "How this works" page, designed 2026-12-23 ([decisions HW1 to HW11](#decisions-for-the-how-this-works-page-hw-from-2026-12-23), [Stage HW files](#stage-hw-how-this-works-files)): commits HW-1 to HW-4, to be tagged `stage-hw` | The author's approval of this design; the author's approval of every entry before anything is pushed |
+| HW | The "How this works" page, designed 2026-12-23 ([decisions HW1 to HW11](#decisions-for-the-how-this-works-page-hw-from-2026-12-23), [Stage HW files](#stage-hw-how-this-works-files)): commits HW-1 to HW-4, tagged `stage-hw` | The author's approval of this design; the author's approval of every entry before anything is pushed |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.
@@ -5003,7 +5005,7 @@ Designed and built 2026-12-23. Behaviour: [Purchases that can't be paid (PU)](#p
 
 #### Stage HW (How this works) files
 
-Designed 2026-12-23, not built. Behaviour: [How this works](#how-this-works-hw). Commits stay on this computer until HW-4's approval (HW10).
+Designed and built 2026-12-23. Behaviour: [How this works](#how-this-works-hw). Commits stayed on this computer until HW-4's approval (HW10).
 
 | Commit | What | Gate |
 |---|---|---|

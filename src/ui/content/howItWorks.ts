@@ -90,11 +90,11 @@ export const EVERY_PLAN: Entry[] = [
   },
   {
     id: 'spending_steps',
-    direction: 'less',
+    direction: 'either',
     title: 'Spending changes only in set steps',
     what: 'Spending drops twice after you retire, and again when one of you dies. Long-term care is there only if you add it.',
     why: 'I assumed people slow down as they age: travel and activities tend to fall off, so flat spending would overstate what most need. The starting percentages are my own estimate, and you can change them. After a death, one person needs roughly {planning.survivor_spending} of what a couple spends to live the same way.',
-    life: 'Less if your spending doesn’t slow down, or if you need care you didn’t enter.',
+    life: 'Less if your spending doesn’t slow down, or if you need care you didn’t enter. More if it slows down further.',
     single: {
       what: 'Spending drops twice after you retire. Long-term care is there only if you add it.',
       why: 'I assumed people slow down as they age: travel and activities tend to fall off, so flat spending would overstate what most need. The starting percentages are my own estimate, and you can change them.',
@@ -107,11 +107,11 @@ export const EVERY_PLAN: Entry[] = [
   },
   {
     id: 'cpp_entered',
-    direction: 'less',
+    direction: 'either',
     title: 'CPP is the figure you enter',
     what: 'The plan uses your estimate, or the average if you leave it blank, and adjusts it for your start age. It doesn’t lower it for stopping work early.',
     why: 'CPP depends on what you earned in every working year. Asking for all of that would make the planner much harder to fill in.',
-    life: 'Less if you stop work well before 65 and your estimate assumes you work until then.',
+    life: 'Less if you stop work well before 65 and your estimate assumes you work until then. More if you leave it blank and your CPP is above average.',
     decisions: ['O10'],
     proof: {
       file: 'tests/unit/planState.test.ts',

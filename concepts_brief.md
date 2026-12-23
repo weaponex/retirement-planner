@@ -557,7 +557,7 @@ Future plans is a view over one set of records, so nothing is stored twice and n
 - **Events skipped after a death, or a choice per event.** Rejected by author: they still happen.
 - **Limiting taxable money in to one-off amounts.** Rejected by author: O16 is closed, with an inflation option.
 
-### How this works (amendment, 2026-12-23; designed: Stage HW)
+### How this works (amendment, 2026-12-23; built: Stage HW)
 
 **The problem.** The app shows precise-looking results but nowhere says which of its shortcuts could change them, or why the author chose them. "About this planner" says what the tool is and isn't, and about 58 notes explain single fields. None of them says how far off a result could be, or in which direction.
 
