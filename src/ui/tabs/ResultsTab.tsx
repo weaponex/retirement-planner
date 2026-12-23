@@ -71,6 +71,7 @@ const CHARTS: { id: ChartId; label: string }[] = [
 /** The tab an input path is on. */
 function MissingList() {
   const missing = usePlan((s) => s.missing);
+  const inputs = usePlan((s) => s.inputs);
   const setView = usePlan((s) => s.setView);
   return (
     <section className="card">
@@ -78,7 +79,11 @@ function MissingList() {
       <ul className="missing">
         {missing.map((m) => (
           <li key={m.path}>
-            <button type="button" className="link" onClick={() => setView(tabFor(m.path), m.path)}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => setView(tabFor(m.path, inputs), m.path)}
+            >
               {m.message}
             </button>
           </li>

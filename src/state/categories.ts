@@ -35,12 +35,12 @@ export const CATEGORY_GROUPS: readonly CategoryGroup[] = [
     name: 'Insurance and banking',
     categories: [
       { id: 'home_auto_insurance', name: 'Home and auto insurance' },
-      // Premiums go on a policy in Future plans (Stage EV, EV13); an old amount stays and shows.
+      // Premiums go on a policy, further down Spending (EV13, EV21); an old amount stays and shows.
       {
         id: 'life_insurance',
         name: 'Life insurance',
         hiddenAtZero: true,
-        notice: 'Premiums now go on the policy in Future plans.',
+        notice: 'Premiums now go with the policy, under Life insurance below.',
       },
       { id: 'disability_insurance', name: 'Disability insurance' },
       { id: 'bank_fees', name: 'Bank fees' },

@@ -1,7 +1,7 @@
 // Future plans (design: Future plans (EV), Screens; Stage EV; the approved
 // mockup docs/designs/mockups/ux/future-plans.html, EV18): one timeline of
-// what the plan expects to happen later, grouped by year, with life insurance
-// in an "Ongoing" strip above it. Each card opens its editor in a side sheet (a
+// what the plan expects to happen later, grouped by year (life insurance is on
+// Spending, EV21). Each card opens its editor in a side sheet (a
 // bottom sheet on a phone); "+ Add a future plan" opens one grouped menu. A
 // purchase, an inheritance of property, and a sale or downsize live on the
 // property itself (EV2); the other kinds are `futureEvents`.
@@ -19,6 +19,7 @@ import { TextInput } from '../inputs/Field';
 import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
 import { TimingInput } from '../inputs/TimingInput';
 import { Sheet, ToneIcon as Icon, type Tone } from '../EditorSheet';
+import { AlsoIn } from './AlsoIn';
 import { AssetEditor, KIND_LABELS, Selling, useBuyNextHome, withoutSteps } from './PropertyEditor';
 import {
   saleComesFirst,
@@ -31,8 +32,10 @@ import { todayIn } from '../config';
 import { leftOutPart } from '../results/leftOut';
 
 type Asset = PlanDraft['ownedAssets'][number];
-type FutureEvent = NonNullable<PlanDraft['futureEvents']>[number];
-const NO_EVENTS: FutureEvent[] = [];
+type AnyEvent = NonNullable<PlanDraft['futureEvents']>[number];
+/** Everything but a life insurance policy, which is on Spending (EV21). */
+type FutureEvent = Exclude<AnyEvent, { kind: 'life_insurance' }>;
+const NO_EVENTS: AnyEvent[] = [];
 
 /** What a card opens: a Future plans event, or a property's purchase, inheritance, or what happens to it later. */
 type Target = { eventId: string } | { assetId: string; part: 'acquire' | 'sell' };
@@ -48,10 +51,9 @@ interface Card {
   amountNote?: string | undefined;
 }
 
-const KIND_TITLES: Record<FutureEventKind, string> = {
+const KIND_TITLES: Record<Exclude<FutureEventKind, 'life_insurance'>, string> = {
   renovation: 'Renovate',
   inheritance_cash: 'Inheritance',
-  life_insurance: 'Life insurance',
   extra_cost: 'Extra cost',
   extra_money_in: 'Money in',
 };
@@ -228,62 +230,6 @@ function useProblems(): { leftOut: Map<string, number>; noYear: Set<string> } {
   return { leftOut, noYear };
 }
 
-/** "Also in": copy what is open to other scenarios (EV16). */
-function AlsoIn({ what }: { what: { eventId: string } | { assetId: string } }) {
-  const scenarios = usePlan((s) => s.scenarios);
-  const open = usePlan((s) => s.openScenarioId);
-  const draft = usePlan((s) => s.inputs);
-  const copy = usePlan((s) => s.copyToScenarios);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [refused, setRefused] = useState<{ scenarioId: string; why: string }[]>([]);
-  const others = scenarios.filter((e) => e.id !== open);
-  if (others.length === 0) return null;
-  const mine =
-    'eventId' in what
-      ? (draft.futureEvents ?? []).find((x) => x.id === what.eventId)
-      : (draft.ownedAssets ?? []).find((x) => x.id === what.assetId);
-  const stateIn = (inputs: PlanDraft) => {
-    const theirs =
-      'eventId' in what
-        ? (inputs.futureEvents ?? []).find((x) => x.id === what.eventId)
-        : (inputs.ownedAssets ?? []).find((x) => x.id === what.assetId);
-    if (!theirs) return "doesn't have it";
-    return JSON.stringify(theirs) === JSON.stringify(mine) ? 'has it' : 'has a different version';
-  };
-  return (
-    <FormSection title="Also in" side="Copies it as it is now">
-      {others.map((e) => (
-        <label key={e.id} className="fp-also-row">
-          <input
-            type="checkbox"
-            checked={picked.includes(e.id)}
-            onChange={(ev) =>
-              setPicked(ev.target.checked ? [...picked, e.id] : picked.filter((x) => x !== e.id))
-            }
-          />
-          {e.name || 'Scenario'}
-          <span className="note">
-            · {refused.find((r) => r.scenarioId === e.id)?.why ?? stateIn(e.inputs)}
-          </span>
-        </label>
-      ))}
-      <div>
-        <button
-          type="button"
-          className="btn"
-          disabled={picked.length === 0}
-          onClick={() => {
-            setRefused(copy(what, picked));
-            setPicked([]);
-          }}
-        >
-          Copy
-        </button>
-      </div>
-    </FormSection>
-  );
-}
-
 const IN_TODAYS = 'In today’s dollars';
 
 type Repeating = Extract<FutureEvent, { repeat?: unknown }>;
@@ -383,8 +329,6 @@ function EventFields({ e }: { e: FutureEvent }) {
           </FormSection>
         </>
       );
-    case 'life_insurance':
-      return <PolicyFields e={e} />;
     case 'extra_cost':
       return (
         <>
@@ -431,58 +375,7 @@ function EventFields({ e }: { e: FutureEvent }) {
   }
 }
 
-function PolicyFields({ e }: { e: Extract<FutureEvent, { kind: 'life_insurance' }> }) {
-  const setInput = usePlan((s) => s.setInput);
-  const clearInput = usePlan((s) => s.clearInput);
-  const names = [useSpouseName(0), useSpouseName(1)];
-  const single = usePlan((s) => s.inputs.spouses.length === 1);
-  const p = `futureEvents.${e.id}`;
-  const term = e.endAge !== undefined;
-  return (
-    <>
-      <FormSection
-        title="The policy"
-        info="Tax-free, to the survivor; with no survivor, to a named beneficiary outside probate."
-      >
-        {!single && (
-          <SelectRow
-            label="Insured"
-            options={[
-              { value: '0', label: names[0]! },
-              { value: '1', label: names[1]! },
-              { value: 'joint_first', label: 'Both, first death' },
-              { value: 'joint_second', label: 'Both, second death' },
-            ]}
-            value={String(e.insured)}
-            onChange={(v) => setInput(`${p}.insured`, v === '0' || v === '1' ? Number(v) : v)}
-          />
-        )}
-        <CurrencyInput
-          path={`${p}.amount`}
-          label="Pays"
-          info="As on the policy: it doesn’t rise with inflation."
-        />
-        <ChoiceRow
-          label="Lasts"
-          options={[
-            { value: 'term', label: 'To an age' },
-            { value: 'life', label: 'For life' },
-          ]}
-          value={term ? 'term' : 'life'}
-          onChange={(v) =>
-            v === 'life' ? clearInput(`${p}.endAge`) : !term && setInput(`${p}.endAge`, null)
-          }
-        />
-        {term && <AgeInput path={`${p}.endAge`} label="Ends at age" />}
-      </FormSection>
-      <FormSection title="What it costs">
-        <CurrencyInput path={`${p}.premiumYear`} label="Premium" suffix="/ year" />
-      </FormSection>
-    </>
-  );
-}
-
-/** The grouped Add menu (the mockup): property, money in, money out, insurance. */
+/** The grouped Add menu (the mockup): property, money in, money out. */
 function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState<'buy' | 'inherit' | 'sell' | undefined>();
@@ -627,16 +520,6 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
             <Icon tone="out" />
             Extra cost
           </button>
-          <div className="fp-menu-group">Insurance</div>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={fullEvents}
-            onClick={() => event('life_insurance')}
-          >
-            <Icon tone="ins" />
-            Life insurance
-          </button>
         </div>
       )}
     </div>
@@ -701,13 +584,6 @@ function cardSummary(c: Card | undefined): string | undefined {
   return parts.filter((x) => x !== undefined && x !== '—').join(' · ');
 }
 
-function eventSummary(e: FutureEvent, cards: Card[], names: string[]): string | undefined {
-  if (e.kind !== 'life_insurance') return cardSummary(cards.find((c) => c.key === e.id));
-  const who = typeof e.insured === 'number' ? names[e.insured] : 'both of you';
-  const pays = e.amount === null ? '' : `${dollars(e.amount)} `;
-  return `On ${who} · ${pays}${e.endAge ? `to age ${e.endAge}` : 'for life'}`;
-}
-
 export function FuturePlansTab() {
   const draft = usePlan((s) => s.inputs);
   const removeEvent = usePlan((s) => s.removeFutureEvent);
@@ -730,7 +606,6 @@ export function FuturePlansTab() {
   }, [focus]);
   const cards = cardsOf(draft, names);
   const noHome = unansweredHome(draft);
-  const policies = (draft.futureEvents ?? []).filter((e) => e.kind === 'life_insurance');
   const years = [...new Set(cards.map((c) => c.year))].sort(
     (a, b) => (a ?? -Infinity) - (b ?? -Infinity),
   );
@@ -743,7 +618,9 @@ export function FuturePlansTab() {
           .join(' · ');
   const openEvent =
     target && 'eventId' in target
-      ? (draft.futureEvents ?? []).find((e) => e.id === target.eventId)
+      ? (draft.futureEvents ?? []).find(
+          (e): e is FutureEvent => e.id === target.eventId && e.kind !== 'life_insurance',
+        )
       : undefined;
   const openAsset =
     target && 'assetId' in target
@@ -770,28 +647,7 @@ export function FuturePlansTab() {
           <AddMenu onAdded={setTarget} />
         </div>
         {noHome && <NoHomeNotice home={noHome} open={setTarget} />}
-        {policies.map((e) => (
-          <button
-            type="button"
-            key={e.id}
-            className="fp-ongoing"
-            data-path={`futureEvents.${e.id}`}
-            onClick={() => setTarget({ eventId: e.id })}
-          >
-            <Icon tone="ins" />
-            <span className="fp-card-text">
-              <span className="fp-label">Ongoing</span>
-              <b>
-                Life insurance on {typeof e.insured === 'number' ? names[e.insured] : 'both of you'}
-              </b>
-              <span className="note">
-                {e.endAge ? `Term to ${e.endAge}` : 'Permanent'} · {dollars(e.premiumYear)} a year
-              </span>
-            </span>
-            <span className="fp-amount">{dollars(e.amount)}</span>
-          </button>
-        ))}
-        {cards.length === 0 && policies.length === 0 && (
+        {cards.length === 0 && (
           <p className="note">
             Nothing planned yet. Add a purchase, a sale, a renovation, an inheritance or other money
             in or out.
@@ -842,15 +698,9 @@ export function FuturePlansTab() {
       {openEvent && (
         <Sheet
           title={KIND_TITLES[openEvent.kind]}
-          subtitle={eventSummary(openEvent, cards, names)}
+          subtitle={cardSummary(cards.find((c) => c.key === openEvent.id))}
           tone={
-            openEvent.kind === 'renovation'
-              ? 'p'
-              : openEvent.kind === 'extra_cost'
-                ? 'out'
-                : openEvent.kind === 'life_insurance'
-                  ? 'ins'
-                  : 'in'
+            openEvent.kind === 'renovation' ? 'p' : openEvent.kind === 'extra_cost' ? 'out' : 'in'
           }
           onClose={() => setTarget(undefined)}
           onRemove={() => {

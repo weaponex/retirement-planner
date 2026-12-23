@@ -299,6 +299,8 @@ function HouseholdSwitch() {
   const setHousehold = usePlan((st) => st.setHousehold);
   const setView = usePlan((st) => st.setView);
   const openScenario = usePlan((st) => st.openScenario);
+  const inputs = usePlan((st) => st.inputs);
+  const saved = usePlan((st) => st.scenarios);
   const many = usePlan((st) => st.scenarios.length >= 2);
   const [blocks, setBlocks] = useState<HouseholdBlock[]>([]);
   const [confirm, setConfirm] = useState(false);
@@ -338,7 +340,8 @@ function HouseholdSwitch() {
                   onClick={() => {
                     // A block in another scenario opens that scenario first (SC3).
                     if (b.scenarioId) openScenario(b.scenarioId);
-                    setView(tabFor(b.path), b.path);
+                    const theirs = saved.find((e) => e.id === b.scenarioId)?.inputs ?? inputs;
+                    setView(tabFor(b.path, theirs), b.path);
                   }}
                 >
                   {b.label}

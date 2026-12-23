@@ -121,7 +121,7 @@ const EVENT_FIELDS: Record<string, string> = {
   amountToday: 'amount',
   recipient: 'for whom',
   insured: 'insured',
-  amount: 'pays',
+  amount: 'benefit',
   premiumYear: 'premium',
   endAge: 'ends at age',
   name: 'name',
@@ -258,7 +258,11 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
 export function tabFor(path: string, draft?: PlanDraft): TabId {
   // Future plans (Stage EV, EV2): its events, every purchase, inheritance, sale and downsize,
   // and every field of a property bought or inherited later.
-  if (path.startsWith('futureEvents')) return 'future';
+  // A life insurance policy is on Spending (EV21).
+  if (path.startsWith('futureEvents')) {
+    const item = path.split('.').slice(0, 2).join('.');
+    return draft && getAt(draft, `${item}.kind`) === 'life_insurance' ? 'spending' : 'future';
+  }
   const asset = /^ownedAssets\.([^.]+)(?:\.(.+))?$/.exec(path);
   if (asset) {
     const field = asset[2] ?? '';

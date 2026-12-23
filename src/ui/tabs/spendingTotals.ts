@@ -12,6 +12,7 @@ import { loanMonthlyRate, monthsLeft } from '../../engine/assets/mortgage';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
 import { leavesHome } from '../../state/homeSteps';
+import { premiumsIn } from '../../state/policies';
 
 const MONTHS = 12;
 type Spending = PlanDraft['spending'];
@@ -94,6 +95,8 @@ export interface StageTotal {
   assetTotal: number;
   /** Rent for a place to live, once a home is left and none is held (HC5). */
   housingRent: number;
+  /** Life insurance premiums due at the stage's start (EV21). */
+  premiums: number;
   /** Long-term care costs a month (the Care stages only, C6), for everyone in care. */
   care: number;
   total: number;
@@ -478,6 +481,7 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
     // Nobody pays rent while everyone living is in care.
     const someoneHome = !careAt || careAt.atHome.length > 0;
     const housingRent = year !== null && someoneHome ? housingRentIn(draft, year, careYear) : 0;
+    const premiums = year === null ? 0 : premiumsIn(draft, year) / MONTHS;
     return {
       id,
       name,
@@ -488,8 +492,9 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
       assets,
       assetTotal,
       housingRent,
+      premiums,
       care,
-      total: living + assetTotal + housingRent + care,
+      total: living + assetTotal + housingRent + premiums + care,
     };
   });
 }

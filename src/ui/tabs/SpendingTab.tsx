@@ -1,7 +1,7 @@
 // Spending (design: Screens, Spending tab; UX18): monthly after-tax spending by
 // category or as one total, and the stages from before retirement to the later
 // years; the total of every stage's spending, living costs and asset costs
-// together; and care at the end of life (Stage C).
+// together; care at the end of life (Stage C); and life insurance (EV21).
 import { useState } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { CATEGORY_GROUPS } from '../../state/categories';
@@ -23,6 +23,7 @@ import {
   stageSpans,
 } from './spendingTotals';
 import { FullScreenEditor, usePhone } from '../phone';
+import { LifeInsuranceSection } from './LifeInsurance';
 
 const MONTHS = 12;
 type Spending = PlanDraft['spending'];
@@ -421,6 +422,7 @@ export function SpendingTab() {
       </section>
       <TotalSpending />
       <CareSection />
+      <LifeInsuranceSection />
     </div>
   );
 }
@@ -581,7 +583,8 @@ function TotalSpending() {
           Total spending
         </h2>
         <p className="card-sub">
-          Living costs plus the costs of your home and other assets, a month in today’s dollars.
+          Living costs, life insurance, and the costs of your home and other assets, a month in
+          today’s dollars.
         </p>
       </div>
       <StageTiles />
@@ -670,6 +673,16 @@ function TotalSpending() {
                     {stages.map((st) => (
                       <td key={st.id} className="num">
                         {cell(st.housingRent)}
+                      </td>
+                    ))}
+                  </tr>
+                )}
+                {stages.some((st) => st.premiums > 0) && (
+                  <tr className="spend-head">
+                    <th scope="row">Life insurance premiums</th>
+                    {stages.map((st) => (
+                      <td key={st.id} className="num">
+                        {cell(st.premiums)}
                       </td>
                     ))}
                   </tr>

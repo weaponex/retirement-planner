@@ -544,62 +544,80 @@ function normalizeAssets(
   return { ownedAssets, assetEvents: events };
 }
 
+/** What a policy's years depend on: each person's birth and planned death. */
+export type PolicyLives = Pick<
+  PlanInputs['spouses'][number],
+  'birthYear' | 'birthMonth' | 'lifeExpectancyTarget'
+>;
+
 /**
- * A life insurance policy's premiums and payout (EV6, EV9, EV10). Premiums are
- * paid from the plan start while the policy is in force: while the insured is
- * alive (both, on a joint first-death policy; either, on a second-death
- * policy), death year included, and in the years before the one in which the
- * insured (the older spouse on a joint policy) reaches the end age. The payout
- * is in the insured's death year if the policy is still in force then: to the
+ * When a life insurance policy is paid for and pays (EV9, EV10). Premiums are
+ * due while the policy is in force: while the insured is alive (both, on a
+ * joint first-death policy; either, on a second-death policy), death year
+ * included, and in the years before the one in which the insured (the older
+ * spouse on a joint policy) reaches the end age (`endYear`). The payout is in
+ * the insured's death year if the policy is still in force then: to the
  * survivor, or else to a named beneficiary outside probate.
  */
+export function policyTerm(
+  e: { insured: 0 | 1 | 'joint_first' | 'joint_second'; endAge?: number | null | undefined },
+  sp: readonly PolicyLives[],
+): {
+  lastPremiumYear: number;
+  endYear: number;
+  payoutYear: number;
+  pays: boolean;
+  recipient: Owner | 'beneficiary';
+} {
+  const deathYear = sp.map((s) => s.birthYear + s.lifeExpectancyTarget);
+  const couple = sp.length === 2;
+  const older: Owner =
+    couple &&
+    (sp[1]!.birthYear < sp[0]!.birthYear ||
+      (sp[1]!.birthYear === sp[0]!.birthYear && sp[1]!.birthMonth < sp[0]!.birthMonth))
+      ? 1
+      : 0;
+  const first = Math.min(...deathYear);
+  const second = Math.max(...deathYear);
+  const endAgeOf: Owner = typeof e.insured === 'number' ? e.insured : older;
+  const endYear = sp[endAgeOf]!.birthYear + (e.endAge ?? Infinity);
+  const payoutYear =
+    e.insured === 'joint_first'
+      ? first
+      : e.insured === 'joint_second'
+        ? second
+        : deathYear[e.insured]!;
+  let recipient: Owner | 'beneficiary' = 'beneficiary';
+  if (e.insured === 'joint_first') {
+    if (couple && first < second) recipient = deathYear[1]! < deathYear[0]! ? 0 : 1;
+  } else if (e.insured !== 'joint_second') {
+    const other: Owner = e.insured === 0 ? 1 : 0;
+    if (couple && deathYear[other]! > payoutYear) recipient = other;
+  }
+  return {
+    lastPremiumYear: Math.min(payoutYear, endYear - 1),
+    endYear,
+    payoutYear,
+    pays: payoutYear < endYear,
+    recipient,
+  };
+}
+
+/** A life insurance policy's premiums, from the plan start, and its payout (EV6, EV9, EV10). */
 function policyEvents(
   e: Extract<FutureEventInput, { kind: 'life_insurance' }>,
   base: { eventId: string; listIndex: number },
   inputs: PlanInputs,
 ): CashEvent[] {
-  const sp = inputs.spouses;
-  const deathYear = sp.map((s) => s.birthYear + s.lifeExpectancyTarget);
-  const couple = sp.length === 2;
-  const older: Owner =
-    couple &&
-    (sp[1]!.birthYear < sp[0].birthYear ||
-      (sp[1]!.birthYear === sp[0].birthYear && sp[1]!.birthMonth < sp[0].birthMonth))
-      ? 1
-      : 0;
-  const firstDeathYear = Math.min(...deathYear);
-  const secondDeathYear = Math.max(...deathYear);
-  const firstDead: Owner = couple && deathYear[1]! < deathYear[0]! ? 1 : 0;
-  const endAgeOf: Owner = typeof e.insured === 'number' ? e.insured : older;
-  const endAge = e.endAge ?? Infinity;
-  const ageIn = (year: number) => year - sp[endAgeOf]!.birthYear;
-  const lastPremium =
-    e.insured === 'joint_first'
-      ? firstDeathYear
-      : e.insured === 'joint_second'
-        ? secondDeathYear
-        : deathYear[e.insured]!;
+  const t = policyTerm(e, inputs.spouses);
   const out: CashEvent[] = [];
-  for (let year = inputs.planStartYear; year <= lastPremium && ageIn(year) < endAge; year++) {
+  for (let year = inputs.planStartYear; year <= t.lastPremiumYear; year++) {
     out.push({ ...base, year, kind: 'premium', amountNom: e.premiumYear, policyId: e.id });
   }
-  let year: number;
-  let recipient: Owner | 'beneficiary';
-  if (e.insured === 'joint_first') {
-    year = firstDeathYear;
-    recipient =
-      couple && firstDeathYear < secondDeathYear ? (firstDead === 0 ? 1 : 0) : 'beneficiary';
-  } else if (e.insured === 'joint_second') {
-    year = secondDeathYear;
-    recipient = 'beneficiary';
-  } else {
-    const i = e.insured;
-    const other: Owner = i === 0 ? 1 : 0;
-    year = deathYear[i]!;
-    recipient = couple && deathYear[other]! > deathYear[i]! ? other : 'beneficiary';
-  }
-  if (ageIn(year) < endAge)
+  if (t.pays) {
+    const { payoutYear: year, recipient } = t;
     out.push({ ...base, year, kind: 'payout', amountNom: e.amount, recipient });
+  }
   return out;
 }
 

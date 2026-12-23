@@ -159,12 +159,16 @@ describe('Future plans tab', () => {
     ).toBeTruthy();
   });
 
-  it('keeps life insurance in the Ongoing strip', () => {
-    renderApp(completePlan());
+  it('leaves life insurance to Spending (EV21)', () => {
+    renderApp(
+      setAt(completePlan(), 'futureEvents', [
+        { id: 'ev-1', kind: 'life_insurance', insured: 0, amount: 1_000, premiumYear: 10 },
+      ]),
+    );
     nav('Future plans');
-    add('Life insurance');
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.getByText('Ongoing')).toBeTruthy();
+    expect(screen.getByText(/Nothing planned yet/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
+    expect(screen.queryByRole('menuitem', { name: 'Life insurance' })).toBeNull();
   });
 });
 

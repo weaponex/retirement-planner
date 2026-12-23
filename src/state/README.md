@@ -122,5 +122,6 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
   scenarios); `newFutureEvent` makes one. The store's `addFutureEvent`, `removeFutureEvent` and
   `copyToScenarios` (EV16, which refuses a scenario with no room or without the property).
 - `tabFor(path, draft)` sends events, purchases, inheritances, sales, downsizes and every field
-  of a property not owned now to the Future plans tab (EV2).
+  of a property not owned now to the Future plans tab (EV2); a life insurance policy goes to
+  Spending (EV21), so pass the draft.
 - The sample plan has a renovation, an inheritance and a term policy on Alex.

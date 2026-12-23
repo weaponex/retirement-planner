@@ -4143,7 +4143,6 @@ input.switch:checked::after {
   background: var(--fp-ins-bg);
   color: var(--fp-ins-ink);
 }
-.fp-ongoing,
 .fp-card {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -4159,21 +4158,62 @@ input.switch:checked::after {
   border-radius: var(--radius);
   cursor: pointer;
 }
-.fp-ongoing:hover,
 .fp-card:hover {
   border-color: var(--primary);
+}
+/* Life insurance on Spending (EV21). */
+.policy {
+  display: grid;
+  grid-template-columns: auto 1.5fr 1fr 1fr auto;
+  gap: 4px 16px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.policy .note {
+  display: block;
+}
+.policy-amount {
+  font-size: var(--size-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.policy-benefit {
+  color: var(--fp-in-ink);
+}
+.policy-line {
+  margin: 8px 2px 0;
+}
+.policy-monthly {
+  margin: 0;
+  text-align: right;
+}
+.policy-meaning {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--chip-bg);
+  font-size: var(--size-body);
+}
+@media (max-width: 760px) {
+  .policy {
+    grid-template-columns: auto 1fr 1fr;
+  }
+  .policy-name {
+    grid-column: 2 / -1;
+  }
+  .policy-pay,
+  .policy > .link {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 .fp-card-text {
   display: grid;
   gap: 1px;
   min-width: 0;
-}
-.fp-label {
-  font-size: var(--size-small);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted-foreground);
 }
 .fp-amount {
   text-align: right;

@@ -113,10 +113,12 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 
 ## Future plans (Stage EV)
 
-- `tabs/FuturePlansTab.tsx`: the timeline by year (life insurance in an Ongoing strip), the
+- `tabs/FuturePlansTab.tsx`: the timeline by year, the
   grouped Add menu and the editor sheet (a bottom sheet on a phone), from the approved mockup
   `docs/designs/mockups/ux/future-plans.html` (EV18). `inputs/TimingInput.tsx`: a year or a
   spouse's age, for every timing.
+- `tabs/LifeInsurance.tsx`: the policies, on Spending (EV21), with their wording and yearly
+  premiums from `src/state/policies.ts`. `tabs/AlsoIn.tsx`: copying to other scenarios (EV16).
 - Assets lists only what is owned now; its form is shared (`AssetEditor`, `Selling` in
   `tabs/PropertyEditor.tsx`).
 - Results: event lines in the breakdown and chart, a life insurance bar in the Estate chart,

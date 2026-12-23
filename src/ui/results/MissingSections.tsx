@@ -11,14 +11,15 @@ const TAB_NAMES = TAB_LABELS;
 export function MissingSections({ what }: { what: string }) {
   const missing = usePlan((s) => s.missing);
   const setView = usePlan((s) => s.setView);
+  const inputs = usePlan((s) => s.inputs);
   const byTab = useMemo(() => {
     const groups = new Map<TabId, typeof missing>();
     for (const m of missing) {
-      const t = tabFor(m.path);
+      const t = tabFor(m.path, inputs);
       groups.set(t, [...(groups.get(t) ?? []), m]);
     }
     return [...groups.entries()];
-  }, [missing]);
+  }, [missing, inputs]);
   if (byTab.length === 0) return <p className="note">Working out the plan…</p>;
   return (
     <div className="missing-sections" role="note">
