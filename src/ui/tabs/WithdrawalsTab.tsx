@@ -268,7 +268,7 @@ function LearnMore({
           {t.blocks.map((b) => (
             <div key={b.h}>
               <p className="block-h">{b.h}</p>
-              <p style={{ fontSize: 13 }}>{b.t}</p>
+              <p style={{ fontSize: 'var(--size-body)' }}>{b.t}</p>
             </div>
           ))}
         </div>

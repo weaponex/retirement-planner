@@ -233,7 +233,7 @@ export function EstateWaterfall({ steps, goal }: { steps: WaterfallStep[]; goal:
           <LabelList
             dataKey="label"
             position="top"
-            style={{ fontSize: phone ? 11 : 12, fontWeight: 600, fill: 'var(--ink)' }}
+            style={{ fontSize: 11, fontWeight: 600, fill: 'var(--ink)' }}
           />
         </Bar>
         {goal > 0 && (

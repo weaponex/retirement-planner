@@ -1036,7 +1036,7 @@ function EditLink({ ruleKey, label = 'Edit' }: { ruleKey: string; label?: string
     <button
       type="button"
       className="link"
-      style={{ fontSize: 13, fontWeight: 400 }}
+      style={{ fontSize: 'var(--size-body)', fontWeight: 400 }}
       onClick={() => setView('settings', ruleKey)}
     >
       {label}

@@ -77,4 +77,27 @@ describe('named colours and fonts (UX3)', () => {
     }
     expect([...used].filter((u) => !defined.has(u))).toEqual([]);
   });
+
+  it('uses only the named text sizes (UX16); chart drawings label at 11 pixels', () => {
+    const found: string[] = [];
+    for (const path of files(UI)) {
+      const rel = relative(UI, path).replace(/\\/g, '/');
+      if (EXEMPT.has(rel)) continue;
+      readFileSync(path, 'utf8')
+        .split('\n')
+        .forEach((line, n) => {
+          const css = /(?<![\w-])font-size:\s*([^;]+)/.exec(line);
+          const jsx = /fontSize(?::\s*|=)["'{]*([^"'},\s]+)/.exec(line);
+          const size = path.endsWith('.css') ? css?.[1] : jsx?.[1];
+          if (!size || /^var\(--size-[a-z]+\)$|^inherit$/.test(size)) return;
+          if (rel.startsWith('charts/') && size === '11') return;
+          found.push(`${rel}:${n + 1} ${size}`);
+        });
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('stops a phone from enlarging some text and not other text', () => {
+    expect(readFileSync(join(UI, 'styles.css'), 'utf8')).toMatch(/-webkit-text-size-adjust: 100%/);
+  });
 });
