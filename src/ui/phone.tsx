@@ -6,26 +6,33 @@ import { createPortal } from 'react-dom';
 
 export const PHONE_QUERY = '(max-width: 760px)';
 
-function phoneQuery(): MediaQueryList | undefined {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(PHONE_QUERY)
-    : undefined;
+/** Beside the menu, two people's columns and their labels need more than this (IF5). */
+export const ONE_PERSON_QUERY = '(max-width: 1020px)';
+
+/** Follows a media query. False where the width is unknown (tests, Node). */
+function mediaHook(query: string): () => boolean {
+  const list = (): MediaQueryList | undefined =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(query)
+      : undefined;
+  const subscribe = (onChange: () => void) => {
+    const q = list();
+    q?.addEventListener('change', onChange);
+    return () => q?.removeEventListener('change', onChange);
+  };
+  return () =>
+    useSyncExternalStore(
+      subscribe,
+      () => list()?.matches ?? false,
+      () => false,
+    );
 }
 
-function subscribe(onChange: () => void): () => void {
-  const q = phoneQuery();
-  q?.addEventListener('change', onChange);
-  return () => q?.removeEventListener('change', onChange);
-}
+/** True on a screen narrower than a tablet. */
+export const usePhone = mediaHook(PHONE_QUERY);
 
-/** True on a screen narrower than a tablet. False where the width is unknown (tests, Node). */
-export function usePhone(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => phoneQuery()?.matches ?? false,
-    () => false,
-  );
-}
+/** True where Household has room for one person's column only: a phone or a small tablet. */
+export const useOnePersonWide = mediaHook(ONE_PERSON_QUERY);
 
 /**
  * What a layer that fills the screen needs: the page under it doesn't scroll,

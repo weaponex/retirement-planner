@@ -7,14 +7,14 @@ import { loadConfig } from '../../src/engine/config/load';
 import { samplePlan } from '../../src/state/samplePlan';
 import { RUN_DELAY_MS } from '../../src/state/store';
 import { moneyCompact } from '../../src/ui/results/ResultsBar';
-import { PHONE_QUERY } from '../../src/ui/phone';
+import { ONE_PERSON_QUERY, PHONE_QUERY } from '../../src/ui/phone';
 import { completePlan, TODAY } from './helpers/draftPlan';
 import { renderApp } from './helpers/renderApp';
 
 /** Makes the phone media query match, as on a screen under 760 pixels wide. */
 function asPhone(matches = true) {
   window.matchMedia = ((query: string) => ({
-    matches: query === PHONE_QUERY ? matches : false,
+    matches: query === PHONE_QUERY || query === ONE_PERSON_QUERY ? matches : false,
     media: query,
     addEventListener() {},
     removeEventListener() {},

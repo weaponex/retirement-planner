@@ -24,7 +24,7 @@ import { useSelectOnTab } from '../inputs/useSelectOnTab';
 import { useSpouseName } from '../common';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { LifeExpectancyPicker, RetirementAgePicker } from '../inputs/AgePicker';
-import { usePhone } from '../phone';
+import { useOnePersonWide, usePhone } from '../phone';
 
 const MONTHS = [
   'January',
@@ -418,7 +418,7 @@ function SurvivorIncome() {
 
 export function HouseholdTab() {
   const single = usePlan((st) => st.inputs.spouses.length === 1);
-  const phone = usePhone();
+  const narrow = useOnePersonWide();
   const [open, setOpen] = useState<0 | 1>(0);
   const names = [useSpouseName(0), useSpouseName(1)];
   // A link to the other spouse's field shows them.
@@ -427,11 +427,11 @@ export function HouseholdTab() {
     const m = focus ? /^spouses.([01])./.exec(focus) : null;
     if (m) setOpen(Number(m[1]) as 0 | 1);
   }, [focus]);
-  // A phone has room for one person at a time.
-  const one = single || phone;
+  // A phone or a small tablet has room for one person at a time.
+  const one = single || narrow;
   return (
     <div className="content">
-      {phone && !single && (
+      {narrow && !single && (
         <SegmentedChoice
           legend="Whose details"
           hideLegend
