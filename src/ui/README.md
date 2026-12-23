@@ -99,3 +99,16 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 
 - Run: `npm run typecheck && npm run lint && npm test`
 - Unit tests: `tests/unit/ui.test.tsx`; journeys: `tests/e2e/*.spec.ts`
+
+## Future plans (Stage EV)
+
+- `tabs/FuturePlansTab.tsx`: the timeline by year (life insurance in an Ongoing strip), the
+  grouped Add menu and the editor sheet (a bottom sheet on a phone), from the approved mockup
+  `docs/designs/mockups/ux/future-plans.html` (EV18). `inputs/TimingInput.tsx`: a year or a
+  spouse's age, for every timing.
+- Assets lists only what is owned now; its editor is shared (`AssetEditor`, `Selling`).
+- Results: event lines in the breakdown and chart, a life insurance bar in the Estate chart,
+  event-year markers (`chartMarkers`), the Goal 1 line naming the event behind a short year, and
+  the Early death test in Goal 3 and its chart tab.
+- `export/auditWorkbook.ts`: the Future plans sheet and the Year by year columns for premiums and
+  the two lines outside the totals.

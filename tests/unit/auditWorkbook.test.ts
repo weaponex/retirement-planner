@@ -1,5 +1,7 @@
 // The audit workbook (A17): the .xlsx writer, and the sheets' numbers against
 // the engine's rows and the screens' rows.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/engine/config/load';
 import { runPlan } from '../../src/engine/index';
@@ -335,5 +337,43 @@ describe('the audit workbook without borrowing', () => {
     const src = auditSource(inputs, result, ['Dana', 'Sam'], { appVersion: 'test', now: TODAY });
     const assets = auditSheets(src).find((s) => s.name === SHEETS.assets)!;
     expect(header(assets)).not.toContain('Drawn');
+  });
+});
+
+describe('the audit workbook with future plans (Stage EV)', () => {
+  const plan = JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '..', 'fixtures', 'reference-plan-events', 'inputs.json'),
+      'utf8',
+    ),
+  ) as PlanInputs;
+  const result = runPlan(plan, { revision: 1, appVersion: 'test', today: TODAY });
+  const sheets = auditSheets(
+    auditSource(plan, result, ['Alex', 'Jordan'], { appVersion: 'test', now: TODAY }),
+  );
+  const sheet = (name: string) => sheets.find((s) => s.name === name)!;
+
+  it('balances every year and works out the need with premiums', () => {
+    const years = sheet(SHEETS.years);
+    const rows = years.rows.slice(1, 1 + result.plan.rows.length);
+    const [i, s, o, need, again, left] = [
+      'Total in',
+      'Not covered (shortfall)',
+      'Total out',
+      'Spending need',
+      'Spending need, worked out here',
+      'Left out, can’t be paid (not in the totals)',
+    ].map((n) => col(years, n));
+    rows.forEach((r) => {
+      expect(value(r[i!]) + value(r[s!]) - value(r[o!])).toBeCloseTo(0, 4);
+      expect(value(r[again!])).toBeCloseTo(value(r[need!]), 4);
+    });
+    expect(rows.some((r) => value(r[left!]) > 0)).toBe(true);
+  });
+
+  it('lists each year’s events on the Future plans sheet', () => {
+    const events = sheet(SHEETS.events);
+    expect(events.rows.length).toBeGreaterThan(5);
+    expect(header(events)).toContain('Left out, can’t be paid');
   });
 });

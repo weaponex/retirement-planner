@@ -54,6 +54,7 @@ export const SHEETS = {
   gis: 'GIS',
   assets: 'Assets',
   estate: 'Estate',
+  events: 'Future plans',
   inputs: 'Inputs',
   rules: 'Rules',
 } as const;
@@ -108,6 +109,15 @@ interface YearMoney {
   savedTfsa: number;
   savedNonreg: number;
   shortfall: number;
+  /** Future plans (Stage EV): money in and a payout to the survivor. */
+  eventIn: number;
+  /** Event costs paid (a cost left out is not in it). */
+  eventCosts: number;
+  /** Of the need: life insurance premiums. */
+  premiums: number;
+  /** Outside the totals: costs left out, and interest the HELOC lent on the event part. */
+  leftOut: number;
+  interestBorrowed: number;
 }
 
 const typeOf = (id: string) => id.split('-')[0]!;
@@ -141,6 +151,11 @@ export function yearMoney(r: YearRow): YearMoney {
     savedTfsa: deposits('tfsa'),
     savedNonreg: deposits('nonreg'),
     shortfall: r.shortfallNom,
+    eventIn: r.events.moneyInNom + r.events.payoutToSpouseNom,
+    eventCosts: r.events.costsPaidNom,
+    premiums: r.events.premiumsNom,
+    leftOut: r.events.unaffordableNom,
+    interestBorrowed: r.events.interestBorrowedNom,
   };
 }
 
@@ -157,12 +172,14 @@ const IN_KEYS = [
   'sales',
   'borrowed',
   'propertyLoan',
+  'eventIn',
 ] as const;
 const OUT_KEYS = [
   'tax',
   'need',
   'assetCosts',
   'purchases',
+  'eventCosts',
   'contributions',
   'savedTfsa',
   'savedNonreg',
@@ -188,6 +205,11 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   savedTfsa: 'Saved to the TFSA',
   savedNonreg: 'Saved to non-registered',
   shortfall: 'Not covered (shortfall)',
+  eventIn: 'Future plans: money in',
+  eventCosts: 'Future plans: costs',
+  premiums: 'Of the need: life insurance premiums',
+  leftOut: 'Left out, can’t be paid (not in the totals)',
+  interestBorrowed: 'Interest the HELOC lent on future-plans borrowing (not in the totals)',
 };
 
 // ------------------------------------------------------------- the sheets
@@ -210,6 +232,9 @@ function yLayout(people: number) {
     careShare: f + 5 + IN_KEYS.length + OUT_KEYS.length,
     needCheck: f + 6 + IN_KEYS.length + OUT_KEYS.length,
     needDiff: f + 7 + IN_KEYS.length + OUT_KEYS.length,
+    premiums: f + 8 + IN_KEYS.length + OUT_KEYS.length,
+    leftOut: f + 9 + IN_KEYS.length + OUT_KEYS.length,
+    interestBorrowed: f + 10 + IN_KEYS.length + OUT_KEYS.length,
   };
   const yCol = (key: keyof YearMoney) => {
     const i = (IN_KEYS as readonly string[]).indexOf(key);
@@ -238,6 +263,9 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
       H('Usual spending kept during care (1 = all)'),
       H('Spending need, worked out here'),
       H('Need difference (0)'),
+      H(COLUMN_NAMES.premiums),
+      H(COLUMN_NAMES.leftOut),
+      H(COLUMN_NAMES.interestBorrowed),
     ],
   ];
   result.plan.rows.forEach((r, k) => {
@@ -263,10 +291,14 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
       { v: careShare, s: STYLE.percent },
       // The need: the usual spending × that share, plus the year's care (Tax sheet).
       F(
-        `${needFormula(c(Y.year), c(Y.factor))}*${c(Y.careShare)}+${sheetRef(SHEETS.tax)}${colName(taxCareCol(names.length))}${x}`,
-        need * careShare + r.careNom,
+        `${needFormula(c(Y.year), c(Y.factor))}*${c(Y.careShare)}+${sheetRef(SHEETS.tax)}${colName(taxCareCol(names.length))}${x}+${c(Y.premiums)}`,
+        need * careShare + r.careNom + m.premiums,
       ),
       F(`ROUND(${c(yCol('need'))}-${c(Y.needCheck)},2)`, 0),
+      // Premiums are fixed dollars in the need (EV6); the two after are outside the totals.
+      M(m.premiums),
+      M(m.leftOut),
+      M(m.interestBorrowed),
     ]);
   });
   const n = result.plan.rows.length;
@@ -285,7 +317,7 @@ function yearsSheet(src: AuditSource, factors: number[]): Sheet {
   return {
     name: SHEETS.years,
     rows,
-    widths: [7, ...names.map(() => 8), 12, ...Array(Y.needDiff - Y.factor).fill(14)],
+    widths: [7, ...names.map(() => 8), 12, ...Array(Y.interestBorrowed - Y.factor).fill(14)],
     freeze: { rows: 1, cols: 1 },
   };
 }
@@ -348,11 +380,13 @@ const TODAY_IN: { name: string; cols: (keyof YearMoney)[] }[] = [
   { name: 'Sales', cols: ['sales'] },
   { name: 'Borrowed for a purchase', cols: ['borrowed'] },
   { name: 'Borrowed against property', cols: ['propertyLoan'] },
+  { name: 'Future plans: money in', cols: ['eventIn'] },
 ];
 const TODAY_OUT: { name: string; cols: (keyof YearMoney)[] }[] = [
   { name: 'Spending need', cols: ['need'] },
   { name: 'Asset costs and mortgage payments', cols: ['assetCosts'] },
   { name: 'Purchases', cols: ['purchases'] },
+  { name: 'Future plans: costs', cols: ['eventCosts'] },
   { name: 'Contributions from pay', cols: ['contributions'] },
   { name: 'Tax', cols: ['tax'] },
   { name: 'Saved to the TFSA', cols: ['savedTfsa'] },
@@ -1017,6 +1051,10 @@ function readMeSheet(src: AuditSource): Sheet {
       `${SHEETS.estate}`,
       'The Estate chart: from the balances and property at the second death to the after-tax legacy.',
     ],
+    [
+      `${SHEETS.events}`,
+      "Future plans, one row per year with any: money in, life insurance paid out, premiums, costs paid and drawn on HELOCs, the HELOCs' part for future plans, its January 1 interest and what the HELOC lent to pay it (a short year), and costs left out because savings and HELOC room could not pay them in full. On Year by year, premiums are part of the spending need, and the left-out costs and borrowed interest sit outside the totals.",
+    ],
     [`${SHEETS.inputs}`, 'Every input of the plan, as the exported plan file holds it.'],
     [`${SHEETS.rules}`, 'Every tax and benefit rule the run used, with its source.'],
     [],
@@ -1063,6 +1101,55 @@ function readMeSheet(src: AuditSource): Sheet {
   return { name: SHEETS.readMe, rows: lines, widths: [56, 110] };
 }
 
+/** Future plans (Stage EV): each year's events, as the engine ran them. */
+function eventsSheet(src: AuditSource): Sheet {
+  const ids = (xs: string[]) => xs.join(', ');
+  const rows: Cell[][] = [
+    [
+      H('Year'),
+      H('Money in (tax-free and taxable)'),
+      H('Life insurance to the survivor'),
+      H('Life insurance to a beneficiary (outside probate)'),
+      H('Premiums'),
+      H('Costs paid'),
+      H('Drawn on HELOCs for costs'),
+      H('HELOC event part at year end'),
+      H('Interest on the January 1 event part'),
+      H('Of it, lent by the HELOC (a short year)'),
+      H('Left out, can’t be paid'),
+      H('Happened'),
+      H('Left out'),
+      H('Doesn’t happen'),
+    ],
+  ];
+  for (const r of src.result.plan.rows) {
+    const e = r.events;
+    const any =
+      e.happenedIds.length + e.leftOutIds.length + e.noYearIds.length > 0 ||
+      e.premiumsNom > 0 ||
+      e.helocEventEndNom > 0;
+    if (!any) continue;
+    rows.push([
+      r.year,
+      M(e.moneyInNom),
+      M(e.payoutToSpouseNom),
+      M(e.payoutToBeneficiaryNom),
+      M(e.premiumsNom),
+      M(e.costsPaidNom),
+      M(e.helocDrawnNom),
+      M(e.helocEventEndNom),
+      M(e.eventInterestNom),
+      M(e.interestBorrowedNom),
+      M(e.unaffordableNom),
+      ids(e.happenedIds),
+      ids(e.leftOutIds),
+      ids(e.noYearIds),
+    ]);
+  }
+  if (rows.length === 1) rows.push(['No future plans in this plan.']);
+  return { name: SHEETS.events, rows, widths: [7, ...Array(10).fill(14), 22, 22, 22] };
+}
+
 /** The workbook's sheets, in order. */
 export function auditSheets(src: AuditSource): Sheet[] {
   const factors = src.result.plan.rows.map(
@@ -1080,6 +1167,7 @@ export function auditSheets(src: AuditSource): Sheet[] {
     gisSheet(src),
     assetsSheet(src),
     estateSheet(src),
+    eventsSheet(src),
     inputsSheet(src),
     rulesSheet(src),
   ];

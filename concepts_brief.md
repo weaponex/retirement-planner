@@ -446,7 +446,7 @@ The review in [docs/reviews/2026-12-17/](docs/reviews/2026-12-17/) led the autho
 11. Live charts: build-time snapshot or a separate live run? Sample as a tour or a plain load?
 12. How many look-and-feel options, whether parts can be mixed, and whether a second round is allowed.
 
-### Future plans (amendment, 2026-12-22; designed as Stage EV)
+### Future plans (amendment, 2026-12-22; built as Stage EV, 2026-12-23)
 
 Designed 2026-12-22 in [the design](docs/designs/retirement-planner.md) (decisions EV1 to EV19).
 

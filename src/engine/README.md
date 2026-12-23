@@ -124,3 +124,18 @@ Worker calls.
 
 - Run: `npm run typecheck && npm run lint && npm test`
 - Tests: `tests/unit/{units,invariants}.test.ts`; the property tests in `tests/property/`.
+
+## Future plans (Stage EV)
+
+- `types.ts`: `When` (a sale's timing) and `EventWhen` (`{ year }` or `{ age, spouse }`);
+  `FutureEventInput` (renovation, inheritance in cash, life insurance, extra cost, extra money in);
+  `CashEvent`, `EventCost`, `EventsYear` and `YearRow.events`; the HELOC's event parts on
+  `OwnedAssetState` (`loanEventNom`, `loanEventDeductibleNom` by rental).
+- `units.ts`: `resolveWhen` turns a timing into a year; `normalizeEvents` gives each event's
+  cash by year, in list order, with premiums and payouts from `policyEvents` (EV9, EV10).
+- `constants.ts`: `MAX_FUTURE_EVENTS` (20 a scenario) and `isShortYear`, the one short-year
+  check (a shortfall, or interest the HELOC lent on the event part, EV8), used by `runPath`,
+  `compare`, the warnings and the tips.
+- Event costs are all or nothing: one that savings and HELOC room can't pay in full is left out and
+  its year solved again (EV6). The fifth reference plan, `tests/fixtures/reference-plan-events/`,
+  checks every event kind year by year (EV17).

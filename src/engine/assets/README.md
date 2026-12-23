@@ -69,3 +69,13 @@ dollars only.
 - Tests: `tests/unit/{assetsMortgage,assetsTax,assetsStep}.test.ts`,
   `tests/property/assets.test.ts`, `tests/property/borrowing.test.ts`,
   `tests/reference/referencePlanAssets.test.ts`, `tests/reference/referencePlanBorrowing.test.ts`.
+
+## Future plans (Stage EV)
+
+- `startOfYear` applies renovations (value and, on a cottage or rental, tax cost) and inherited
+  properties, and leaves out a renovation on a property not held (`noYearIds`).
+- `loanMonths` draws event costs on HELOCs after living costs each month: the tied property's HELOC
+  first, never the investment part or a reverse mortgage. Each HELOC keeps its event part apart, and
+  a deductible part per rental; repayments come off the parts in proportion, and a sale repays them
+  all. Interest on a rental's deductible part is deducted by its owners (EV7).
+- Only this folder changes asset state; the solver passes it the event gaps.

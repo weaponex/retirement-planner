@@ -60,3 +60,9 @@ by the deflator as plain numbers (M5).
 - Tests: `tests/unit/{runPath,death,spendingNeed}.test.ts`;
   `tests/property/{determinism,symmetry,zeroTax}.test.ts`. `runPath.test.ts` logs the time of a
   40-year run against the 45 ms budget (SR1-M3).
+
+## Future plans (Stage EV)
+
+- `runPath` counts a year short with `isShortYear` (EV8), and at the second death adds life
+  insurance paid to a beneficiary to the after-tax legacy, outside probate (`death.ts`,
+  `secondDeath(…, beneficiaryNom)`, EV10).

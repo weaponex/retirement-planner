@@ -55,3 +55,10 @@ title, text and tip, so the screens only lay them out. The numeric triggers come
 - Tests: `tests/unit/warnings.test.ts` (each trigger at and around its threshold, collapsed years,
   the text) and `tests/unit/tips.test.ts` (nudge ranges, ranking, the LIRA conversion age).
 - On the screen: `tests/unit/ui.test.tsx` (Results) and `tests/e2e/warnings.spec.ts`.
+
+## Future plans (Stage EV)
+
+- Five notices: `event_left_out` (a cost savings and HELOC room can't pay, left out),
+  `event_interest_borrowed` (the HELOC lends the event part's interest), `event_no_year` (an event
+  in no plan year, or on a property not held), `term_ends_before_death` (a term policy that pays
+  nothing in the plan) and `early_death_skipped` (from `runPlan`, EV12).

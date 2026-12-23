@@ -113,3 +113,14 @@ last change sends a ready plan to the engine Worker. A reply for an older revisi
 
 - Run: `npm run typecheck && npm run lint && npm test`
 - Unit tests: `tests/unit/planState.test.ts`, `tests/unit/store.test.ts`
+
+## Future plans (Stage EV)
+
+- Saves are version 3 under `rp.plan.v3` (EV19). With none there, the app reads `rp.plan.v2`, then
+  `rp.plan.v1`, and leaves the old saves in place; imports accept version 2.
+- `futureEvents` is a per-scenario list (`ID_LISTS`, ids `ev-<n>` never reused across
+  scenarios); `newFutureEvent` makes one. The store's `addFutureEvent`, `removeFutureEvent` and
+  `copyToScenarios` (EV16, which refuses a scenario with no room or without the property).
+- `tabFor(path, draft)` sends events, purchases, inheritances, sales, downsizes and every field
+  of a property not owned now to the Future plans tab (EV2).
+- The sample plan has a renovation, an inheritance and a term policy on Alex.

@@ -69,3 +69,12 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 
 - Run: `npm run typecheck && npm run lint && npm test`
 - Tests: `tests/unit/{bisect,yearSolve,startOfYear}.test.ts`; `tests/property/solver.test.ts`.
+
+## Future plans (Stage EV)
+
+- `solveYear` judges the year's event costs in list order: each that savings and HELOC room can pay
+  in full is kept, the rest are left out (`leftOutIds`, `unaffordableNom`) and the year is solved
+  again without them (EV6). `yearEvents` gathers the year's money in, premiums (part of the need),
+  payouts and costs; `EventsYear` reports them on `YearRow.events`.
+- Taxable money in is ordinary income for its recipient; tax-free money and payouts are saved like a
+  surplus, in the recipient's accounts.
