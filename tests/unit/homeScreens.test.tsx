@@ -12,7 +12,7 @@ import { readyToRun } from '../../src/state/readiness';
 import { samplePlan } from '../../src/state/samplePlan';
 import { yearMoney } from '../../src/ui/export/auditWorkbook';
 import { withoutLeftOut } from '../../src/ui/results/leftOut';
-import { nonHomeMonthly, stageTotals } from '../../src/ui/tabs/spendingTotals';
+import { nonHomeMonthly, stageSpans, stageTotals } from '../../src/ui/tabs/spendingTotals';
 import { renderApp } from './helpers/renderApp';
 
 const TODAY = new Date('2026-06-01T00:00:00Z');
@@ -217,6 +217,50 @@ describe('totals', () => {
     const sold = early({ sale: { year: start }, housingAfter: { rentMonthlyToday: 2_000 } });
     expect(nonHomeMonthly(sold)).toBeCloseTo(nonHomeMonthly(base())!, 6);
     expect(before.housingRent).toBe(0);
+  });
+
+  it('starts a new column when the rent starts or stops part way through a stage', () => {
+    const later = stageTotals(base()).find((s) => s.id === 'later')!;
+    const y = later.startYear! + 3;
+    const sold = withHome({ sale: { year: y }, housingAfter: { rentMonthlyToday: 2_000 } });
+    const stages = stageTotals(sold);
+    const before = stages.find((s) => s.id === 'later')!;
+    const paying = stages.find((s) => s.id === `rent-${y}`)!;
+    expect(before.housingRent).toBe(0);
+    expect(paying.name).toBe('Later years, paying rent');
+    expect(paying.housingRent).toBe(2_000);
+    expect(paying.living).toBe(before.living);
+    expect(paying.assetTotal).toBeLessThan(before.assetTotal);
+    const spans = stageSpans(sold, stages);
+    expect(spans[stages.indexOf(before)]!.years).toBe(`${y - 3}–${y - 1}`);
+    expect(spans[stages.indexOf(paying)]!.years).toMatch(new RegExp(`^${y}–`));
+    // Bought again two years later, the rent stops.
+    const again = stageTotals({ ...sold, ownedAssets: [...sold.ownedAssets, condo(y + 2)] });
+    const after = again.find((s) => s.id === `rent-${y + 2}`)!;
+    expect([after.name, after.housingRent]).toEqual(['Later years, after renting', 0]);
+    // The columns agree with what the plan pays.
+    for (const r of resultOf(sold).plan.rows.filter((q) => q.year < y)) {
+      expect(r.housingRentNom).toBe(0);
+    }
+    expect(resultOf(sold).plan.rows.find((q) => q.year === y)!.housingRentNom).toBeGreaterThan(0);
+  });
+
+  it('splits a care column too, when the rent starts during care', () => {
+    const d = withHome({});
+    const s1 = d.spouses[1]!;
+    const end = s1.birthYear! + s1.lifeExpectancyTarget!;
+    const s0 = d.spouses[0]!;
+    const end0 = s0.birthYear! + s0.lifeExpectancyTarget!;
+    const [i, last] = end0 < end ? [0, end0] : [1, end];
+    const spouses = d.spouses.map((s, k) =>
+      k === i ? { ...s, care: { years: 4, monthlyToday: 3_000 } } : s,
+    ) as PlanDraft['spouses'];
+    const moved = withHome({ sale: { year: last - 1 }, housingAfter: { rentMonthlyToday: 2_000 } });
+    const cares = stageTotals({ ...moved, spouses }).filter((s) => s.id.startsWith('care-'));
+    expect(cares.map((c) => [c.startYear, c.housingRent])).toEqual([
+      [last - 3, 0],
+      [last - 1, 2_000],
+    ]);
   });
 
   it('balances the workbook’s money in and out with rent paid', () => {

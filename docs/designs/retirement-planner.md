@@ -1611,7 +1611,7 @@ The rule that at most one home is held in a year counts a rented-out home as a h
 *   "We won't pay for housing" also covers people who already entered rent: "For example, living with family, or rent already in your spending". Without this, those plans would count rent twice.
 *   Future plans shows one row for each step, and "Sell or downsize" in the Add menu becomes "Sell, downsize or rent out". Other property still offers only a sale.
 *   Assets shows a rented-out home under its own name, with "Rented out in 2036, see Future plans".
-*   Spending's totals and "Non-home spending" in Compare scenarios count housing rent as a home cost. A rented-out home's costs stop being one.
+*   Spending's totals and "Non-home spending" in Compare scenarios count housing rent as a home cost. A stage on Spending splits in the year that rent starts, changes or stops ("Later years, paying rent"), so a move part way through it shows. A rented-out home's costs stop being one.
 *   EV16's copy to another scenario takes the new fields with the property.
 
 **The notice:** a second code, `no_home`, covers every other case, so PU5's `no_home_after_sale` keeps its own wording and link. It fires when the plan starts with or buys a home, a later year has no home and someone living at home, and `housingAfter` is missing. Its wording: "Under these assumptions, the plan has no home from 2036 and counts no rent, so results look better than they would with housing costs." Future plans shows it from the inputs alone, with a button for each answer. It has no link to "How this works" (HW6).
