@@ -623,7 +623,7 @@ Seven review lenses read the idea and the code with no knowledge of this convers
 
 #### Order of the work
 
-1. The purchase rule changes: its own short design, the author’s fixture exception, then the build. The page then has 14 entries.
+1. The purchase rule changes: its own short design, the author’s fixture exception, then the build. Designed 2026-12-23 as Stage PU (decisions PU1 to PU7 in the design); the author allowed the assets reference plan to be rebuilt once. The page then has 14 entries.
 2. The page’s design, starting from the mockup and the reasons above, with dated decisions amending UX4 and UX10.
 3. The page, its content file and the link map; then the links from warnings, goals and charts; then the "In your plan" marks.
 4. The "more" and "less" tags are tested, and the author approves every entry before release.

@@ -23,6 +23,10 @@ disagree, stop and ask the author.
   the design, and each rebuild needs the author's approval. The author reviews
   `git diff tests/fixtures` before each commit. After the tag it is protected like the other
   reference plans.
+- Stage PU exception (author, 2026-12-23): until the `stage-pu` tag,
+  `tests/fixtures/reference-plan-assets/` may be rebuilt only by a separate session working from
+  the design, and each rebuild needs the author's approval. After the tag it is protected like the
+  other reference plans.
 - The author reviews `git diff tests/fixtures config` before each stage is tagged.
 
 ## Code
