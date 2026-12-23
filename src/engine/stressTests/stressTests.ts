@@ -29,7 +29,7 @@ export interface StressSizes {
   marketFall: number;
   /** Inflation every year of the plan. */
   inflation: number;
-  /** Years added to each person's life expectancy target. */
+  /** Years added to the last survivor's life expectancy target (WI2, changed 2026-12-23). */
   extraYears: number;
   /** How much higher retirement living costs are. */
   spendingIncrease: number;
@@ -108,6 +108,32 @@ export function earlyDeath(
   if (s.lifeExpectancyTarget !== null && age >= s.lifeExpectancyTarget)
     return { skip: 'at_or_after_planned_death', spouse: best.who };
   return { run: best.who };
+}
+
+/**
+ * The plan with the last survivor living `years` longer (WI2, changed 2026-12-23): the first
+ * death stays where it was entered, so a policy that pays at it still pays, and the money must
+ * last `years` more. On deaths in the same year, the younger spouse lives longer.
+ */
+export function longerLife(plan: PlanInputs, years: number): PlanInputs {
+  const deathYear = plan.spouses.map((s) => s.birthYear + s.lifeExpectancyTarget);
+  let last = 0;
+  if (plan.spouses.length === 2) {
+    const [a, b] = plan.spouses;
+    if (deathYear[1]! > deathYear[0]!) last = 1;
+    else if (deathYear[1] === deathYear[0]) {
+      last =
+        b!.birthYear > a.birthYear || (b!.birthYear === a.birthYear && b!.birthMonth > a.birthMonth)
+          ? 1
+          : 0;
+    }
+  }
+  return {
+    ...plan,
+    spouses: plan.spouses.map((s, i) =>
+      i === last ? { ...s, lifeExpectancyTarget: s.lifeExpectancyTarget + years } : s,
+    ),
+  } as PlanInputs;
 }
 
 /** Builds the plan's config, with its rule overrides, for a set of inputs. */
@@ -218,13 +244,7 @@ export function runStressTests(
   const cfg = configFor(plan);
   const size = stressSizes(cfg);
   const decline = declineYearIndex(plan);
-  const longer = {
-    ...plan,
-    spouses: plan.spouses.map((s) => ({
-      ...s,
-      lifeExpectancyTarget: s.lifeExpectancyTarget + size.extraYears,
-    })),
-  } as PlanInputs;
+  const longer = longerLife(plan, size.extraYears);
   const shock = withInflation(plan, size.inflation, inflationYear);
   const early = earlyDeath(plan, size.earlyDeathAge);
   const died =

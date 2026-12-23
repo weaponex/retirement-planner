@@ -448,7 +448,7 @@ The review in [docs/reviews/2026-12-17/](docs/reviews/2026-12-17/) led the autho
 
 ### Future plans (amendment, 2026-12-22; built as Stage EV, 2026-12-23)
 
-Designed 2026-12-22 in [the design](docs/designs/retirement-planner.md) (decisions EV1 to EV19).
+Designed 2026-12-22 in [the design](docs/designs/retirement-planner.md) (decisions EV1 to EV20).
 
 **Changed in the design review (2026-12-22), where the design wins over the points below:** there is no new loan; an event cost that savings and HELOC room can't cover is a shortfall, and a year whose HELOC must draw to pay interest on money borrowed for event costs fails Goal 1 (EV6 to EV8). Early death runs only for a plan with a policy (EV12). The Spending "Life insurance" line is kept, hidden at $0 (EV13). One `When` type, sales included (EV4). Future plans sits right after Assets (EV1). Each event has a Copy to other scenarios button (EV16). A fifth reference plan checks the stage (EV17). After the comprehension test: an event cost that can't be paid in full is left out of the plan and fails Goal 1 that year; premiums are living costs; a deductible part tracks rental renovations on any HELOC; only sales are timed by the first death or the start of care (EV4 to EV8). After the critic review: plan files become version 3 under a new storage key, so a rolled-back app opens the last version 2 save (EV19); premiums are fixed and never scaled; several unaffordable costs in one year are judged in list order; the rental deductible part is tracked per rental. After the implementation-readiness test: the data contracts are written before the fifth reference plan, which gets a Stage EV fixture exception in AGENTS.md until the tag; the Early death age is 70.
 

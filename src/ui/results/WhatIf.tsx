@@ -238,8 +238,9 @@ export function WhatIfPanel({
       : TEST_PURPOSE[test];
   const longer = (
     <li>
-      <strong>{size.extraYears} years longer:</strong> each of you lives {size.extraYears} more
-      years past your life expectancy target.
+      <strong>{size.extraYears} years longer:</strong> the last of you to die lives{' '}
+      {size.extraYears} more years past that life expectancy target; a first death stays where it
+      is.
     </li>
   );
   return (

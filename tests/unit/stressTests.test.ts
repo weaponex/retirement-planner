@@ -4,6 +4,7 @@ import { runPlan, runStressTests } from '../../src/engine/index';
 import {
   declineYearIndex,
   earlyDeath,
+  longerLife,
   scaleRetirementSpending,
 } from '../../src/engine/stressTests/stressTests';
 import { stressTestCombos } from '../../src/ui/charts/StressTestChart';
@@ -25,14 +26,7 @@ describe('runStressTests', () => {
   const plan = couplePlan();
   const out = runStressTests(plan);
   const s = byId(out);
-  const longer = (p: PlanInputs) =>
-    ({
-      ...p,
-      spouses: p.spouses.map((x) => ({
-        ...x,
-        lifeExpectancyTarget: x.lifeExpectancyTarget + EXTRA_YEARS,
-      })),
-    }) as PlanInputs;
+  const longer = (p: PlanInputs) => longerLife(p, EXTRA_YEARS);
   const lastYear = (o: StressTestOutcome) => o.savings.at(-1)!.year;
 
   it('runs the plan first, then the three stress tests in order (WI11)', () => {
@@ -230,5 +224,44 @@ describe('Early death (Stage EV, EV12)', () => {
     expect(warnings.find((w) => w.code === 'early_death_skipped')?.text).toBe(
       'The Early death stress test is skipped because Sam is already 60 or older.',
     );
+  });
+});
+
+describe('longer life (WI2, changed 2026-12-23)', () => {
+  it('adds the years to the last survivor only, so a first death stays as entered', () => {
+    const plan = couplePlan();
+    // Spouse 0 dies in 2053 (1961 + 92), spouse 1 in 2058 (1963 + 95).
+    const l = longerLife(plan, 5);
+    expect(l.spouses.map((x) => x.lifeExpectancyTarget)).toEqual([92, 100]);
+    // Deaths in the same year: the younger spouse lives longer.
+    const same = {
+      ...plan,
+      spouses: [plan.spouses[0], { ...plan.spouses[1]!, lifeExpectancyTarget: 90 }],
+    } as PlanInputs;
+    expect(longerLife(same, 5).spouses.map((x) => x.lifeExpectancyTarget)).toEqual([92, 95]);
+  });
+
+  it('keeps a term policy paying at an early first death in bad timing', () => {
+    // Spouse 1 (63 now) dies at 64, covered to 65; spouse 0 gets the payout.
+    const base = couplePlan();
+    const plan = {
+      ...base,
+      spouses: [base.spouses[0], { ...base.spouses[1]!, lifeExpectancyTarget: 64 }],
+      futureEvents: [
+        {
+          id: 'ev-1',
+          kind: 'life_insurance',
+          insured: 1,
+          amount: 500_000,
+          premiumYear: 0,
+          endAge: 65,
+        },
+      ],
+    } as unknown as PlanInputs;
+    const without = { ...plan, futureEvents: [] } as unknown as PlanInputs;
+    const a = byId(runStressTests(plan));
+    const b = byId(runStressTests(without));
+    expect(a.bad_timing.legacyToday).toBeGreaterThan(b.bad_timing.legacyToday + 100_000);
+    expect(a.lifestyle_creep.legacyToday).toBeGreaterThan(b.lifestyle_creep.legacyToday + 100_000);
   });
 });
