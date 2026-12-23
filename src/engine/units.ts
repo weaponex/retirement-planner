@@ -9,6 +9,9 @@ import { helocMonthlyRate, loanMonthlyRate, monthlyRate } from './assets/mortgag
 import { MONTHS_PER_YEAR } from './constants';
 import type {
   AssetEvent,
+  CashEvent,
+  EventRepeat,
+  EventWhen,
   AssetOwner,
   MortgageRenewal,
   NewMortgage,
@@ -200,6 +203,7 @@ export function normalizeInputs(inputs: PlanInputs, cfg: Config): NormalizedInpu
     investing: inputs.investing,
     withdrawal: inputs.withdrawal,
     ...normalizeAssets(inputs, cfg),
+    cashEvents: normalizeEvents(inputs, cfg),
   };
 }
 
@@ -334,10 +338,12 @@ export function resolveWhen(
   return nobodyHomeYear(ctx);
 }
 
-/** A purchase's timing, from the year form or the `When` form (one adapter for both, EV4). */
+/** When a property bought or inherited later arrives: the year form, the `When` form or an inheritance (one adapter, EV4). */
 export function purchaseTiming(
-  owned: { purchaseYear: number | null } | { purchaseWhen: TimingDraft },
+  owned:
+    { purchaseYear: number | null } | { purchaseWhen: TimingDraft } | { inherited: TimingDraft },
 ): TimingDraft {
+  if ('inherited' in owned) return owned.inherited;
   return 'purchaseWhen' in owned ? owned.purchaseWhen : { year: owned.purchaseYear };
 }
 
@@ -375,8 +381,21 @@ function normalizeAssets(
       (c.insuranceYearToday ?? 0) +
       (c.maintenanceYearToday ?? 0) +
       (c.utilitiesYearToday ?? 0);
-    const purchaseYear = a.owned === 'now' ? undefined : yearOf(purchaseTiming(a.owned));
-    if (a.owned !== 'now' && purchaseYear !== undefined) {
+    // An inherited property (EV3): like a purchase with no cash out; its value is its tax cost.
+    if (a.owned !== 'now' && 'inherited' in a.owned) {
+      const year = yearOf(a.owned.inherited);
+      if (year !== undefined && year >= inputs.planStartYear && year <= last) {
+        events.push({
+          year,
+          assetId: a.id,
+          kind: 'inherit',
+          valueNom: a.owned.valueToday * factor(year),
+        });
+      }
+    }
+    const purchaseYear =
+      a.owned === 'now' || 'inherited' in a.owned ? undefined : yearOf(purchaseTiming(a.owned));
+    if (a.owned !== 'now' && !('inherited' in a.owned) && purchaseYear !== undefined) {
       const f = factor(purchaseYear);
       const priceNom = a.owned.priceToday * f;
       const loan = newMortgage(a.owned.mortgage, f, priceNom);
@@ -438,9 +457,102 @@ function normalizeAssets(
       ...(a.borrowing && { borrowing: propertyLoan(a.borrowing, a.owner) }),
     };
   });
-  const order = (e: AssetEvent) => (e.kind === 'sale' ? 0 : 1);
-  events.sort((x, y) => x.year - y.year || order(x) - order(y));
+  // Renovations (EV3): their cost is paid in the year solve, so a renovation left out of a
+  // year (EV6) adds nothing; one outside the plan's years has no effect.
+  (inputs.futureEvents ?? []).forEach((e, listIndex) => {
+    if (e.kind !== 'renovation') return;
+    const year = yearOf(e.when);
+    if (year === undefined || year < inputs.planStartYear || year > last) return;
+    events.push({
+      year,
+      assetId: e.assetId,
+      kind: 'renovation',
+      eventId: e.id,
+      listIndex,
+      costNom: e.costToday * factor(year),
+      addsToValueNom: e.addsToValueToday * factor(year),
+    });
+  });
+  // By year, then sales, then purchases and inherits, then renovations in list order.
+  const order = (e: AssetEvent) => (e.kind === 'sale' ? 0 : e.kind === 'renovation' ? 2 : 1);
+  events.sort(
+    (x, y) => x.year - y.year || order(x) - order(y) || (x.listIndex ?? 0) - (y.listIndex ?? 0),
+  );
   return { ownedAssets, assetEvents: events };
+}
+
+/**
+ * Each year an event happens: its first year, then every `everyYears` up to and
+ * including `until`; one whose first year is after `until` happens once (EV4).
+ */
+function occurrences(
+  e: { when: EventWhen; repeat?: EventRepeat | undefined },
+  inputs: PlanInputs,
+): number[] {
+  const first = resolveWhen(e.when, inputs);
+  if (first === undefined) return [];
+  if (!e.repeat) return [first];
+  const until = resolveWhen(e.repeat.until, inputs);
+  if (until === undefined || first > until) return [first];
+  const out: number[] = [];
+  for (let y = first; y <= until; y += e.repeat.everyYears) out.push(y);
+  return out;
+}
+
+/**
+ * The plan's Future plans cash events in nominal dollars (Stage EV): money in
+ * (an inheritance in cash, extra money in) and extra costs, by year then list
+ * order. Today's dollars grow with inflation to each year; a repeat of money
+ * in with `growsWithInflation: false` stays at its first year's amount. A
+ * renovation's cost comes with its asset event; years outside the plan have no
+ * effect.
+ */
+export function normalizeEvents(inputs: PlanInputs, cfg: Config): CashEvent[] {
+  const inflation = planValue(cfg, 'market.inflation');
+  const factor = (year: number) => (1 + inflation) ** (year - inputs.planStartYear);
+  const end = Math.max(...inputs.spouses.map((sp) => sp.birthYear + sp.lifeExpectancyTarget));
+  const inPlan = (y: number) => y >= inputs.planStartYear && y <= end;
+  const out: CashEvent[] = [];
+  (inputs.futureEvents ?? []).forEach((e, listIndex) => {
+    const base = { eventId: e.id, listIndex };
+    if (e.kind === 'inheritance_cash') {
+      for (const year of occurrences(e, inputs).filter(inPlan)) {
+        out.push({
+          ...base,
+          year,
+          kind: 'money_in',
+          amountNom: e.amountToday * factor(year),
+          recipient: e.recipient,
+          taxable: false,
+        });
+      }
+    } else if (e.kind === 'extra_money_in') {
+      const years = occurrences(e, inputs);
+      const grows = !e.repeat || e.growsWithInflation !== false;
+      for (const year of years.filter(inPlan)) {
+        out.push({
+          ...base,
+          year,
+          kind: 'money_in',
+          amountNom: e.amountToday * factor(grows ? year : years[0]!),
+          recipient: e.recipient,
+          taxable: e.taxable,
+        });
+      }
+    } else if (e.kind === 'extra_cost') {
+      for (const year of occurrences(e, inputs).filter(inPlan)) {
+        out.push({
+          ...base,
+          year,
+          kind: 'cost',
+          amountNom: e.amountToday * factor(year),
+          ...(e.assetId !== undefined && { assetId: e.assetId }),
+        });
+      }
+    }
+  });
+  out.sort((x, y) => x.year - y.year || x.listIndex - y.listIndex);
+  return out;
 }
 
 /** A result value converted to today's dollars: every `…Nom` field becomes `…Today`. */

@@ -10,7 +10,7 @@ import { lastYear } from '../solver/startOfYear';
 import { solveYear } from '../solver/yearSolve';
 import { secondDeath } from './death';
 import { initialState } from './initialState';
-import { COVERED_TOLERANCE } from '../constants';
+import { COVERED_TOLERANCE, isShortYear } from '../constants';
 import type { ClassReturns } from '../invest/returns';
 import { factsOf, WarningScan } from '../warnings/evaluate';
 
@@ -83,9 +83,12 @@ export function runPath(
     lifetimeTaxToday += tax / f;
     payTaxNom += solved.payTaxNom;
     payTaxToday += solved.payTaxNom / f;
-    if (row.shortfallNom > COVERED_TOLERANCE) {
-      totalShortfallNom += row.shortfallNom;
-      totalShortfallToday += row.shortfallNom / f;
+    // A short year (Stage EV, isShortYear); the total counts money the plan could not
+    // provide: spending not covered and Future plans costs left out (EV6).
+    if (isShortYear(row)) {
+      const missed = row.shortfallNom + row.events.unaffordableNom;
+      totalShortfallNom += missed;
+      totalShortfallToday += missed / f;
       firstShortfallYear ??= row.year;
     }
     if (row.spouse[0].clawbackNom > 0 || row.spouse[1].clawbackNom > 0) clawbackYears += 1;

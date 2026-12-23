@@ -176,6 +176,8 @@ const ownedAsset = z
       z
         .object({ purchaseWhen: eventWhen, priceToday: money, mortgage: newMortgage.optional() })
         .strict(),
+      // Inherited later (Stage EV, EV3): its value then is its tax cost.
+      z.object({ inherited: eventWhen, valueToday: money }).strict(),
     ]),
     valueToday: money.optional(),
     originalCostPaidNom: money.optional(),
@@ -298,11 +300,20 @@ export function assetIssues(
   const purchaseYear = a.owned === 'now' ? undefined : resolveWhen(purchaseTiming(a.owned), ctx);
   const earliest = purchaseYear === undefined ? planStartYear : purchaseYear + 1;
   if (a.owned !== 'now') {
-    const field = 'purchaseYear' in a.owned ? 'purchaseYear' : 'purchaseWhen';
+    const field =
+      'purchaseYear' in a.owned
+        ? 'purchaseYear'
+        : 'inherited' in a.owned
+          ? 'inherited'
+          : 'purchaseWhen';
     if (purchaseYear !== undefined && (purchaseYear < planStartYear || purchaseYear > lastYear)) {
       at(['owned', field], "The purchase year must be in the plan's years");
     }
-    if (a.owned.mortgage && a.owned.mortgage.balanceToday > a.owned.priceToday) {
+    if (
+      'mortgage' in a.owned &&
+      a.owned.mortgage &&
+      a.owned.mortgage.balanceToday > a.owned.priceToday
+    ) {
       at(['owned', 'mortgage', 'balanceToday'], "The mortgage can't be more than the price");
     }
   }
@@ -335,7 +346,7 @@ export function assetIssues(
     [['mortgage'], a.mortgage?.renewals, planStartYear],
     [
       ['owned', 'mortgage'],
-      a.owned !== 'now' ? a.owned.mortgage?.renewals : undefined,
+      a.owned !== 'now' && 'mortgage' in a.owned ? a.owned.mortgage?.renewals : undefined,
       purchaseYear ?? planStartYear,
     ],
     [
@@ -432,6 +443,10 @@ function oneOrTwoIssues(
       [
         ['owned', 'purchaseWhen'],
         a.owned !== 'now' && 'purchaseWhen' in a.owned ? a.owned.purchaseWhen : undefined,
+      ],
+      [
+        ['owned', 'inherited'],
+        a.owned !== 'now' && 'inherited' in a.owned ? a.owned.inherited : undefined,
       ],
     ];
     for (const [field, t] of timings) {

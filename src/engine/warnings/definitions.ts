@@ -1,4 +1,4 @@
-// The eleven warnings (design: Warnings, Warning contract M1). Each definition
+// The warnings (design: Warnings, Warning contract M1; Stage EV adds three). Each definition
 // holds what its warning is about, its unit, its title and text (conditional
 // wording) and the inputs it links to. The checks themselves run over the
 // year rows in `evaluate.ts`; the numeric triggers come from
@@ -180,6 +180,38 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
       `${f.facts.name} would get GIS once OAS starts. GIS isn't paid while OAS is deferred, and deferring doesn't raise it. Under these assumptions, starting OAS at 65 pays about ${money(Math.round(f.measure / ROUND_TO) * ROUND_TO)} more in OAS, GIS and GAINS over the plan.`,
     inputPaths: (f) => spouseInputs(f.about as 0 | 1, ['oasStartAge']),
   },
+  // Future plans (Stage EV, data contracts): `about` is the event's id.
+  event_left_out: {
+    code: 'event_left_out',
+    basis: 'plan',
+    unit: 'dollars_today',
+    title: () => "A future plan can't be paid",
+    text: (f, when) =>
+      `Under these assumptions, savings and HELOC room can't pay ${f.facts.event}: ${money(f.measure)} short, ${when}, so it is left out of the plan.`,
+    inputPaths: (f) => [`futureEvents.${String(f.about)}`],
+  },
+  event_interest_borrowed: {
+    code: 'event_interest_borrowed',
+    basis: 'plan',
+    unit: 'dollars_today',
+    title: () => 'Borrowing to pay interest',
+    text: (f, when) =>
+      `Under these assumptions, the HELOC lends ${money(f.measure)} to pay interest on money borrowed for future plans, ${when}.`,
+    inputPaths: (f) =>
+      String(f.facts.assets ?? '')
+        .split(',')
+        .filter((id) => id !== '')
+        .map((id) => `ownedAssets.${id}.borrowing`),
+  },
+  event_no_year: {
+    code: 'event_no_year',
+    basis: 'plan',
+    unit: 'years',
+    title: () => "A future plan doesn't happen",
+    text: (f) =>
+      `Under these assumptions, ${f.facts.event} doesn't happen in the plan: its year is outside the plan, or its property isn't held then.`,
+    inputPaths: (f) => [`futureEvents.${String(f.about)}`],
+  },
 };
 
 /** The order warnings are listed in (design: the eleven warnings). */
@@ -194,6 +226,9 @@ export const ORDER: WarningCode[] = [
   'money_locked_in_lira',
   'borrows_against_property',
   'optimistic_returns',
+  'event_left_out',
+  'event_interest_borrowed',
+  'event_no_year',
   'gis_lost_to_oas_deferral',
 ];
 

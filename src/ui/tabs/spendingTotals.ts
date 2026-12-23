@@ -137,7 +137,7 @@ function loanPayment(
         from: downsizeYear,
       };
     }
-  } else if (a.owned !== 'now') {
+  } else if (a.owned !== 'now' && 'mortgage' in a.owned) {
     const m = a.owned.mortgage;
     if (m && boughtYear !== undefined) {
       loan = {

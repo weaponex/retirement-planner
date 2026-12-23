@@ -335,7 +335,9 @@ export interface OwnedAssetInput {
   owned:
     | 'now'
     | { purchaseYear: number; priceToday: number; mortgage?: NewMortgage }
-    | { purchaseWhen: EventWhen; priceToday: number; mortgage?: NewMortgage };
+    | { purchaseWhen: EventWhen; priceToday: number; mortgage?: NewMortgage }
+    /** Inherited in a year or at an age; its value then is its tax cost; `owner` inherits (EV3). */
+    | { inherited: EventWhen; valueToday: number };
   valueToday?: number;
   /** Dollars actually paid; never adjusted for inflation. */
   originalCostPaidNom?: number;
@@ -529,11 +531,39 @@ export interface NormalizedOwnedAsset {
 export interface AssetEvent {
   year: number;
   assetId: string;
-  kind: 'sale' | 'purchase';
+  /** Stage EV adds an inherited property and a renovation (EV3). */
+  kind: 'sale' | 'purchase' | 'inherit' | 'renovation';
   priceNom?: number;
   newMortgage?: NormalizedMortgage;
   /** The sale's selling costs or the purchase's closing costs, as a share of the price (A30). */
   costPct?: number;
+  /** An inherited property's value, which is also its tax cost (EV3). */
+  valueNom?: number;
+  /** A renovation's Future plans id and its place in the list (EV6). */
+  eventId?: string;
+  listIndex?: number;
+  /** A renovation's cost and the value it adds. */
+  costNom?: number;
+  addsToValueNom?: number;
+}
+
+/** A Future plans cash event in one year (Stage EV data contracts), nominal. */
+export type CashEvent = { year: number; eventId: string; listIndex: number } & (
+  | { kind: 'money_in'; amountNom: number; recipient: Owner; taxable: boolean }
+  | { kind: 'cost'; amountNom: number; assetId?: string }
+  | { kind: 'premium'; amountNom: number; policyId: string }
+  | { kind: 'payout'; amountNom: number; recipient: Owner | 'beneficiary' }
+);
+
+/** An event cost the year must pay, in list order (EV6). */
+export interface EventCost {
+  eventId: string;
+  listIndex: number;
+  amountNom: number;
+  /** The property whose HELOC it draws first. */
+  assetId?: string;
+  /** A rental's renovation: its HELOC draws are deductible by the rental's owners (EV7). */
+  rentalId?: string;
 }
 
 export interface NormalizedInputs {
@@ -559,6 +589,8 @@ export interface NormalizedInputs {
   withdrawal: WithdrawalInputs;
   ownedAssets: NormalizedOwnedAsset[];
   assetEvents: AssetEvent[];
+  /** Future plans money in, costs, premiums and payouts, by year then list order (Stage EV). */
+  cashEvents: CashEvent[];
 }
 
 // ---------------------------------------------------------------- engine state
@@ -621,6 +653,10 @@ export interface OwnedAssetState {
   loanBalanceNom: number;
   /** What the HELOC owes for investments (D20): fixed until a sale repays it. */
   loanInvestNom: number;
+  /** What the HELOC owes for Future plans costs (EV7), kept apart from the spending part. */
+  loanEventNom: number;
+  /** Within the event part: rental id → what was drawn for that rental's renovation (EV7). */
+  loanEventDeductibleNom: Record<string, number>;
 }
 
 export interface SplitChoice {
@@ -682,6 +718,18 @@ export interface AssetAmounts {
   loanInterestPaidNom: number;
   /** The interest on the investment segment, deducted (D20). */
   loanDeductibleInterestNom: number;
+  /** Value added by this year's renovations (EV3). */
+  improvementNom: number;
+  /** Value of a property inherited this year (EV3). */
+  inheritedNom: number;
+  /** Future plans costs tied to this property and paid this year (EV6). */
+  eventCostNom: number;
+  /** Interest on the HELOC's event part as of January 1, for the year (EV8). */
+  eventInterestNom: number;
+  /** Drawn on this HELOC for event costs this year (EV6). */
+  eventDrawnNom: number;
+  /** Of the HELOC's repayments from money left over, the event part's (EV7). */
+  eventRepaidNom: number;
 }
 
 export interface AssetYearAmounts {
@@ -698,6 +746,10 @@ export interface AssetYearAmounts {
   /** Purchase cash out alone. */
   purchaseCashNom: number;
   saleProceedsByOwner: [number, number];
+  /** This year's renovations to pay, in list order (EV6). */
+  renovationCosts: EventCost[];
+  /** Future plans events with no effect this year: a renovation on a property not held. */
+  noYearIds: string[];
 }
 
 export interface OwnedAssetYear {
@@ -736,6 +788,18 @@ export interface OwnedAssetYear {
   loanInvestEndNom: number;
   /** The year's interest on the investment segment, deducted (D20). */
   loanDeductibleInterestNom: number;
+  /** Value added by this year's renovations (EV3). */
+  improvementNom: number;
+  /** Value of a property inherited this year (EV3). */
+  inheritedNom: number;
+  /** Future plans costs tied to this property and paid this year (EV6). */
+  eventCostNom: number;
+  /** Interest on the HELOC's event part as of January 1, for the year (EV8). */
+  eventInterestNom: number;
+  /** Drawn on this HELOC for event costs this year (EV6). */
+  eventDrawnNom: number;
+  /** Of the HELOC's repayments from money left over, the event part's (EV7). */
+  eventRepaidNom: number;
 }
 
 export type DrawIncomeType = 'pensionEligible' | 'otherOrdinary' | 'tfsa' | 'nonregPrincipal';
@@ -849,6 +913,33 @@ export interface EstateYear {
   afterTaxLegacyNom: number;
 }
 
+/** A year's Future plans figures (Stage EV data contracts). */
+export interface EventsYear {
+  /** Tax-free and taxable money in, both spouses. */
+  moneyInNom: number;
+  taxableBySpouseNom: [number, number];
+  premiumsNom: number;
+  payoutToSpouseNom: number;
+  /** Adds to the after-tax legacy, outside probate (EV10). */
+  payoutToBeneficiaryNom: number;
+  /** Event costs paid (a cost left out is not in it). */
+  costsPaidNom: number;
+  /** Drawn on HELOCs for event costs. */
+  helocDrawnNom: number;
+  /** The HELOCs' event parts at the year's end. */
+  helocEventEndNom: number;
+  /** Interest on the January 1 event parts (EV8). */
+  eventInterestNom: number;
+  /** Of it, what the HELOC had to lend (EV8); a short year for Goal 1. */
+  interestBorrowedNom: number;
+  /** Event costs left out because savings and HELOC room couldn't pay them (EV6). */
+  unaffordableNom: number;
+  happenedIds: string[];
+  leftOutIds: string[];
+  /** Timing in no plan year, or a property not held. */
+  noYearIds: string[];
+}
+
 export interface YearRow {
   year: number;
   spouse: [SpouseYear, SpouseYear];
@@ -880,6 +971,8 @@ export interface YearRow {
   borrowedNom: number;
   /** HELOCs repaid from money left over (D3). */
   loanRepaidNom: number;
+  /** Future plans (Stage EV data contracts); every figure 0 in a plan without events. */
+  events: EventsYear;
   /**
    * HELOC interest beyond the January 1 balance's: on what was drawn during the
    * year (positive) or saved by repaying (negative) (D19).
@@ -994,7 +1087,10 @@ export type WarningCode =
   | 'money_locked_in_lira'
   | 'borrows_against_property'
   | 'optimistic_returns'
-  | 'gis_lost_to_oas_deferral';
+  | 'gis_lost_to_oas_deferral'
+  | 'event_left_out'
+  | 'event_interest_borrowed'
+  | 'event_no_year';
 
 export type WarningUnit = 'years' | 'dollars_today' | 'points';
 

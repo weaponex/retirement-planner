@@ -21,6 +21,21 @@ export const NON_CAPITAL_LOSS_YEARS = 20;
 /** At most this many owned assets per plan (design decision A3). */
 export const MAX_OWNED_ASSETS = 6;
 
+/**
+ * A short year for Goal 1 (Stage EV, data contracts): spending not covered, a
+ * Future plans cost left out (EV6) or interest the HELOC lent on an event part (EV8).
+ */
+export function isShortYear(row: {
+  shortfallNom: number;
+  events?: { interestBorrowedNom: number; unaffordableNom: number } | undefined;
+}): boolean {
+  return (
+    row.shortfallNom > COVERED_TOLERANCE ||
+    (row.events?.interestBorrowedNom ?? 0) > COVERED_TOLERANCE ||
+    (row.events?.unaffordableNom ?? 0) > COVERED_TOLERANCE
+  );
+}
+
 /** At most this many future events per scenario (Stage EV, data contracts). */
 export const MAX_FUTURE_EVENTS = 20;
 

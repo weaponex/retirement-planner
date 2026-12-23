@@ -493,7 +493,10 @@ function Mortgage({ a }: { a: Asset }) {
   if (a.owned !== 'now') {
     return (
       <Group title="Mortgage" note="Taken out at the purchase; no more than the price.">
-        <NewMortgage path={`${p}.owned.mortgage`} present={!!a.owned.mortgage} />
+        <NewMortgage
+          path={`${p}.owned.mortgage`}
+          present={'mortgage' in a.owned && !!a.owned.mortgage}
+        />
       </Group>
     );
   }
@@ -799,12 +802,21 @@ function AssetPhoneRow({ a, onOpen }: { a: Asset; onOpen(): void }) {
 function useAssetFacts(a: Asset) {
   const names = [useSpouseName(0), useSpouseName(1)];
   const owner = a.owner === 'joint' ? 'Joint' : names[a.owner]!;
-  const value = a.owned === 'now' ? a.valueToday : a.owned.priceToday;
+  const value =
+    a.owned === 'now'
+      ? a.valueToday
+      : 'inherited' in a.owned
+        ? a.owned.valueToday
+        : a.owned.priceToday;
   const name = a.name || KIND_LABELS[a.kind];
   // Today's mortgage, or the one taken out with a later purchase.
   // A HELOC or reverse mortgage owing today counts too (D18).
   const mortgage =
-    (a.owned === 'now' ? (a.mortgage?.balanceNom ?? 0) : (a.owned.mortgage?.balanceToday ?? 0)) +
+    (a.owned === 'now'
+      ? (a.mortgage?.balanceNom ?? 0)
+      : 'mortgage' in a.owned
+        ? (a.owned.mortgage?.balanceToday ?? 0)
+        : 0) +
     (a.borrowing?.balanceNom ?? 0) +
     (a.borrowing?.investNom ?? 0);
   return { name, owner, value, mortgage };

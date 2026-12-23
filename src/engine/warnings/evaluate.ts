@@ -7,7 +7,7 @@ import type { Config } from '../config/load';
 import { amount, planObject, planValue } from '../config/read';
 import { optimisticLimit } from '../invest/returns';
 import { ontario } from '../jurisdiction/ontario';
-import { COVERED_TOLERANCE } from '../constants';
+import { COVERED_TOLERANCE, isShortYear } from '../constants';
 import { deathYear, lastYear } from '../solver/startOfYear';
 import type {
   InvestingInputs,
@@ -79,6 +79,12 @@ export class WarningScan {
   /** Years with a draw on a HELOC or reverse mortgage, and the assets drawn on (Stage D). */
   private borrowed: number[] = [];
   private borrowedOn = new Set<string>();
+  /** Future plans (Stage EV): each left-out event's years and today's total; interest borrowed; no year. */
+  private leftOut = new Map<string, { years: number[]; today: number }>();
+  private interestYears: number[] = [];
+  private interestToday = 0;
+  private interestOn = new Set<string>();
+  private noYear = new Set<string>();
   private lastCouple: YearRow | undefined;
   private firstAlone: YearRow | undefined;
   private lastRow: YearRow | undefined;
@@ -107,7 +113,7 @@ export class WarningScan {
     // shortfall then is not a bridge-year or LIRA problem.
     const works = (o: Owner) => row.year < this.inputs.spouses[o].retirementYear;
     const allWorking = OWNERS.filter((o) => row.spouse[o].alive).every(works);
-    const short = row.shortfallNom > COVERED_TOLERANCE && !allWorking;
+    const short = isShortYear(row) && !allWorking;
     const ctx: YearContext = {
       yearIndex,
       deflator: this.deflator,
@@ -171,6 +177,24 @@ export class WarningScan {
         if (a.loanDrawnNom > COVERED_TOLERANCE) this.borrowedOn.add(id);
       }
     }
+
+    // Future plans (Stage EV): left-out costs, interest the HELOC lent on event parts, and
+    // events with no effect.
+    const share = row.events.leftOutIds.length > 0 ? row.events.unaffordableNom / f : 0;
+    for (const id of row.events.leftOutIds) {
+      const seen = this.leftOut.get(id) ?? { years: [], today: 0 };
+      seen.years.push(row.year);
+      seen.today += share / row.events.leftOutIds.length;
+      this.leftOut.set(id, seen);
+    }
+    if (row.events.interestBorrowedNom > COVERED_TOLERANCE) {
+      this.interestYears.push(row.year);
+      this.interestToday += row.events.interestBorrowedNom / f;
+      for (const [id, a] of Object.entries(row.ownedAssets)) {
+        if (a.eventInterestNom > COVERED_TOLERANCE) this.interestOn.add(id);
+      }
+    }
+    for (const id of row.events.noYearIds) this.noYear.add(id);
 
     // Survivor tax jump: the last year as a couple and the first year alone.
     const alive = row.spouse.filter((s) => s.alive).length;
@@ -275,6 +299,29 @@ export class WarningScan {
         measure: last.estate.propertyLoansNom / f,
         facts: { assets: [...this.borrowedOn].join(',') },
       });
+    }
+
+    // Future plans (Stage EV, data contracts).
+    for (const [id, seen] of this.leftOut) {
+      out.push({
+        code: 'event_left_out',
+        about: id,
+        years: seen.years,
+        measure: seen.today,
+        facts: { event: id },
+      });
+    }
+    if (this.interestYears.length > 0) {
+      out.push({
+        code: 'event_interest_borrowed',
+        about: 'household',
+        years: this.interestYears,
+        measure: this.interestToday,
+        facts: { assets: [...this.interestOn].join(',') },
+      });
+    }
+    for (const id of this.noYear) {
+      out.push({ code: 'event_no_year', about: id, years: [], measure: 0, facts: { event: id } });
     }
     return out;
   }

@@ -55,7 +55,8 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
       row.assetCashOutNom +
       contributions +
       row.loanRepaidNom +
-      row.loanExtraInterestNom -
+      row.loanExtraInterestNom +
+      row.events.costsPaidNom -
       tol
   ) {
     failed.push('spending need');
@@ -91,12 +92,17 @@ export function failedChecks(next: PlanState, row: YearRow, checks: YearChecks):
     (row.assetCashOutNom - row.purchaseShortfallNom) +
     row.borrowedNom -
     row.loanRepaidNom -
-    row.loanExtraInterestNom;
+    row.loanExtraInterestNom +
+    // Stage EV: money in and payouts to a spouse are cash; event costs paid are uses.
+    row.events.moneyInNom +
+    row.events.payoutToSpouseNom -
+    row.events.costsPaidNom;
   if (!close(lhs, row.spendNeedNom - row.shortfallNom)) failed.push('household identity');
 
   // Each owned asset and its mortgage.
   for (const [id, a] of Object.entries(row.ownedAssets)) {
-    if (!close(a.startNom + a.purchaseNom + a.growthNom - a.saleNom, a.endNom))
+    const inflow = a.purchaseNom + a.inheritedNom + a.improvementNom;
+    if (!close(a.startNom + inflow + a.growthNom - a.saleNom, a.endNom))
       failed.push(`asset identity ${id}`);
     const m =
       a.mortgageStartNom +

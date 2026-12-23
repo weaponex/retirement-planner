@@ -3,6 +3,7 @@
 // so each check is read on its own; every rule value comes from the config.
 import { describe, expect, it } from 'vitest';
 import { planObject } from '../../src/engine/config/read';
+import { noEvents } from '../../src/engine/solver/yearSolve';
 import type { NormalizedInputs, YearRow } from '../../src/engine/types';
 import { makeDeflator } from '../../src/engine/units';
 import { collapse, evaluate, WarningScan } from '../../src/engine/warnings/evaluate';
@@ -89,6 +90,7 @@ function row(year: number): YearRow {
     borrowedNom: 0,
     loanRepaidNom: 0,
     loanExtraInterestNom: 0,
+    events: noEvents(),
   };
 }
 

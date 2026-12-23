@@ -716,7 +716,10 @@ function AssetCostsLine() {
     for (const [k, v] of Object.entries(a.costs ?? {})) {
       if (typeof v === 'number' && v > 0) COST_CATEGORIES[k]?.forEach((c) => cats.add(c));
     }
-    const newLoan = (a.owned !== 'now' && a.owned.mortgage) || a.downsize?.mortgage ? true : false;
+    const newLoan =
+      (a.owned !== 'now' && 'mortgage' in a.owned && a.owned.mortgage) || a.downsize?.mortgage
+        ? true
+        : false;
     const loanCats =
       a.kind === 'vehicle' ? COST_CATEGORIES.vehicleLoan! : COST_CATEGORIES.mortgage!;
     if (a.mortgage || newLoan) loanCats.forEach((c) => cats.add(c));

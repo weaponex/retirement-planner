@@ -202,6 +202,8 @@ describe('the final return (stage 3, T10)', () => {
       renewals: [],
       loanBalanceNom: 0,
       loanInvestNom: 0,
+      loanEventNom: 0,
+      loanEventDeductibleNom: {},
     };
     const car: OwnedAssetState = {
       ...home,
@@ -235,6 +237,8 @@ describe('the final return (stage 3, T10)', () => {
       renewals: [],
       loanBalanceNom: 120_000,
       loanInvestNom: 0,
+      loanEventNom: 0,
+      loanEventDeductibleNom: {},
     };
     const p = atSecondDeath([home]);
     expect(p.propertyLoansNom).toBe(120_000);

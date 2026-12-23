@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig, rebaseConfig } from '../../src/engine/config/load';
 import { applyRuleOverrides } from '../../src/engine/config/overrides';
 import { makeDeflator, normalizeInputs, toDisplay } from '../../src/engine/units';
-import { noEstate } from '../../src/engine/solver/yearSolve';
+import { noEstate, noEvents } from '../../src/engine/solver/yearSolve';
 import type { SpouseYear, YearRow } from '../../src/engine/types';
 import { couplePlan, onePersonPlan, valueOf } from './helpers/couplePlan';
 
@@ -86,6 +86,7 @@ describe('toDisplay', () => {
     borrowedNom: 0,
     loanRepaidNom: 0,
     loanExtraInterestNom: 0,
+    events: noEvents(),
   });
 
   it('divides money by the deflator for each row and keeps other numbers', () => {

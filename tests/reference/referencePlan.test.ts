@@ -218,7 +218,8 @@ export function differences(
   }
   // A plan whose reference file has no Stage EV columns has no events, so every figure is 0.
   for (const r of options.events ? [] : rows) {
-    const ev = (r as { events?: Record<string, number | number[] | string[]> }).events ?? {};
+    const ev =
+      (r as unknown as { events?: Record<string, number | number[] | string[]> }).events ?? {};
     const any = Object.values(ev).some((v) =>
       Array.isArray(v) ? v.some((x) => typeof x === 'number' && x !== 0) : v !== 0,
     );

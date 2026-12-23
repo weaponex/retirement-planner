@@ -4,7 +4,7 @@
 import type { Config } from '../config/load';
 import type { Jurisdiction } from '../jurisdiction/types';
 import { initialState } from '../project/initialState';
-import { COVERED_TOLERANCE } from '../project/runPath';
+import { isShortYear } from '../constants';
 import { prepareYear, solveYear, type SolveOptions } from '../solver/yearSolve';
 import type {
   Comparison,
@@ -74,7 +74,7 @@ export function goals(
   deflator: Deflator,
 ): Result['goals'] {
   const retired = rows;
-  const shortYears = retired.filter((r) => r.shortfallNom > COVERED_TOLERANCE).map((r) => r.year);
+  const shortYears = retired.filter((r) => isShortYear(r)).map((r) => r.year);
   const afterTaxLegacyToday =
     summary.afterTaxLegacyNom / estateFactor(deflator, lastYearIndex(inputs, rows));
   // The goal is entered in today's dollars; normalizeInputs keeps it at the plan start.

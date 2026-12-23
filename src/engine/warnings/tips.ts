@@ -7,7 +7,7 @@
 import { ASSET_CLASSES } from '../config/keys';
 import type { Config } from '../config/load';
 import { planObject, planValue } from '../config/read';
-import { COVERED_TOLERANCE } from '../constants';
+import { isShortYear } from '../constants';
 import { ontario } from '../jurisdiction/ontario';
 import { runPath } from '../project/runPath';
 import { variants } from '../simulate/variants';
@@ -286,9 +286,7 @@ function liraTip(inputs: PlanInputs, w: Warning, cfg: Config): Tip | undefined {
     accounts[index] = { ...account, conversionAge: age };
     const rows = attempt(`${id} at ${age}`, () => runRows({ ...inputs, accounts }, cfg));
     if (!rows) continue;
-    const short = rows.filter(
-      (r) => w.years.includes(r.year) && r.shortfallNom > COVERED_TOLERANCE,
-    ).length;
+    const short = rows.filter((r) => w.years.includes(r.year) && isShortYear(r)).length;
     const covered = w.years.length - short;
     if (covered > (best?.covered ?? 0)) best = { age, covered };
     if (covered === w.years.length) break;
