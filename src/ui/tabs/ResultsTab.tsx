@@ -41,6 +41,8 @@ import { IncomeView, inLinesFor, OUT_LINES, planLines } from '../charts/IncomeVi
 import { useIncomeTop } from '../charts/heldScale';
 import { YearSlider } from '../charts/YearSlider';
 import { STRATEGIES } from '../content/explanations';
+import { HOW } from '../content/howItWorks';
+import { useOpenHow } from '../howItWorks/context';
 import { useStatus, useToday } from '../hooks';
 import { AuditDownload } from '../results/AuditDownload';
 import { DollarsChoice, type Dollars } from '../results/DollarsChoice';
@@ -375,6 +377,7 @@ function Charts({
 
 function ResultsBody({ result, assumptions }: { result: Result; assumptions: string }) {
   const banner = useShortfallBanner(result);
+  const openHow = useOpenHow();
   const [chart, setChart] = useState<ChartId>('balances');
   // One dollars choice for Goal 2 and the Estate chart (RA11).
   const [dollars, setDollars] = useState<Dollars>('today');
@@ -389,7 +392,12 @@ function ResultsBody({ result, assumptions }: { result: Result; assumptions: str
     <>
       <UpdatingState>
         <Verdict result={result} />
-        <p className="note assumptions">{assumptions}</p>
+        <p className="note assumptions">
+          {assumptions}{' '}
+          <button type="button" className="link" onClick={() => openHow()}>
+            {HOW.name}
+          </button>
+        </p>
         {banner && <div className="banner-bad">{banner}</div>}
         <Goals
           result={result}

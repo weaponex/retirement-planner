@@ -1,4 +1,4 @@
-// The landing page's text, the About text and the button lines (UX4), from the
+// The landing page's text and the button lines (UX4), from the
 // approved mockup (docs/designs/mockups/ux/landing.html). Conditional wording,
 // never "you should" (AGENTS.md).
 export const LANDING = {
@@ -46,21 +46,4 @@ export const LANDING = {
   notTitle: 'What it’s not',
   notText:
     'Not financial advice, and not precise enough for urgent or critical decisions. Use it alongside other views of your options. Ontario only; it assumes the same return every year.',
-} as const;
-
-/** The About dialog: what the planner is and isn't (UX4). */
-export const ABOUT = {
-  title: 'About this planner',
-  is: [
-    'A simple calculator to sketch a Canadian retirement plan, year by year, with more detail than most free tools.',
-    'It compares up to 3 scenarios and stress tests each plan.',
-    'It shows the effect of the levers you have, so you can read up on them or ask an advisor better questions.',
-  ],
-  isNot: [
-    'It is not financial, tax or legal advice, and not precise enough for urgent or critical decisions.',
-    'It is one view among several; other views of your options may disagree.',
-    'Ontario only. Each investment earns the same return every year; real markets go up and down.',
-  ],
-  privacy:
-    'What you enter stays in this browser. The app cannot send it over the network; Export saves a copy as a file.',
 } as const;

@@ -1,8 +1,8 @@
 // The app shell (design file 45; UX4, UX14): the header with the household's
 // names, the scenario control and the plan menu; the sidebar of tabs; the
-// landing page and New's steps for an empty plan; the footer with "About this
-// planner"; and (stage 7) the notices about saving in the browser.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+// landing page and New's steps for an empty plan; the footer and the "How this
+// works" page (HW1); and (stage 7) the notices about saving in the browser.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toPlanFile } from '../state/scenarios';
 import { exportPlan } from '../state/persistence/exportImport';
 import { BACKUP_KEY, browserStorage } from '../state/persistence/storage';
@@ -16,7 +16,9 @@ import { LinkIcon } from './inputs/LinkIcon';
 import { followVisibleArea } from './keyboard';
 import { useHouseholdNames } from './common';
 import { usePhone } from './phone';
-import { About } from './landing/About';
+import { HOW, type EntryId } from './content/howItWorks';
+import { HowItWorksContext } from './howItWorks/context';
+import { HowItWorks } from './howItWorks/HowItWorks';
 import { Landing } from './landing/Landing';
 import { NewPlanSteps } from './landing/NewPlanSteps';
 import { ImportButton, NewPlanButton, SampleButton, useEmptyPlan } from './planButtons';
@@ -379,7 +381,9 @@ export function App() {
   const householdNames = useHouseholdNames();
   // 'landing' until the user starts; 'new' while New's steps show (UX4).
   const [mode, setMode] = useState<'landing' | 'new' | 'started'>('landing');
-  const [about, setAbout] = useState(false);
+  // The "How this works" page, when open, and the entry it opened at (HW7).
+  const [how, setHow] = useState<{ entry?: EntryId | undefined } | null>(null);
+  const openHow = useCallback((entry?: EntryId) => setHow({ entry }), []);
   const phone = usePhone();
   const many = usePlan((s) => s.scenarios.length >= 2);
   useEffect(() => followVisibleArea(), []);
@@ -411,103 +415,109 @@ export function App() {
   // The sidebar holds the tabs (UX14); the landing page and Settings have none.
   const sidebar = view !== 'settings' && !welcome;
   return (
-    <div className={sidebar ? 'app with-sidebar' : 'app'}>
-      {sidebar && <AppSidebar tabs={TABS} />}
-      <div className="app-body">
-        <header className="app-header">
-          {phone ? (
-            // Who the plan is for takes the app name's place (PH10).
-            <>
-              <Logo />
-              {view !== 'settings' && (
-                <span className={householdNames ? 'phone-title' : 'phone-title display'}>
-                  {(!welcome && householdNames) || 'Retirement planner'}
-                </span>
-              )}
-            </>
-          ) : (
-            <span className="app-name display">
-              <Logo /> Retirement planner
-            </span>
-          )}
-          {view === 'settings' ? (
-            <>
-              <span className="header-crumb">Settings</span>
-              {!phone && <ScenarioControl withDot />}
-              <span className="spacer" />
-              <button
-                type="button"
-                className="btn back-to-plan"
-                aria-label="Back to plan"
-                onClick={() => setView('household')}
-              >
-                <span className="wide-only">Back to plan</span>
-                <span className="phone-only">‹ Plan</span>
-              </button>
-            </>
-          ) : (
-            <>
-              {!phone && <HouseholdNames />}
-              {!welcome && !phone && <ScenarioControl withDot={householdNames !== null} />}
-              {/* The landing page has its own buttons (UX4). */}
-              {!welcome && (
-                <PlanMenu>
-                  <span className="spacer" />
-                  <NewPlanButton className="btn menu-new" onCleared={() => setMode('new')} />
-                  <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
-                  <ImportButton
-                    label="Import"
-                    className="btn menu-import"
-                    onLoaded={() => setStarted(true)}
-                  />
-                  {
-                    <>
-                      <ExportButton className="btn menu-export" />
-                      <button
-                        type="button"
-                        className="btn menu-settings"
-                        onClick={() => setView('settings')}
-                      >
-                        Settings
-                      </button>
-                      <p className="note phone-only">
-                        Export saves this plan as a file on this device. The file is not encrypted.
-                      </p>
-                    </>
-                  }
-                </PlanMenu>
-              )}
-            </>
-          )}
-        </header>
-        {phone && !welcome && <ScenarioBar />}
-        <SaveNotices />
-        <ConfigNotice />
-        <main>
-          {/* On a phone the shared fields' key sits with the fields it explains (PH10). */}
-          {phone && many && !welcome && (
-            <p className="shared-key">
-              <LinkIcon /> Purple boxes are the same in every scenario
-            </p>
-          )}
-          {!welcome ? (
-            <View />
-          ) : mode === 'new' ? (
-            <NewPlanSteps onBack={() => setMode('landing')} onStarted={() => setMode('started')} />
-          ) : (
-            <Landing onNew={() => setMode('new')} onStarted={() => setMode('started')} />
-          )}
-        </main>
-        {!welcome && BAR_TABS.has(view) && <ResultsBar />}
-        <footer className="app-footer">
-          <NotKeptNote />
-          <span className="app-version">Version {__APP_VERSION__}</span>
-          <button type="button" className="link about-link" onClick={() => setAbout(true)}>
-            About this planner
-          </button>
-        </footer>
+    <HowItWorksContext.Provider value={openHow}>
+      <div className={sidebar ? 'app with-sidebar' : 'app'}>
+        {sidebar && <AppSidebar tabs={TABS} />}
+        <div className="app-body">
+          <header className="app-header">
+            {phone ? (
+              // Who the plan is for takes the app name's place (PH10).
+              <>
+                <Logo />
+                {view !== 'settings' && (
+                  <span className={householdNames ? 'phone-title' : 'phone-title display'}>
+                    {(!welcome && householdNames) || 'Retirement planner'}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="app-name display">
+                <Logo /> Retirement planner
+              </span>
+            )}
+            {view === 'settings' ? (
+              <>
+                <span className="header-crumb">Settings</span>
+                {!phone && <ScenarioControl withDot />}
+                <span className="spacer" />
+                <button
+                  type="button"
+                  className="btn back-to-plan"
+                  aria-label="Back to plan"
+                  onClick={() => setView('household')}
+                >
+                  <span className="wide-only">Back to plan</span>
+                  <span className="phone-only">‹ Plan</span>
+                </button>
+              </>
+            ) : (
+              <>
+                {!phone && <HouseholdNames />}
+                {!welcome && !phone && <ScenarioControl withDot={householdNames !== null} />}
+                {/* The landing page has its own buttons (UX4). */}
+                {!welcome && (
+                  <PlanMenu>
+                    <span className="spacer" />
+                    <NewPlanButton className="btn menu-new" onCleared={() => setMode('new')} />
+                    <SampleButton className="btn menu-sample" onLoaded={() => setStarted(true)} />
+                    <ImportButton
+                      label="Import"
+                      className="btn menu-import"
+                      onLoaded={() => setStarted(true)}
+                    />
+                    {
+                      <>
+                        <ExportButton className="btn menu-export" />
+                        <button
+                          type="button"
+                          className="btn menu-settings"
+                          onClick={() => setView('settings')}
+                        >
+                          Settings
+                        </button>
+                        <p className="note phone-only">
+                          Export saves this plan as a file on this device. The file is not
+                          encrypted.
+                        </p>
+                      </>
+                    }
+                  </PlanMenu>
+                )}
+              </>
+            )}
+          </header>
+          {phone && !welcome && <ScenarioBar />}
+          <SaveNotices />
+          <ConfigNotice />
+          <main>
+            {/* On a phone the shared fields' key sits with the fields it explains (PH10). */}
+            {phone && many && !welcome && (
+              <p className="shared-key">
+                <LinkIcon /> Purple boxes are the same in every scenario
+              </p>
+            )}
+            {!welcome ? (
+              <View />
+            ) : mode === 'new' ? (
+              <NewPlanSteps
+                onBack={() => setMode('landing')}
+                onStarted={() => setMode('started')}
+              />
+            ) : (
+              <Landing onNew={() => setMode('new')} onStarted={() => setMode('started')} />
+            )}
+          </main>
+          {!welcome && BAR_TABS.has(view) && <ResultsBar />}
+          <footer className="app-footer">
+            <NotKeptNote />
+            <span className="app-version">Version {__APP_VERSION__}</span>
+            <button type="button" className="link about-link" onClick={() => openHow()}>
+              {HOW.name}
+            </button>
+          </footer>
+        </div>
+        {how && <HowItWorks entry={how.entry} onClose={() => setHow(null)} />}
       </div>
-      {about && <About onClose={() => setAbout(false)} />}
-    </div>
+    </HowItWorksContext.Provider>
   );
 }

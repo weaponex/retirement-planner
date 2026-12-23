@@ -38,6 +38,9 @@ disagree, stop and ask the author.
 - Only `src/engine/assets/` changes asset state, and asset kinds are defined only in
   `src/engine/assets/kinds.ts`.
 - All user-facing text is conditional ("under these assumptions…"). Never "you should".
+- Each entry in `src/ui/content/howItWorks.ts` lists the design decisions it describes. A change
+  to one of them updates its entry in the same commit, and the author approves the new wording
+  (HW9).
 - A new input field is classed as shared by every scenario or per scenario (SC3) and, if shared,
   added to `SHARED_PATHS`.
 

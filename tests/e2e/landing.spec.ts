@@ -1,9 +1,9 @@
 // The landing page (UX4): the first visit shows it with its images and makes
 // no request outside the app; New makes a couple with names; Sample loads the
-// sample; About opens; nothing scrolls sideways on a phone.
+// sample; "How this works" opens; nothing scrolls sideways on a phone.
 import { expect, test } from '@playwright/test';
 
-test('the landing page: first visit, New, About', async ({ page }) => {
+test('the landing page: first visit, New, How this works', async ({ page }) => {
   const outside: string[] = [];
   page.on('request', (r) => {
     if (!r.url().startsWith('http://localhost:')) outside.push(r.url());
@@ -19,9 +19,10 @@ test('the landing page: first visit, New, About', async ({ page }) => {
       .toBeGreaterThan(100);
   }
 
-  await page.getByRole('button', { name: 'About this planner' }).click();
-  await expect(page.getByRole('dialog', { name: 'About this planner' })).toBeVisible();
+  await page.getByRole('contentinfo').getByRole('button', { name: 'How this works' }).click();
+  await expect(page.getByRole('dialog', { name: 'How this works' })).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByRole('button', { name: /^The two of us/ }).click();

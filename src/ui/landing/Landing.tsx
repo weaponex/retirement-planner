@@ -8,7 +8,9 @@ import incomeDesktop from './shots/income-desktop.png';
 import incomePhone from './shots/income-phone.png';
 import estateDesktop from './shots/estate-desktop.png';
 import estatePhone from './shots/estate-phone.png';
+import { HOW } from '../content/howItWorks';
 import { LANDING } from '../content/landing';
+import { useOpenHow } from '../howItWorks/context';
 import { ImportButton, SampleButton } from '../planButtons';
 
 /** Starting any way counts as accepting the line by the buttons (UX3). */
@@ -39,6 +41,7 @@ export function Landing({ onNew, onStarted }: { onNew(): void; onStarted(): void
     markSeen();
     onNew();
   };
+  const openHow = useOpenHow();
   const a = LANDING.actions;
   return (
     <div className="landing">
@@ -141,6 +144,11 @@ export function Landing({ onNew, onStarted }: { onNew(): void; onStarted(): void
           {LANDING.notTitle}
         </p>
         <p>{LANDING.notText}</p>
+        <p>
+          <button type="button" className="link" onClick={() => openHow()}>
+            {HOW.name}
+          </button>
+        </p>
       </section>
     </div>
   );

@@ -28,32 +28,14 @@ export function usePhone(): boolean {
 }
 
 /**
- * An editor that fills the screen (PH5): "‹ back" and Done at the top, the
- * fields below, and Remove at the bottom if given. Edits save as they are
- * made, so every way out (Done, back, Escape, the phone's back gesture) just
- * closes it.
+ * What a layer that fills the screen needs: the page under it doesn't scroll,
+ * and Escape or the browser's or phone's Back closes it (PH5, HW7).
  */
-export function FullScreenEditor({
-  title,
-  backLabel,
-  onClose,
-  onRemove,
-  removeLabel,
-  children,
-}: {
-  title: string;
-  backLabel: string;
-  onClose(): void;
-  onRemove?: (() => void) | undefined;
-  removeLabel?: string | undefined;
-  children: ReactNode;
-}) {
+export function useFullScreenLayer(onClose: () => void) {
   const close = useRef(onClose);
   close.current = onClose;
-  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    heading.current?.focus();
     const body = document.body.style;
     const overflow = body.overflow;
     body.overflow = 'hidden';
@@ -61,7 +43,7 @@ export function FullScreenEditor({
       if (e.key === 'Escape') close.current();
     };
     document.addEventListener('keydown', escape);
-    // The phone's back gesture closes the editor rather than leaving the app.
+    // The phone's back gesture closes the layer rather than leaving the app.
     // The history entry is added a moment later, so a mount that is undone at
     // once (React's development checks) leaves none behind.
     let pushed = false;
@@ -82,6 +64,32 @@ export function FullScreenEditor({
       if (pushed) history.back();
     };
   }, []);
+}
+
+/**
+ * An editor that fills the screen (PH5): "‹ back" and Done at the top, the
+ * fields below, and Remove at the bottom if given. Edits save as they are
+ * made, so every way out (Done, back, Escape, the phone's back gesture) just
+ * closes it.
+ */
+export function FullScreenEditor({
+  title,
+  backLabel,
+  onClose,
+  onRemove,
+  removeLabel,
+  children,
+}: {
+  title: string;
+  backLabel: string;
+  onClose(): void;
+  onRemove?: (() => void) | undefined;
+  removeLabel?: string | undefined;
+  children: ReactNode;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFullScreenLayer(onClose);
+  useEffect(() => heading.current?.focus(), []);
 
   return createPortal(
     <div

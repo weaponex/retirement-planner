@@ -12,10 +12,13 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   Start a new plan (after a confirm, New's steps), Load sample plan, Import, Export, which
   downloads the plan as a file (AR2-X1), and Settings; on Settings its own header with Back to
   plan), the save notices (stage 7), the config notice, the sidebar of tabs, the landing page
-  and New's steps for an empty plan (UX4), and the footer with "About this planner".
+  and New's steps for an empty plan (UX4), and the footer with "How this works".
 - `planButtons.tsx`: `SampleButton`, `NewPlanButton`, `ImportButton` (each replacing an open
   plan only after a confirm, AR2-X2), `ReplacesAll` and `useEmptyPlan` (no birth year, no
   balance and no name entered, in every scenario).
+- `howItWorks/` (HW1 to HW11): `HowItWorks`, the page over the app that says what makes the plan
+  a sketch and explains the author's choices; `useOpenHow` opens it, at an entry or the top. Its
+  text is in `content/howItWorks.ts`.
 - `landing/`: `Landing` (the landing page; its text is in `content/landing.ts`, its images in
   `landing/shots/`, made by `npm run landing:shots`), `NewPlanSteps` ("Just me" or "The two of
   us", then the names; Start calls the store's `startPlan`) and `About`.
@@ -47,7 +50,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   "Finding tips…" until the tips arrive), `ConfigNotice` (notices only when they apply, UX7), `IntegrityError`,
   `AuditDownload` (the audit workbook button, A17), `ResultsBar` (stage PH, PH3: the bar at the
   bottom of an input tab on a phone).
-- `phone.tsx` (stage PH, decisions PH1 to PH9): `usePhone` (the 760-pixel media query the styles
+- `phone.tsx` (stage PH, decisions PH1 to PH9): `useFullScreenLayer` (Escape, Back and no scrolling
+  underneath, for a layer that fills the screen), `usePhone` (the 760-pixel media query the styles
   use; false in tests unless mocked), `FullScreenEditor` (PH5: Done, back, Escape and the phone's
   back gesture all close it) and `PhoneFold` (PH7: a long note folded under a summary). The
   header's plan menu is `PlanMenu` in `App.tsx` (PH1); on a desktop its wrappers are
