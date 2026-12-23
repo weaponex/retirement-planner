@@ -9,6 +9,12 @@ import { ORDER } from '../../src/engine/warnings/definitions';
 import { setAt } from '../../src/state/draft';
 import { DIRECTIONS, ENTRIES, entryText, HOW, LINKS } from '../../src/ui/content/howItWorks';
 import { defaultsByKey } from '../../src/ui/config';
+import { ALWAYS, markFor } from '../../src/ui/howItWorks/marks';
+import { samplePlan } from '../../src/state/samplePlan';
+import { emptyPlan } from '../../src/state/defaults';
+import { bundledConfig } from '../../src/ui/config';
+import type { PlanDraft } from '../../src/state/draft';
+import { TODAY } from './helpers/draftPlan';
 import { completePlan } from './helpers/draftPlan';
 import { renderApp } from './helpers/renderApp';
 
@@ -235,5 +241,220 @@ describe('the "Why?" links (HW6)', () => {
     results(home(50_000));
     fireEvent.click(screen.getByRole('tab', { name: 'Estate' }));
     follow(why(screen.getByRole('tabpanel')), 'invest_loan_kept');
+  });
+});
+
+describe('"In your plan" (HW8)', () => {
+  const bare = (): PlanDraft => ({
+    ...completePlan(),
+    ownedAssets: [],
+    futureEvents: [],
+    accounts: completePlan().accounts.filter((a) => a.type !== 'nonreg'),
+  });
+  const alone = (d: PlanDraft): PlanDraft => ({
+    ...d,
+    spouses: [d.spouses[0]!],
+    accounts: d.accounts.filter((a) => a.owner === 0),
+  });
+  const set = (d: PlanDraft, edits: [string, unknown][]) =>
+    edits.reduce((x, [path, value]) => setAt(x, path, value), d);
+  const home = {
+    id: 'home-1',
+    kind: 'home',
+    name: 'Home',
+    owner: 'joint',
+    owned: 'now',
+    valueToday: 900_000,
+    growth: { mode: 'inflation' },
+  };
+
+  it('is off when the plan has nothing an entry describes', () => {
+    const d = set(bare(), [
+      ['spouses.0.retirementYear', 2026],
+      ['spouses.1.retirementYear', 2028],
+      ['spouses.0.cppAt65Today', 1000],
+      ['spouses.1.cppAt65Today', 900],
+    ]);
+    expect(d.spouses.map((s) => s.retirementYear! - s.birthYear!)).toEqual([65, 65]);
+    for (const e of ENTRIES.filter((x) => !ALWAYS.has(x.id))) {
+      expect(markFor(e.id, d), e.id).toBeNull();
+    }
+    for (const id of ALWAYS) expect(markFor(id, d), id).toBeTruthy();
+  });
+
+  it.each<[string, Parameters<typeof markFor>[0], [string, unknown][], string]>([
+    [
+      'early retirement',
+      'cpp_entered',
+      [['spouses.0.retirementYear', 2021]],
+      'Alex stops work at 60 and Sam stops work at ',
+    ],
+    [
+      'a blank CPP',
+      'cpp_entered',
+      [
+        ['spouses.0.cppAt65Today', null],
+        ['spouses.0.cppAtStartToday', null],
+      ],
+      'Alex’s CPP is blank, so the plan uses the average.',
+    ],
+    [
+      'both working',
+      'working_years',
+      [
+        ['spouses.0.retirementYear', 2030],
+        ['spouses.1.retirementYear', 2029],
+      ],
+      'You both work until 2029.',
+    ],
+    [
+      'care',
+      'spending_steps',
+      [['spouses.1.care', { years: 3, monthlyToday: 5000 }]],
+      'Care costs are entered for ',
+    ],
+    ['a home', 'property_tax', [['ownedAssets', [home]]], 'A home.'],
+    [
+      'a HELOC',
+      'borrowing_covers',
+      [['ownedAssets', [{ ...home, borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06 } }]]],
+      'A HELOC on Home.',
+    ],
+    [
+      'a loan to invest',
+      'invest_loan_kept',
+      [
+        [
+          'ownedAssets',
+          [{ ...home, borrowing: { kind: 'heloc', limitPct: 0.5, rate: 0.06, investNom: 50_000 } }],
+        ],
+      ],
+      'You owe $50,000 that was borrowed to invest.',
+    ],
+    [
+      'future costs, earliest first',
+      'all_or_nothing',
+      [
+        [
+          'ownedAssets',
+          [
+            home,
+            {
+              ...home,
+              id: 'cottage-1',
+              kind: 'cottage',
+              name: 'Lake place',
+              owned: { purchaseWhen: { age: 75, spouse: 0 }, priceToday: 300_000 },
+              valueToday: undefined,
+            },
+          ],
+        ],
+        [
+          'futureEvents',
+          [
+            {
+              id: 'ev-1',
+              kind: 'renovation',
+              assetId: 'home-1',
+              when: { year: 2030 },
+              costToday: 1,
+              addsToValueToday: 0,
+            },
+          ],
+        ],
+      ],
+      'Renovating Home in 2030, and 1 more after it.',
+    ],
+    [
+      'a policy that ends first',
+      'insurance_pays',
+      [
+        [
+          'futureEvents',
+          [
+            {
+              id: 'ev-1',
+              kind: 'life_insurance',
+              insured: 0,
+              amount: 1,
+              premiumYear: 1,
+              endAge: 75,
+            },
+          ],
+        ],
+      ],
+      'Alex’s policy ends at 75, before the age set for Alex’s death.',
+    ],
+    [
+      'a policy for life',
+      'insurance_pays',
+      [
+        [
+          'futureEvents',
+          [{ id: 'ev-1', kind: 'life_insurance', insured: 0, amount: 1, premiumYear: 1 }],
+        ],
+      ],
+      'A life insurance policy.',
+    ],
+    [
+      'the Early death test',
+      'harsh_tests',
+      [
+        [
+          'futureEvents',
+          [{ id: 'ev-1', kind: 'life_insurance', insured: 0, amount: 1, premiumYear: 1 }],
+        ],
+      ],
+      '4 tests run.',
+    ],
+    ['three tests', 'harsh_tests', [], '3 tests run.'],
+  ])('names %s', (_, id, edits, text) => {
+    expect(markFor(id, set(bare(), edits))).toContain(text);
+  });
+
+  it('speaks to one person with no name', () => {
+    const d = set(alone(bare()), [
+      ['spouses.0.name', ''],
+      ['spouses.0.retirementYear', 2030],
+      ['spouses.0.birthYear', 1970],
+      ['spouses.0.care', { years: 2, monthlyToday: 5000 }],
+    ]);
+    expect(markFor('cpp_entered', d)).toContain('You stop work at 60.');
+    expect(markFor('working_years', d)).toBe('You work until 2030.');
+    expect(markFor('spending_steps', d)).toBe('Care costs are entered for you.');
+  });
+
+  it('works on a plan still being filled in', () => {
+    const d = emptyPlan(bundledConfig(), TODAY);
+    for (const e of ENTRIES) expect(() => markFor(e.id, d)).not.toThrow();
+  });
+
+  it('lists the marked entries at the top, and each goes to its entry', () => {
+    renderApp(samplePlan(bundledConfig(), TODAY));
+    open();
+    const box = within(page().getByRole('region', { name: 'In your plan' }));
+    const links = box.getAllByRole('button');
+    expect(links.length).toBeGreaterThan(2);
+    expect(box.queryByRole('button', { name: /Returns and inflation/ })).toBeNull();
+    fireEvent.click(links[1]!);
+    expect(document.activeElement!.textContent).toBe(links[1]!.textContent);
+    expect(document.querySelectorAll('.how-entry.here').length).toBe(1);
+  });
+
+  it('shows no marks with no plan', () => {
+    renderApp(undefined, { firstRun: true });
+    open();
+    expect(page().queryByRole('region', { name: /In your plan/ })).toBeNull();
+    expect(document.querySelector('.how-mark')).toBeNull();
+  });
+
+  it('names the open scenario when there are two or more', () => {
+    const { store } = renderApp(samplePlan(bundledConfig(), TODAY));
+    act(() => void store.getState().newScenario());
+    const s = store.getState();
+    expect(s.scenarios.length).toBe(2);
+    open();
+    const name = s.scenarios.find((e) => e.id === s.openScenarioId)!.name;
+    expect(page().getByRole('region', { name: `In your plan: ${name}` })).toBeTruthy();
   });
 });

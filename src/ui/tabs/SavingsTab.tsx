@@ -24,6 +24,7 @@ import { useSelectOnTab } from '../inputs/useSelectOnTab';
 import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
 import { EditorPanel } from '../EditorSheet';
 import { usePhone } from '../phone';
+import { expectedReturn, householdMix } from '../portfolio';
 
 export const CLASS_NAMES: Record<AssetClass, string> = {
   cad_equity: 'Canadian',
@@ -47,25 +48,6 @@ type Account = PlanDraft['accounts'][number];
 type Mix = Investing['mix'];
 
 const MIX_NAMES: Record<MixId, string> = CHOICE_NAMES.mixId;
-
-/** The weighted expected return before and after the fee, from the rule values in use. */
-export function expectedReturn(
-  investing: Pick<Investing, 'feeLevel' | 'customFee' | 'returnOverride'> & { mix: Mix },
-  overrides: PlanDraft['ruleOverrides'],
-) {
-  const cfg = planConfig(overrides);
-  const levels = planObject<Record<string, number>>(cfg, 'planning.fee_levels');
-  const fee =
-    investing.feeLevel === 'custom'
-      ? (investing.customFee ?? 0)
-      : (levels[investing.feeLevel] ?? 0);
-  let gross = 0;
-  for (const c of ASSET_CLASSES) {
-    const r = investing.returnOverride?.[c] ?? planValue(cfg, `market.${c}.geometric_return`);
-    gross += ((investing.mix[c] ?? 0) / 100) * r;
-  }
-  return { gross, net: gross - fee, fee };
-}
 
 /** The Details column: what happens to the account, in one line. */
 function details(a: Account): string {
@@ -922,17 +904,7 @@ function ReturnRow({ c }: { c: AssetClass }) {
 function useHouseholdMix(): Mix | undefined {
   const accounts = usePlan((s) => s.inputs.accounts);
   const fallback = usePlan((s) => s.inputs.investing.mix);
-  return useMemo(() => {
-    const total = accounts.reduce((s, a) => s + (a.balanceToday ?? 0), 0);
-    if (total <= 0) return undefined;
-    const mix = {} as Mix;
-    for (const c of ASSET_CLASSES) {
-      mix[c] =
-        accounts.reduce((s, a) => s + (a.balanceToday ?? 0) * ((a.mix ?? fallback)[c] ?? 0), 0) /
-        total;
-    }
-    return mix;
-  }, [accounts, fallback]);
+  return useMemo(() => householdMix(accounts, fallback), [accounts, fallback]);
 }
 
 function ReturnsSection() {

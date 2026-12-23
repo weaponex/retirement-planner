@@ -748,7 +748,7 @@ Designed 2026-12-23, approved by the author and built the same day. Raised while
 
 #### Decisions for the "How this works" page (HW, from 2026-12-23)
 
-Designed and approved by the author 2026-12-23; HW-1 and HW-2 built the same day. From the brainstorm in [concepts_brief.md](../../concepts_brief.md) and its [review](../reviews/2026-12-23/how_this_works_brainstorm_review.md). Behaviour: [How this works](#how-this-works-hw). Work: [Stage HW files](#stage-hw-how-this-works-files). Layout: `docs/designs/mockups/ux/how-it-works.html`, approved by the author 2026-12-23.
+Designed and approved by the author 2026-12-23; HW-1 to HW-3 built the same day. From the brainstorm in [concepts_brief.md](../../concepts_brief.md) and its [review](../reviews/2026-12-23/how_this_works_brainstorm_review.md). Behaviour: [How this works](#how-this-works-hw). Work: [Stage HW files](#stage-hw-how-this-works-files). Layout: `docs/designs/mockups/ux/how-it-works.html`, approved by the author 2026-12-23.
 
 | Id | Decision | Source |
 |---|---|---|
@@ -5016,7 +5016,7 @@ Designed 2026-12-23, not built. Behaviour: [How this works](#how-this-works-hw).
 |---|---|---|
 | `src/ui/content/howItWorks.ts` (new) | HW-1, HW-2 | The page's text, the 14 entries, and the typed link map |
 | `src/ui/howItWorks/HowItWorks.tsx` (new) | HW-1, HW-3 | The page |
-| `src/ui/howItWorks/marks.ts` (new) | HW-3 | One function per entry: its mark from the inputs and rule values, or none |
+| `src/ui/howItWorks/marks.ts` (new), `src/ui/portfolio.ts` (new) | HW-3 | One function per entry: its mark from the inputs and rule values, or none. The portfolio's mix and return move out of `SavingsTab.tsx`, so both use one version |
 | `src/ui/howItWorks/WhyLink.tsx` (new) | HW-2 | The "Why?" link |
 | `src/ui/phone.tsx` | HW-1 | The Back, Escape and scroll handling moves into a hook that `FullScreenEditor` and the page share |
 | `src/ui/App.tsx` | HW-1 | The footer link is renamed; a context opens the page at an entry; `About` goes |

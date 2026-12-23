@@ -341,6 +341,9 @@ export const HOW = {
   ],
   privacy:
     'What you enter stays in this browser. The app can’t send it over the network; Export saves a copy as a file.',
+  planTitle: 'In your plan',
+  planNote:
+    'A mark shows what is in your plan today. The others can matter too, if your plan changes.',
   yearTitle: 'How a year is worked out',
   yearSub: 'The plan repeats these steps for every year, up to the last death.',
   yearSubSingle: 'The plan repeats these steps for every year, up to your death.',

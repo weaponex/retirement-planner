@@ -3,12 +3,13 @@
 // with their reasons, and what is not in the planner. It covers the screen
 // while the app stays loaded under it, inert, so closing it returns to the
 // same place (HW7). The text is in `content/howItWorks.ts`.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePlan } from '../../state/react';
 import {
   DIRECTIONS,
   entryText,
+  ENTRIES,
   EVERY_PLAN,
   HOW,
   SOME_PLANS,
@@ -17,7 +18,9 @@ import {
 } from '../content/howItWorks';
 import { Logo } from '../Logo';
 import { useFullScreenLayer } from '../phone';
+import { useEmptyPlan } from '../planButtons';
 import { formatRuleKey } from '../rules';
+import { ALWAYS, markFor } from './marks';
 
 const headingId = (id: EntryId) => `how-${id}`;
 
@@ -27,7 +30,17 @@ function useFill(): (text: string) => string {
   return (text) => text.replace(/\{([\w.]+)\}/g, (_, key: string) => formatRuleKey(key, overrides));
 }
 
-function EntryCard({ entry, single, here }: { entry: Entry; single: boolean; here: boolean }) {
+function EntryCard({
+  entry,
+  single,
+  mark,
+  here,
+}: {
+  entry: Entry;
+  single: boolean;
+  mark: string | null;
+  here: boolean;
+}) {
   const fill = useFill();
   const t = entryText(entry, single);
   return (
@@ -41,6 +54,11 @@ function EntryCard({ entry, single, here }: { entry: Entry; single: boolean; her
         </h3>
         <span className={`how-pill how-${entry.direction}`}>{DIRECTIONS[entry.direction]}</span>
       </div>
+      {mark && (
+        <p className="how-mark">
+          <b>{HOW.planTitle}:</b> {mark}
+        </p>
+      )}
       <dl>
         <dt>{HOW.labels.what}</dt>
         <dd>{fill(t.what)}</dd>
@@ -55,6 +73,16 @@ function EntryCard({ entry, single, here }: { entry: Entry; single: boolean; her
 
 export function HowItWorks({ entry, onClose }: { entry?: EntryId | undefined; onClose(): void }) {
   const single = usePlan((s) => s.inputs.spouses.length === 1);
+  const inputs = usePlan((s) => s.inputs);
+  // The open scenario's name, with 2 or more (HW8).
+  const scenario = usePlan((s) =>
+    s.scenarios.length >= 2 ? s.scenarios.find((e) => e.id === s.openScenarioId)?.name : undefined,
+  );
+  const empty = useEmptyPlan();
+  const mark = (id: EntryId) => (empty ? null : markFor(id, inputs));
+  const marked = ENTRIES.filter((e) => !ALWAYS.has(e.id) && mark(e.id) !== null);
+  // The entry shown: the one a link opened the page at, then any picked in the box.
+  const [at, setAt] = useState<{ id?: EntryId | undefined }>({ id: entry });
   const title = useRef<HTMLHeadingElement>(null);
   useFullScreenLayer(onClose);
 
@@ -70,13 +98,15 @@ export function HowItWorks({ entry, onClose }: { entry?: EntryId | undefined; on
   }, []);
 
   useEffect(() => {
-    const target = entry ? document.getElementById(headingId(entry)) : title.current;
+    const target = at.id ? document.getElementById(headingId(at.id)) : title.current;
     target?.focus({ preventScroll: true });
-    if (entry) target?.closest('.how-entry')?.scrollIntoView?.({ block: 'start' });
-  }, [entry]);
+    if (at.id) target?.closest('.how-entry')?.scrollIntoView?.({ block: 'start' });
+  }, [at]);
 
   const cards = (list: Entry[]) =>
-    list.map((e) => <EntryCard key={e.id} entry={e} single={single} here={e.id === entry} />);
+    list.map((e) => (
+      <EntryCard key={e.id} entry={e} single={single} mark={mark(e.id)} here={e.id === at.id} />
+    ));
 
   return createPortal(
     <div className="how" role="dialog" aria-modal="true" aria-labelledby="how-name">
@@ -113,6 +143,25 @@ export function HowItWorks({ entry, onClose }: { entry?: EntryId | undefined; on
           </section>
         </div>
         <p className="how-sub how-privacy">{HOW.privacy}</p>
+
+        {marked.length > 0 && (
+          <section className="card how-plan" aria-labelledby="how-plan">
+            <h3 id="how-plan">
+              {HOW.planTitle}
+              {scenario && `: ${scenario}`}
+            </h3>
+            <ul>
+              {marked.map((e) => (
+                <li key={e.id}>
+                  <button type="button" onClick={() => setAt({ id: e.id })}>
+                    {entryText(e, single).title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="note">{HOW.planNote}</p>
+          </section>
+        )}
 
         <h2>{HOW.yearTitle}</h2>
         <p className="how-sub">{single ? HOW.yearSubSingle : HOW.yearSub}</p>
