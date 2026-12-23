@@ -102,15 +102,6 @@ describe('the sliders under the goals', () => {
     expect(to).toBe(71);
   });
 
-  it('marks each goal beside the sliders (UX21)', () => {
-    renderApp(setAt(workingPlan(), 'estate.legacyGoalToday', 50_000_000), { stressTests: true });
-    nav('Results');
-    settle();
-    const marks = screen.getByRole('list', { name: 'Goals now' });
-    expect(marks.querySelector('[aria-label="Legacy: missed"]')).toBeTruthy();
-    expect(marks.children).toHaveLength(3);
-  });
-
   it('puts the sliders back on Cancel, changing nothing', () => {
     const { store } = renderApp(workingPlan());
     nav('Results');

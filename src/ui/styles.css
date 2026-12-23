@@ -1474,39 +1474,9 @@ input.switch:checked::after {
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.adjusters-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.adjusters-head h3 {
+.adjusters h3 {
   font-size: var(--size-title);
   font-weight: 600;
-}
-.goal-marks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--size-small);
-  font-weight: 600;
-}
-.goal-marks li {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--quiet);
-  color: var(--note);
-}
-.goal-marks .met {
-  background: var(--met-bg);
-  color: var(--met-ink);
-}
-.goal-marks .missed {
-  background: var(--missed-bg);
-  color: var(--missed-ink);
 }
 .adjuster-grid {
   display: grid;

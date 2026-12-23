@@ -418,7 +418,7 @@ function ResultsBody({ result, assumptions }: { result: Result; assumptions: str
         {banner && <div className="banner-bad">{banner}</div>}
         <Goals result={result} onShowWhatIf={showWhatIf} dollars={dollars} setDollars={setDollars}>
           {/* Switching scenarios drops unapplied slider moves (SC10). */}
-          <Adjusters key={openId} result={result} />
+          <Adjusters key={openId} />
         </Goals>
         <WarningsList />
       </UpdatingState>

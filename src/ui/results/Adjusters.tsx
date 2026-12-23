@@ -1,18 +1,17 @@
 // The sliders attached under the goals (design: Results tab, RA1–RA4, RA9, UX21):
 // small changes to the retirement ages, the retirement living costs and the
-// legacy goal, with each goal's mark beside them. Each slider covers a range
-// around the plan's own value, which moves only when an update is made. Moving a slider changes nothing yet; "Update" applies every moved
-// slider to the plan at once (one recalculation), the same inputs the other
+// legacy goal. Each slider covers a range around the plan's own value, which
+// moves only when an update is made. Moving a slider changes nothing yet;
+// "Update" applies every moved slider to the plan at once (one recalculation), the
+// same inputs the other
 // tabs show, and "Cancel" puts the sliders back.
 import { useState } from 'react';
-import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import { InfoNote } from '../inputs/Field';
 import { retirementAges } from '../../state/ages';
 import { activeMonthly } from '../tabs/spendingTotals';
-import { goalStatuses } from './goalStatus';
 
 /** Both dollar sliders move in steps of $100 (RA13). */
 const DOLLAR_STEP = 100;
@@ -177,25 +176,7 @@ function LegacySlider({
   );
 }
 
-/** Each goal's mark beside the sliders, so an update's effect shows without scrolling (UX21). */
-function GoalMarks({ result }: { result: Result }) {
-  const stressTests = usePlan((s) => s.stressTests);
-  return (
-    <ul className="goal-marks" aria-label="Goals now">
-      {goalStatuses(result, stressTests).map((g) => (
-        <li
-          key={g.name}
-          className={g.met === undefined ? 'pending' : g.met ? 'met' : 'missed'}
-          aria-label={`${g.name}: ${g.met === undefined ? 'being worked out' : g.met ? 'met' : 'missed'}`}
-        >
-          <span aria-hidden="true">{g.met === undefined ? '…' : g.met ? '✓' : '✗'}</span> {g.name}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function Adjusters({ result }: { result: Result }) {
+export function Adjusters() {
   const inputs = usePlan((st) => st.inputs);
   const setInput = usePlan((st) => st.setInput);
   const scaleSpending = usePlan((st) => st.scaleSpending);
@@ -226,10 +207,7 @@ export function Adjusters({ result }: { result: Result }) {
 
   return (
     <section className="adjusters" aria-labelledby="adjusters-h">
-      <div className="adjusters-head">
-        <h3 id="adjusters-h">Adjust to meet your goals</h3>
-        <GoalMarks result={result} />
-      </div>
+      <h3 id="adjusters-h">Adjust to meet your goals</h3>
       <div className="adjuster-grid">
         {([0, 1] as const).slice(0, single ? 1 : 2).map((i) => (
           <RetireSlider

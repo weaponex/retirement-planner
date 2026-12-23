@@ -1,5 +1,5 @@
 // How many of the plan's goals are met (UX14, UX17): the verdict on Results,
-// the results bar on the other tabs and the marks beside the sliders all count
+// the results bar on the other tabs both count
 // them here, so they always agree.
 import type { Result, StressTestOutcome } from '../../engine/types';
 import { stressTestsOnly, whatIfFailures } from './WhatIf';
