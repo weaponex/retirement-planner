@@ -12,14 +12,17 @@ test('a downsize shows in the breakdown and changes the legacy', async ({ page }
   const legacy = page.locator('.goal-card').nth(1);
   const before = await legacy.textContent();
 
-  await tab(page, 'Assets');
-  await page.getByRole('button', { name: /^Edit / }).click();
-  // Selling is a folded row of the Home form (UX6).
-  await page.getByRole('button', { name: /^Sell or downsize/ }).click();
-  await page.getByText('Downsize', { exact: true }).click();
-  await page.getByLabel('Downsize year').fill('2041');
-  await page.getByLabel('New home’s price (today’s $)').fill('600000');
-  await expect(page.getByText('Downsize in 2041 to $600,000')).toBeVisible();
+  // A downsize is added on Future plans (Stage EV, EV2) and edited in its sheet.
+  await tab(page, 'Future plans');
+  await page.getByRole('button', { name: '+ Add a future plan' }).click();
+  await page.getByRole('menuitem', { name: 'Sell or downsize' }).click();
+  await page.getByRole('menuitem', { name: 'Home' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByText('Downsize', { exact: true }).click();
+  await sheet.getByRole('spinbutton', { name: 'Year' }).fill('2041');
+  await sheet.getByLabel('New home’s price (today’s $)').fill('600000');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('To a $600,000 home')).toBeVisible();
 
   await waitForResults(page);
   await expect(legacy).not.toHaveText(before ?? '');

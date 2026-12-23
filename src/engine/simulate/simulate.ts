@@ -103,6 +103,11 @@ export function chartRows(rows: YearRow[]): StrategyResult['rows'] {
       contributionsNom,
       savedToNonregNom,
       shortfallNom: r.shortfallNom,
+      eventMoneyInNom: r.events.moneyInNom + r.events.payoutToSpouseNom,
+      premiumsNom: r.events.premiumsNom,
+      eventCostsNom: r.events.costsPaidNom,
+      leftOutNom: r.events.unaffordableNom,
+      eventInterestBorrowedNom: r.events.interestBorrowedNom,
     };
   });
 }

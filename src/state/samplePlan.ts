@@ -3,7 +3,7 @@
 // real household's numbers. Ages and years count from the plan's start year,
 // so the sample stays the same household whatever year it is loaded in.
 import type { Config } from '../engine/config/load';
-import { defaultLifeExpectancy, emptyPlan, newOwnedAsset } from './defaults';
+import { defaultLifeExpectancy, emptyPlan, newFutureEvent, newOwnedAsset } from './defaults';
 import { setAt, type PlanDraft } from './draft';
 
 /** Alex's and Sam's ages in the start year, and the years until each retires. */
@@ -99,6 +99,20 @@ export function samplePlan(cfg: Config, today: Date = new Date()): PlanDraft {
         utilitiesYearToday: 3_000,
       },
       mortgage: { balanceNom: 165_000, rate: 0.048, paymentMonthlyNom: 1_850 },
+    },
+  ]);
+
+  // Future plans (Stage EV): a kitchen in three years, and an inheritance for Sam.
+  set('futureEvents', [
+    {
+      ...newFutureEvent('renovation', 'ev-1', { year: start + 3, assetId: 'home-1' }),
+      costToday: 45_000,
+      addsToValueToday: 20_000,
+    },
+    {
+      ...newFutureEvent('inheritance_cash', 'ev-2', { year: start + 6 }),
+      amountToday: 100_000,
+      recipient: 1,
     },
   ]);
 

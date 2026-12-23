@@ -8,11 +8,12 @@
 import { scaleRetirementSpending } from './spendingScale';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Config } from '../engine/config/load';
-import { MAX_OWNED_ASSETS } from '../engine/constants';
+import { MAX_FUTURE_EVENTS, MAX_OWNED_ASSETS } from '../engine/constants';
 import type {
   AccountType,
   AssetKind,
   EngineError,
+  FutureEventKind,
   Owner,
   Result,
   StressTestOutcome,
@@ -26,6 +27,7 @@ import {
   emptySpouse,
   highestIdNumber,
   newAccount,
+  newFutureEvent,
   newOwnedAsset,
   STARTING_ACCOUNT_TYPES,
   startingMix,
@@ -54,7 +56,7 @@ import {
 export const RUN_DELAY_MS = 500;
 
 export type TabId =
-  'household' | 'savings' | 'assets' | 'spending' | 'withdrawals' | 'estate' | 'results';
+  'household' | 'savings' | 'assets' | 'future' | 'spending' | 'withdrawals' | 'estate' | 'results';
 export type View = TabId | 'settings';
 export type Status = 'incomplete' | 'updating' | 'up_to_date' | 'error';
 export type Household = 'single' | 'couple';
@@ -194,9 +196,25 @@ export interface PlanState {
   removeAccount(id: string): void;
   addDbPension(owner: Owner): void;
   removeDbPension(id: string): void;
-  /** Adds an asset with its kind's defaults; nothing past MAX_OWNED_ASSETS (A3). Returns its id. */
-  addOwnedAsset(kind: AssetKind): string | undefined;
+  /**
+   * Adds an asset with its kind's defaults; nothing past MAX_OWNED_ASSETS (A3).
+   * `later` adds one bought or inherited later, entered on Future plans (Stage EV). Returns its id.
+   */
+  addOwnedAsset(kind: AssetKind, later?: 'bought' | 'inherited'): string | undefined;
+  /** Removes an asset, its renovations, and the tie of any extra cost to it (Stage EV). */
   removeOwnedAsset(id: string): void;
+  /** Adds a Future plans event; nothing past MAX_FUTURE_EVENTS. Returns its id (Stage EV). */
+  addFutureEvent(kind: FutureEventKind, assetId?: string): string | undefined;
+  removeFutureEvent(id: string): void;
+  /**
+   * Copies an event, or a property bought or inherited later with its sale or
+   * downsize, to other scenarios, keeping its id (EV16). Returns the scenarios
+   * it was not copied to, with why.
+   */
+  copyToScenarios(
+    what: { eventId: string } | { assetId: string },
+    scenarioIds: readonly string[],
+  ): { scenarioId: string; why: string }[];
   /** The A4 tick: "Asset costs are not included" in Spending. */
   setAssetCostsExcluded(on: boolean): void;
   setView(view: View, focus?: string): void;
@@ -756,12 +774,22 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         const dbPensions = get().inputs.dbPensions.filter((d) => d.id !== id);
         change({ ...get().inputs, dbPensions }, 'dbPensions');
       },
-      addOwnedAsset(kind) {
+      addOwnedAsset(kind, later) {
         const inputs = get().inputs;
         const assets = inputs.ownedAssets ?? [];
         if (assets.length >= MAX_OWNED_ASSETS) return undefined;
         const id = nextId(kind);
         const asset = newOwnedAsset(kind, id);
+        const year = inputs.planStartYear === null ? null : inputs.planStartYear + 1;
+        if (later === 'bought') {
+          asset.owned = { purchaseYear: year, priceToday: null };
+          delete asset.valueToday;
+          delete asset.originalCostPaidNom;
+        } else if (later === 'inherited') {
+          asset.owned = { inherited: { year }, valueToday: null };
+          delete asset.valueToday;
+          delete asset.originalCostPaidNom;
+        }
         // One person owns everything (S2).
         if (inputs.spouses.length === 1) asset.owner = 0;
         change({ ...inputs, ownedAssets: [...assets, asset] }, 'ownedAssets');
@@ -770,7 +798,88 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       removeOwnedAsset(id) {
         const inputs = get().inputs;
         const ownedAssets = (inputs.ownedAssets ?? []).filter((a) => a.id !== id);
-        change({ ...inputs, ownedAssets }, 'ownedAssets');
+        // Its renovations go with it; an extra cost tied to it loses the tie (Stage EV).
+        const futureEvents = (inputs.futureEvents ?? [])
+          .filter((e) => !(e.kind === 'renovation' && e.assetId === id))
+          .map((e) => {
+            if (e.kind !== 'extra_cost' || e.assetId !== id) return e;
+            const { assetId: _tie, ...rest } = e;
+            void _tie;
+            return rest;
+          });
+        change(
+          { ...inputs, ownedAssets, ...(inputs.futureEvents && { futureEvents }) },
+          'ownedAssets',
+        );
+      },
+      addFutureEvent(kind, assetId) {
+        const inputs = get().inputs;
+        const events = inputs.futureEvents ?? [];
+        if (events.length >= MAX_FUTURE_EVENTS) return undefined;
+        const id = nextId('ev');
+        const year = inputs.planStartYear === null ? null : inputs.planStartYear + 1;
+        const firstHeld = (inputs.ownedAssets ?? [])[0]?.id;
+        const event = newFutureEvent(kind, id, { year, assetId: assetId ?? firstHeld });
+        if (inputs.spouses.length === 1 && 'recipient' in event) event.recipient = 0;
+        change({ ...inputs, futureEvents: [...events, event] }, 'futureEvents');
+        return id;
+      },
+      removeFutureEvent(id) {
+        const inputs = get().inputs;
+        const futureEvents = (inputs.futureEvents ?? []).filter((e) => e.id !== id);
+        change({ ...inputs, futureEvents }, 'futureEvents');
+      },
+      copyToScenarios(what, scenarioIds) {
+        const s = get();
+        const from = s.inputs;
+        const refused: { scenarioId: string; why: string }[] = [];
+        let scenarios = s.scenarios;
+        const revision = s.revision + 1;
+        const changedAt = { ...s.changedAt };
+        for (const sid of scenarioIds) {
+          const target = scenarios.find((e) => e.id === sid);
+          if (!target || sid === s.openScenarioId) continue;
+          const t = target.inputs;
+          let next: PlanDraft | undefined;
+          if ('eventId' in what) {
+            const e = (from.futureEvents ?? []).find((x) => x.id === what.eventId);
+            if (!e) continue;
+            const list = t.futureEvents ?? [];
+            const has = list.some((x) => x.id === e.id);
+            if (!has && list.length >= MAX_FUTURE_EVENTS) {
+              refused.push({ scenarioId: sid, why: 'No room' });
+              continue;
+            }
+            const needs = 'assetId' in e && e.kind === 'renovation' ? e.assetId : undefined;
+            if (needs && !(t.ownedAssets ?? []).some((a) => a.id === needs)) {
+              refused.push({ scenarioId: sid, why: "Doesn't have the property" });
+              continue;
+            }
+            next = {
+              ...t,
+              futureEvents: has ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e],
+            };
+          } else {
+            const a = (from.ownedAssets ?? []).find((x) => x.id === what.assetId);
+            if (!a) continue;
+            const list = t.ownedAssets ?? [];
+            const has = list.some((x) => x.id === a.id);
+            if (!has && list.length >= MAX_OWNED_ASSETS) {
+              refused.push({ scenarioId: sid, why: 'No room' });
+              continue;
+            }
+            next = {
+              ...t,
+              ownedAssets: has ? list.map((x) => (x.id === a.id ? a : x)) : [...list, a],
+            };
+          }
+          scenarios = scenarios.map((e) => (e.id === sid ? { ...e, inputs: next! } : e));
+          changedAt[sid] = revision;
+          stopOther(sid);
+        }
+        set({ scenarios, revision, changedAt, changedSinceExport: true });
+        queue.openGate();
+        return refused;
       },
       setAssetCostsExcluded(on) {
         change(
@@ -935,6 +1044,26 @@ function emptyAccount(a: DraftAccount): boolean {
   );
 }
 
+/** The kinds' names, for messages. */
+const EVENT_NAMES: Record<FutureEventKind, string> = {
+  renovation: 'Renovation',
+  inheritance_cash: 'Inheritance',
+  life_insurance: 'Life insurance',
+  extra_cost: 'Extra cost',
+  extra_money_in: 'Money in',
+};
+
+/** Whether a property's purchase, inheritance, sale or downsize is timed by spouse 2's age. */
+function timingNamesSpouse2(a: NonNullable<PlanDraft['ownedAssets']>[number]): boolean {
+  const timings: unknown[] = [
+    a.sale,
+    a.downsize?.when,
+    a.owned !== 'now' && 'purchaseWhen' in a.owned ? a.owned.purchaseWhen : undefined,
+    a.owned !== 'now' && 'inherited' in a.owned ? a.owned.inherited : undefined,
+  ];
+  return timings.some((t) => !!t && typeof t === 'object' && 'spouse' in t && t.spouse === 1);
+}
+
 /** What spouse 2 owns, or owns jointly, that stops a switch to one person (S2). */
 export function householdBlocks(inputs: PlanDraft): HouseholdBlock[] {
   const name = inputs.spouses[1]?.name?.trim() || 'Spouse 2';
@@ -961,7 +1090,19 @@ export function householdBlocks(inputs: PlanDraft): HouseholdBlock[] {
       blocks.push({ path: `ownedAssets.${a.id}`, label: `${label}, owned jointly` });
     else if (a.sale && 'atFirstDeath' in a.sale) {
       blocks.push({ path: `ownedAssets.${a.id}`, label: `${label}, sold at the first death` });
+    } else if (timingNamesSpouse2(a)) {
+      blocks.push({ path: `ownedAssets.${a.id}`, label: `${label}, timed by ${name}'s age` });
     }
+  }
+  // Future plans that name spouse 2: a recipient, an insured, an age (Stage EV).
+  for (const e of inputs.futureEvents ?? []) {
+    const label = 'name' in e && e.name ? e.name : EVENT_NAMES[e.kind];
+    const names =
+      ('recipient' in e && e.recipient === 1) ||
+      (e.kind === 'life_insurance' && e.insured !== 0) ||
+      ('when' in e && 'spouse' in e.when && e.when.spouse === 1) ||
+      ('repeat' in e && e.repeat && 'spouse' in e.repeat.until && e.repeat.until.spouse === 1);
+    if (names) blocks.push({ path: `futureEvents.${e.id}`, label: `${label}, names ${name}` });
   }
   return blocks;
 }

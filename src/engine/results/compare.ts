@@ -145,6 +145,7 @@ export function estateSummary(
     deemedGainsToday: last.estate.deemedGainsNom / f,
     finalReturnTaxToday: last.estate.finalReturnTaxNom / f,
     probateToday: last.estate.probateNom / f,
+    lifeInsuranceToday: (last.events?.payoutToBeneficiaryNom ?? 0) / f,
     afterTaxLegacyToday: last.estate.afterTaxLegacyNom / f,
   };
 }

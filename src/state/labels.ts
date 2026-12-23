@@ -97,6 +97,33 @@ const ASSET_FIELDS: Record<string, string> = {
   'borrowing.investOwner': 'who owns the investments',
 };
 
+/** Future plans (Stage EV): each kind's name and each field's. */
+const EVENT_FIELDS: Record<string, string> = {
+  renovation: 'Renovation',
+  inheritance_cash: 'Inheritance',
+  life_insurance: 'Life insurance',
+  extra_cost: 'Extra cost',
+  extra_money_in: 'Money in',
+  when: 'when',
+  'when.year': 'year',
+  'when.age': 'age',
+  assetId: 'property',
+  costToday: 'cost',
+  addsToValueToday: 'adds to value',
+  amountToday: 'amount',
+  recipient: 'for whom',
+  insured: 'insured',
+  amount: 'pays',
+  premiumYear: 'premium',
+  endAge: 'ends at age',
+  name: 'name',
+  taxable: 'taxable',
+  repeat: 'repeats',
+  'repeat.everyYears': 'every (years)',
+  'repeat.until': 'until',
+  growsWithInflation: 'grows with inflation',
+};
+
 /** "renewal 2 rate" for `…renewals.1.rate` (Stage D, D6). */
 function renewalLabel(field: string): string | undefined {
   const m = /renewals\.(\d+)\.(year|rate)$/.exec(field);
@@ -194,6 +221,13 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
     const field = parts.slice(2).join('.');
     return `${asset}: ${ASSET_FIELDS[field] ?? renewalLabel(field) ?? field}`;
   }
+  if (parts[0] === 'futureEvents' && parts.length >= 2) {
+    const e = getAt(draft, `futureEvents.${parts[1]}`) as
+      { kind?: string; name?: string } | undefined;
+    const what = e?.name?.trim() || EVENT_FIELDS[e?.kind ?? ''] || 'Future plan';
+    const field = parts.slice(2).join('.');
+    return field ? `${what}: ${EVENT_FIELDS[field] ?? field}` : what;
+  }
   if (parts[0] === 'dbPensions' && parts.length >= 3) {
     const field = DB_FIELDS[parts.slice(2).join('.')] ?? parts.slice(2).join('.');
     return `${dbPensionName(draft, parts[1]!)} ${field}`;
@@ -213,7 +247,17 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
 }
 
 /** The tab where an input path is entered (moved from ResultsTab in Stage SC). */
-export function tabFor(path: string): TabId {
+export function tabFor(path: string, draft?: PlanDraft): TabId {
+  // Future plans (Stage EV, EV2): its events, every purchase, inheritance, sale and downsize,
+  // and every field of a property bought or inherited later.
+  if (path.startsWith('futureEvents')) return 'future';
+  const asset = /^ownedAssets\.([^.]+)(?:\.(.+))?$/.exec(path);
+  if (asset) {
+    const field = asset[2] ?? '';
+    if (/^(owned|sale|downsize|sellingCostPct|buyingCostPct)(\.|$)/.test(field)) return 'future';
+    const owned = draft ? getAt(draft, `ownedAssets.${asset[1]}.owned`) : undefined;
+    if (owned !== undefined && owned !== 'now') return 'future';
+  }
   // Start ages and conversion ages are set on the Retirement income tab.
   if (/.(cppStartAge|oasStartAge|conversionAge)$/.test(path)) return 'withdrawals';
   if (path.startsWith('spouses')) return 'household';

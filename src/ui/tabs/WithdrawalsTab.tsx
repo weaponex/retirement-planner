@@ -15,7 +15,7 @@ import { usePlan } from '../../state/react';
 import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
 import { bundledConfig, planConfig } from '../config';
-import { drawdownRows, firstDeathYear, hasPay, incomeRows } from '../charts/data';
+import { chartMarkers, drawdownRows, hasPay, incomeRows } from '../charts/data';
 import { IncomeView, inLinesFor } from '../charts/IncomeView';
 import { useIncomeTop } from '../charts/heldScale';
 import { MissingSections } from '../results/MissingSections';
@@ -389,7 +389,6 @@ export function WithdrawalsTab() {
   // lowering an amount changes only the shapes.
   const top = useIncomeTop(result);
   const shownYear = year !== undefined && rows.some((r) => r.year === year) ? year : rows[0]?.year;
-  const death = result ? firstDeathYear(result.plan.rows) : undefined;
   const brackets = ruleValue('federal.tax.brackets', overrides) as { from: number }[] | undefined;
   const firstBracket = brackets?.[1]?.from ?? 0;
   const oasThreshold = Number(ruleValue('federal.oas.recovery.threshold', overrides));
@@ -527,7 +526,7 @@ export function WithdrawalsTab() {
             year={shownYear}
             onYear={setYear}
             max={top}
-            markers={death ? [{ year: death, label: 'survivor' }] : []}
+            markers={result ? chartMarkers(result.plan.rows) : []}
             label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
             ages={ages}
             sliderId="year-slider"

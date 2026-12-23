@@ -6,6 +6,7 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'household', label: 'Household' },
   { id: 'savings', label: 'Savings' },
   { id: 'assets', label: 'Assets' },
+  { id: 'future', label: 'Future plans' },
   { id: 'spending', label: 'Spending' },
   { id: 'withdrawals', label: 'Retirement income' },
   { id: 'estate', label: 'Estate' },

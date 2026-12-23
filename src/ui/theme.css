@@ -56,6 +56,17 @@
   --missed-bg: #fee2e2;
   --missed-line: #fca5a5;
   --missed-ink: #991b1b;
+  /* Future plans (Stage EV): one tint and ink per kind of event, and the sheet's scrim. */
+  --fp-property-bg: #e0ecff;
+  --fp-property-ink: #1d4ed8;
+  --fp-in-bg: #dcfce7;
+  --fp-in-ink: #15803d;
+  --fp-out-bg: #ffedd5;
+  --fp-out-ink: #c2410c;
+  --fp-ins-bg: #ede9fe;
+  --fp-ins-ink: #6d28d9;
+  --fp-scrim: rgb(15 23 42 / 35%);
+  --fp-sheet-shadow: -12px 0 30px -10px rgb(15 23 42 / 30%);
 }
 
 @theme inline {

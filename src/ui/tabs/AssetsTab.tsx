@@ -1,7 +1,9 @@
 // Assets (design: Screens, Assets tab and the changes to other tabs; Stage A):
 // one open card, laid out like Savings' Accounts: a table of owned assets, an
 // editor row for one asset at a time with its kind's fields in labelled
-// groups, and a button per kind to add one.
+// groups, and a button per kind to add one. Since Stage EV (EV2) it shows only
+// properties owned now; purchases, inheritances, sales and downsizes are on
+// Future plans, which reuses this file's editor and selling fields.
 import { useEffect, useState, type ReactNode } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { MAX_OWNED_ASSETS } from '../../engine/constants';
@@ -20,11 +22,12 @@ import { PercentInput } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { FullScreenEditor, usePhone } from '../phone';
 import { careSaleYear } from './spendingTotals';
+import { TimingInput } from '../inputs/TimingInput';
 
 type Asset = PlanDraft['ownedAssets'][number];
 type Renewal = { year: number | null; rate: number | null };
 
-const KIND_LABELS: Record<AssetKind, string> = {
+export const KIND_LABELS: Record<AssetKind, string> = {
   home: 'Home',
   cottage: 'Cottage or second home',
   rental: 'Rental property',
@@ -38,6 +41,19 @@ const LOAN_LABELS: Record<Loan['kind'], string> = CHOICE_NAMES.loanKind;
 
 /** "Sold 2041", "Downsize in 2041 to $600,000", "Replacement $45,000 every 10 years". */
 function whatHappens(a: Asset): string {
+  // A sale or downsize of a property owned now is set on Future plans (EV2).
+  if (a.owned === 'now' && (a.sale || a.downsize)) {
+    const when = a.downsize
+      ? (a.downsize.year ?? (a.downsize.when ? 'at an age' : '…'))
+      : a.sale && 'atFirstDeath' in a.sale
+        ? 'at the first death'
+        : a.sale && 'whenCareStarts' in a.sale
+          ? 'when care starts'
+          : a.sale && 'year' in a.sale
+            ? (a.sale.year ?? '…')
+            : 'at an age';
+    return `${a.downsize ? 'Downsized' : 'Sold'} ${typeof when === 'number' ? `in ${when}` : when}, see Future plans`;
+  }
   const parts: string[] = [];
   if (a.owned !== 'now' && 'purchaseYear' in a.owned && a.owned.purchaseYear !== null)
     parts.push(`Bought ${a.owned.purchaseYear}`);
@@ -148,27 +164,6 @@ function OwnerChoice({ a }: { a: Asset }) {
   );
 }
 
-function OwnedChoice({ a }: { a: Asset }) {
-  const setInput = usePlan((s) => s.setInput);
-  if (a.kind === 'vehicle') return null;
-  return (
-    <SegmentedChoice
-      legend="Owned"
-      options={[
-        { value: 'now', label: CHOICE_NAMES.owned.now },
-        { value: 'later', label: CHOICE_NAMES.owned.later },
-      ]}
-      value={a.owned === 'now' ? 'now' : 'later'}
-      onChange={(v) =>
-        setInput(
-          `ownedAssets.${a.id}.owned`,
-          v === 'now' ? 'now' : { purchaseYear: null, priceToday: null },
-        )
-      }
-    />
-  );
-}
-
 function OtherUse({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   if (a.kind !== 'other') return null;
@@ -209,12 +204,21 @@ function Basics({ a }: { a: Asset }) {
       </div>
       <div className="choice-row">
         <OwnerChoice a={a} />
-        <OwnedChoice a={a} />
         <OtherUse a={a} />
       </div>
-      {a.owned !== 'now' && (
+      {a.owned !== 'now' && 'inherited' in a.owned && (
         <div className="fields-3">
-          <AgeInput path={`${p}.owned.purchaseYear`} label="Purchase year" />
+          <TimingInput path={`${p}.owned.inherited`} form="when" label="Inherited" />
+          <CurrencyInput
+            path={`${p}.owned.valueToday`}
+            label="Value then (today’s $)"
+            info="Also its cost for tax. Rises with inflation to the year it is inherited."
+          />
+        </div>
+      )}
+      {a.owned !== 'now' && !('inherited' in a.owned) && (
+        <div className="fields-3">
+          <TimingInput path={`${p}.owned`} form="purchase" label="Bought" />
           <CurrencyInput
             path={`${p}.owned.priceToday`}
             label="Price (today’s $)"
@@ -629,9 +633,10 @@ function careSaleNote(year: number | undefined): string {
     : `Sold on January 1, ${year}, when nobody is left living at home.`;
 }
 
-type Selling = 'keep' | 'year' | 'downsize' | 'first_death' | 'care';
+type Selling = 'keep' | 'year' | 'downsize' | 'first_death' | 'care' | 'age';
 
-function Selling({ a }: { a: Asset }) {
+/** The sale or downsize of a property (on Future plans since EV2). */
+export function Selling({ a }: { a: Asset }) {
   const setInput = usePlan((s) => s.setInput);
   const clearInput = usePlan((s) => s.clearInput);
   const single = usePlan((s) => s.inputs.spouses.length === 1);
@@ -649,13 +654,16 @@ function Selling({ a }: { a: Asset }) {
         ? 'first_death'
         : 'whenCareStarts' in a.sale
           ? 'care'
-          : 'year';
+          : 'age' in a.sale
+            ? 'age'
+            : 'year';
   const choose = (v: Selling) => {
     if (v !== 'downsize' && a.downsize) clearInput(`${p}.downsize`);
     if (v === 'keep' || v === 'downsize') {
       if (a.sale) clearInput(`${p}.sale`);
     }
     if (v === 'year') setInput(`${p}.sale`, { year: null });
+    if (v === 'age') setInput(`${p}.sale`, { age: null, spouse: 0 });
     if (v === 'first_death') setInput(`${p}.sale`, { atFirstDeath: true });
     if (v === 'care') setInput(`${p}.sale`, { whenCareStarts: true });
     if (v === 'downsize') setInput(`${p}.downsize`, { year: null, toPriceToday: null });
@@ -663,6 +671,7 @@ function Selling({ a }: { a: Asset }) {
   const status = {
     keep: 'not planned',
     year: 'in a set year',
+    age: 'at an age',
     downsize: 'downsize',
     first_death: 'at the first death',
     care: 'when care starts',
@@ -684,6 +693,7 @@ function Selling({ a }: { a: Asset }) {
           options={[
             { value: 'keep', label: CHOICE_NAMES.sale.keep },
             { value: 'year', label: CHOICE_NAMES.sale.year },
+            { value: 'age', label: 'At an age' },
             ...(a.kind === 'home'
               ? [{ value: 'downsize' as const, label: CHOICE_NAMES.sale.downsize }]
               : []),
@@ -698,9 +708,9 @@ function Selling({ a }: { a: Asset }) {
           value={current}
           onChange={choose}
         />
-        {current === 'year' && (
+        {(current === 'year' || current === 'age') && (
           <div className="fields-3">
-            <AgeInput path={`${p}.sale.year`} label="Sale year" />
+            <TimingInput path={`${p}.sale`} form="when" label="Sold" />
             <SellingCost path={p} />
           </div>
         )}
@@ -720,7 +730,7 @@ function Selling({ a }: { a: Asset }) {
         {current === 'downsize' && a.downsize && (
           <>
             <div className="fields-3">
-              <AgeInput path={`${p}.downsize.year`} label="Downsize year" />
+              <TimingInput path={`${p}.downsize`} form="downsize" label="Downsized" />
               <CurrencyInput
                 path={`${p}.downsize.toPriceToday`}
                 label="New home’s price (today’s $)"
@@ -754,7 +764,11 @@ function Replacement({ a }: { a: Asset }) {
   );
 }
 
-function Editor({ a }: { a: Asset }) {
+/** Where the editor is shown: Assets (owned now) or Future plans (bought or inherited later). */
+type Place = 'assets' | 'future';
+
+/** An asset's editor; on Assets the sale and downsize are left to Future plans (EV2). */
+export function AssetEditor({ a, place = 'assets' }: { a: Asset; place?: Place }) {
   return (
     <div className="asset-editor">
       <Basics a={a} />
@@ -764,7 +778,7 @@ function Editor({ a }: { a: Asset }) {
       <Mortgage a={a} />
       <Replacement a={a} />
       {/* The rarely used parts fold (the Assets mockup). */}
-      <Selling a={a} />
+      {place === 'future' && <Selling a={a} />}
       <Borrowing a={a} />
     </div>
   );
@@ -860,7 +874,7 @@ function AssetRows({ a, open, onToggle }: { a: Asset; open: boolean; onToggle: (
       {open && (
         <tr className="edit-row">
           <td colSpan={single ? 5 : 6}>
-            <Editor a={a} />
+            <AssetEditor a={a} />
           </td>
         </tr>
       )}
@@ -894,7 +908,11 @@ function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => 
 }
 
 export function AssetsTab() {
-  const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
+  const all = usePlan((s) => s.inputs.ownedAssets ?? []);
+  // Properties owned now; one bought or inherited later is on Future plans (EV2).
+  const assets = all.filter((a) => a.owned === 'now');
+  const later = all.length - assets.length;
+  const setView = usePlan((s) => s.setView);
   const [openId, setOpenId] = useState<string | null>(null);
   const phone = usePhone();
   const removeAsset = usePlan((s) => s.removeOwnedAsset);
@@ -957,7 +975,7 @@ export function AssetsTab() {
               removeAsset(openAsset.id);
             }}
           >
-            <Editor a={openAsset} />
+            <AssetEditor a={openAsset} />
           </FullScreenEditor>
         )}
         {assets.length > 0 && !phone && (
@@ -996,7 +1014,14 @@ export function AssetsTab() {
             </tbody>
           </table>
         )}
-        <AddAsset count={assets.length} onAdded={setOpenId} />
+        <p className="note">
+          Sales, downsizes and properties bought or inherited later are on{' '}
+          <button type="button" className="link" onClick={() => setView('future')}>
+            Future plans
+          </button>
+          {later > 0 ? ` (${later} there now)` : ''}.
+        </p>
+        <AddAsset count={all.length} onAdded={setOpenId} />
       </section>
     </div>
   );

@@ -17,7 +17,7 @@ export const CHOICE_NAMES = {
     custom: 'Custom',
   },
   loanKind: { none: 'None', heloc: 'HELOC', reverse_mortgage: 'Reverse mortgage' },
-  owned: { now: 'Owned now', later: 'Bought later' },
+  owned: { now: 'Owned now', later: 'Bought later', inherited: 'Inherited later' },
   otherUse: { personal: 'Personal use', investment: 'Investment' },
   growthMode: {
     inflation: 'With inflation',
@@ -61,12 +61,19 @@ function choiceName(path: string, value: unknown, inputs: PlanDraft): string {
   if (last === 'indexing' || last === 'dbIndexing') return pick(CHOICE_NAMES.indexing);
   if (last === 'bracketLevel') return pick(CHOICE_NAMES.bracketLevel);
   if (last === 'owned') {
-    return value && typeof value === 'object' ? CHOICE_NAMES.owned.later : CHOICE_NAMES.owned.now;
+    if (!value || typeof value !== 'object') return CHOICE_NAMES.owned.now;
+    return 'inherited' in value ? CHOICE_NAMES.owned.inherited : CHOICE_NAMES.owned.later;
   }
   if (last === 'sale') {
     if (!value || typeof value !== 'object') return CHOICE_NAMES.sale.keep;
-    const s = value as { year?: number; atFirstDeath?: boolean; whenCareStarts?: boolean };
+    const s = value as {
+      year?: number;
+      age?: number;
+      atFirstDeath?: boolean;
+      whenCareStarts?: boolean;
+    };
     if (s.year !== undefined) return `Sell in ${s.year}`;
+    if (s.age !== undefined) return `Sell at age ${s.age}`;
     if (s.atFirstDeath) return CHOICE_NAMES.sale.first_death;
     if (s.whenCareStarts) return CHOICE_NAMES.sale.care;
   }

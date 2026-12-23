@@ -19,6 +19,7 @@ import { ImportButton, NewPlanButton, SampleButton, useEmptyPlan } from './planB
 import { CreateScenario, ManageScenarios } from './scenarios/ManageScenarios';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { AssetsTab } from './tabs/AssetsTab';
+import { FuturePlansTab } from './tabs/FuturePlansTab';
 import { EstateTab } from './tabs/EstateTab';
 import { HouseholdTab } from './tabs/HouseholdTab';
 import { ResultsTab } from './tabs/ResultsTab';
@@ -34,6 +35,7 @@ const BAR_TABS = new Set<string>([
   'household',
   'savings',
   'assets',
+  'future',
   'spending',
   'withdrawals',
   'estate',
@@ -221,6 +223,8 @@ function View() {
       return <SavingsTab />;
     case 'assets':
       return <AssetsTab />;
+    case 'future':
+      return <FuturePlansTab />;
     case 'spending':
       return <SpendingTab />;
     case 'withdrawals':

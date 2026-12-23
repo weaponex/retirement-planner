@@ -64,21 +64,28 @@ export interface IncomeRow extends Record<Source, number> {
   savedToNonreg: number;
   /** Spending not covered. */
   shortfall: number;
+  /** Future plans (Stage EV): money in, premiums (of spendNeed), event costs, and two lines outside the totals. */
+  eventIn: number;
+  premiums: number;
+  eventCosts: number;
+  leftOut: number;
+  interestBorrowed: number;
 }
 
 /** All the money in: every source, sales included, any purchase debt and borrowing against property. */
 export const moneyIn = (r: IncomeRow) =>
-  SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed + r.propertyLoan;
+  SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed + r.propertyLoan + r.eventIn;
 /** Where it went: tax, spending, asset costs, purchases, contributions and savings. */
 /** What the year has to pay, after tax: everything out but what was saved (the chart's dashed line, A18). */
 export const toPay = (r: IncomeRow) =>
-  r.spendNeed + r.assetCosts + r.purchases + r.contributions + r.tax;
+  r.spendNeed + r.assetCosts + r.purchases + r.eventCosts + r.contributions + r.tax;
 
 export const moneyOut = (r: IncomeRow) =>
   r.tax +
   r.spendNeed +
   r.assetCosts +
   r.purchases +
+  r.eventCosts +
   r.contributions +
   r.savedToTfsa +
   r.savedToNonreg;
@@ -112,6 +119,11 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       contributions: t(r.contributionsNom),
       savedToNonreg: t(r.savedToNonregNom),
       shortfall: t(r.shortfallNom),
+      eventIn: t(r.eventMoneyInNom),
+      premiums: t(r.premiumsNom),
+      eventCosts: t(r.eventCostsNom),
+      leftOut: t(r.leftOutNom),
+      interestBorrowed: t(r.eventInterestBorrowedNom),
     };
   });
 }
@@ -198,6 +210,21 @@ export function firstDeathYear(rows: YearRow[]): number | undefined {
   )?.year;
 }
 
+/**
+ * The income charts' markers: the survivor year, and one per year with future plans
+ * (Stage EV, G-EV10): "event", or "3 events" for several. Premiums never get one.
+ */
+export function chartMarkers(rows: YearRow[]): { year: number; label: string }[] {
+  const death = firstDeathYear(rows);
+  const out = death ? [{ year: death, label: 'survivor' }] : [];
+  for (const r of rows) {
+    const n = r.events.happenedIds.length + r.events.leftOutIds.length;
+    if (n === 0 || r.year === death) continue;
+    out.push({ year: r.year, label: n === 1 ? 'event' : `${n} events` });
+  }
+  return out;
+}
+
 export interface WaterfallStep {
   name: string;
   /** Where the bar starts and its height; negative steps go down from the running total. */
@@ -220,6 +247,7 @@ export function estateSteps(today: Result['estate'], k = 1): WaterfallStep[] {
     purchaseDebtToday: today.purchaseDebtToday * k,
     finalReturnTaxToday: today.finalReturnTaxToday * k,
     probateToday: today.probateToday * k,
+    lifeInsuranceToday: (today.lifeInsuranceToday ?? 0) * k,
     afterTaxLegacyToday: today.afterTaxLegacyToday * k,
   };
   const start = estate.balancesToday;
@@ -250,16 +278,26 @@ export function estateSteps(today: Result['estate'], k = 1): WaterfallStep[] {
       kind: 'less',
     });
   }
+  const afterProbate = afterTax - estate.probateToday;
   steps.push(
     { name: 'Final-return tax', base: afterTax, value: estate.finalReturnTaxToday, kind: 'less' },
-    {
-      name: 'Probate',
-      base: afterTax - estate.probateToday,
-      value: estate.probateToday,
-      kind: 'less',
-    },
-    { name: 'After-tax legacy', base: 0, value: estate.afterTaxLegacyToday, kind: 'total' },
+    { name: 'Probate', base: afterProbate, value: estate.probateToday, kind: 'less' },
   );
+  // Life insurance to a beneficiary, outside probate (Stage EV, EV10).
+  if (estate.lifeInsuranceToday > 0) {
+    steps.push({
+      name: 'Life insurance to beneficiary (outside probate)',
+      base: afterProbate,
+      value: estate.lifeInsuranceToday,
+      kind: 'add',
+    });
+  }
+  steps.push({
+    name: 'After-tax legacy',
+    base: 0,
+    value: estate.afterTaxLegacyToday,
+    kind: 'total',
+  });
   return steps;
 }
 

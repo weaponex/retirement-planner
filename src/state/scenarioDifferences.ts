@@ -130,7 +130,7 @@ export function scenarioDifferences(
         if (itemsDone.has(item)) continue;
         itemsDone.add(item);
         out.push({
-          tab: tabFor(item),
+          tab: tabFor(item, draftFor(item)),
           label: fieldLabel(`${item}.name`, draftFor(item)).replace(/(: name| name)$/, ''),
           path: item,
           kind: 'presence',
@@ -143,7 +143,7 @@ export function scenarioDifferences(
     const first = values[ordered[0]!.id];
     if (ordered.every((s) => same(values[s.id], first))) continue;
     out.push({
-      tab: tabFor(path),
+      tab: tabFor(path, draftFor(path)),
       label: fieldLabel(path, draftFor(path)),
       path,
       kind: kindOf(path) ?? 'text',

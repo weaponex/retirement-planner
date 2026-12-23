@@ -3,7 +3,7 @@
 import { ASSET_CLASSES, type AssetClass } from '../engine/config/keys';
 import type { Config } from '../engine/config/load';
 import { planObject, planValue } from '../engine/config/read';
-import type { AssetKind, SpendingPhase } from '../engine/types';
+import type { AssetKind, SpendingPhase, FutureEventKind } from '../engine/types';
 import { CATEGORY_IDS } from './categories';
 import type { PlanDraft } from './draft';
 
@@ -143,7 +143,34 @@ export function newOwnedAsset(kind: AssetKind, id: string): PlanDraft['ownedAsse
   };
 }
 
-/** A new plan: nothing about the household yet, and the defaults for everything else. */
+/** A new Future plans event (Stage EV), its numbers empty until entered. */
+export function newFutureEvent(
+  kind: FutureEventKind,
+  id: string,
+  opts: { year: number | null; assetId?: string | undefined },
+): NonNullable<PlanDraft['futureEvents']>[number] {
+  const when = { year: opts.year };
+  switch (kind) {
+    case 'renovation':
+      return {
+        id,
+        kind,
+        assetId: opts.assetId ?? '',
+        when,
+        costToday: null,
+        addsToValueToday: null,
+      };
+    case 'inheritance_cash':
+      return { id, kind, when, amountToday: null, recipient: 0 };
+    case 'life_insurance':
+      return { id, kind, insured: 0, amount: null, premiumYear: null };
+    case 'extra_cost':
+      return { id, kind, name: '', when, amountToday: null };
+    default:
+      return { id, kind, name: '', when, amountToday: null, recipient: 0, taxable: false };
+  }
+}
+
 /** The highest `n` used in `<prefix>-<n>` among these ids, or 0. */
 export function highestIdNumber(prefix: string, ids: Iterable<string>): number {
   let high = 0;

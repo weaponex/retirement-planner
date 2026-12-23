@@ -16,6 +16,7 @@ import {
   PHONE_CHART_WIDTH,
   IncomeChart,
   IncomeLegend,
+  EVENT_COLOUR,
   LOAN_COLOUR,
   SHORTFALL_EDGE,
   USE_SWATCH,
@@ -47,6 +48,7 @@ export const IN_LINES: Line[] = [
   { key: 'tfsa', label: 'TFSA', swatch: SOURCE_COLOURS.tfsa },
   { key: 'rent', label: 'Rent', swatch: SOURCE_COLOURS.rent },
   { key: 'sales', label: 'Sales', swatch: SOURCE_COLOURS.sales },
+  { key: 'eventIn', label: 'Future plans: money in', swatch: EVENT_COLOUR, optional: true },
   { key: 'borrowed', label: 'Borrowed for a purchase' },
   {
     key: 'propertyLoan',
@@ -59,10 +61,12 @@ export const IN_LINES: Line[] = [
 export const OUT_LINES: Line[] = [
   { key: 'spendNeed', label: 'Spending need' },
   { key: 'care', label: 'of which long-term care', sub: true },
+  { key: 'premiums', label: 'of which life insurance premiums', sub: true, optional: true },
   { key: 'assetCosts', label: 'Asset costs and mortgage payments', swatch: USE_SWATCH.costs },
   { key: 'loanInterest', label: 'of which interest on borrowing', sub: true, optional: true },
   { key: 'loanRepaid', label: 'of which paying borrowing down', sub: true, optional: true },
   { key: 'purchases', label: 'Purchases', swatch: USE_SWATCH.costs },
+  { key: 'eventCosts', label: 'Future plans: costs', swatch: USE_SWATCH.costs, optional: true },
   { key: 'contributions', label: 'Contributions from pay', swatch: USE_SWATCH.contributions },
   { key: 'tax', label: 'Tax', swatch: USE_SWATCH.tax },
   { key: 'clawback', label: 'of which OAS clawback', sub: true },
@@ -87,7 +91,10 @@ function Amount({ v, strong }: { v: number; strong?: boolean }) {
  */
 export function inLinesFor(result: Result | undefined): Line[] {
   const gis = result?.strategies.some((s) => s.rows.some((r) => r.incomeBySourceNom.gis > 0));
-  return IN_LINES.filter((l) => l.key !== 'gis' || gis === true);
+  const events = result?.strategies.some((s) => s.rows.some((r) => r.eventMoneyInNom > 0));
+  return IN_LINES.filter(
+    (l) => (l.key !== 'gis' || gis === true) && (l.key !== 'eventIn' || events === true),
+  );
 }
 
 /** The lines for a plan: an optional line only when some year has it, so the rows stay fixed across years. */
@@ -234,6 +241,22 @@ export function Breakdown({
             <th scope="row">Not covered (shortfall)</th>
             <Amount v={short} />
           </tr>
+          {row && row.leftOut > ZERO && (
+            <tr className="breakdown-sub breakdown-short">
+              <td />
+              <th scope="row">Left out, can’t be paid (not in the totals)</th>
+              <Amount v={row.leftOut} />
+            </tr>
+          )}
+          {row && row.interestBorrowed > ZERO && (
+            <tr className="breakdown-sub breakdown-short">
+              <td />
+              <th scope="row">
+                Interest the HELOC lent on future-plans borrowing (not in the totals)
+              </th>
+              <Amount v={row.interestBorrowed} />
+            </tr>
+          )}
         </tbody>
       </table>
       {row && (

@@ -1063,6 +1063,15 @@ export interface StrategyResult {
     savedToNonregNom: number;
     /** Spending not covered (`shortfallNom`). */
     shortfallNom: number;
+    /** Future plans (Stage EV): money in, and a payout to the survivor (EV9, EV10). */
+    eventMoneyInNom: number;
+    /** Of spendNeedNom: life insurance premiums (EV10). */
+    premiumsNom: number;
+    /** Event costs paid (EV6). */
+    eventCostsNom: number;
+    /** Outside the totals: event costs left out, and interest the HELOC lent on the event part (EV6, EV8). */
+    leftOutNom: number;
+    eventInterestBorrowedNom: number;
   }[];
 }
 
@@ -1166,6 +1175,8 @@ export interface Result {
     deemedGainsToday: number;
     finalReturnTaxToday: number;
     probateToday: number;
+    /** Life insurance paid to a named beneficiary at the last death: outside probate, part of the legacy (EV10). */
+    lifeInsuranceToday: number;
     afterTaxLegacyToday: number;
   };
   /** The user's plan's warnings, in the design's order. */

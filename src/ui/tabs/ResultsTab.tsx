@@ -15,6 +15,7 @@ import {
   balanceTotal,
   drawdownRows,
   estateSteps,
+  chartMarkers,
   firstDeathYear,
   hasPay,
   incomeRows,
@@ -265,7 +266,7 @@ function Charts({
                 year={incomeAt ? shown : undefined}
                 onYear={setYear}
                 max={incomeTop}
-                markers={death ? [{ year: death, label: 'survivor' }] : []}
+                markers={chartMarkers(result.plan.rows)}
                 label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
                 ages={ages}
                 sliderId="income-year"

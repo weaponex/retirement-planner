@@ -12,7 +12,7 @@ function InputLink({ path, children }: { path: string; children?: string }) {
   const setView = usePlan((s) => s.setView);
   const inputs = usePlan((s) => s.inputs);
   return (
-    <button type="button" className="link" onClick={() => setView(tabFor(path), path)}>
+    <button type="button" className="link" onClick={() => setView(tabFor(path, inputs), path)}>
       {children ?? fieldLabel(path, inputs)}
     </button>
   );

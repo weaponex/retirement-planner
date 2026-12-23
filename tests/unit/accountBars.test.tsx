@@ -37,6 +37,11 @@ function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
     contributions: 0,
     savedToNonreg: 0,
     shortfall: 0,
+    eventIn: 0,
+    premiums: 0,
+    eventCosts: 0,
+    leftOut: 0,
+    interestBorrowed: 0,
     ...extra,
   };
 }

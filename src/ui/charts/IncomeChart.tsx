@@ -46,9 +46,12 @@ const DARK_TEXT: Partial<Record<Source, string>> = {
 /** The stacked sources: a sale is a one-off, so it shows as a marker, not a band (A15). */
 export const STACKED = SOURCES.filter((s) => s !== 'sales');
 /** The money in the stack: every source but sales, then borrowing against property on top (D11). */
-export const gross = (r: IncomeRow) => STACKED.reduce((t, s) => t + r[s], 0) + r.propertyLoan;
+export const gross = (r: IncomeRow) =>
+  STACKED.reduce((t, s) => t + r[s], 0) + r.propertyLoan + r.eventIn;
 /** Drawn on a HELOC or reverse mortgage (Stage D, D11). */
 export const LOAN_COLOUR = 'var(--chart-loan)';
+/** Future plans money in, on top of the stack (Stage EV). */
+export const EVENT_COLOUR = 'var(--fp-in-ink)';
 /** The borrowing band's name on the chart. */
 const LOAN_SHORT = 'Borrowed';
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
@@ -219,9 +222,19 @@ export function IncomeChart({
       ))}
       {rows.some((r) => r.propertyLoan > NONE) && (
         <path
-          d={band((r) => cum(r, STACKED.length), gross)}
+          d={band(
+            (r) => cum(r, STACKED.length),
+            (r) => cum(r, STACKED.length) + r.propertyLoan,
+          )}
           fill={LOAN_COLOUR}
           data-property-loan
+        />
+      )}
+      {rows.some((r) => r.eventIn > NONE) && (
+        <path
+          d={band((r) => cum(r, STACKED.length) + r.propertyLoan, gross)}
+          fill={EVENT_COLOUR}
+          data-event-money
         />
       )}
       {uses.map((u) => (
@@ -401,6 +414,12 @@ export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
         <span>
           <span className="swatch" style={{ background: LOAN_COLOUR }} />
           Borrowed against property
+        </span>
+      )}
+      {rows.some((r) => r.eventIn > NONE) && (
+        <span>
+          <span className="swatch" style={{ background: EVENT_COLOUR }} />
+          Future plans: money in
         </span>
       )}
       {has('sales') && (

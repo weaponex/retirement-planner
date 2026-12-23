@@ -2,6 +2,7 @@
 // summary row that sat under them was removed on 2026-12-15 (RA8).
 import type { Result } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
+import { fieldLabel } from '../../state/labels';
 import { estateMoney } from '../charts/charts';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
@@ -39,6 +40,20 @@ export function SpendingGoal({ result }: { result: Result }) {
   const last = useLastSurvivor(result);
   const years = Array.from({ length: g.yearsTotal }, (_, i) => last.year - g.yearsTotal + 1 + i);
   const short = new Set(g.shortYears);
+  const inputs = usePlan((s) => s.inputs);
+  // The future plans behind the short years (Stage EV): left out, or interest the HELOC lent.
+  const eventCauses = [
+    ...new Set(
+      result.plan.rows
+        .filter((r) => short.has(r.year))
+        .flatMap((r) => [
+          ...r.events.leftOutIds.map((id) => fieldLabel(`futureEvents.${id}`, inputs)),
+          ...(r.events.interestBorrowedNom > 0.5
+            ? ['borrowing to pay interest on future plans']
+            : []),
+        ]),
+    ),
+  ];
   return (
     <article className={g.met ? 'goal-card' : 'goal-card missed'}>
       <div className="goal-top">
@@ -58,6 +73,11 @@ export function SpendingGoal({ result }: { result: Result }) {
           </>
         )}
       </p>
+      {eventCauses.length > 0 && (
+        <p className="note">
+          Under these assumptions, short years come from: {eventCauses.join(', ')}.
+        </p>
+      )}
       <div
         className="year-strip"
         role="img"

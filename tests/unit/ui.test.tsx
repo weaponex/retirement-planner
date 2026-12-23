@@ -419,10 +419,11 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
     ]);
     plan = setAt(plan, 'spouses.1.care', { years: 2, monthlyToday: 3_000 });
     const { store } = renderApp(plan);
-    nav('Assets');
-    fireEvent.click(screen.getAllByRole('button', { name: /Family home/ })[0]!);
-    // Selling is a folded row of the Home form (UX6).
-    fireEvent.click(screen.getByRole('button', { name: /^Sell or downsize/ }));
+    // A sale is added on Future plans (Stage EV, EV2) and opens in its sheet.
+    nav('Future plans');
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sell or downsize' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Family home' }));
     fireEvent.click(screen.getByLabelText('Sell when care starts'));
     expect(store.getState().inputs.ownedAssets[0]!.sale).toEqual({ whenCareStarts: true });
     expect(
@@ -1082,9 +1083,16 @@ describe('Assets (Stage A)', () => {
     expect(store.getState().inputs.ownedAssets[0]!.valueToday).toBe(900_000);
     // The home has no original cost; a downsize is offered.
     expect(screen.queryByLabelText('What was paid for it')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^Sell or downsize/ }));
+    // Selling and downsizing are on Future plans (Stage EV, EV2), not on Assets.
+    expect(screen.queryByRole('button', { name: /^Sell or downsize/ })).toBeNull();
+    nav('Future plans');
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sell or downsize' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Home' }));
     fireEvent.click(screen.getByLabelText('Downsize'));
-    fireEvent.change(screen.getByLabelText('Downsize year'), { target: { value: '2040' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Year' }), {
+      target: { value: '2040' },
+    });
     fireEvent.change(screen.getByLabelText('New home’s price (today’s $)'), {
       target: { value: '500000' },
     });
@@ -1092,7 +1100,10 @@ describe('Assets (Stage A)', () => {
       year: 2040,
       toPriceToday: 500_000,
     });
-    expect(screen.getByText('Downsize in 2040 to $500,000')).toBeTruthy();
+    expect(store.getState().inputs.ownedAssets[0]!.sale).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByText('To a $500,000 home')).toBeTruthy();
+    nav('Assets');
 
     addKind('rental');
     expect(screen.getByLabelText('Monthly rent')).toBeTruthy();

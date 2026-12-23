@@ -5,6 +5,7 @@
 import type { ComponentType } from 'react';
 import {
   Banknote,
+  CalendarRange,
   ChartColumn,
   House,
   PiggyBank,
@@ -22,6 +23,7 @@ const ICONS: Record<TabId, ComponentType<LucideProps>> = {
   household: Users,
   savings: PiggyBank,
   assets: House,
+  future: CalendarRange,
   spending: Wallet,
   withdrawals: Banknote,
   estate: ScrollText,

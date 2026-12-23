@@ -4,7 +4,8 @@
 export interface CategoryGroup {
   id: string;
   name: string;
-  categories: { id: string; name: string }[];
+  /** `hiddenAtZero`: shown only while it holds an amount (EV13). */
+  categories: { id: string; name: string; hiddenAtZero?: boolean; notice?: string }[];
 }
 
 export const CATEGORY_GROUPS: readonly CategoryGroup[] = [
@@ -34,7 +35,13 @@ export const CATEGORY_GROUPS: readonly CategoryGroup[] = [
     name: 'Insurance and banking',
     categories: [
       { id: 'home_auto_insurance', name: 'Home and auto insurance' },
-      { id: 'life_insurance', name: 'Life insurance' },
+      // Premiums go on a policy in Future plans (Stage EV, EV13); an old amount stays and shows.
+      {
+        id: 'life_insurance',
+        name: 'Life insurance',
+        hiddenAtZero: true,
+        notice: 'Premiums now go on the policy in Future plans.',
+      },
       { id: 'disability_insurance', name: 'Disability insurance' },
       { id: 'bank_fees', name: 'Bank fees' },
     ],

@@ -38,7 +38,7 @@ describe('scenarioDifferences', () => {
     const cottage = sold.find((d) => d.path === 'ownedAssets.cottage-1')!;
     expect(cottage).toMatchObject({
       kind: 'presence',
-      tab: 'assets',
+      tab: 'future',
       values: { s1: true, s2: false },
     });
     expect(cottage.label).toBe('Cottage');

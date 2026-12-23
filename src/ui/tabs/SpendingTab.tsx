@@ -51,6 +51,13 @@ function MoneyBox({
   );
 }
 
+/** Whether a category holds an amount, in any stage (a hidden-at-$0 line shows then, EV13). */
+function holdsAmount(c: Spending['categories'][string] | undefined): boolean {
+  return (
+    (c?.monthlyToday ?? 0) > 0 || (c?.laterOverrideToday ?? []).some((v) => v !== null && v > 0)
+  );
+}
+
 function CategoryRow({ id, name }: { id: string; name: string }) {
   const c = usePlan((s) => s.inputs.spending.categories[id]);
   const phases = usePlan((s) => s.inputs.spending.phases);
@@ -202,9 +209,14 @@ function Groups({ sp }: { sp: Spending }) {
             {isOpen && (
               <div className="group-body">
                 <GroupAmount id={g.id} name={g.name} categoryIds={g.categories.map((c) => c.id)} />
-                {g.categories.map((c) => (
-                  <CategoryRow key={c.id} id={c.id} name={c.name} />
-                ))}
+                {g.categories
+                  .filter((c) => !c.hiddenAtZero || holdsAmount(sp.categories[c.id]))
+                  .map((c) => (
+                    <div key={c.id}>
+                      <CategoryRow id={c.id} name={c.name} />
+                      {c.notice && <p className="note">{c.notice}</p>}
+                    </div>
+                  ))}
               </div>
             )}
           </div>
@@ -280,9 +292,11 @@ function PhoneGroups({
             name={group.name}
             categoryIds={group.categories.map((c) => c.id)}
           />
-          {group.categories.map((c) => (
-            <CategoryRow key={c.id} id={c.id} name={c.name} />
-          ))}
+          {group.categories
+            .filter((c) => !c.hiddenAtZero || holdsAmount(sp.categories[c.id]))
+            .map((c) => (
+              <CategoryRow key={c.id} id={c.id} name={c.name} />
+            ))}
         </FullScreenEditor>
       )}
     </div>
