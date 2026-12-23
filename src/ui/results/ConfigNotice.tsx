@@ -23,24 +23,26 @@ export function ConfigNotice() {
   const unvalidated = status.unvalidatedKeys.length + status.unfetchedKeys.length;
   const changed = changedRuleCount(status.overriddenKeys);
   if (!status.outOfDate && unvalidated === 0 && changed === 0) return null;
+  const seeSettings = (
+    <button type="button" className="link" onClick={() => setView('settings', FILTER_UNCHECKED)}>
+      See Settings
+    </button>
+  );
   return (
-    <>
-      {(status.outOfDate || unvalidated > 0) && (
-        <div className="notice" role="note">
-          {status.outOfDate && `The default values are from tax year ${status.taxYear}. `}
-          {unvalidated > 0 &&
-            `${unvalidated} default value${unvalidated === 1 ? ' has' : 's have'} not been checked against the source yet. `}
-          <button
-            type="button"
-            className="link"
-            onClick={() => setView('settings', FILTER_UNCHECKED)}
-          >
-            See Settings
-          </button>
-        </div>
+    <div className="notice config-notice" role="note">
+      {status.outOfDate && (
+        <p>
+          The default values are from tax year {status.taxYear}. {seeSettings}
+        </p>
+      )}
+      {unvalidated > 0 && (
+        <p>
+          {unvalidated} default value{unvalidated === 1 ? ' has' : 's have'} not been checked
+          against the source yet. {seeSettings}
+        </p>
       )}
       {changed > 0 && (
-        <div className="notice" role="note">
+        <p>
           You changed {changed} rule value{changed === 1 ? '' : 's'} ·{' '}
           <button
             type="button"
@@ -49,8 +51,8 @@ export function ConfigNotice() {
           >
             Review in Settings
           </button>
-        </div>
+        </p>
       )}
-    </>
+    </div>
   );
 }

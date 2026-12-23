@@ -11,7 +11,16 @@
 // plain SVG, in today's dollars.
 import { SOURCE_COLOURS } from '../common';
 import type { ChartMarker, IncomeRow, Source } from './data';
-import { oneOffs, oneOffText, SOURCES, toPay, usualHeight, yearHeight } from './data';
+import {
+  borrowing,
+  eventMoney,
+  oneOffs,
+  oneOffText,
+  SOURCES,
+  toPay,
+  usualHeight,
+  yearHeight,
+} from './data';
 
 const W0 = 44;
 /** Drawn at about the width it shows in, so its text stays 11 px. */
@@ -54,7 +63,7 @@ const DARK_TEXT: Partial<Record<Source, string>> = {
 export const STACKED = SOURCES.filter((s) => s !== 'sales');
 /** The money in the stack: every source but sales, then borrowing against property on top (D11). */
 export const gross = (r: IncomeRow) =>
-  STACKED.reduce((t, s) => t + r[s], 0) + r.propertyLoan + r.eventIn;
+  STACKED.reduce((t, s) => t + r[s], 0) + borrowing(r) + eventMoney(r);
 /** Drawn on a HELOC or reverse mortgage (Stage D, D11). */
 export const LOAN_COLOUR = 'var(--chart-loan)';
 /** Future plans money in, on top of the stack (Stage EV). */
@@ -94,6 +103,8 @@ export interface IncomeChartProps {
   max?: number | undefined;
   /** Years named under the axis, for example the first death. */
   markers?: ChartMarker[] | undefined;
+  /** A marker with future plans was chosen (G-EV10). The year's link beside the chart does the same by keyboard. */
+  onMarker?: ((m: ChartMarker) => void) | undefined;
   label: string;
   /** The drawing's width: 860 on a desktop, PHONE_CHART_WIDTH on a phone. */
   width?: number | undefined;
@@ -141,6 +152,7 @@ export function IncomeChart({
   year,
   max,
   markers = [],
+  onMarker,
   label,
   width = WIDTH,
 }: IncomeChartProps) {
@@ -186,6 +198,12 @@ export function IncomeChart({
   const firstShort = rows.find((r) => r.shortfall > 0.5)?.year;
   const usual = rows.filter((r) => !isCut(r));
   const named = usual.length > 0 ? usual : rows;
+  const choose = (y: number) => {
+    const m = markers.find((x) => x.year === y && x.ids?.length);
+    return m && onMarker
+      ? { onClick: () => onMarker(m), className: 'chart-marker-link', 'data-marker': y }
+      : {};
+  };
   const notes = oneOffNotes(rows, markers, isCut, top, xOf, W1, noteRows);
   const grid = [1, 2, 3].map((k) => (top * k) / 3);
   return (
@@ -273,19 +291,19 @@ export function IncomeChart({
           fill={SOURCE_COLOURS[s]}
         />
       ))}
-      {rows.some((r) => r.propertyLoan > NONE) && (
+      {rows.some((r) => borrowing(r) > NONE) && (
         <path
           d={band(
             (r) => cum(r, STACKED.length),
-            (r) => cum(r, STACKED.length) + r.propertyLoan,
+            (r) => cum(r, STACKED.length) + borrowing(r),
           )}
           fill={LOAN_COLOUR}
           data-property-loan
         />
       )}
-      {rows.some((r) => r.eventIn > NONE) && (
+      {rows.some((r) => eventMoney(r) > NONE) && (
         <path
-          d={band((r) => cum(r, STACKED.length) + r.propertyLoan, gross)}
+          d={band((r) => cum(r, STACKED.length) + borrowing(r), gross)}
           fill={EVENT_COLOUR}
           data-event-money
         />
@@ -334,14 +352,14 @@ export function IncomeChart({
         );
       })}
       {(() => {
-        const best = named.reduce((b, r) => (r.propertyLoan > b.propertyLoan ? r : b), named[0]!);
-        if ((best.propertyLoan / top) * (H0 - HT) < MIN_LABEL_HEIGHT) return null;
+        const best = named.reduce((b, r) => (borrowing(r) > borrowing(b) ? r : b), named[0]!);
+        if ((borrowing(best) / top) * (H0 - HT) < MIN_LABEL_HEIGHT) return null;
         const w = LOAN_SHORT.length * CHAR_WIDTH + 8;
         const x = Math.max(W0 + w / 2 + 4, Math.min(W1 - w / 2 - 4, xOf(best.year)));
         return (
           <text
             x={x}
-            y={yOf(cum(best, STACKED.length) + best.propertyLoan / 2)}
+            y={yOf(cum(best, STACKED.length) + borrowing(best) / 2)}
             textAnchor="middle"
             dominantBaseline="middle"
             fontSize="11"
@@ -380,6 +398,7 @@ export function IncomeChart({
               fontSize="11"
               fontWeight="600"
               fill="var(--ink)"
+              {...choose(n.year)}
             >
               {n.text}
             </text>
@@ -394,6 +413,7 @@ export function IncomeChart({
           y2={yOf(0)}
           stroke="var(--ink)"
           strokeWidth="1.5"
+          pointerEvents="none"
         />
       )}
       <text x={xOf(first)} y="290" textAnchor="start" fontSize="11" fill="var(--note)">
@@ -434,7 +454,7 @@ export function IncomeChart({
             fontSize="11"
             fontWeight={m.short ? 600 : undefined}
             fill={m.short ? SHORTFALL_EDGE : 'var(--note)'}
-            {...(m.short ? { 'data-first-short': m.year } : {})}
+            {...(m.short ? { 'data-first-short': m.year } : choose(m.year))}
           >
             {m.year} {m.label}
           </text>

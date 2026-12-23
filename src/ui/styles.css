@@ -1755,8 +1755,32 @@ input.switch:checked::after {
   align-self: start;
 }
 .breakdown-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   font-weight: 600;
   margin-bottom: 8px;
+}
+/* One line, so the table keeps its place from year to year. */
+.breakdown-title,
+.breakdown-events {
+  white-space: nowrap;
+}
+.chart-marker-link {
+  cursor: pointer;
+  text-decoration: underline;
+}
+/* One line for each notice (UX7). */
+.config-notice p {
+  margin: 0;
+}
+.config-notice p + p {
+  margin-top: 4px;
+}
+.notice-list {
+  margin: 4px 0;
+  padding-left: 20px;
 }
 .breakdown-row {
   display: grid;

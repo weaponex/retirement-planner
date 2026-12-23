@@ -82,7 +82,9 @@ describe('random households (random household tests)', { timeout: TIMEOUT }, () 
         for (const s of result.strategies) {
           for (const c of s.rows) {
             const inNom =
-              Object.values(c.incomeBySourceNom).reduce((a, v) => a + v, 0) + c.borrowedNom;
+              Object.values(c.incomeBySourceNom).reduce((a, v) => a + v, 0) +
+              c.propertyLoanNom +
+              c.eventHelocNom;
             const uses =
               c.taxNom +
               c.spendNeedNom +

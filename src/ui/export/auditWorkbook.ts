@@ -98,9 +98,10 @@ interface YearMoney {
   tfsa: number;
   rent: number;
   sales: number;
-  borrowed: number;
-  /** Drawn on HELOCs and reverse mortgages (Stage D). */
+  /** Drawn on HELOCs and reverse mortgages for living costs (Stage D). */
   propertyLoan: number;
+  /** Drawn on HELOCs for future plans and purchases (EV6, PU2). */
+  eventLoan: number;
   tax: number;
   need: number;
   assetCosts: number;
@@ -111,8 +112,10 @@ interface YearMoney {
   savedTfsa: number;
   savedNonreg: number;
   shortfall: number;
-  /** Future plans (Stage EV): money in and a payout to the survivor. */
+  /** Future plans (Stage EV): money in. */
   eventIn: number;
+  /** A life insurance payout to the survivor (EV10). */
+  payout: number;
   /** Event costs paid (a cost left out is not in it). */
   eventCosts: number;
   /** Of the need: life insurance premiums. */
@@ -141,8 +144,8 @@ export function yearMoney(r: YearRow): YearMoney {
     tfsa: draws((t) => t === 'tfsa'),
     rent: sum(assets.map((a) => a.rentNom)),
     sales: sum(assets.map((a) => assetCash(a).salesNom)),
-    borrowed: r.purchaseShortfallNom,
-    propertyLoan: r.borrowedNom,
+    propertyLoan: r.borrowedNom - r.events.helocDrawnNom,
+    eventLoan: r.events.helocDrawnNom,
     tax: sum(r.spouse.map((s) => s.taxNom)),
     need: r.spendNeedNom,
     assetCosts: sum(assets.map((a) => assetCash(a).costsNom)),
@@ -154,7 +157,8 @@ export function yearMoney(r: YearRow): YearMoney {
     savedTfsa: deposits('tfsa'),
     savedNonreg: deposits('nonreg'),
     shortfall: r.shortfallNom,
-    eventIn: r.events.moneyInNom + r.events.payoutToSpouseNom,
+    eventIn: r.events.moneyInNom,
+    payout: r.events.payoutToSpouseNom,
     eventCosts: r.events.costsPaidNom,
     premiums: r.events.premiumsNom,
     leftOut: r.events.unaffordableNom,
@@ -173,9 +177,10 @@ const IN_KEYS = [
   'tfsa',
   'rent',
   'sales',
-  'borrowed',
   'propertyLoan',
+  'eventLoan',
   'eventIn',
+  'payout',
 ] as const;
 const OUT_KEYS = [
   'tax',
@@ -199,8 +204,8 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   tfsa: 'TFSA draws',
   rent: 'Rent',
   sales: 'Sales, after paying off the mortgage',
-  borrowed: 'Borrowed for a purchase',
   propertyLoan: 'Borrowed against property',
+  eventLoan: 'Borrowed for future plans',
   tax: 'Tax (beyond the tax on pay)',
   need: 'Spending need',
   assetCosts: 'Asset costs and mortgage payments',
@@ -211,6 +216,7 @@ const COLUMN_NAMES: Record<keyof YearMoney, string> = {
   savedNonreg: 'Saved to non-registered',
   shortfall: 'Not covered (shortfall)',
   eventIn: 'Future plans: money in',
+  payout: 'Life insurance payout',
   eventCosts: 'Future plans: costs',
   premiums: 'Of the need: life insurance premiums',
   leftOut: 'Left out, can’t be paid (not in the totals)',
@@ -383,9 +389,10 @@ const TODAY_IN: { name: string; cols: (keyof YearMoney)[] }[] = [
   { name: 'TFSA', cols: ['tfsa'] },
   { name: 'Rent', cols: ['rent'] },
   { name: 'Sales', cols: ['sales'] },
-  { name: 'Borrowed for a purchase', cols: ['borrowed'] },
   { name: 'Borrowed against property', cols: ['propertyLoan'] },
+  { name: 'Borrowed for future plans', cols: ['eventLoan'] },
   { name: 'Future plans: money in', cols: ['eventIn'] },
+  { name: 'Life insurance payout', cols: ['payout'] },
 ];
 const TODAY_OUT: { name: string; cols: (keyof YearMoney)[] }[] = [
   { name: 'Spending need', cols: ['need'] },

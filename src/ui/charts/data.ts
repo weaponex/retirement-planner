@@ -54,10 +54,10 @@ export interface IncomeRow extends Record<Source, number> {
   /** Of assetCosts: money left over that paid HELOCs down (D3). */
   loanRepaid: number;
   purchases: number;
-  /** A purchase not paid for, carried as debt: money in. */
-  borrowed: number;
-  /** Drawn on HELOCs and reverse mortgages: money in (Stage D, D11). */
+  /** Drawn on HELOCs and reverse mortgages for living costs: money in (Stage D, D11). */
   propertyLoan: number;
+  /** Drawn on HELOCs for future plans and purchases: money in (EV6, PU2). */
+  eventLoan: number;
   /** Contributions paid from pay. */
   contributions: number;
   /** Money not needed, deposited to a non-registered account. */
@@ -66,15 +66,22 @@ export interface IncomeRow extends Record<Source, number> {
   shortfall: number;
   /** Future plans (Stage EV): money in, premiums (of spendNeed), event costs, and two lines outside the totals. */
   eventIn: number;
+  /** A life insurance payout to the survivor: money in (EV10). */
+  payout: number;
   premiums: number;
   eventCosts: number;
   leftOut: number;
   interestBorrowed: number;
 }
 
+/** Everything borrowed in the year, one band on the chart. */
+export const borrowing = (r: IncomeRow) => r.propertyLoan + r.eventLoan;
+/** Money in from future plans and life insurance, one band on the chart. */
+export const eventMoney = (r: IncomeRow) => r.eventIn + r.payout;
+
 /** All the money in: every source, sales included, and borrowing against property. */
 export const moneyIn = (r: IncomeRow) =>
-  SOURCES.reduce((t, s) => t + r[s], 0) + r.borrowed + r.propertyLoan + r.eventIn;
+  SOURCES.reduce((t, s) => t + r[s], 0) + borrowing(r) + eventMoney(r);
 /** Where it went: tax, spending, asset costs, purchases, contributions and savings. */
 /** What the year has to pay, after tax: everything out but what was saved (the chart's dashed line, A18). */
 export const toPay = (r: IncomeRow) =>
@@ -114,12 +121,13 @@ export function incomeRows(rows: StrategyResult['rows'], toToday: ToToday): Inco
       loanInterest: t(r.propertyLoanInterestNom),
       loanRepaid: t(r.propertyLoanRepaidNom),
       purchases: t(r.purchasesNom),
-      borrowed: t(r.borrowedNom),
       propertyLoan: t(r.propertyLoanNom),
+      eventLoan: t(r.eventHelocNom),
       contributions: t(r.contributionsNom),
       savedToNonreg: t(r.savedToNonregNom),
       shortfall: t(r.shortfallNom),
       eventIn: t(r.eventMoneyInNom),
+      payout: t(r.insurancePayoutNom),
       premiums: t(r.premiumsNom),
       eventCosts: t(r.eventCostsNom),
       leftOut: t(r.leftOutNom),
@@ -219,17 +227,30 @@ export interface ChartMarker {
   label: string;
   /** The future plan's name, when one happened that year (UX19). */
   plan?: string | undefined;
+  /** The ids of the future plans and properties behind it, which choosing it opens (G-EV10). */
+  ids?: string[] | undefined;
 }
+
+/** Under half a dollar counts as none. */
+const NONE = 0.5;
 
 export function chartMarkers(rows: YearRow[], nameOf?: (id: string) => string): ChartMarker[] {
   const death = firstDeathYear(rows);
   const out: ChartMarker[] = death ? [{ year: death, label: 'survivor' }] : [];
   for (const r of rows) {
     const e = r.events;
-    const n = e.happenedIds.length + e.leftOutIds.length + e.leftOutAssetIds.length;
-    if (n === 0 || r.year === death) continue;
+    const traded = Object.entries(r.ownedAssets ?? {})
+      .filter(([, a]) => a.saleNom > NONE || a.purchaseCashNom > NONE)
+      .map(([id]) => id);
+    const ids = [...new Set([...e.happenedIds, ...e.leftOutIds, ...e.leftOutAssetIds, ...traded])];
+    const n = ids.length;
+    if (n === 0) continue;
+    if (r.year === death) {
+      out[0]!.ids = ids;
+      continue;
+    }
     const only = e.happenedIds.length === 1 ? nameOf?.(e.happenedIds[0]!) : undefined;
-    out.push({ year: r.year, label: n === 1 ? 'event' : `${n} events`, plan: only });
+    out.push({ year: r.year, label: n === 1 ? 'event' : `${n} events`, plan: only, ids });
   }
   return out;
 }
@@ -363,7 +384,7 @@ export function drawdownRows(
 }
 
 /** Every one-off amount in a year: sales, purchases and future plans (UX19). */
-export const oneOffs = (r: IncomeRow) => r.sales + r.purchases + r.eventCosts + r.eventIn;
+export const oneOffs = (r: IncomeRow) => r.sales + r.purchases + r.eventCosts + eventMoney(r);
 
 /** The height a year needs: its stack and what it fell short, or everything it has to pay. */
 export const yearHeight = (r: IncomeRow, stack: number) => Math.max(stack + r.shortfall, toPay(r));
@@ -391,11 +412,12 @@ const short = (v: number) =>
 
 /** A one-off year's amounts in words: "sold $870k, bought $640k". `plan`: the future plan's name. */
 export function oneOffText(r: IncomeRow, plan = 'future plans'): string {
+  const into = eventMoney(r);
   return [
     r.sales > 500 && `sold ${short(r.sales)}`,
     r.purchases > 500 && `bought ${short(r.purchases)}`,
-    r.eventIn > 500 && `${plan} ${short(r.eventIn)}${r.eventCosts > 500 ? ' in' : ''}`,
-    r.eventCosts > 500 && `${plan} ${short(r.eventCosts)}${r.eventIn > 500 ? ' out' : ''}`,
+    into > 500 && `${plan} ${short(into)}${r.eventCosts > 500 ? ' in' : ''}`,
+    r.eventCosts > 500 && `${plan} ${short(r.eventCosts)}${into > 500 ? ' out' : ''}`,
   ]
     .filter(Boolean)
     .join(', ');

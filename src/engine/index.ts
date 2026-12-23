@@ -164,7 +164,7 @@ function earlyDeathFindings(inputs: PlanInputs, cfg: Config): Finding[] {
   ];
 }
 
-/** What if (the Worker's third message): the plan and the five stress tests (WI1, WI2). */
+/** What if (the Worker's third message): the plan and the stress tests (WI11, EV12). */
 export function runStressTests(inputs: PlanInputs): StressTestOutcome[] {
   const inflationYear = defaults().entries.get('market.inflation')!.taxYear;
   return stressTestsOf(inputs, planConfig, ontario, inflationYear);

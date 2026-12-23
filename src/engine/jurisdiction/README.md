@@ -67,6 +67,7 @@ province it has.
   - `ontario: Jurisdiction`: `id: 'ON'`; `provincialTax` returns
     `ontarioTaxParts(...).total`; `lifMaxFactor` is `ontarioLifMaxFactor`; `unlockShare`
     reads `ontario.lif.unlock_share`.
+- `ontarioProbateBase(estate: ProbateEstate)`: what probate is charged on, before the rates.
 
 ## Invariants
 
@@ -77,8 +78,8 @@ province it has.
   `src/engine/config/read.ts` (`plain`, `amount`, `list`, `brackets`,
   `phaseIn`). Nothing is hard-coded. A missing or null key throws
   `MissingRuleValueError`.
-- `taxableIncome` equals `netIncome` in this model, and `netIncome` is
-  `totalIncome - clawback`. The clawback is never larger than `income.oas`.
+- `taxableIncome` is `netIncome` less GIS and any carried rental loss used, and `netIncome`
+  is `totalIncome - clawback`. The clawback is never larger than `income.oas`.
 - `federalBasicAmount` needs at least five rows in `federal.tax.brackets` and
   throws otherwise.
 - `ontarioSurtax` throws if `ontario.surtax.thresholds` and

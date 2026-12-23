@@ -1,9 +1,11 @@
 // Rule values as the screens show them: the override if the plan has one,
 // otherwise the default, in the key's published unit.
 import type { Unit } from '../engine/config/schema';
+import type { DroppedOverride } from '../engine/config/overrides';
 import type { RuleOverrides } from '../engine/types';
 import { money } from '../state/format';
 import { defaultsByKey } from './config';
+import { ruleName } from './settings/names';
 
 export function ruleValue(key: string, overrides: RuleOverrides | undefined): unknown {
   const o = overrides?.[key];
@@ -25,6 +27,14 @@ export function formatRule(value: unknown, unit: Unit): string {
     default:
       return String(value);
   }
+}
+
+/** "OAS clawback rate: 200%": a changed value the app can't use, as it was in the file. */
+export function droppedRuleText({ key, value }: DroppedOverride): string {
+  const entry = defaultsByKey()[key];
+  const text =
+    typeof value === 'number' && entry ? formatRule(value, entry.unit) : JSON.stringify(value);
+  return entry ? `${ruleName(key)}: ${text}` : `A rule this version doesn’t have (${key}): ${text}`;
 }
 
 const FEE_NAMES: Record<string, string> = {

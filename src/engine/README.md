@@ -53,9 +53,13 @@ Worker calls.
 - `index.ts`: `runPlan(inputs, { revision, appVersion, today }): Result` (overrides applied,
   config rebased, inputs normalized, then `simulate` and the `results` functions);
   `runTips(inputs, result): Tips` (the computed tips, from `warnings/tips.ts`); `runStressTests(inputs):
-  StressTestOutcome[]` (What if, WI1 to WI6, from `stressTests/`: the plan and five stress tests); `engineError(error, revision,
+  StressTestOutcome[]` (What if, from `stressTests/`: the plan, the three stress tests of WI11, and Early death when it applies, EV12); `engineError(error, revision,
   appVersion): EngineError`; and the re-exports `loadConfig`, `applyRuleOverrides`,
   `configStatus`, `configDefaults`, `normalizeInputs`, `toDisplay`.
+- `index.ts` also has `firstYearBudget(inputs)`, the first year's working budget (A26) from
+  `budget.ts`'s `workingBudget`.
+- `units.ts` also has the timing rules the screens share with the engine: `resolveWhen`,
+  `purchaseTiming`, `downsizeTiming`, `downsizeLimits` (PU4) and `policyTerm` (EV21).
 - `invariants.ts`: `EngineIntegrityError`, `failedChecks(next, row, checks)`,
   `checkYear(prev, next, row, ctx, checks)`.
 - Subfolders:
@@ -75,9 +79,9 @@ Worker calls.
   - [project](./project/README.md): a whole plan (`runPath`).
   - [simulate](./simulate/README.md): the user's plan, the strategies and the baseline.
   - [results](./results/README.md): the goals, comparisons, year-one sale tax and estate figures.
-  - [stressTests](./stressTests/README.md): What if, the plan and five stress tests (WI1 to WI6).
-  - [warnings](./warnings/README.md): the ten warnings and their computed tips (stage 6;
-    Stage D adds `borrows_against_property`).
+  - [stressTests](./stressTests/README.md): the plan, three stress tests (WI11) and Early death (EV12).
+  - [warnings](./warnings/README.md): the warnings and notices (`ORDER` in
+    `definitions.ts` lists them) and their computed tips.
 
 ## Invariants
 
@@ -112,7 +116,7 @@ Worker calls.
 - `[types.ts:AccountInput.id]` Has the form `<type>-<owner>-<n>`; ids are kept when an RRSP
   converts or an account changes owner.
 - `types.ts` declares shapes only. The validation ranges in the design's Data contracts are
-  planned for `src/state/persistence/planSchema.ts` (stage 7).
+  in `src/state/persistence/planSchema.ts`.
 - `[eslint.config.js]` No file under `src/engine` may import from `ui/` or `state/`, and
   `solver/`, `project/` and `simulate/` may not import `TodayDollars`.
 

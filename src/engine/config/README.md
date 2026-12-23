@@ -26,11 +26,9 @@ one plan year.
 fetchedOn, validation }`.
   - `objectSchemas`: value schemas for `object` keys (`planning.shapes`,
     `planning.presets`, `planning.fee_levels` (each level a rate from 0 to `MAX_FEE`),
-    `warnings.triggers`, `warnings.nudge_steps`). The other two `object` keys
-    (`planning.mixes`, `planning.spending_phases`) have no schema yet: they wait on open
-    questions O24 and O27. While they are `unfetched` they pass;
-    once one has a value, `checkEntry` reports "no schema for object value" until its schema
-    is added.
+    `planning.mixes`, `planning.spending_phases`, `warnings.triggers`,
+    `warnings.nudge_steps` and others). An `object` key with a value and no schema here fails
+    `checkEntry`.
   - `checkValue(spec, value): string[]`: a value against its kind's schema (or its
     `objectSchemas` entry); used by `checkEntry` and by rule overrides.
   - `planning.presets` columns are `bonds`, `global_equity` and `cad_equity`
@@ -51,7 +49,7 @@ fetchedOn, validation }`.
     plan start. Age tables and structured values are never rebased.
   - `ConfigStatus`, `configStatus(config, overrides, today)`: unfetched, unvalidated,
     overridden and stale-override keys, and whether the tax year is out of date.
-    `configDefaults()` arrives in stage 4.
+    `configDefaults()`: each key's default and its source, for Settings.
 - `overrides.ts` (SR1-M9)
   - `OverrideScope`: `'settings'` (the default, review triage T2): single values (`number` keys)
     only, except the CPP and OAS age-limit keys; `'any'`: every key except `warnings.*` and

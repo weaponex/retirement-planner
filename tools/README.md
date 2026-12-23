@@ -3,8 +3,9 @@
 ## Overview
 
 Command-line scripts for the yearly rule config under `config/`. They run with `tsx` through
-the `config:*` npm scripts. `lib.ts` holds the shared file readers. The other three files are
-entry points: one generates the engine's static config bundle, one validates the current
+the `config:*` npm scripts. `lib.ts` holds the shared file readers. `appVersion.ts` gives the
+build its version from git (the nearest stage tag, A24). `landingShots.spec.ts` is described
+below. The other three files are entry points: one generates the engine's static config bundle, one validates the current
 year's config, and one compares two candidate config files from separate fetch sessions.
 
 ## Interface

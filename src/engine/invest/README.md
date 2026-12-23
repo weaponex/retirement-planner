@@ -8,9 +8,8 @@ and [Placement and the growth-to-safety shift](../../../docs/designs/retirement-
 
 ## Interface
 
-- `returns.ts`: `classReturns(cfg, investing)` (the only place fixed returns are worked out; the
-  range of outcomes draws its own in `random/returns.ts` and passes them as `YearContext.returns`:
-  `{ total, yield, price, incomeType }` per class); `planFee`; `optimisticLimit` and
+- `returns.ts`: `classReturns(cfg, investing)` (the only place fixed returns are worked out:
+  `{ total }` per class, after the fee; a stress test passes its own as `YearContext.returns`); `planFee`; `optimisticLimit` and
   `isOptimistic` (FP Canada's figure + `planning.override_margin`); `INCOME_TYPE`,
   `STOCK_CLASSES`, `SAFE_CLASSES`.
 - `glide.ts`: `shapeAt(points, t)`; `mixForYear(userMix, startingMixId, shapeId,

@@ -22,7 +22,7 @@ export interface PathResult {
 
 export { COVERED_TOLERANCE };
 
-/** Stage R: random returns by year index, and a callback for each row as it is made. */
+/** A stress test's returns by year index, and a callback for each row as it is made. */
 export interface PathOptions {
   returnsFor?: (yearIndex: number) => ClassReturns;
   onRow?: (row: YearRow, yearIndex: number) => void;

@@ -100,8 +100,11 @@ describe('chartRows', () => {
         .reduce((a, [, acc]) => a + acc.depositsNom, 0);
       expect(c.savedToTfsaNom).toBeCloseTo(tfsaDeposits, 6);
       expect(c.spendNeedNom).toBe(r.spendNeedNom);
-      // Money in + borrowed balances the uses less the shortfall, every year.
-      const inNom = Object.values(c.incomeBySourceNom).reduce((a, v) => a + v, 0) + c.borrowedNom;
+      // Money in, with borrowing, balances the uses less the shortfall, every year.
+      const inNom =
+        Object.values(c.incomeBySourceNom).reduce((a, v) => a + v, 0) +
+        c.propertyLoanNom +
+        c.eventHelocNom;
       const uses =
         c.taxNom +
         c.spendNeedNom +

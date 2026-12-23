@@ -17,7 +17,7 @@ export interface YearContext {
   /** Rule values after overrides and `rebaseConfig`. */
   cfg: Config;
   jurisdiction: Jurisdiction;
-  /** Stage R: this year's random class returns, in place of the fixed ones (R1). */
+  /** A stress test's class returns this year, in place of the usual ones. */
   returns?: ClassReturns;
 }
 
@@ -1089,18 +1089,20 @@ export interface StrategyResult {
     propertyLoanRepaidNom: number;
     /** Purchase cash out. */
     purchasesNom: number;
-    /** The part of a purchase that could not be paid and became debt (money in). */
-    borrowedNom: number;
-    /** Drawn on HELOCs and reverse mortgages (money in; Stage D). */
+    /** Drawn on HELOCs and reverse mortgages for living costs (money in; Stage D). */
     propertyLoanNom: number;
+    /** Drawn on HELOCs for future plans and purchases (money in; EV6, PU2). */
+    eventHelocNom: number;
     /** Contributions paid from pay (`accounts[id].contributionsNom`). */
     contributionsNom: number;
     /** Money not needed that year, deposited to a non-registered account. */
     savedToNonregNom: number;
     /** Spending not covered (`shortfallNom`). */
     shortfallNom: number;
-    /** Future plans (Stage EV): money in, and a payout to the survivor (EV9, EV10). */
+    /** Future plans (Stage EV): money in (EV9). */
     eventMoneyInNom: number;
+    /** A life insurance payout to the survivor (EV10). */
+    insurancePayoutNom: number;
     /** Of spendNeedNom: life insurance premiums (EV10). */
     premiumsNom: number;
     /** Event costs paid (EV6). */

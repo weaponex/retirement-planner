@@ -2,8 +2,8 @@
 
 ## Overview
 
-What if (design: What if, WI1 to WI6): the user's plan run once as entered and once for each of
-five stress tests, at fixed returns, for the Results tab. It replaced the random runs of
+Goal 3's stress tests (design: What if, WI11 and EV12): the user's plan run once as entered and
+once for each of three stress tests, and Early death when it applies, for the Results tab. It replaced the random runs of
 Stage R on 2026-12-14.
 
 ## Interface
@@ -13,11 +13,15 @@ Stage R on 2026-12-14.
   returnsFor?)` runs one; `declineYearIndex(plan)` (the first retirement, or year 0);
   `scaleRetirementSpending(plan, k)` (RA3's rule on `PlanInputs`); `withInflation(plan, rate,
   defaultTaxYear)`; `stressSizes(cfg)`, the sizes from `planning.stress.*` (WI9, editable in Settings).
+- `longerLife` (EV20), `StressSizes` (what `stressSizes` returns) and `ConfigFor` (makes a run's config
+  from its rule changes).
 
 ## Invariants
 
 - The `plan` outcome is the main result's own run: the same legacy, shortfall and years.
-- Only one thing changes per stressTest; returns, inflation and death ages pass through the same
+- Each test pairs two changes (WI11): lower returns and high inflation; a fall at retirement and a
+  longer life; higher spending and a longer life. `longerLife` adds the years to the last survivor
+  only (EV20). Returns, inflation and death ages pass through the same
   hooks the main plan uses (`runPath`'s `returnsFor`, a `market.inflation` rule override,
   `lifeExpectancyTarget`).
 - Each outcome is in its own run's today's dollars (the inflation run's at 3.5%).

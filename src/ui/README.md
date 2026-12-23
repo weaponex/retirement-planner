@@ -3,7 +3,7 @@
 ## Overview
 
 The screens (design files 45–50; [Screens](../../docs/designs/retirement-planner.md#screens)):
-the app shell, seven tabs, Settings, the result views and charts. Screens read the plan store with
+the app shell, eight tabs, Settings, the result views and charts. Screens read the plan store with
 `usePlan` and write through its actions; money is shown in today's dollars.
 
 ## Interface
@@ -18,7 +18,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   balance and no name entered, in every scenario).
 - `howItWorks/` (HW1 to HW11): `HowItWorks`, the page over the app that says what makes the plan
   a sketch and explains the author's choices; `marks.ts` says what each entry touches in
-  the open scenario, from inputs only; `useOpenHow` opens it, at an entry or the top; `WhyLink` is the "Why?"
+  the open scenario, from inputs only; `context.ts`'s `useOpenHow` opens it, at an entry or the top; `WhyLink` is the "Why?"
   link on goals, stress tests, warnings and the Estate chart (`LINKS` says which has one). Its
   text is in `content/howItWorks.ts`.
 - `landing/`: `Landing` (the landing page; its text is in `content/landing.ts`, its images in
@@ -28,7 +28,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, Add asset up to 6;
   each asset's form is `PropertyEditor`, shared with Future plans; Stage D: Add asset offers a home, cottage
   or rental only, each with "Borrowing against it" and mortgage renewals; a vehicle or "other"
-  asset from a file still edits), `SpendingTab` (Total spending, a closed, read-only section adding each stage's living costs and the asset costs as entered, from `spendingTotals.ts`; the stage boxes from before retirement to the later years; Care at the end of life, a row per spouse, with a Care column in Total spending, Stage C; the asset-costs notice, A4), `WithdrawalsTab` (the 15-row breakdown, with rent,
+  asset from a file still edits), `SpendingTab` (the stage boxes from before retirement to the later years; Total spending, each stage's living and asset costs from `spendingTotals.ts`, with its table behind a link, UX18; Care at the end of life, a row per spouse, with a Care column in Total spending, Stage C; the asset-costs notice, A4), `WithdrawalsTab` (Retirement income: the year's breakdown, with rent,
   sales, asset costs and purchases), `EstateTab` (the property lines point to Assets),
   `ResultsTab`.
 - `scenarios/ManageScenarios.tsx` (Stage SC, SC17): the header's two scenario dialogs. Create
@@ -44,15 +44,17 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `charts/StressTestChart.tsx` with a table view),
   `CompareScenarios` (Stage SC: a column per saved scenario and "What differs", formatted by
   `differenceFormat.ts`, whose `CHOICE_NAMES` the input tabs build their options from),
-  `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Try a change": the retirement age,
+  `MissingSections` (what is missing, by tab, AR-W4), `Adjusters` ("Adjust to meet your goals": the retirement age,
   spending and legacy goal sliders, held until "Update" edits the plan itself, RA1–RA4, RA9), `Goals` (with the purchase
   shortfall line), `UpdatingState` and
   `StatusLine`, `ResultsBadge`,
   `WarningsList` (each warning's text, its tips with links to their inputs, the notes, and
   "Finding tips…" until the tips arrive), `ConfigNotice` (notices only when they apply, UX7), `IntegrityError`,
-  `AuditDownload` (the audit workbook button, A17), `ResultsBar` (stage PH, PH3: the bar at the
-  bottom of an input tab on a phone).
-- `phone.tsx` (stage PH, decisions PH1 to PH9): `useFullScreenLayer` (Escape, Back and no scrolling
+  `AuditDownload` (the audit workbook button, A17), `ResultsBar` (PH3, RA6: the bar at the
+  bottom of every input tab).
+- `results/` helpers: `goalStatus.ts` (how many goals are met), `shortYear.ts` (why a year is short,
+  RA14), `leftOut.ts` (a property the run left out), `DollarsChoice` (today's or future dollars, RA10).
+- `phone.tsx` (`useOnePersonWide`: Household shows one person at a time; stage PH, decisions PH1 to PH9): `useFullScreenLayer` (Escape, Back and no scrolling
   underneath, for a layer that fills the screen), `usePhone` (the 760-pixel media query the styles
   use; false in tests unless mocked), `FullScreenEditor` (PH5: Done, back, Escape and the phone's
   back gesture all close it) and `PhoneFold` (PH7: a long note folded under a summary). The
@@ -63,7 +65,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `AREA_INSET`), `charts.tsx` (balances, tax, estate in recharts), `IncomeChart.tsx` (the income
   chart in SVG; sales are markers, A15; where the money went and any shortfall as bands, A18),
   `IncomeView.tsx` (the chart, slider, legend, account bars and the balancing `Breakdown`, shared
-  by Withdrawals and Results, A18), `AccountBars.tsx` (the chosen year's drawdown, one bar per
+  by Retirement income and Results, A18; a year with future plans links to them, G-EV10), `AccountBars.tsx` (the chosen year's drawdown, one bar per
   account type, with a y axis and Play and Pause, A16), `heldScale.ts` (the income chart's and account bars' scales held for the visit: `roundTop`, `useIncomeTop`, `useHeldTop`), `data.ts` (chart rows in today's dollars, `drawdownRows` for the account bars: rent
   and sales as income sources, and Property, Mortgages, and HELOC and reverse mortgage
   in the estate steps; Stage D's "Borrowed against property" as money in, a band
@@ -73,7 +75,10 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   borrowing, each loan's columns rolled forward on Assets when the plan borrows, and what is owed
   on the Estate sheet), `auditFile.ts` (gathers
   the run's inputs and rules and names the file like the plan file, with `exportFileName`).
-- `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
+- `AppSidebar.tsx`: the tabs and the version on a desktop (UX17). `portfolio.ts`: the whole
+  portfolio's mix and expected return.
+- `inputs/`: `AgePicker` (`RetirementAgePicker`, `LifeExpectancyPicker`), `PhaseAgePicker` (UX12),
+  `LinkIcon` (the shared-field mark, UX8), `useSelectOnTab` (selects a number when tabbed into), `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
   `FormRows` is the one form layout (IF1, `docs/designs/mockups/ux/forms.html`): `FormSection`,
   `SelectRow`, `ChoiceRow`, `SwitchRow`, `WhoRow`, `Nested`, `SumBox`, `CardChoice`. A `Field` inside
   `.rows` lays itself out as a row; elsewhere its label stays above.
@@ -89,7 +94,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
 - Wording is conditional and never "you should" (design: Advice wording).
 - One person (Stage S): `plan.spouses.length === 1`. Household has "Just me" / "The two of us"
   with the refusal list and links, one card ("You") and "Paid to you as a survivor"; Savings and
-  Assets have no owner choice; Estate has no survivor section; Withdrawals one CPP and OAS row;
+  Assets have no owner choice; Estate has no survivor section; Retirement income one CPP and OAS row;
   Results and the audit workbook show one person's columns. A person with no name is "You".
 - `[inputs/Field.tsx]` An empty field shows its message only after it is edited or linked to.
 - `[tabs/WithdrawalsTab.tsx]` The options row has a fixed height and the Updating label overlays
@@ -104,7 +109,7 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   focuses the input a link points to: one frame after the tab opens, the element with that
   `data-path`, whose first input, select or button takes the focus. A `Section` whose
   `focusPaths` holds the link's path opens first. `tabFor` (in `src/state/labels.ts` since Stage SC) sends start ages and conversion ages
-  to Withdrawals.
+  to Retirement income.
 
 ## Verification
 

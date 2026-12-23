@@ -25,7 +25,7 @@ test('strategy cards stay in place and the change summary follows', async ({ pag
   ).toHaveAttribute('aria-checked', 'true');
   // Money in, where it went and not covered, in a fixed order (A18). This couple
   // gets GIS under one strategy, so the GIS line is there under all three (Stage G).
-  await expect(breakdown.locator('tr')).toHaveCount(26);
+  await expect(breakdown.locator('tr')).toHaveCount(25);
 
   await waitForResults(page);
   // Each strategy card shows its lifetime tax and clawback years (RA8).

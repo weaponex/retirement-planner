@@ -6,11 +6,13 @@
 import { useMemo, type ReactNode } from 'react';
 import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
+import { SHOW_ONLY, tabFor } from '../../state/labels';
+import { usePlan } from '../../state/react';
 import { SOURCE_COLOURS } from '../common';
 import { AccountBars, accountsFit } from './AccountBars';
 import { useHeldTop } from './heldScale';
 import type { ChartMarker, DrawdownRow, IncomeRow } from './data';
-import { moneyIn, moneyOut } from './data';
+import { incomeRows, moneyIn, moneyOut } from './data';
 import {
   incomeInset,
   PHONE_CHART_WIDTH,
@@ -48,12 +50,13 @@ export const IN_LINES: Line[] = [
   { key: 'rent', label: 'Rent', swatch: SOURCE_COLOURS.rent },
   { key: 'sales', label: 'Sales', swatch: SOURCE_COLOURS.sales },
   { key: 'eventIn', label: 'Future plans: money in', swatch: EVENT_COLOUR, optional: true },
-  { key: 'borrowed', label: 'Borrowed for a purchase' },
+  { key: 'payout', label: 'Life insurance payout', swatch: EVENT_COLOUR, optional: true },
   {
     key: 'propertyLoan',
     label: 'Borrowed against property',
     swatch: LOAN_COLOUR,
   },
+  { key: 'eventLoan', label: 'Borrowed for future plans', swatch: LOAN_COLOUR, optional: true },
 ];
 
 /** Where it went, in the chart's order from the bottom. */
@@ -85,15 +88,13 @@ function Amount({ v, strong }: { v: number; strong?: boolean }) {
 }
 
 /**
- * Money in for a result: the GIS line only when some strategy pays GIS in some
- * year, so the breakdown keeps its rows when the strategy changes (Stage G).
+ * Money in for a result: an optional line (GIS, future plans) only when some
+ * strategy has it in some year, so the breakdown keeps its rows when the
+ * strategy changes (Stage G).
  */
 export function inLinesFor(result: Result | undefined): Line[] {
-  const gis = result?.strategies.some((s) => s.rows.some((r) => r.incomeBySourceNom.gis > 0));
-  const events = result?.strategies.some((s) => s.rows.some((r) => r.eventMoneyInNom > 0));
-  return IN_LINES.filter(
-    (l) => (l.key !== 'gis' || gis === true) && (l.key !== 'eventIn' || events === true),
-  );
+  const rows = incomeRows(result?.strategies.flatMap((s) => s.rows) ?? [], (nom) => nom);
+  return planLines(IN_LINES, rows);
 }
 
 /** The lines for a plan: an optional line only when some year has it, so the rows stay fixed across years. */
@@ -183,12 +184,15 @@ export function Breakdown({
   ages,
   inLines = IN_LINES,
   outLines = OUT_LINES,
+  onEvents,
 }: {
   row: IncomeRow | undefined;
   ages: string;
   /** The plan's lines (`planLines`): optional ones only when the plan has them. */
   inLines?: Line[];
   outLines?: Line[];
+  /** Opens the year's future plans; none for a year without any. */
+  onEvents?: (() => void) | undefined;
 }) {
   const totalIn = row ? moneyIn(row) : 0;
   const totalOut = row ? moneyOut(row) : 0;
@@ -197,6 +201,11 @@ export function Breakdown({
     <div className="breakdown">
       <p className="breakdown-title">
         {row ? row.year : '—'} · ages {ages}
+        {onEvents && (
+          <button type="button" className="link breakdown-events" onClick={onEvents}>
+            What’s planned
+          </button>
+        )}
       </p>
       {row && <InOutBars row={row} />}
       <table className="breakdown-table" aria-label={row ? `${row.year} breakdown` : 'Breakdown'}>
@@ -312,6 +321,20 @@ export function IncomeView({
 }: IncomeViewProps) {
   const row = rows.find((r) => r.year === year);
   const phone = usePhone();
+  const inputs = usePlan((s) => s.inputs);
+  const setView = usePlan((s) => s.setView);
+  // To the year's future plan on its tab, shown but not opened (G-EV10).
+  const openMarker = (m: ChartMarker) => {
+    const paths = (m.ids ?? []).map((id) =>
+      (inputs.ownedAssets ?? []).some((a) => a.id === id)
+        ? `ownedAssets.${id}`
+        : `futureEvents.${id}`,
+    );
+    const later = paths.find((p) => p.startsWith('ownedAssets') || tabFor(p, inputs) === 'future');
+    const path = later ?? paths[0];
+    if (path) setView(later ? 'future' : tabFor(path, inputs), `${SHOW_ONLY}${path}`);
+  };
+  const planned = markers?.find((m) => m.year === year && m.ids?.length);
   const accountsTop = useHeldTop(
     'accounts',
     useMemo(() => accountsFit(drawdown), [drawdown]),
@@ -326,6 +349,7 @@ export function IncomeView({
           year={year}
           max={max}
           markers={markers}
+          onMarker={openMarker}
           label={label}
           width={width}
         />
@@ -348,6 +372,7 @@ export function IncomeView({
         ages={ages}
         inLines={inLines ?? planLines(IN_LINES, rows)}
         outLines={planLines(OUT_LINES, rows)}
+        onEvents={planned && (() => openMarker(planned))}
       />
     </div>
   );

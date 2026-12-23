@@ -7,9 +7,8 @@ asset class, both deaths, and threshold warnings.
 > **This tool shows projections under the assumptions you enter. It is not financial, tax or
 > legal advice.**
 
-**Status:** stage 2 (the couple engine at fixed returns) is done. The engine can run a whole
-plan, but there are no screens yet, so the app is not usable. See the
-[design](docs/designs/retirement-planner.md).
+**Status:** live at https://weaponex.github.io/retirement-planner/. Every stage up to HC (changes
+to the home) is built. See the [design](docs/designs/retirement-planner.md).
 
 ## System Overview
 
@@ -22,8 +21,15 @@ that bundle and check the config files against the key list. Agent rules are in
 
 ## Subdirectories & System Boundaries
 
-- `src`: [./src/README.md](./src/README.md). The app's browser entry point (a placeholder until
-  stage 5) and the engine.
+- `src`: [./src/README.md](./src/README.md). The app's browser entry point and
+  everything below.
+  - `src/ui`: [./src/ui/README.md](./src/ui/README.md). The screens, charts and exports.
+  - `src/state`: [./src/state/README.md](./src/state/README.md). The plan store, saving, import
+    and export.
+  - `src/worker`: [./src/worker/README.md](./src/worker/README.md). Runs the engine off the main
+    thread.
+  - `src/components/ui`: [./src/components/ui/README.md](./src/components/ui/README.md). The
+    shadcn/ui parts the screens use.
   - `src/engine`: [./src/engine/README.md](./src/engine/README.md). Engine settings
     (`constants.ts`), data contracts and engine state (`types.ts`), today's and future dollars
     (`units.ts`), and the yearly checks (`invariants.ts`).
@@ -48,12 +54,23 @@ that bundle and check the config files against the key list. Agent rules are in
   - `src/engine/withdraw`: [./src/engine/withdraw/README.md](./src/engine/withdraw/README.md).
     The withdrawal strategies and where a surplus goes.
   - `src/engine/solver`: [./src/engine/solver/README.md](./src/engine/solver/README.md). One
-    retired-household year (`solveYear`), with the withdrawal solve and the pension split.
+    household year, working or retired (`solveYear`), with the withdrawal solve and the pension
+    split.
   - `src/engine/project`: [./src/engine/project/README.md](./src/engine/project/README.md). A
     whole plan (`runPath`): the first year, working years, spending need and the first death.
+  - `src/engine/assets`: [./src/engine/assets/README.md](./src/engine/assets/README.md). Homes,
+    cottages and rentals: mortgages, borrowing, sales and moves.
+  - `src/engine/simulate`: [./src/engine/simulate/README.md](./src/engine/simulate/README.md). The
+    runs behind one result, and the income chart's rows.
+  - `src/engine/stressTests`:
+    [./src/engine/stressTests/README.md](./src/engine/stressTests/README.md). Goal 3's tests.
+  - `src/engine/results`: [./src/engine/results/README.md](./src/engine/results/README.md). Goals,
+    comparisons and the estate.
+  - `src/engine/warnings`: [./src/engine/warnings/README.md](./src/engine/warnings/README.md). The
+    warnings, notices and tips.
 - `tools`: [./tools/README.md](./tools/README.md). Command-line config scripts: `config:bundle`
   writes `src/engine/config/bundle.ts`, `config:check` validates the current year, and
-  `config:compare` diffs two fetch candidates.
+  `config:compare` diffs two fetch candidates. `landing:shots` retakes the landing page's charts.
 - Not code, so no contract file: `config/` (rule values and `SOURCES.md`), `docs/` (the design,
   conventions, reviews and history), and `tests/` (unit tests, property tests and
   `tests/fixtures/`).

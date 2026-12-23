@@ -16,6 +16,7 @@ holds the plan store, and [`ui/`](./ui/README.md) the screens.
   - [worker](./worker/README.md): the engine Worker and the client the app uses to run it.
   - [state](./state/README.md): the plan store, readiness, defaults and the change summary.
   - [ui](./ui/README.md): the app shell, tabs, Settings, results and charts.
+  - [components/ui](./components/ui/README.md): the shadcn/ui parts, with `lib/utils.ts` (`cn`).
 
 ## Invariants
 

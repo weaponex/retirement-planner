@@ -2,7 +2,7 @@
 
 ## Overview
 
-The eleven warnings and their computed tips (design file 39;
+The warnings and notices (`ORDER` in `definitions.ts` lists them) and their computed tips (design file 39;
 [Warnings](../../../docs/designs/retirement-planner.md#warnings-o14) and its Warning contract,
 M1). A warning says when the plan is at or near a known threshold and which inputs affect it;
 a tip says how much a one-step change to one of those inputs moves it. The engine writes every
@@ -20,7 +20,8 @@ title, text and tip, so the screens only lay them out. The numeric triggers come
   - `factsOf(findings)`: each firing warning's measure by id, for `PlanSummary.warningFacts`;
   - `warningId(finding)`: the code, plus `:<spouse>` or `:<accountId>`;
   - `collapse(years, age?)`: "in 2041" or "first in 2041 (age 72), for 6 years";
-  - `evaluate(rows, spendingCovered, inputs, investing, names, cfg, rerunFindings?): Warning[]`, the Result's
+  - `evaluate(rows, spendingCovered, inputs, investing, names, cfg, extraFindings?,
+    futureNames?): Warning[]`, the Result's
     warnings, the plan warnings followed by `optimistic_returns` (from the inputs).
 - `gisDeferral.ts` (Stage G, GS5): `gisDeferralFindings(rows, inputs, cfg, jurisdiction)`, the
   `gis_lost_to_oas_deferral` findings from one rerun per spouse with that spouse's OAS at 65;
@@ -62,3 +63,5 @@ title, text and tip, so the screens only lay them out. The numeric triggers come
   `event_interest_borrowed` (the HELOC lends the event part's interest), `event_no_year` (an event
   in no plan year, or on a property not held), `term_ends_before_death` (a term policy that pays
   nothing in the plan) and `early_death_skipped` (from `runPlan`, EV12).
+- Two about having no home: `no_home_after_sale` (a home sold whose next one can't be paid, PU3)
+  and `no_home` (no home and no housing cost entered, HC).

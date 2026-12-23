@@ -14,8 +14,8 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
 - `bisect.ts`: `bisect(f, lo, hi): { x, converged }` for a rising `f`; returns the feasible end.
 - `startOfYear.ts`: `startOfYear(state, ctx)` (conversions, the LIRA unlock, TFSA room);
   `deathYear`, `firstRetirementYear`, `lastYear`, `spouseForYear`, `nextAccountId`.
-- `incomeAssembly.ts`: `FixedIncome`; `assembleIncome(spouse, fixed, draws, cashYield,
-  realizedGains, operatingIncome?)` (a rental's operating income, which may be negative, is
+- `incomeAssembly.ts`: `FixedIncome`; `assembleIncome(spouse, fixed, draws, realizedGains,
+  operatingIncome?)` (a rental's operating income, which may be negative, is
   ordinary income; the spouse's carried non-capital losses become `lossDeductionNom`);
   `splitEligible(...)`; `noFixedIncome`.
 - `yearSolve.ts`
@@ -55,6 +55,8 @@ here is in future dollars; the `TodayDollars` type may not be imported (lint).
   of it is offered to the HELOCs; if it still can't be paid in full, `solveYear` works the year out
   again without it (`events.leftOutAssetIds`, `leftOutNom`). A downsize is left out whole.
   `purchaseShortfallNom` and `purchaseDebtNom` stay 0, so the reference files keep their columns.
+- Stage HC: a home stays as it is, not rented out, in a year the plan can't pay for the next one
+  (HC4). With no home held, the rent entered is part of the year's cash out (`housingRentNom`).
 - A spouse still working is taxed on their other income as `incomeTax(pay + other) −
   incomeTax(pay)` (A8) and left out of splitting (C2). Contributions come from working, living
   spouses after the price return: a TFSA within its room, the rest to non-registered.

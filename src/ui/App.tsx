@@ -21,9 +21,11 @@ import { HowItWorksContext } from './howItWorks/context';
 import { HowItWorks } from './howItWorks/HowItWorks';
 import { Landing } from './landing/Landing';
 import { NewPlanSteps } from './landing/NewPlanSteps';
+import { SHOW_ONLY } from '../state/labels';
 import { ImportButton, NewPlanButton, SampleButton, useEmptyPlan } from './planButtons';
 import { CreateScenario, ManageScenarios } from './scenarios/ManageScenarios';
 import { SettingsScreen } from './settings/SettingsScreen';
+import { droppedRuleText } from './rules';
 import { AssetsTab } from './tabs/AssetsTab';
 import { FuturePlansTab } from './tabs/FuturePlansTab';
 import { EstateTab } from './tabs/EstateTab';
@@ -125,6 +127,27 @@ function RecoveredNotice() {
   );
 }
 
+/** Changed rule values in a loaded plan that this app can't use (Config contract, Import). */
+function DroppedRulesNotice() {
+  const dropped = usePlan((s) => s.droppedRules);
+  const dismiss = usePlan((s) => s.dismissDroppedRules);
+  if (!dropped) return null;
+  return (
+    <div className="notice" role="alert">
+      This plan came with changed rule values the app can’t use, so the default values apply
+      instead:
+      <ul className="notice-list">
+        {dropped.map((d) => (
+          <li key={d.key}>{droppedRuleText(d)}</li>
+        ))}
+      </ul>
+      <button type="button" className="link" onClick={dismiss}>
+        Close
+      </button>
+    </div>
+  );
+}
+
 function SaveNotices({
   userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent,
   now = () => new Date(),
@@ -139,6 +162,7 @@ function SaveNotices({
   return (
     <>
       <RecoveredNotice />
+      <DroppedRulesNotice />
       {problem?.kind === 'invalid' && (
         <div className="notice" role="alert">
           This plan couldn’t be saved: {problem.message}. Your last save is kept.
@@ -351,11 +375,15 @@ export function App() {
     if (!focus || view === 'settings') return;
     // A frame later, so a section the link opened has drawn its fields.
     const frame = requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(`[data-path="${focus}"]`);
+      const el = document.querySelector<HTMLElement>(
+        `[data-path="${focus.replace(SHOW_ONLY, '')}"]`,
+      );
       el?.scrollIntoView?.({ block: 'center' });
       (
         el?.querySelector<HTMLElement>('[data-focus]') ??
-        el?.querySelector<HTMLElement>('input, select, button')
+        el?.querySelector<HTMLElement>('input, select, button') ??
+        // A row that is itself a button, such as an event on Future plans.
+        el
       )?.focus();
     });
     return () => cancelAnimationFrame(frame);

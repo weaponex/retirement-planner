@@ -8,11 +8,11 @@ One run posts the main `Result`, then the `Tips`, or an `EngineError`.
 
 ## Interface
 
-- `protocol.ts`: `RunRequest { type: 'run', inputs, revision, appVersion }`; `WorkerReply`
+- `protocol.ts`: `RunRequest { type: 'run', inputs, revision, appVersion, scenarioId, tips? }`; `WorkerReply`
   (`result`, `tips`, `stressTests` (What if, WI1) or `error`, each with its `revision`); `handleRun(request, post, today?)`.
 - `engine.worker.ts`: the Worker entry; passes each message to `handleRun`.
 - `createWorker.ts`: `createWorker()`, the inlined Worker started from a `blob:` URL.
-- `client.ts`: `createEngineClient(makeWorker, appVersion, { onResult, onTips, onError })`:
+- `client.ts`: `createEngineClient(makeWorker, appVersion, { onResult, onTips, onStressTests, onError })`:
   `run(inputs, revision)` and `dispose()`; `WorkerLike` for tests.
 
 ## Invariants

@@ -226,7 +226,11 @@ export interface DroppedOverride {
   reasons: string[];
 }
 
-/** Splits overrides into the valid ones and the ones to drop (unknown key or failing validation), for import. */
+/**
+ * Splits overrides into the valid ones and the ones to drop (unknown key or
+ * failing validation). The plan store runs it on every plan it loads, and the
+ * app lists what was dropped.
+ */
 export function dropInvalidOverrides(
   overrides: RuleOverrides,
   cfg: Config,

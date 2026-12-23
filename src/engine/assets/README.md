@@ -37,6 +37,9 @@ dollars only.
   - `atSecondDeath(assets)`: deemed gains, property value, real-property mortgages (with what
     is owed on loans) and all mortgages, and `propertyLoansNom`, for the final return and the
     estate.
+- `assetCash(year)`: an asset year's rent, sales and costs as cash, for the income chart and the
+  audit workbook. The result types `StartOfYear`, `LoanMonths` and `AtSecondDeath` are beside the
+  functions that return them.
 
 ## Invariants
 

@@ -254,6 +254,9 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
   return OTHER[path] ?? path;
 }
 
+/** Before a path: the link shows the item's row, without opening its editor. */
+export const SHOW_ONLY = 'show:';
+
 /** The tab where an input path is entered (moved from ResultsTab in Stage SC). */
 export function tabFor(path: string, draft?: PlanDraft): TabId {
   // Future plans (Stage EV, EV2): its events, every purchase, inheritance, sale and downsize,

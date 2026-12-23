@@ -8,6 +8,7 @@
 import { scaleRetirementSpending } from './spendingScale';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Config } from '../engine/config/load';
+import { dropInvalidOverrides, type DroppedOverride } from '../engine/config/overrides';
 import { MAX_FUTURE_EVENTS, MAX_OWNED_ASSETS } from '../engine/constants';
 import type {
   AccountType,
@@ -115,6 +116,8 @@ export interface PlanState {
   changedSinceExport: boolean;
   /** Start-up recovered part or none of an unreadable save. */
   recovered?: Recovered | undefined;
+  /** Changed rule values the loaded plan had that the app can't use, so they were dropped. */
+  droppedRules?: DroppedOverride[] | undefined;
   result?: Result | undefined;
   tips?: Tips | undefined;
   /** What if's runs for the current result (WI1); null when they failed. */
@@ -166,11 +169,12 @@ export interface PlanState {
   openScenario(id: string): void;
   /** Renames a scenario; returns why the name can't be used, or undefined when done. */
   renameScenario(id: string, name: string): string | undefined;
-  /** Deletes a scenario; refused for the last one. */
+  /** Deletes a scenario; deleting the last one keeps its inputs as the plan, with no scenario (SC17). */
   deleteScenario(id: string): void;
   /** The plan was exported now: clears `changedSinceExport`. */
   markExported(now: Date): void;
   dismissRecovered(): void;
+  dismissDroppedRules(): void;
   /** Raises a chart's held scale to `top`; never lowers it. */
   holdChartTop(chart: HeldChart, top: number): void;
   chooseMix(mixId: 'conservative' | 'balanced' | 'growth' | 'custom'): void;
@@ -252,6 +256,24 @@ export interface StoreOptions {
   now?: () => Date;
   initial?: PlanDraft | PlanFile;
   recovered?: Recovered;
+}
+
+/**
+ * A plan's scenarios without the changed rule values the app can't use (an
+ * unknown rule, or a value its checks refuse), and what was dropped. The rule
+ * changes are shared, so the open scenario's list stands for all (SC3).
+ */
+function withUsableRules(
+  file: PlanFile,
+  cfg: Config,
+): { scenarios: PlanFile['scenarios']; dropped: DroppedOverride[] | undefined } {
+  const overrides = file.scenarios[0]?.inputs.ruleOverrides ?? {};
+  const { kept, dropped } = dropInvalidOverrides(overrides, cfg);
+  if (dropped.length === 0) return { scenarios: file.scenarios, dropped: undefined };
+  return {
+    scenarios: file.scenarios.map((e) => ({ ...e, inputs: { ...e.inputs, ruleOverrides: kept } })),
+    dropped,
+  };
 }
 
 export type PlanStore = StoreApi<PlanState>;
@@ -493,7 +515,8 @@ export function createPlanStore(options: StoreOptions): PlanStore {
 
     const given = options.initial ?? emptyPlan(cfg, now());
     const file = withLoneDefaultUnnamed(isPlanFile(given) ? given : singleScenario(given));
-    const scenarios0 = file.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
+    const usable = withUsableRules(file, cfg);
+    const scenarios0 = usable.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
     const open0 = scenarios0.find((e) => e.id === file.openScenarioId) ?? scenarios0[0]!;
     const initial = open0.inputs;
     const r0 = readyToRun(initial, cfg);
@@ -508,6 +531,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       ...(file.meta.lastExportedAt !== undefined && { lastExportedAt: file.meta.lastExportedAt }),
       changedSinceExport: changedSince(file.meta),
       ...(options.recovered && { recovered: options.recovered }),
+      droppedRules: usable.dropped,
       edits: [],
       loaded: true,
       missing: r0.ready ? [] : r0.missing,
@@ -567,7 +591,11 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       loadPlan(plan, opts = {}) {
         const file = withLoneDefaultUnnamed(isPlanFile(plan) ? plan : singleScenario(plan));
-        const scenarios = file.scenarios.map((e) => ({ ...e, inputs: withDbPensionIds(e.inputs) }));
+        const usable = withUsableRules(file, cfg);
+        const scenarios = usable.scenarios.map((e) => ({
+          ...e,
+          inputs: withDbPensionIds(e.inputs),
+        }));
         const openEntry = scenarios.find((e) => e.id === file.openScenarioId) ?? scenarios[0]!;
         const running = queue.running();
         if (running) {
@@ -592,6 +620,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           previousResult: undefined,
           summary: undefined,
           chartTops: {},
+          droppedRules: usable.dropped,
         });
         change(openEntry.inputs, undefined, true);
         if (opts.keepExportDate) set({ changedSinceExport: changedSince(file.meta) });
@@ -672,6 +701,9 @@ export function createPlanStore(options: StoreOptions): PlanStore {
       },
       dismissRecovered() {
         set({ recovered: undefined });
+      },
+      dismissDroppedRules() {
+        set({ droppedRules: undefined });
       },
       holdChartTop(chart, top) {
         const tops = get().chartTops;

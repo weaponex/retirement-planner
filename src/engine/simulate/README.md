@@ -13,7 +13,8 @@ the name is kept from the design. Future dollars only.
   `variants(inputs): { user, strategies, baseline }`.
 - `simulate.ts`: `simulate(inputs, cfg, jurisdiction): { plan, strategies, baseline }`;
   `chartRows(rows)`: the Withdrawals chart's rows: money in by source,
-  `borrowedNom` (0 since Stage PU), and where it went (tax, clawback, spending need, asset costs, purchases,
+  what was borrowed (`propertyLoanNom` for living costs, `eventHelocNom` for future plans),
+  money in from future plans and a life insurance payout, and where it went (tax, clawback, spending need, asset costs, purchases,
   contributions, deposits to the TFSA and non-registered) and the shortfall; money in + borrowed =
   the uses − the shortfall, the household identity (A18).
 
@@ -22,8 +23,7 @@ the name is kept from the design. Future dollars only.
 - `[variants.ts]` The strategy the user chose is the `user` variant itself, so it is run once and
   its summary is shared.
 - `[simulate.ts:sourceOf]` An account's source comes from its id's type prefix: `rrsp` and `lira`
-  (including converted RRIFs and LIFs) count as registered. The non-registered source includes
-  the cash yield paid out.
+  (including converted RRIFs and LIFs) count as registered. No account pays a yield (A29).
 - `[eslint.config.js]` No `TodayDollars` import here.
 
 ## Side Effects

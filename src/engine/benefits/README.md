@@ -30,6 +30,7 @@ coefficient comes from config.
   (Stage S, S3) `paidSurvivorIncome(income, age, ownCpp, ctx): { cpp, db }`, the survivor
   income already being paid: CPP with inflation, the DB share by its indexing; and
   `capWithOwnCpp`, the one cap both use.
+- `dbSurvivorBase(db, age, ctx)` (`db.ts`): the full-year pension a survivor's share is taken from.
 
 ## Invariants
 
@@ -53,4 +54,4 @@ coefficient comes from config.
 ## Verification
 
 - Run: `npm run typecheck && npm run lint && npm test`
-- Tests: `tests/unit/{cpp,oas,db,survivor}.test.ts`.
+- Tests: `tests/unit/{cpp,oas,db,survivor,gis}.test.ts`.

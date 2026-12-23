@@ -315,9 +315,10 @@ describe('totals', () => {
         m.tfsa +
         m.rent +
         m.sales +
-        m.borrowed +
         m.propertyLoan +
-        m.eventIn;
+        m.eventLoan +
+        m.eventIn +
+        m.payout;
       const out =
         m.tax +
         m.need +
