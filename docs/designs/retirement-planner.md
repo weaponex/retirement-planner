@@ -3,7 +3,7 @@
 *   **Author:** weaponex
 *   **Status:** Built through stages 0 to 7, A, S, D, C, PH, G, WI, RA, SC, UX, EV, PU and HW (Stage R was built, then removed by WI1). Stage HW (the "How this works" page) was designed and built 2026-12-23 (commits HW-1 to HW-4, tag `stage-hw`). Stage PU (purchases that can't be paid) was designed and built 2026-12-23 (commits PU-1 to PU-3, tag `stage-pu`). Stage EV (future plans) was designed 2026-12-22 and built 2026-12-22 to 2026-12-23 (commits EV-1 to EV-7, tag `stage-ev`); timed on the reference desktop within every Performance target (see Performance, Stage EV check), not yet on the reference phone; EVR-1 to EVR-7 stay open. Stage UX (simpler screens) was built from 2026-12-18 to 2026-12-22; the re-test with the testers (G-UX13) comes next.
 *   **Date:** 2026-11-17
-*   **Last revised:** 2026-12-23 (the author's feedback on the screens: UX17 to UX21); 2026-12-23 (the "How this works" page, Stage HW, designed and built: [How this works](#how-this-works-hw)); 2026-12-23 (purchases that can't be paid, Stage PU, designed and built: [PU](#purchases-that-cant-be-paid-pu); its markers now read "changed by"); 2026-12-23 (input forms redrawn in one layout, IF1 to IF5); 2026-12-23 (Stage EV built: the "to be changed by" markers now read "changed by"); 2026-12-22 (future plans, Stage EV, designed: [Future plans](#future-plans-ev)); 2026-12-22 (Stage UX built: the "to be replaced by" markers now read "replaced by"); 2026-12-17 (simpler screens, Stage UX: [Simpler screens](#simpler-screens-ux)); 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
+*   **Last revised:** 2026-12-23 (changes to the home, Stage HC, designed, not built: [Changes to the home](#changes-to-the-home-hc)); 2026-12-23 (the author's feedback on the screens: UX17 to UX21); 2026-12-23 (the "How this works" page, Stage HW, designed and built: [How this works](#how-this-works-hw)); 2026-12-23 (purchases that can't be paid, Stage PU, designed and built: [PU](#purchases-that-cant-be-paid-pu); its markers now read "changed by"); 2026-12-23 (input forms redrawn in one layout, IF1 to IF5); 2026-12-23 (Stage EV built: the "to be changed by" markers now read "changed by"); 2026-12-22 (future plans, Stage EV, designed: [Future plans](#future-plans-ev)); 2026-12-22 (Stage UX built: the "to be replaced by" markers now read "replaced by"); 2026-12-17 (simpler screens, Stage UX: [Simpler screens](#simpler-screens-ux)); 2026-12-15 (saved scenarios, Stage SC: [Saved scenarios](#saved-scenarios-sc), from the brainstorm in [docs/reviews/2026-12-15/](../reviews/2026-12-15/)); before that 2026-11-26 (the Assets amendment, Stage A, and the resolution of its review, [docs/reviews/2026-11-26/](../reviews/2026-11-26/))
 *   **Reviews:** one folder per date under [docs/reviews/](../reviews/). Findings still open are in [Known gaps from review](#known-gaps-from-review), which explains their id prefixes. Decisions the author made while the engine was built are recorded in [docs/history/build-decisions.md](../history/build-decisions.md); this document states the rules that resulted.
 *   **Reading rule:** when a later dated decision and older text disagree, the later decision wins; superseded passages are marked with the decision that replaced them ("replaced by A29", "removed by RA8"). A stage whose status is "designed, not built" does not replace built text: "to be replaced by UX7, Stage UX" marks a change still to come, and the passage describes the app as it is until that stage is built.
 *   **Brief:** [concepts_brief.md](../../concepts_brief.md). Open questions O1–O21 come from it; [Open Questions](#open-questions) lists the rest.
@@ -466,7 +466,7 @@ The design-level decisions for Stage A. "Drafting" means the author chose while 
 | ID | Decision | Chosen by |
 |---|---|---|
 | A1 | **Stepped asset module.** Asset state is kept in the yearly plan state, but only `src/engine/assets/` changes it. The year solver calls it three times a year (start of year, income, end of year with the second death) and reads only what it returns. | Author, drafting |
-| A2 | **Two shortcuts:** "downsize in year Y to $X" on the home and "sell at the first death" on any asset. `normalizeInputs` turns them into plain sales and purchases in one ordered event list. | Author, drafting |
+| A2 | (To be changed by HC, Stage HC.) **Two shortcuts:** "downsize in year Y to $X" on the home and "sell at the first death" on any asset. `normalizeInputs` turns them into plain sales and purchases in one ordered event list. | Author, drafting |
 | A3 | **At most 6 assets** per plan. | Author, drafting |
 | A4 | **One overlap notice.** When assets carry costs, Spending shows a notice naming them, in every spending mode; the user lowers the overlapping amounts and chooses "My amounts above already leave these out. Hide this." to hide it (a "Show which categories" link brings it back; it changes no figures). No category is held at $0 automatically (replaces BD14). | Author, review 2026-11-26, finding C5 |
 | A5 | **Living costs while working:** one monthly amount, required while anyone works, rising with inflation. Working years run through the year solver like retired years. At the first retirement the need switches to the retirement spending; a death while working applies the survivor percentage. | Author, drafting; required and solver reuse at review 2026-11-26, finding C1 |
@@ -731,7 +731,7 @@ Built 2026-12-22 to 2026-12-23 (tag `stage-ev`). Settled in the brainstorm and d
 | EV13 | The Spending category `life_insurance` stays stored. Spending hides it while its amount (and any later-phase amount) is $0; otherwise it shows, with a notice pointing to Future plans. No amount moves, so no result changes, including for a group that uses its own amount (AR-P1). | Author, 2026-12-22; changed after the Stage 5 review |
 | EV14 | Taxable money in is ordinary income of one spouse. Repeating money in can grow with inflation. This reverses O16. | Author, 2026-12-22 |
 | EV15 | Event figures go in a new `events` part of each year's row, which the four existing reference plans don't compare; the fifth does (EV17). No field is added to `SpouseYear` or `EstateYear`. | Review, 2026-12-22 |
-| EV16 | Each event can be copied to other scenarios from its editor, keeping its id; so can a property bought or inherited later, with its sale or downsize (`copyProperty`). A sale or downsize of a property owned now is not copied on its own. This is the part of the deferred SC4 button that covers events; SC4 for other inputs stays deferred. | Author, 2026-12-22 (after finding SC4 was never built) |
+| EV16 | (To be changed by HC, Stage HC.) Each event can be copied to other scenarios from its editor, keeping its id; so can a property bought or inherited later, with its sale or downsize (`copyProperty`). A sale or downsize of a property owned now is not copied on its own. This is the part of the deferred SC4 button that covers events; SC4 for other inputs stays deferred. | Author, 2026-12-22 (after finding SC4 was never built) |
 | EV17 | **Checked by a fifth reference plan, plus unit and property tests and a timing check.** `tests/fixtures/reference-plan-events/` holds a made-up couple with every event kind (renovation on a home and on a rental with a HELOC, cash and property inheritance, a single-life term policy and a joint second-death policy (so Early death runs on the term policy), a repeating taxable money in, an extra cost that savings and HELOC room can't cover, and a year whose HELOC draws pay interest on the event part). Its independent calculator starts from a copy of the borrowing reference plan's calculator and adds the Stage EV rules from this design only, without opening `src/`, `tests/unit/` or `tests/property/`; it writes `expected-rows.csv` including the `events` columns. Until the `stage-ev` tag it may be rebuilt only by a separate session from the design, with the author's approval of each rebuild (an AGENTS.md exception added at EV-2, author, 2026-12-22); after the tag it is protected like the other four. Before the `stage-ev` tag, a plan with events recalculates within the Performance targets on desktop and on a phone. | Author, 2026-12-22 (Stage 5 review) |
 | EV18 | **The Future plans tab is built from an approved mockup,** like Assets (OA6), the phone layout and Stage UX (UX2): `docs/designs/mockups/ux/future-plans.html`, in the approved shadcn look, showing the year list, the Add menu and one editor (a renovation), on desktop and on a phone. Commit EV-5 waits for the author's approval. Approved 2026-12-23, as streamlined after the first draft: one timeline grouped by year (icon, title, detail and amount on each card; a red pill for a problem), an "Ongoing" strip for life insurance, the editor as a side sheet (a bottom sheet on a phone) and one grouped Add menu. | Author, 2026-12-22 (Stage 5 re-run) |
 | EV19 | **Plan file version 3, under a new storage key, `rp.plan.v3`,** as SC7 did for version 2. On startup the app reads `rp.plan.v3`; if there is none, it reads `rp.plan.v2` once (and, if that is absent too, `rp.plan.v1`, converted as today), writes it to `rp.plan.v3` unchanged apart from the version number (every new field is optional), and leaves `rp.plan.v2` in place. An app from before Stage EV never sees the new key: after a rollback it opens the last version 2 save, losing only edits made since the upgrade, and an exported version 3 file gets its "newer version" message. Keeping the old key was rejected: the older app would start a new plan and its first autosave would overwrite the save. Backups use `rp.plan.v3.backup` and `rp.plan.v3.backup.2`, following the version 2 names. The later input-changes stage (UX-ALT-V) then becomes version 4. | Author, 2026-12-22 (Stage 7 review and re-run) |
@@ -747,7 +747,7 @@ Designed 2026-12-23, approved by the author and built the same day. Raised while
 | PU2 | **A purchase is paid from savings, then unused HELOC room,** never the part borrowed to invest (D20) and never a reverse mortgage. What a HELOC lends joins its event part (EV7), so a later year in which the HELOC must lend that part's interest is short (EV8). | Author, 2026-12-23 |
 | PU3 | **A downsize is left out whole.** The household stays in its home, with its mortgage, HELOC and costs unchanged. | Author, 2026-12-23 |
 | PU4 | **A downsize can't cost more than the current home would be worth in the year of the move.** The price field says the most it can be, in today's dollars, and results wait until it is lowered. | Author, 2026-12-23 |
-| PU5 | **Selling the home and buying another are two events, even in the same year:** if the purchase can't be paid, the sale still goes ahead, and a notice says the plan has no home and no rent from that year. | Author, 2026-12-23 (over keeping the current home) |
+| PU5 | (To be changed by HC, Stage HC.) **Selling the home and buying another are two events, even in the same year:** if the purchase can't be paid, the sale still goes ahead, and a notice says the plan has no home and no rent from that year. | Author, 2026-12-23 (over keeping the current home) |
 | PU6 | **Several costs in one year:** purchases are judged first, in the order the properties are listed, then the other future costs in list order. A downsize comes before the other purchases, because its sale may pay for them. | Design, 2026-12-23, from A9 and EV6; the downsize order added while building PU-1 |
 | PU7 | **`tests/fixtures/reference-plan-assets/` is rebuilt once,** by a separate session working from this design: its rental's mortgage is raised until savings can pay the rest, and a second rental that can't be paid is added. The exception ends at the `stage-pu` tag. | Author, 2026-12-23 |
 
@@ -777,9 +777,25 @@ The author found the screens with many inputs badly organized. All forms on Hous
 |---|---|---|
 | IF1 | **One row pattern.** The label (with a short hint under it) is on the left; every control has the same width and lines up on the right. "$", "%", "/ month" and "/ year" sit inside the box. Rows are grouped in titled sections in the order a person thinks of them: what and when, how much, how it is paid, yearly costs, then what is optional. An optional part is one switch or dropdown row that opens its own fields, set in under it. Long notes stay behind an ⓘ (UX10). Spending, Estate and Settings keep their layouts. | Author, 2026-12-23 |
 | IF2 | **Forms open in the side panel** (540 pixels wide) on Assets and Savings as on Future plans, instead of unfolding inside the table. Its heading sums up what is entered. On a phone, Future plans keeps its bottom sheet; Assets and Savings keep the full-screen editor (PH5). A link to a field opens the form that holds it. | Author, 2026-12-23 |
-| IF3 | **"When" is one row:** "In the year" or "When Alex turns", then the number, with both ages under it. Changing between them keeps the year. A sale's list also offers "At the first death" and "When care starts". Selling and downsizing a home are two cards; "Keep" is gone, because Remove does it. | Author, 2026-12-23 |
+| IF3 | (To be changed by HC, Stage HC.) **"When" is one row:** "In the year" or "When Alex turns", then the number, with both ages under it. Changing between them keeps the year. A sale's list also offers "At the first death" and "When care starts". Selling and downsizing a home are two cards; "Keep" is gone, because Remove does it. | Author, 2026-12-23 |
 | IF4 | **Totals while typing:** "Needed from savings" for a purchase, what a sale or downsize frees up (at today's value, before loans and tax), what is owed, and the yearly costs. They are sums of the entries, not engine results. | Author, 2026-12-23 |
 | IF5 | **Household is one set of labels with a column for each person.** A phone shows one person at a time, with a switch at the top (replaces PH7's folded card). "Born in Canada" is Yes or No; No asks for the arrival year, and until one is entered the person counts as born in Canada. | Author, 2026-12-23 |
+
+#### Decisions for changes to the home (HC, from 2026-12-23)
+
+Designed and approved by the author 2026-12-23, not built. From user feedback: how to sell the home after downsizing, and how to turn the home into a rental and sell it later. Today both need a sale and a separate purchase in the same year, and nothing warns that a plan with no home counts no rent. Screens: [home-changes.html](mockups/ux/home-changes.html), approved by the author 2026-12-23. Behaviour: [Changes to the home (HC)](#changes-to-the-home-hc). Work: [Stage HC files](#stage-hc-changes-to-the-home-files).
+
+| Id | Decision | Source |
+|---|---|---|
+| HC1 | **A downsize can be followed by a sale of the new home,** in a later year, with its own selling costs. Amends A2 and IF3. | Author (screens), 2026-12-23 |
+| HC2 | **The home can be rented out:** kept, moved out of, and from then on treated as a rental, with an optional later sale. Amends A2, BA-2 and IF3. | Author (screens), 2026-12-23 |
+| HC3 | **A home with a reverse mortgage can't be rented out.** The form says the loan has to be repaid on moving out. | Author, 2026-12-23 (over repaying it from savings) |
+| HC4 | **If the plan can't pay for the home bought in the year of the move, neither happens:** the household stays, and the home isn't rented out. PU5 still holds for a sale. | Author, 2026-12-23 (over renting it out with a warning) |
+| HC5 | **The plan asks where the household lives next** when a step leaves it with no home: paying rent, buying another home, or not paying for housing. With no answer, a notice says no rent is counted. | Author (screens), 2026-12-23 |
+| HC6 | **A later sale still happens when the step before it was left out,** and sells the home still owned. Rare after a downsize, because PU4 limits its price; it can happen when the sale must first repay a large mortgage or HELOC, or when HC4 keeps the household at home. | Design, 2026-12-23, told to the author |
+| HC7 | **Tax follows the change of use:** the home counts as sold and bought back at its value on January 1 of the move. The gain to that day is tax-free; growth after it is taxed. The election to delay this (ITA s. 45(2)) is not modelled. | Design, 2026-12-23, from the CRA pages below |
+| HC8 | **Plan file version 4, under a new storage key, `rp.plan.v4`,** following EV19: the older save stays in place, and every new field is optional. UX-ALT-V then becomes version 5. | Design, 2026-12-23, from EV19 |
+| HC9 | **A sixth reference plan,** `tests/fixtures/reference-plan-home/`, is worked out by a separate session from this design alone. The five existing plans don't change. | Author, 2026-12-23 |
 
 ### Components and data flow
 
@@ -1564,6 +1580,68 @@ Designed and built 2026-12-23 (PU1 to PU7). It replaces the parts of A9 and of o
 *   Plans with a purchase savings can't fully pay start failing Goal 1, and their legacy changes: up without the debt, down or up without the property. This is the purpose; the notice says why.
 *   After PU5's sale with no purchase, later years look better than they should, because no rent is counted. The notice is the only guard.
 *   A year with several costs is worked out once more per cost. The limits (6 properties, 20 events) bound it; the timing check covers a plan at both limits.
+
+### Changes to the home (HC)
+
+Designed 2026-12-23, not built (HC1 to HC9). All inputs here are per scenario (SC3), not shared.
+
+**Inputs,** all optional, on the home (`OwnedAssetInput`):
+
+| Field | Meaning | Rules |
+|---|---|---|
+| `rentOut: { when, rentMonthlyToday, otherExpensesYearToday? }` | Rented out from January 1 of `when` (HC2) | Home only; after its purchase and within the plan's years; not with `downsize`; not with a reverse mortgage (HC3) |
+| `sale`, as today | With a `downsize` or `rentOut`, the later sale (HC1, HC2) | A year or an age must be after that step. "At the first death" and "when care starts" are allowed: if that comes first, or in the same year, the sale wins and the other step never happens |
+| `laterSellingCostPct` | Selling costs of the sale after a downsize, as a share of the price | Only with a `downsize` and a `sale`; the limits of A30 |
+| `housingAfter: { rentMonthlyToday } \| { none: true }` | Where the household lives once this home is left for good (HC5) | Home only; needs a `sale` or `rentOut`. "We'll buy another home" is not stored: it adds a home bought in the same year |
+
+The rule that at most one home is held in a year counts a rented-out home as a home only until its move.
+
+**In the engine:**
+
+*   **The move (HC2, HC7):** `normalizeInputs` adds a `rent_out` event, judged after the year's sales and before its purchases. The asset keeps its id, value, growth, owners, mortgage and HELOC. Its state's kind becomes `rental` and its tax cost becomes its value that day. No money moves and no gain is recorded.
+*   **From that year:** it follows a rental's rules through its state's kind: rent, yearly costs, other expenses and mortgage interest make its operating income; a renovation raises its tax cost; a sale or the last death taxes its gain. Before the move, its rent is 0. Its mortgage interest is deducted from the move on (HCR-1).
+*   **Its HELOC** stays, at the same limit. Interest on money borrowed for living costs stays non-deductible (D13).
+*   **Kept at home (HC4):** when a home bought in the same year is left out (PU1), the `rent_out` event is skipped too. It is not tried again. The year is short, as PU1 says.
+*   **A sale after a downsize (HC1):** a plain sale of the same asset in its later year, with `laterSellingCostPct`. If the downsize was left out (PU3), it sells the home still owned (HC6), with the same later selling costs.
+*   **Housing rent (HC5):** `housingAfter.rentMonthlyToday` × 12, growing with inflation, from the year the home is left. It is counted in each year in which no home is held and a living spouse is not in care, and stops once another home is bought. It is paid the way a home's yearly costs are, in full after a death, and is never scaled by the spending steps. The row gains `housingRentNom`.
+
+**On screen,** as in the approved mockups, with these additions:
+
+*   "Sell it" asks where the household lives next, too. The mockups say so only for the other two choices.
+*   "We won't pay for housing" also covers people who already entered rent: "For example, living with family, or rent already in your spending". Without this, those plans would count rent twice.
+*   Future plans shows one row for each step, and "Sell or downsize" in the Add menu becomes "Sell, downsize or rent out". Other property still offers only a sale.
+*   Assets shows a rented-out home under its own name, with "Rented out in 2036, see Future plans".
+*   Spending's totals and "Non-home spending" in Compare scenarios count housing rent as a home cost. A rented-out home's costs stop being one.
+*   EV16's copy to another scenario takes the new fields with the property.
+
+**The notice:** `no_home_after_sale` becomes general. It fires when the plan starts with or buys a home, a later year has no home and someone living at home, and `housingAfter` is missing. PU5's case keeps its present wording. The new wording: "Under these assumptions, the plan has no home from 2036 and counts no rent, so results look better than they would with housing costs." Future plans shows it from the inputs alone, with a button for each answer. Its link to "How this works" stays on PU5's case only.
+
+**Saved plans:** results don't change until a new field is used. A plan that already sells its home without another gets the new notice.
+
+**"How this works" (HW9):** entry 12, `property_tax`, says the home is always tax-free, so its text changes. "Not in the planner" gains the 45(2) election. The author approves both wordings before anything is pushed.
+
+**Sources,** read 2026-12-23, to be cited in `config/SOURCES.md`, "Rules without numbers":
+
+*   Change of use: the CRA's [rental income guide, T4036](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4036/rental-income.html), and [folio S1-F3-C2](https://www.canada.ca/en/revenue-agency/services/tax/technical-information/income-tax/income-tax-folios-index/series-1-individuals/folio-3-family-unit-issues/income-tax-folio-s1-f3-c2-principal-residence.html). HC-1 reads both in full and records the paragraph.
+*   Interest: [folio S3-F6-C1](https://www.canada.ca/en/revenue-agency/services/tax/technical-information/income-tax/income-tax-folios-index/series-3-property-investments-savings-plans/series-3-property-investments-savings-plan-folio-6-interest/income-tax-folio-s3-f6-c1-interest-deductibility.html), paragraph 1.35: the current use of borrowed money counts, not its original use.
+*   Reverse mortgage: a lender's page, [CHIP](https://www.chip.ca/reverse-mortgage-resources/reverse-mortgage/pay-back-reverse-mortgage/). No government page was found.
+
+**Alternatives turned down:**
+
+*   **Keep the workaround and only explain it:** a sale and a purchase in one year give the same tax, but repay the mortgage and HELOC, and are hard to find. The author asked for built-in choices.
+*   **Repay a reverse mortgage from savings on moving out:** turned down by the author (HC3); it can be added later.
+*   **Rent the home out even if the next one can't be paid for:** turned down by the author (HC4).
+*   **Checking with worked examples only:** turned down by the author (HC9).
+*   **Turning a rental or cottage into the home:** not asked for, and its tax is split by years (BA-2). Out of scope.
+
+**Risks:**
+
+| Id | Risk | What is done |
+|---|---|---|
+| HCR-1 | No CRA page found says outright that the interest on an existing home mortgage is deductible once the home is rented. The folio's "current use" rule points that way. If it isn't, the plan shows too little tax while the mortgage lasts. | Recorded as an assumption in `config/SOURCES.md`, and said in entry 12's new wording |
+| HCR-2 | The form is nearly two phone screens long with everything on. | The later sale stays hidden until switched on |
+| HCR-3 | More plans get a notice they didn't have. | It is accurate, and one tap answers it |
+| HCR-4 | An asset's kind can now change during the plan, and code that reads it from the inputs would treat a rental as a home. | HC-1 checks every use of `kind`; an invariant holds that a rented-out home never has a tax-free gain |
 
 ### How this works (HW)
 
@@ -3376,7 +3454,7 @@ The second full review (2026-11-19) was triaged with the author on 2026-11-24; i
 | B5-4 | The author's second stage 5 review (2026-11-25) is built (every item in [stage5-review-2.md](../reviews/2026-11-25/stage5-review-2.md)). The hand check behind AR2-R1 found two engine conventions the author may want to look at: foreign dividends in sheltered accounts lose withholding tax (about 0.2% a year with an equity-heavy mix), and each year's yield is credited before the price return, so it compounds within the year (about +0.04% a year) | Author review, before `stage-5` |
 | B5-5 | Closed 2026-12-03: the "Money locked in a LIRA" warning (`money_locked_in_lira`) is built in stage 6. Decided by the author (2026-11-26, AR2-L1): a LIRA set to become a LIF at 71 cannot pay for spending until then; the 71 default stays, and stage 6 adds the "Money locked in a LIRA" warning (Warning triggers) | Stage 6 |
 | BA-1 | No capital cost allowance or recapture on rentals; tax on a rental differs from a T776 that claims it | Future improvement |
-| BA-2 | The home is always the principal residence and a cottage always taxable; the "plus one" year formula, designating by year, and a comparison of the two are not modelled | Future improvement |
+| BA-2 | (To be changed by HC, Stage HC.) The home is always the principal residence and a cottage always taxable; the "plus one" year formula, designating by year, and a comparison of the two are not modelled | Future improvement |
 | BA-3 | No probate at the first death; no property outside Ontario | Future improvement |
 | BA-4 | No land transfer tax or HST worked out from the rules; since A30 the user enters selling and buying costs as a share of the price | Future improvement |
 | BA-5 | Joint ownership is 50/50 only; no owners outside the couple | Future improvement |
@@ -3424,6 +3502,7 @@ The work is built in stages. Each stage ends with its tests passing in CI and a 
 | EV | Future plans, designed 2026-12-22 ([decisions EV1 to EV20](#decisions-for-future-plans-ev-from-2026-12-22), [Future plans (EV)](#future-plans-ev), [Stage EV files](#stage-ev-future-plans-files)): commits EV-1 to EV-7, tagged `stage-ev` | The author's go-ahead after this design's review (2026-12-22); before EV-3, the author's approval of the fifth reference plan; before EV-5, the author's approval of the Future plans mockup; before EV-6, the author's validation of `planning.stress.early_death_age` (value 70, decided 2026-12-22). Not gated on the G-UX13 re-test: the author chose to build Stage EV first, so the re-test covers Future plans too (2026-12-22) |
 | PU | Purchases that can't be paid, designed 2026-12-23 ([decisions PU1 to PU7](#decisions-for-purchases-that-cant-be-paid-pu-from-2026-12-23), [Stage PU files](#stage-pu-purchases-files)): commits PU-1 to PU-3, tagged `stage-pu` | The author's approval of this design; the author's approval of the rebuilt assets reference plan before PU-1 is committed. Built before the "How this works" page |
 | HW | The "How this works" page, designed 2026-12-23 ([decisions HW1 to HW11](#decisions-for-the-how-this-works-page-hw-from-2026-12-23), [Stage HW files](#stage-hw-how-this-works-files)): commits HW-1 to HW-4, tagged `stage-hw` | The author's approval of this design; the author's approval of every entry before anything is pushed |
+| HC | Changes to the home: selling after a downsize, and renting out the home, designed 2026-12-23, not built ([decisions HC1 to HC9](#decisions-for-changes-to-the-home-hc-from-2026-12-23), [Stage HC files](#stage-hc-changes-to-the-home-files)): commits HC-1 to HC-3, tagged `stage-hc` | The author's approval of this design; the author's approval of the sixth reference plan before HC-1 is committed; the author's approval of the changed wording before anything is pushed |
 | 8 | Testing with the author and two friends | Paid-tool comparison done; speed check passed |
 
 Every gate also includes the [Known gaps](#known-gaps-from-review) rows whose "Close before" cell names that stage. A row marked "(during)" is closed by code, tests or config built within that stage, and closes by the stage's tag.
@@ -5043,6 +5122,47 @@ Designed and built 2026-12-23. Behaviour: [How this works](#how-this-works-hw). 
 | `tests/unit/howItWorks.test.tsx` (new) | all | Every entry has all its texts, decision ids that exist in this document, and a test file that exists; no typed $ or % figure, and no "you should"; every "either" gives both ways; marks on and off, for a couple and one person; the map covers every warning code; Close, Escape and Back; slider moves kept |
 | `tests/unit/landing.test.tsx`, `tests/e2e/landing.spec.ts` | HW-1 | Look for the page, not the About dialog |
 | `tests/e2e/how-it-works.spec.ts` (new) | HW-2 | From a goal to its entry and back to the same chart; no sideways scroll on a phone |
+
+#### Stage HC (changes to the home) files
+
+Designed 2026-12-23, not built. Behaviour: [Changes to the home (HC)](#changes-to-the-home-hc). Commits stay on this computer until HC-3's approval, because a push to `main` updates the live app.
+
+| Commit | What | Gate |
+|---|---|---|
+| HC-1 | The sources, the inputs and file version 4, the engine, and the sixth reference plan from the separate session, in one commit | The author's approval of this design; the author approves the reference plan before the commit |
+| HC-2 | The forms, the timeline, the notice, totals, the audit workbook | HC-1 |
+| HC-3 | "How this works" wording, documents, markers, the timing check; push; tag `stage-hc` | The author approves the wording and reviews `git diff tests/fixtures config` |
+
+**HC-1, inputs and engine:**
+
+| File | Change |
+|---|---|
+| `config/SOURCES.md` | The rules without numbers listed above; no config value changes |
+| `src/engine/types.ts` | The new inputs, the `rent_out` event, `housingRentNom` |
+| `src/engine/units.ts` | The `rent_out` event, the later sale and its costs, housing rent |
+| `src/engine/assets/step.ts` | The change of kind and tax cost; HC4's skip; rent only while a rental |
+| `src/engine/solver/yearSolve.ts` | Housing rent in the year's cash out |
+| `src/engine/invariants.ts` | HCR-4's check; no housing rent while a home is held |
+| `src/state/persistence/planSchema.ts`, `planFileSchema.ts`, `storage.ts` | The fields' rules, version 4 and its key (HC8) |
+| `src/state/readiness.ts`, `labels.ts`, `differenceKinds.ts`, `store.ts` | Empty fields, names, differences between scenarios, copying (EV16) |
+| `tests/fixtures/reference-plan-home/` (new) | A couple whose home is rented out in the year they buy another; the first is sold later; the second is downsized, then sold, then rent is paid to the end. By the separate session |
+| `tests/reference/referencePlan.test.ts` | Compares the sixth plan |
+| `tests/unit/homeChanges.test.ts` (new) | The tax cost at the move; interest before and after; a HELOC kept; HC3; HC4; HC6; rent stopping for care and for a new home; death as a rental; a sale at the first death before the move |
+| `tests/unit/` storage and schema tests | A version 3 save opens unchanged, and stays in place |
+
+**HC-2, screens:**
+
+| File | Change |
+|---|---|
+| `src/ui/tabs/PropertyEditor.tsx` | Three choices, the later sale, "Where you live from …" |
+| `src/ui/tabs/FuturePlansTab.tsx`, `AssetsTab.tsx` | Rows, the Add menu, the notice and its buttons |
+| `src/ui/tabs/SpendingTab.tsx`, `spendingTotals.ts` | Housing rent; a rented-out home's costs |
+| `src/ui/results/`, `src/ui/charts/data.ts`, `src/ui/howItWorks/marks.ts` | Left-out steps, the income table, difference names, marks |
+| `src/engine/warnings/` | The wider notice |
+| `src/ui/export/auditWorkbook.ts` | Housing rent, the move, the later sale |
+| `tests/unit/` for each, `tests/e2e/` | Both cases from feedback, entered on a computer and a phone |
+
+**HC-3, documents:** `src/ui/content/howItWorks.ts` (entry 12 and "Not in the planner"); the markers "to be changed by HC, Stage HC" on A2, EV16, IF3, PU5 and BA-2 become "changed by"; the Status line; the engine's README files; AGENTS.md's stage list.
 
 ### Verification Plan
 

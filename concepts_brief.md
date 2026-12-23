@@ -905,3 +905,19 @@ Saved scenarios, decisions before drafting (2026-12-15):
 5. **Settled:** one file holds every scenario. Export saves the whole plan; import replaces all of it after a warning. A file or saved plan from before scenarios opens as a single scenario.
 6. **Prerequisite:** accounts, assets and DB pensions get ids that are never reused and are kept when a scenario is copied.
 7. **Settled:** the comparison is a table with one column per scenario, the open one first. Rows: spending covered (or the first short year), after-tax legacy against the goal, stress tests passed (x of 3) and lifetime tax. Under it, the inputs that differ, grouped by tab and folded on a phone. A scenario still calculating says "Working out…"; one with missing inputs says "Incomplete" and names what is missing.
+
+## Selling after a downsize, and renting out the home (2026-12-23)
+
+From user feedback: how to sell the home after downsizing, and how to turn the home into a rental and sell it later. Both work today only as a sale plus a separate purchase in the same year. Screens approved by the author 2026-12-23: [home-changes.html](docs/designs/mockups/ux/home-changes.html).
+
+**Decided by the author, 2026-12-23**
+
+1. A home with a reverse mortgage can't be rented out: the form says the loan has to be repaid on moving out. Selling and downsizing already repay it.
+
+2. If the plan can't pay for the home bought in the year of the move, neither happens: the household stays in its home, which isn't rented out (over renting it out with a warning, as PU5 does for a sale).
+
+3. A later sale after a downsize needs no new decision (author): a downsize can't cost more than the current home (PU4), so it rarely fails. It still can when a large mortgage or HELOC is repaid from the sale; design default, for the author to check in the design: the later sale then sells the home still owned. The same holds when renting out the home was left out (2).
+
+4. A new, sixth reference plan checks the numbers, worked out by a separate session from the design alone (over worked examples only).
+
+All four are settled. The design: [Changes to the home (HC)](docs/designs/retirement-planner.md#changes-to-the-home-hc).
