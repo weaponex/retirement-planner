@@ -1,6 +1,13 @@
 // The Spending tab's sums (design: Spending tab, Total spending): living costs
 // in each stage, and the asset costs as entered on the Assets tab, so the whole
 // monthly spend shows in one place. Read-only: nothing here changes the plan.
+import {
+  downsizeTiming,
+  purchaseTiming,
+  resolveWhen,
+  type TimingContext,
+  type TimingDraft,
+} from '../../engine/units';
 import { loanMonthlyRate, monthsLeft } from '../../engine/assets/mortgage';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
@@ -87,12 +94,22 @@ export interface StageTotal {
 
 const num = (v: number | null | undefined) => v ?? 0;
 
+/** A timing's year from the draft: a year, or a spouse's age (EV4); undefined while empty. */
+function yearIn(t: TimingDraft, ctx: TimingContext | undefined): number | undefined {
+  if ('year' in t) return t.year ?? undefined;
+  return ctx && 'age' in t ? resolveWhen(t, ctx) : undefined;
+}
+
 /** Whether the asset is held on January 1 of `year`, as entered (a sale at a death counts as held). */
-function heldIn(a: Asset, year: number, careYear?: number): boolean {
-  if (a.owned !== 'now' && (a.owned.purchaseYear === null || a.owned.purchaseYear > year)) {
-    return false;
+function heldIn(a: Asset, year: number, careYear?: number, ctx?: TimingContext): boolean {
+  if (a.owned !== 'now') {
+    const bought = yearIn(purchaseTiming(a.owned), ctx);
+    if (bought === undefined || bought > year) return false;
   }
-  if (a.sale && 'year' in a.sale && a.sale.year !== null && a.sale.year <= year) return false;
+  if (a.sale && ('year' in a.sale || 'age' in a.sale)) {
+    const sold = yearIn(a.sale, ctx);
+    if (sold !== undefined && sold <= year) return false;
+  }
   if (a.sale && 'whenCareStarts' in a.sale && careYear !== undefined && careYear <= year) {
     return false;
   }
@@ -100,27 +117,34 @@ function heldIn(a: Asset, year: number, careYear?: number): boolean {
 }
 
 /** The mortgage or loan payment still running in `year`, and its name. */
-function loanPayment(a: Asset, year: number, planStart: number): AssetCost | undefined {
+function loanPayment(
+  a: Asset,
+  year: number,
+  planStart: number,
+  ctx?: TimingContext,
+): AssetCost | undefined {
   const label = a.kind === 'vehicle' ? 'Loan payment' : 'Mortgage payment';
   let loan: { balance: number; rate: number; payment: number; from: number } | undefined;
-  if (a.downsize?.year !== null && a.downsize?.year !== undefined && year >= a.downsize.year) {
+  const downsizeYear = a.downsize ? yearIn(downsizeTiming(a.downsize), ctx) : undefined;
+  const boughtYear = a.owned !== 'now' ? yearIn(purchaseTiming(a.owned), ctx) : undefined;
+  if (a.downsize && downsizeYear !== undefined && year >= downsizeYear) {
     const m = a.downsize.mortgage;
     if (m) {
       loan = {
         balance: num(m.balanceToday),
         rate: num(m.rate),
         payment: num(m.paymentMonthlyToday),
-        from: a.downsize.year,
+        from: downsizeYear,
       };
     }
   } else if (a.owned !== 'now') {
     const m = a.owned.mortgage;
-    if (m && a.owned.purchaseYear !== null) {
+    if (m && boughtYear !== undefined) {
       loan = {
         balance: num(m.balanceToday),
         rate: num(m.rate),
         payment: num(m.paymentMonthlyToday),
-        from: a.owned.purchaseYear,
+        from: boughtYear,
       };
     }
   } else if (a.mortgage) {
@@ -143,8 +167,9 @@ export function assetCostsIn(
   year: number,
   planStart: number,
   careYear?: number,
+  ctx?: TimingContext,
 ): AssetCost[] {
-  if (!heldIn(a, year, careYear)) return [];
+  if (!heldIn(a, year, careYear, ctx)) return [];
   const c = a.costs ?? {};
   const out: AssetCost[] = [
     { label: 'Property tax', monthly: num(c.propertyTaxYearToday) / MONTHS },
@@ -153,7 +178,7 @@ export function assetCostsIn(
     { label: 'Utilities', monthly: num(c.utilitiesYearToday) / MONTHS },
     { label: 'Other rental expenses', monthly: num(a.rent?.otherExpensesYearToday) / MONTHS },
   ];
-  const loan = loanPayment(a, year, planStart);
+  const loan = loanPayment(a, year, planStart, ctx);
   if (loan) out.push(loan);
   // A HELOC's interest on what is owed today, paid monthly (D3); later balances are on Results.
   const b = a.borrowing;
@@ -162,8 +187,8 @@ export function assetCostsIn(
   }
   // Money borrowed to invest is owed until a sale (D21), so its interest runs in every stage
   // until then. A downsize is a sale too: it pays the HELOC off, and the smaller home owes nothing.
-  const downsized =
-    a.downsize?.year !== null && a.downsize?.year !== undefined && year >= a.downsize.year;
+  const downsizedIn = a.downsize ? yearIn(downsizeTiming(a.downsize), ctx) : undefined;
+  const downsized = downsizedIn !== undefined && year >= downsizedIn;
   if (b?.kind === 'heloc' && a.owned === 'now' && num(b.investNom) > 0 && !downsized) {
     out.push({
       label: 'HELOC interest, invested (deducted)',
@@ -345,7 +370,7 @@ export function stageTotals(draft: PlanDraft): StageTotal[] {
     const year = startYear ?? start;
     if (year !== null && start !== null) {
       for (const a of draft.ownedAssets ?? []) {
-        assets[a.id] = assetCostsIn(a, year, start, careYear);
+        assets[a.id] = assetCostsIn(a, year, start, careYear, draft);
       }
     }
     const assetTotal = Object.values(assets)

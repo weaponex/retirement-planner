@@ -196,7 +196,7 @@ function withoutUnusedFields(asset: AssetDraft): AssetDraft {
     a.downsize = without(a.downsize, 'mortgage');
   }
   if (a.owned !== 'now' && a.owned.mortgage && allEmpty(a.owned.mortgage)) {
-    a.owned = without(a.owned, 'mortgage');
+    a.owned = without(a.owned, 'mortgage') as typeof a.owned;
   }
   if (a.growth.mode === 'inflation' && a.growth.rate !== undefined) {
     a.growth = { mode: 'inflation' };

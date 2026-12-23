@@ -1,8 +1,9 @@
 // The export file and its import (design: Persistence, file 43). Export was
 // built ahead of stage 7 at the author's request (AR2-X1) and Import with it
 // (AR2-X2). From Stage SC the file holds every scenario,
-// `{ schemaVersion: 2, scenarios, openScenarioId, meta }` (SC7); a version 1
-// file, `{ schemaVersion: 1, inputs, meta }`, opens as one scenario. Named after the household and the
+// `{ schemaVersion, scenarios, openScenarioId, meta }` (SC7): version 3 since
+// Stage EV (EV19); a version 2 file reads unchanged, lifted to 3 in memory, and
+// a version 1 file, `{ schemaVersion: 1, inputs, meta }`, opens as one scenario. Named after the household and the
 // local time, `retirement-plan-Alex-and-Sam-2026-11-25-1430.json`, so two
 // exports never share a name.
 // A plan may be exported unfinished, so import checks the plan's shape, not
@@ -14,7 +15,9 @@ import { singleScenario, type PlanFile } from '../scenarios';
 import { planFileProblem } from './planFileSchema';
 import { draftSchema, isPreRelease } from './planSchema';
 
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;
+/** The first file version that holds every scenario (SC7). */
+const FIRST_SCENARIO_VERSION = 2;
 
 export interface ExportFile {
   name: string;
@@ -109,12 +112,14 @@ export function importPlan(text: string, fileName: string): ImportResult {
       message: `${fileName} was saved by a newer version of the app (plan version ${version}); this app reads plan version ${EXPORT_SCHEMA_VERSION}. Open it in the newer app.`,
     };
   }
-  if (version === EXPORT_SCHEMA_VERSION) {
-    const problem = planFileProblem(data);
+  if (version >= FIRST_SCENARIO_VERSION) {
+    // Version 2 differs only in its number: every Stage EV field is optional (EV19).
+    const lifted = { ...(data as object), schemaVersion: EXPORT_SCHEMA_VERSION };
+    const problem = planFileProblem(lifted);
     if (problem !== undefined) {
       return { ok: false, message: `${fileName} could not be loaded: ${problem}.` };
     }
-    return { ok: true, file: withIds(data as PlanFile) };
+    return { ok: true, file: withIds(lifted as PlanFile) };
   }
   if (!('inputs' in envelope.data)) {
     return { ok: false, message: `${fileName} is not a plan file exported from this app.` };

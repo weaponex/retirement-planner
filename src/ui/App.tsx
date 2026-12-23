@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toPlanFile } from '../state/scenarios';
 import { exportPlan } from '../state/persistence/exportImport';
-import { browserStorage } from '../state/persistence/storage';
+import { BACKUP_KEY, browserStorage } from '../state/persistence/storage';
 import { usePlan, usePlanStore } from '../state/react';
 import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice } from './results/ConfigNotice';
@@ -106,7 +106,7 @@ function RecoveredNotice() {
       <button
         type="button"
         className="link"
-        onClick={() => exportBackup(recovered.backupKey ?? 'rp.plan.v2.backup')}
+        onClick={() => exportBackup(recovered.backupKey ?? BACKUP_KEY)}
       >
         Export the copy
       </button>{' '}

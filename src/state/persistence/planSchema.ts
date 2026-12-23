@@ -4,9 +4,15 @@
 import { z } from 'zod';
 import { ASSET_CLASSES } from '../../engine/config/keys';
 import { loanMonthlyRate } from '../../engine/assets/mortgage';
-import { MAX_FEE, MAX_OWNED_ASSETS } from '../../engine/constants';
+import { MAX_FEE, MAX_FUTURE_EVENTS, MAX_OWNED_ASSETS } from '../../engine/constants';
 import type { PlanInputs } from '../../engine/types';
-import { nobodyHomeYear } from '../../engine/units';
+import {
+  downsizeTiming,
+  nobodyHomeYear,
+  purchaseTiming,
+  resolveWhen,
+  type TimingContext,
+} from '../../engine/units';
 import { CATEGORY_IDS, GROUP_IDS } from '../categories';
 
 /** At most this many accounts, and DB pensions, per spouse (design: Data contracts). */
@@ -146,6 +152,12 @@ const borrowing = z
   })
   .strict();
 
+/** A year, or a spouse's age (Stage EV, EV4). */
+const eventWhen = z.union([
+  z.object({ year: int(2000, 2150) }).strict(),
+  z.object({ age: int(0, 120), spouse: z.union([z.literal(0), z.literal(1)]) }).strict(),
+]);
+
 const ownedAsset = z
   .object({
     id: z.string().regex(/^(home|cottage|rental|vehicle|other)-\d+$/),
@@ -160,6 +172,9 @@ const ownedAsset = z
           priceToday: money,
           mortgage: newMortgage.optional(),
         })
+        .strict(),
+      z
+        .object({ purchaseWhen: eventWhen, priceToday: money, mortgage: newMortgage.optional() })
         .strict(),
     ]),
     valueToday: money.optional(),
@@ -190,13 +205,19 @@ const ownedAsset = z
       .optional(),
     sale: z
       .union([
-        z.object({ year: int(2000, 2150) }).strict(),
+        ...eventWhen.options,
         z.object({ atFirstDeath: z.literal(true) }).strict(),
         z.object({ whenCareStarts: z.literal(true) }).strict(),
       ])
       .optional(),
+    // Exactly one of `year` and `when` (EV4), checked in assetIssues.
     downsize: z
-      .object({ year: int(2000, 2150), toPriceToday: money, mortgage: newMortgage.optional() })
+      .object({
+        year: int(2000, 2150).optional(),
+        when: eventWhen.optional(),
+        toPriceToday: money,
+        mortgage: newMortgage.optional(),
+      })
       .strict()
       .optional(),
     replacement: z
@@ -221,6 +242,7 @@ export function assetIssues(
   i: number,
   planStartYear: number,
   lastYear: number,
+  ctx: TimingContext,
 ): Issue[] {
   const out: Issue[] = [];
   const at = (field: (string | number)[], message: string) =>
@@ -273,22 +295,34 @@ export function assetIssues(
   if (a.downsize && a.kind !== 'home') at(['downsize'], 'Only a home can be downsized');
   if (a.downsize && a.sale) at(['downsize'], 'Choose a sale or a downsize, not both');
   // Owned now: a sale or downsize from the start year; bought later: after the purchase year.
-  const earliest = a.owned === 'now' ? planStartYear : a.owned.purchaseYear + 1;
+  const purchaseYear = a.owned === 'now' ? undefined : resolveWhen(purchaseTiming(a.owned), ctx);
+  const earliest = purchaseYear === undefined ? planStartYear : purchaseYear + 1;
   if (a.owned !== 'now') {
-    if (a.owned.purchaseYear < planStartYear || a.owned.purchaseYear > lastYear) {
-      at(['owned', 'purchaseYear'], "The purchase year must be in the plan's years");
+    const field = 'purchaseYear' in a.owned ? 'purchaseYear' : 'purchaseWhen';
+    if (purchaseYear !== undefined && (purchaseYear < planStartYear || purchaseYear > lastYear)) {
+      at(['owned', field], "The purchase year must be in the plan's years");
     }
     if (a.owned.mortgage && a.owned.mortgage.balanceToday > a.owned.priceToday) {
       at(['owned', 'mortgage', 'balanceToday'], "The mortgage can't be more than the price");
     }
   }
-  if (a.sale && 'year' in a.sale && (a.sale.year < earliest || a.sale.year > lastYear)) {
-    at(['sale', 'year'], "The sale year must be after the purchase and in the plan's years");
+  if (a.sale && ('year' in a.sale || 'age' in a.sale)) {
+    const saleYear = resolveWhen(a.sale, ctx);
+    if (saleYear !== undefined && (saleYear < earliest || saleYear > lastYear)) {
+      at(
+        ['sale', 'year' in a.sale ? 'year' : 'age'],
+        "The sale year must be after the purchase and in the plan's years",
+      );
+    }
   }
   if (a.downsize) {
-    if (a.downsize.year < earliest || a.downsize.year > lastYear) {
+    if ((a.downsize.year === undefined) === (a.downsize.when === undefined)) {
+      at(['downsize', 'year'], 'Give the downsize a year or an age, not both');
+    }
+    const downsizeYear = resolveWhen(downsizeTiming(a.downsize), ctx);
+    if (downsizeYear !== undefined && (downsizeYear < earliest || downsizeYear > lastYear)) {
       at(
-        ['downsize', 'year'],
+        ['downsize', a.downsize.when ? 'when' : 'year'],
         "The downsize year must be after the purchase and in the plan's years",
       );
     }
@@ -302,9 +336,13 @@ export function assetIssues(
     [
       ['owned', 'mortgage'],
       a.owned !== 'now' ? a.owned.mortgage?.renewals : undefined,
-      a.owned !== 'now' ? a.owned.purchaseYear : planStartYear,
+      purchaseYear ?? planStartYear,
     ],
-    [['downsize', 'mortgage'], a.downsize?.mortgage?.renewals, a.downsize?.year ?? planStartYear],
+    [
+      ['downsize', 'mortgage'],
+      a.downsize?.mortgage?.renewals,
+      (a.downsize && resolveWhen(downsizeTiming(a.downsize), ctx)) ?? planStartYear,
+    ],
   ];
   for (const [base, list, starts] of renewalChecks) {
     const seen = new Set<number>();
@@ -342,7 +380,6 @@ export function assetIssues(
   return out;
 }
 
-/** The years [from, to) a home is held; `to` is its sale year (sold on January 1). */
 /**
  * One person or a couple (Stage S, S1, S2): survivor income only for one
  * person; in a one-person plan nothing is owned by spouse 2 or jointly, and no
@@ -389,24 +426,40 @@ function oneOrTwoIssues(
         message: 'A plan for one person has no first death',
       });
     }
+    const timings: [string[], unknown][] = [
+      [['sale'], a.sale],
+      [['downsize', 'when'], a.downsize?.when],
+      [
+        ['owned', 'purchaseWhen'],
+        a.owned !== 'now' && 'purchaseWhen' in a.owned ? a.owned.purchaseWhen : undefined,
+      ],
+    ];
+    for (const [field, t] of timings) {
+      if (t && typeof t === 'object' && 'spouse' in t && t.spouse === 1) {
+        out.push({ path: ['ownedAssets', i, ...field], message: spouse2 });
+      }
+    }
+  });
+  (plan.futureEvents ?? []).forEach((e, i) => {
+    const at = (field: string, message: string) =>
+      out.push({ path: ['futureEvents', i, field], message });
+    if ('recipient' in e && e.recipient === 1) at('recipient', spouse2);
+    if (e.kind === 'life_insurance' && e.insured !== 0) {
+      at('insured', 'In a plan for one person, the policy is on you');
+    }
+    if ('when' in e && 'spouse' in e.when && e.when.spouse === 1) at('when', spouse2);
+    if ('repeat' in e && e.repeat && 'spouse' in e.repeat.until && e.repeat.until.spouse === 1) {
+      at('repeat', spouse2);
+    }
   });
   return out;
 }
 
-function heldYears(
-  a: OwnedAssetPlan,
-  planStartYear: number,
-  firstDeath: number,
-  careYear: number | undefined,
-): [number, number] {
-  const from = a.owned === 'now' ? planStartYear : a.owned.purchaseYear;
-  const to = !a.sale
-    ? Infinity
-    : 'year' in a.sale
-      ? a.sale.year
-      : 'atFirstDeath' in a.sale
-        ? firstDeath + 1
-        : (careYear ?? Infinity);
+/** The years [from, to) a home is held; `to` is its sale year (sold on January 1). */
+function heldYears(a: OwnedAssetPlan, ctx: TimingContext, planStartYear: number): [number, number] {
+  const from =
+    a.owned === 'now' ? planStartYear : (resolveWhen(purchaseTiming(a.owned), ctx) ?? Infinity);
+  const to = a.sale ? (resolveWhen(a.sale, ctx) ?? Infinity) : Infinity;
   return [from, to];
 }
 
@@ -421,6 +474,71 @@ const category = z
 
 const mixShare = int(0, 100);
 
+/** A repeat of an extra cost or money in, up to and including `until` (EV4). */
+const repeat = z.object({ everyYears: int(1, 50), until: eventWhen }).strict();
+
+/** A Future plans event (Stage EV; design: Future plans data contracts). */
+const futureEvent = z.discriminatedUnion('kind', [
+  z
+    .object({
+      id: z.string(),
+      kind: z.literal('renovation'),
+      assetId: z.string(),
+      when: eventWhen,
+      costToday: money,
+      addsToValueToday: money,
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string(),
+      kind: z.literal('inheritance_cash'),
+      when: eventWhen,
+      amountToday: money,
+      recipient: z.union([z.literal(0), z.literal(1)]),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string(),
+      kind: z.literal('life_insurance'),
+      insured: z.union([
+        z.literal(0),
+        z.literal(1),
+        z.literal('joint_first'),
+        z.literal('joint_second'),
+      ]),
+      amount: money,
+      premiumYear: money,
+      endAge: int(18, 120).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string(),
+      kind: z.literal('extra_cost'),
+      name: z.string().max(40),
+      when: eventWhen,
+      amountToday: money,
+      repeat: repeat.optional(),
+      assetId: z.string().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string(),
+      kind: z.literal('extra_money_in'),
+      name: z.string().max(40),
+      when: eventWhen,
+      amountToday: money,
+      recipient: z.union([z.literal(0), z.literal(1)]),
+      taxable: z.boolean(),
+      repeat: repeat.optional(),
+      growsWithInflation: z.boolean().optional(),
+    })
+    .strict(),
+]);
+
 const planShape = z
   .object({
     schemaVersion: z.literal(1),
@@ -429,6 +547,7 @@ const planShape = z
     accounts: z.array(account),
     dbPensions: z.array(dbPension),
     ownedAssets: z.array(ownedAsset),
+    futureEvents: z.array(futureEvent).optional(),
     spending: z
       .object({
         mode: z.enum(['by_category', 'one_total']),
@@ -537,7 +656,6 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
   }
   const deathYears = plan.spouses.map((s) => s.birthYear + s.lifeExpectancyTarget);
   const lastYear = Math.max(...deathYears);
-  const firstDeath = Math.min(...deathYears);
   if (plan.ownedAssets.length > MAX_OWNED_ASSETS) {
     ctx.addIssue({
       code: 'custom',
@@ -551,7 +669,7 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
       ctx.addIssue({ code: 'custom', path: ['ownedAssets', i, 'id'], message: 'Duplicate id' });
     }
     ids.add(a.id);
-    for (const issue of assetIssues(a, i, plan.planStartYear, lastYear)) {
+    for (const issue of assetIssues(a, i, plan.planStartYear, lastYear, plan)) {
       ctx.addIssue({ code: 'custom', ...issue });
     }
   });
@@ -569,13 +687,17 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
         path,
         message: 'Selling when care starts needs a care period on the Spending tab',
       });
-    } else if (careYear !== undefined && a.owned !== 'now' && careYear <= a.owned.purchaseYear) {
+    } else if (
+      careYear !== undefined &&
+      a.owned !== 'now' &&
+      careYear <= (resolveWhen(purchaseTiming(a.owned), plan) ?? -Infinity)
+    ) {
       ctx.addIssue({ code: 'custom', path, message: 'Care starts before this is bought' });
     }
   });
   // At most one home held in any year (a downsize's sale and purchase share the year).
   const homes = plan.ownedAssets.flatMap((a, i) =>
-    a.kind === 'home' ? [{ i, years: heldYears(a, plan.planStartYear, firstDeath, careYear) }] : [],
+    a.kind === 'home' ? [{ i, years: heldYears(a, plan, plan.planStartYear) }] : [],
   );
   homes.forEach((h, k) => {
     for (const other of homes.slice(0, k)) {
@@ -584,6 +706,39 @@ export const planSchema = planShape.superRefine((plan, ctx) => {
           code: 'custom',
           path: ['ownedAssets', h.i, 'owned'],
           message: 'Only one home can be held in any year',
+        });
+      }
+    }
+  });
+  const events = plan.futureEvents ?? [];
+  if (events.length > MAX_FUTURE_EVENTS) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['futureEvents'],
+      message: `At most ${MAX_FUTURE_EVENTS} future plans`,
+    });
+  }
+  const eventIds = new Set<string>();
+  events.forEach((e, i) => {
+    if (!/^ev-\d+$/.test(e.id) || eventIds.has(e.id)) {
+      ctx.addIssue({ code: 'custom', path: ['futureEvents', i, 'id'], message: 'Duplicate id' });
+    }
+    eventIds.add(e.id);
+    if ('assetId' in e && e.assetId !== undefined && !ids.has(e.assetId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['futureEvents', i, 'assetId'],
+        message: 'Choose a property in the plan',
+      });
+    }
+    if ('repeat' in e && e.repeat) {
+      const first = resolveWhen(e.when, plan);
+      const until = resolveWhen(e.repeat.until, plan);
+      if (first !== undefined && until !== undefined && until < first) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['futureEvents', i, 'repeat', 'until'],
+          message: 'The repeat must end in or after its first year',
         });
       }
     }
@@ -630,6 +785,7 @@ const draftShapeOnly = z
         .passthrough(),
     ),
     dbPensions: z.array(obj),
+    futureEvents: z.array(z.object({ id: z.string(), kind: z.string() }).passthrough()).optional(),
     ownedAssets: z.array(
       z
         .object({

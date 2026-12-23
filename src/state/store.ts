@@ -456,6 +456,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         ...d.accounts.map((a) => a.id),
         ...d.dbPensions.flatMap((p) => (typeof p.id === 'string' ? [p.id] : [])),
         ...(d.ownedAssets ?? []).map((a) => a.id),
+        ...(d.futureEvents ?? []).map((e) => e.id),
       ]);
       return `${prefix}-${highestIdNumber(prefix, ids) + 1}`;
     }

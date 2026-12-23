@@ -24,8 +24,8 @@ export function pathParts(path: string): string[] {
   return path.split('.');
 }
 
-/** The lists whose items are addressed by id in an input path (SC6 added DB pensions). */
-export const ID_LISTS = ['accounts', 'dbPensions', 'ownedAssets'] as const;
+/** The lists whose items are addressed by id in an input path (SC6 added DB pensions; Stage EV future events). */
+export const ID_LISTS = ['accounts', 'dbPensions', 'ownedAssets', 'futureEvents'] as const;
 
 /** The array index an id-keyed segment points to: accounts, DB pensions and owned assets are addressed by id. */
 function indexFor(container: unknown, part: string, parent: string | undefined): string {

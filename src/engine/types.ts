@@ -228,6 +228,67 @@ export interface MortgageRenewal {
   rate: number;
 }
 
+/**
+ * When an event happens (Stage EV, EV4): a calendar year, or the year a spouse
+ * reaches an age (birth year + age, whether or not that spouse is alive, EV5).
+ */
+export type EventWhen = { year: number } | { age: number; spouse: Owner };
+
+/**
+ * When a property is sold (A2, C3, EV4): an `EventWhen`, January 1 after the
+ * first death, or the first year nobody lives at home.
+ */
+export type When = EventWhen | { atFirstDeath: true } | { whenCareStarts: true };
+
+/** A repeat of an extra cost or money in: every N years, up to and including `until` (EV4). */
+export interface EventRepeat {
+  everyYears: number;
+  until: EventWhen;
+}
+
+/** A future event on the Future plans tab (Stage EV; design: Future plans data contracts). */
+export type FutureEventInput = { id: string } & (
+  | {
+      kind: 'renovation';
+      assetId: string;
+      when: EventWhen;
+      costToday: number;
+      addsToValueToday: number;
+    }
+  | { kind: 'inheritance_cash'; when: EventWhen; amountToday: number; recipient: Owner }
+  | {
+      kind: 'life_insurance';
+      insured: Owner | 'joint_first' | 'joint_second';
+      /** Fixed dollars, as on the policy (EV9). */
+      amount: number;
+      premiumYear: number;
+      /** A term policy's end age (of the insured; the older spouse on a joint policy). */
+      endAge?: number;
+    }
+  | {
+      kind: 'extra_cost';
+      name: string;
+      when: EventWhen;
+      amountToday: number;
+      repeat?: EventRepeat;
+      /** Ties the cost to a property's HELOC (EV6). */
+      assetId?: string;
+    }
+  | {
+      kind: 'extra_money_in';
+      name: string;
+      when: EventWhen;
+      amountToday: number;
+      recipient: Owner;
+      taxable: boolean;
+      repeat?: EventRepeat;
+      /** A repeat only; on by default (EV14). */
+      growsWithInflation?: boolean;
+    }
+);
+
+export type FutureEventKind = FutureEventInput['kind'];
+
 /** A mortgage taken out with a purchase or downsize, in today's dollars. */
 export interface NewMortgage {
   balanceToday: number;
@@ -270,7 +331,11 @@ export interface OwnedAssetInput {
   name: string;
   /** 'joint' is 50/50. */
   owner: AssetOwner;
-  owned: 'now' | { purchaseYear: number; priceToday: number; mortgage?: NewMortgage };
+  /** Owned now, or bought later in a year or at a spouse's age (EV4). */
+  owned:
+    | 'now'
+    | { purchaseYear: number; priceToday: number; mortgage?: NewMortgage }
+    | { purchaseWhen: EventWhen; priceToday: number; mortgage?: NewMortgage };
   valueToday?: number;
   /** Dollars actually paid; never adjusted for inflation. */
   originalCostPaidNom?: number;
@@ -292,9 +357,9 @@ export interface OwnedAssetInput {
   borrowing?: PropertyLoanInput;
   rent?: { monthlyToday: number; otherExpensesYearToday?: number };
   /** A year, January 1 after the first death, or the first year nobody lives at home (C3). */
-  sale?: { year: number } | { atFirstDeath: true } | { whenCareStarts: true };
-  /** Home only. */
-  downsize?: { year: number; toPriceToday: number; mortgage?: NewMortgage };
+  sale?: When;
+  /** Home only. Exactly one of `year` and `when` (EV4). */
+  downsize?: { year?: number; when?: EventWhen; toPriceToday: number; mortgage?: NewMortgage };
   /** Vehicle only (A10). */
   replacement?: { priceToday: number; everyYears: number };
   /** Other only. */
@@ -331,6 +396,8 @@ export interface PlanInputs {
   estate: { survivorPct: number; legacyGoalToday: number };
   /** At most 6 (A3). */
   ownedAssets: OwnedAssetInput[];
+  /** Future plans (Stage EV), per scenario (EV11); at most `MAX_FUTURE_EVENTS`. */
+  futureEvents?: FutureEventInput[];
   investing: InvestingInputs;
   withdrawal: WithdrawalInputs;
   /** From Settings. */

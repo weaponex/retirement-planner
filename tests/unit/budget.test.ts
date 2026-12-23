@@ -123,7 +123,9 @@ describe('working-years budget (A26)', () => {
             (a.sale && 'year' in a.sale && a.sale.year === p.planStartYear) ||
             // A downsize is a sale and a purchase in one.
             a.downsize?.year === p.planStartYear ||
-            (a.owned !== 'now' && a.owned.purchaseYear === p.planStartYear),
+            (a.owned !== 'now' &&
+              'purchaseYear' in a.owned &&
+              a.owned.purchaseYear === p.planStartYear),
         );
         if (!event) {
           expect(Math.abs(row.assetCostsNom - b.assetCostsToday)).toBeLessThan(tol);

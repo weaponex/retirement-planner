@@ -21,6 +21,9 @@ export const NON_CAPITAL_LOSS_YEARS = 20;
 /** At most this many owned assets per plan (design decision A3). */
 export const MAX_OWNED_ASSETS = 6;
 
+/** At most this many future events per scenario (Stage EV, data contracts). */
+export const MAX_FUTURE_EVENTS = 20;
+
 /** Bisection stops when the withdrawal is known to within one cent. */
 export const SOLVER_PRECISION = 0.01;
 /** Enough steps to narrow $10 billion to $0.01. */

@@ -262,23 +262,91 @@ function newMortgage(
   };
 }
 
+/** What a timing needs to become a year: a plan or a draft, whose fields may still be empty. */
+export interface TimingContext {
+  planStartYear?: number | null;
+  spouses: readonly {
+    birthYear: number | null;
+    lifeExpectancyTarget: number | null;
+    care?: { years: number | null } | null | undefined;
+  }[];
+}
+
+/** Each spouse's death year, or undefined while a field is empty. */
+function deathYearsOf(ctx: TimingContext): number[] | undefined {
+  const years = ctx.spouses.map((sp) =>
+    sp.birthYear === null || sp.lifeExpectancyTarget === null
+      ? undefined
+      : sp.birthYear + sp.lifeExpectancyTarget,
+  );
+  return years.every((y) => y !== undefined) ? (years as number[]) : undefined;
+}
+
 /**
  * The first plan year in which every living person is in care (C1, C3), or
  * undefined when the last death comes without care. A person is in care in the
  * `care.years` years ending with their death year.
  */
-export function nobodyHomeYear(inputs: PlanInputs): number | undefined {
-  const deaths = inputs.spouses.map((sp) => sp.birthYear + sp.lifeExpectancyTarget);
+export function nobodyHomeYear(ctx: TimingContext): number | undefined {
+  const deaths = deathYearsOf(ctx);
+  if (!deaths || ctx.planStartYear === null || ctx.planStartYear === undefined) return undefined;
   const last = Math.max(...deaths);
-  for (let y = inputs.planStartYear; y <= last; y++) {
-    const alive = inputs.spouses.filter((_, i) => y <= deaths[i]!);
-    const allInCare = alive.every((sp) => {
-      const d = sp.birthYear + sp.lifeExpectancyTarget;
-      return sp.care !== undefined && y > d - sp.care.years;
+  for (let y = ctx.planStartYear; y <= last; y++) {
+    const alive = ctx.spouses.flatMap((sp, i) => (y <= deaths[i]! ? [i] : []));
+    const allInCare = alive.every((i) => {
+      const years = ctx.spouses[i]!.care?.years;
+      return years !== undefined && years !== null && y > deaths[i]! - years;
     });
     if (alive.length > 0 && allInCare) return y;
   }
   return undefined;
+}
+
+/** A timing as stored, with every number allowed to be empty (a draft). */
+export type TimingDraft =
+  | { year: number | null }
+  | { age: number | null; spouse: 0 | 1 }
+  | { atFirstDeath: true }
+  | { whenCareStarts: true };
+
+/**
+ * The calendar year a timing resolves to (Stage EV, EV4), or undefined while a
+ * field is empty or when it never comes (care that never starts). An age is
+ * the spouse's birth year plus the age, whether or not that spouse is alive
+ * then (EV5); the first death is January 1 of the year after it.
+ */
+export function resolveWhen(
+  when: TimingDraft | null | undefined,
+  ctx: TimingContext,
+): number | undefined {
+  if (!when) return undefined;
+  if ('year' in when) return when.year ?? undefined;
+  if ('age' in when) {
+    const birth = ctx.spouses[when.spouse]?.birthYear;
+    return when.age === null || birth === null || birth === undefined
+      ? undefined
+      : birth + when.age;
+  }
+  if ('atFirstDeath' in when) {
+    const deaths = deathYearsOf(ctx);
+    return deaths ? Math.min(...deaths) + 1 : undefined;
+  }
+  return nobodyHomeYear(ctx);
+}
+
+/** A purchase's timing, from the year form or the `When` form (one adapter for both, EV4). */
+export function purchaseTiming(
+  owned: { purchaseYear: number | null } | { purchaseWhen: TimingDraft },
+): TimingDraft {
+  return 'purchaseWhen' in owned ? owned.purchaseWhen : { year: owned.purchaseYear };
+}
+
+/** A downsize's timing, from `year` or `when` (EV4). */
+export function downsizeTiming(d: {
+  year?: number | null | undefined;
+  when?: TimingDraft | null | undefined;
+}): TimingDraft {
+  return d.when ?? { year: d.year ?? null };
 }
 
 /**
@@ -294,8 +362,8 @@ function normalizeAssets(
   const inflation = planValue(cfg, 'market.inflation');
   const factor = (year: number) => (1 + inflation) ** (year - inputs.planStartYear);
   const deathYears = inputs.spouses.map((sp) => sp.birthYear + sp.lifeExpectancyTarget);
-  const firstDeath = Math.min(...deathYears);
   const last = Math.max(...deathYears);
+  const yearOf = (when: TimingDraft) => resolveWhen(when, inputs);
   const events: AssetEvent[] = [];
   const ownedAssets = (inputs.ownedAssets ?? []).map((a): NormalizedOwnedAsset => {
     const now = a.owned === 'now';
@@ -307,12 +375,13 @@ function normalizeAssets(
       (c.insuranceYearToday ?? 0) +
       (c.maintenanceYearToday ?? 0) +
       (c.utilitiesYearToday ?? 0);
-    if (a.owned !== 'now') {
-      const f = factor(a.owned.purchaseYear);
+    const purchaseYear = a.owned === 'now' ? undefined : yearOf(purchaseTiming(a.owned));
+    if (a.owned !== 'now' && purchaseYear !== undefined) {
+      const f = factor(purchaseYear);
       const priceNom = a.owned.priceToday * f;
       const loan = newMortgage(a.owned.mortgage, f, priceNom);
       events.push({
-        year: a.owned.purchaseYear,
+        year: purchaseYear,
         assetId: a.id,
         kind: 'purchase',
         priceNom,
@@ -321,23 +390,19 @@ function normalizeAssets(
       });
     }
     if (a.sale) {
-      const year =
-        'year' in a.sale
-          ? a.sale.year
-          : 'atFirstDeath' in a.sale
-            ? firstDeath + 1
-            : nobodyHomeYear(inputs);
+      const year = yearOf(a.sale);
       if (year !== undefined && year <= last) {
         events.push({ year, assetId: a.id, kind: 'sale', ...selling });
       }
     }
-    if (a.downsize) {
-      const f = factor(a.downsize.year);
+    const downsizeYear = a.downsize ? yearOf(downsizeTiming(a.downsize)) : undefined;
+    if (a.downsize && downsizeYear !== undefined) {
+      const f = factor(downsizeYear);
       const priceNom = a.downsize.toPriceToday * f;
       const loan = newMortgage(a.downsize.mortgage, f, priceNom);
-      events.push({ year: a.downsize.year, assetId: a.id, kind: 'sale', ...selling });
+      events.push({ year: downsizeYear, assetId: a.id, kind: 'sale', ...selling });
       events.push({
-        year: a.downsize.year,
+        year: downsizeYear,
         assetId: a.id,
         kind: 'purchase',
         priceNom,

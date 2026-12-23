@@ -308,7 +308,7 @@ describe('export tracking (SC15)', () => {
   it('Import starts with no export date, while another tab’s Reload keeps it', () => {
     const { st } = setup();
     const file = {
-      schemaVersion: 2 as const,
+      schemaVersion: 3 as const,
       scenarios: [{ id: 's1' as const, name: 'A', inputs: completePlan() }],
       openScenarioId: 's1' as const,
       meta: { savedAt: '2026-11-01T00:00:00Z', lastExportedAt: '2026-11-02T00:00:00Z' },

@@ -39,7 +39,7 @@ const LOAN_LABELS: Record<Loan['kind'], string> = CHOICE_NAMES.loanKind;
 /** "Sold 2041", "Downsize in 2041 to $600,000", "Replacement $45,000 every 10 years". */
 function whatHappens(a: Asset): string {
   const parts: string[] = [];
-  if (a.owned !== 'now' && a.owned.purchaseYear !== null)
+  if (a.owned !== 'now' && 'purchaseYear' in a.owned && a.owned.purchaseYear !== null)
     parts.push(`Bought ${a.owned.purchaseYear}`);
   if (a.rent?.monthlyToday) parts.push(`Rent ${money(a.rent.monthlyToday)} a month`);
   if (a.downsize) {
