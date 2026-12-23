@@ -273,6 +273,8 @@ export type FutureEventInput = { id: string } & (
       repeat?: EventRepeat;
       /** Ties the cost to a property's HELOC (EV6). */
       assetId?: string;
+      /** Entered as "Winters away" (EV22). Screens only: the engine sees a yearly extra cost. */
+      winters?: true;
     }
   | {
       kind: 'extra_money_in';

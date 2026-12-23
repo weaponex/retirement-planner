@@ -143,11 +143,14 @@ export function newOwnedAsset(kind: AssetKind, id: string): PlanDraft['ownedAsse
   };
 }
 
+/** What a "Winters away" cost is called everywhere (EV22). */
+export const WINTERS_AWAY = 'Winters away';
+
 /** A new Future plans event (Stage EV), its numbers empty until entered. */
 export function newFutureEvent(
   kind: FutureEventKind,
   id: string,
-  opts: { year: number | null; assetId?: string | undefined },
+  opts: { year: number | null; assetId?: string | undefined; winters?: boolean | undefined },
 ): NonNullable<PlanDraft['futureEvents']>[number] {
   const when = { year: opts.year };
   switch (kind) {
@@ -165,6 +168,16 @@ export function newFutureEvent(
     case 'life_insurance':
       return { id, kind, insured: 0, amount: null, premiumYear: null };
     case 'extra_cost':
+      if (opts.winters)
+        return {
+          id,
+          kind,
+          name: WINTERS_AWAY,
+          when,
+          amountToday: null,
+          repeat: { everyYears: 1, until: { age: null, spouse: 0 } },
+          winters: true,
+        };
       return { id, kind, name: '', when, amountToday: null };
     default:
       return { id, kind, name: '', when, amountToday: null, recipient: 0, taxable: false };

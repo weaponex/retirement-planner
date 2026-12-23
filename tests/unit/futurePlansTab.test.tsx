@@ -2,6 +2,8 @@
 // The Future plans tab (Stage EV, EV2, EV16, EV18; the approved mockup): one timeline by
 // year, the grouped Add menu, the editor sheet, the "can't be paid" pill from the run,
 // "Also in" copying, and which tab a field opens on.
+import { readyToRun } from '../../src/state/readiness';
+import { loadConfig } from '../../src/engine/config/load';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAt, type PlanDraft } from '../../src/state/draft';
@@ -112,6 +114,52 @@ describe('Future plans tab', () => {
     expect(when()).toMatchObject({ when: { age: 2035 - born, spouse: 1 } });
     fireEvent.change(screen.getByLabelText('When'), { target: { value: 'year' } });
     expect(when()).toMatchObject({ when: { year: 2035 } });
+  });
+
+  it('adds Winters away as a yearly cost, with the days needed for OHIP (EV22)', () => {
+    const { store } = renderApp(completePlan());
+    nav('Future plans');
+    add('Winters away');
+    const sheet = within(screen.getByRole('dialog'));
+    expect(sheet.getByRole('heading', { name: 'Winters away' })).toBeTruthy();
+    expect(sheet.queryByLabelText('What')).toBeNull();
+    const year = (name: string, value: string) =>
+      fireEvent.change(sheet.getByRole('spinbutton', { name }), { target: { value } });
+    year('First winter, year', '2030');
+    year('Last winter, age', '80');
+    fireEvent.change(sheet.getByLabelText('Extra cost a year'), { target: { value: '15000' } });
+    const event = store.getState().inputs.futureEvents![0]!;
+    expect(event).toMatchObject({
+      kind: 'extra_cost',
+      winters: true,
+      when: { year: 2030 },
+      amountToday: 15_000,
+      repeat: { everyYears: 1, until: { age: 80, spouse: 0 } },
+    });
+    const last = store.getState().inputs.spouses[0]!.birthYear! + 80;
+    expect(sheet.getByText(`${last - 2030 + 1} winters`)).toBeTruthy();
+    expect(sheet.getByText(/at least 153 days in any 12 months/)).toBeTruthy();
+    fireEvent.click(sheet.getByRole('button', { name: 'Done' }));
+    const card = screen.getByRole('button', { name: /Winters away/ });
+    expect(card.textContent).toContain(`Every winter, 2030 to ${last}`);
+    expect(card.textContent).toContain('−$15,000a year');
+    // It is saved and read back, and the engine charges it every year.
+    expect(readyToRun(store.getState().inputs, loadConfig()).ready).toBe(true);
+  });
+
+  it('says how often a cost repeats in plain words', () => {
+    const cost = (id: string, everyYears: number) => ({
+      id,
+      kind: 'extra_cost',
+      name: id,
+      when: { year: 2030 },
+      amountToday: 100,
+      repeat: { everyYears, until: { year: 2036 } },
+    });
+    renderApp(setAt(completePlan(), 'futureEvents', [cost('ev-1', 1), cost('ev-2', 3)]));
+    nav('Future plans');
+    expect(screen.getByText('Extra cost · every year, 2030 to 2036')).toBeTruthy();
+    expect(screen.getByText('Extra cost · every 3 years, 2030 to 2036')).toBeTruthy();
   });
 
   it('totals what a purchase needs from savings, after its mortgage', () => {

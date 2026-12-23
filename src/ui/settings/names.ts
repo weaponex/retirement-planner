@@ -86,6 +86,7 @@ export const RULE_NAMES: Record<string, string> = {
   'ontario.medical.threshold': 'Ontario medical expense credit: costs above',
   'ontario.medical.income_rate': 'Ontario medical expense credit: or share of net income',
   'ontario.ltc.basic_copayment': 'Long-term care, basic room, per month',
+  'ontario.ohip.min_days_present': 'Days a year in Ontario to keep OHIP',
   'ontario.surtax.thresholds': 'Ontario surtax thresholds',
   'ontario.surtax.rates': 'Ontario surtax rates',
   'ontario.health_premium.schedule': 'Ontario Health Premium',

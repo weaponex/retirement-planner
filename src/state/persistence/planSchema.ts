@@ -590,6 +590,7 @@ const futureEvent = z.discriminatedUnion('kind', [
       amountToday: money,
       repeat: repeat.optional(),
       assetId: z.string().optional(),
+      winters: z.literal(true).optional(),
     })
     .strict(),
   z

@@ -5,12 +5,15 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FullScreenEditor, usePhone } from './phone';
 
-export type Tone = 'p' | 'in' | 'out' | 'ins';
+export type Tone = 'p' | 'in' | 'out' | 'ins' | 'sun';
 
 const ICONS: Record<Tone, ReactNode> = {
   p: <path d="M3 11l9-7 9 7M5 10v10h14V10" />,
   in: <path d="M12 5v14M5 12l7 7 7-7" />,
   out: <path d="M12 19V5M5 12l7-7 7 7" />,
+  sun: (
+    <path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
+  ),
   ins: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
 };
 

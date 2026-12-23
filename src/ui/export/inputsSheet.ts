@@ -68,6 +68,7 @@ function leftOut(path: string, value: unknown, inputs: PlanInputs): boolean {
   if (/^accounts\.[^.]+\.(type|owner)$/.test(path)) return true;
   if (/^(dbPensions\.[^.]+\.owner|(ownedAssets|futureEvents)\.[^.]+\.name)$/.test(path))
     return true;
+  if (/^futureEvents\.[^.]+\.winters$/.test(path)) return true;
   if (/^futureEvents\.[^.]+\.kind$/.test(path)) return !String(value).startsWith('extra_');
   if (/^accounts\.[^.]+$/.test(path)) return isEmpty(value as Account);
   // The mix itself says more than its name.

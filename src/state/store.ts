@@ -210,7 +210,7 @@ export interface PlanState {
   /** Removes an asset, its renovations, and the tie of any extra cost to it (Stage EV). */
   removeOwnedAsset(id: string): void;
   /** Adds a Future plans event; nothing past MAX_FUTURE_EVENTS. Returns its id (Stage EV). */
-  addFutureEvent(kind: FutureEventKind, assetId?: string): string | undefined;
+  addFutureEvent(kind: FutureEventKind, assetId?: string, winters?: boolean): string | undefined;
   removeFutureEvent(id: string): void;
   /**
    * Copies an event, or a property bought or inherited later with its sale or
@@ -849,14 +849,14 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           'ownedAssets',
         );
       },
-      addFutureEvent(kind, assetId) {
+      addFutureEvent(kind, assetId, winters) {
         const inputs = get().inputs;
         const events = inputs.futureEvents ?? [];
         if (events.length >= MAX_FUTURE_EVENTS) return undefined;
         const id = nextId('ev');
         const year = inputs.planStartYear === null ? null : inputs.planStartYear + 1;
         const firstHeld = (inputs.ownedAssets ?? [])[0]?.id;
-        const event = newFutureEvent(kind, id, { year, assetId: assetId ?? firstHeld });
+        const event = newFutureEvent(kind, id, { year, assetId: assetId ?? firstHeld, winters });
         if (inputs.spouses.length === 1 && 'recipient' in event) event.recipient = 0;
         change({ ...inputs, futureEvents: [...events, event] }, 'futureEvents');
         return id;

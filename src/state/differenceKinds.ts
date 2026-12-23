@@ -62,6 +62,7 @@ export const DIFFERENCE_KINDS: readonly (readonly [string, DifferenceKind])[] = 
   ['futureEvents.*.insured', 'choice'],
   ['futureEvents.*.name', 'text'],
   ['futureEvents.*.taxable', 'boolean'],
+  ['futureEvents.*.winters', 'boolean'],
   ['futureEvents.*.growsWithInflation', 'boolean'],
   ['futureEvents.*.endAge', 'age'],
   ['futureEvents.*.when.age', 'age'],

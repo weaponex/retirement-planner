@@ -440,5 +440,21 @@
       "by": "weaponex",
       "on": "2026-12-13"
     }
+  },
+  "ontario.ohip.min_days_present": {
+    "value": 153,
+    "unit": "count",
+    "taxYear": 2026,
+    "indexed": false,
+    "source": {
+      "url": "https://www.ontario.ca/laws/regulation/900552",
+      "locator": "R.R.O. 1990, Reg. 552, s. 1.5 (1), paragraph 3: 'physically present in Ontario for at least 153 days in any given 12-month period' (consolidated from October 6, 2026; e-Laws currency date December 10, 2026). Read in a browser (automated fetch returns 403)"
+    },
+    "fetchedOn": "2026-12-23",
+    "validation": {
+      "status": "validated",
+      "by": "weaponex",
+      "on": "2026-12-23"
+    }
   }
 }

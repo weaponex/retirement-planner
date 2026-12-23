@@ -4159,7 +4159,8 @@ input.switch:checked::after {
   background: var(--fp-in-bg);
   color: var(--fp-in-ink);
 }
-.fp-out {
+.fp-out,
+.fp-sun {
   background: var(--fp-out-bg);
   color: var(--fp-out-ink);
 }
@@ -4234,6 +4235,21 @@ input.switch:checked::after {
     justify-self: start;
   }
 }
+.fp-menu-hint {
+  display: grid;
+}
+.fp-menu-hint small {
+  color: var(--muted-foreground);
+  font-size: var(--size-small);
+}
+.form-tip {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--form-line);
+  border-radius: 10px;
+  background: var(--chip-bg);
+  font-size: var(--size-body);
+}
 .fp-card-text {
   display: grid;
   gap: 1px;
@@ -4253,7 +4269,8 @@ input.switch:checked::after {
 .fp-amount-in {
   color: var(--fp-in-ink);
 }
-.fp-amount-out {
+.fp-amount-out,
+.fp-amount-sun {
   color: var(--fp-out-ink);
 }
 .fp-pill {

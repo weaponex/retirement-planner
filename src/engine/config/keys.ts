@@ -125,6 +125,7 @@ export const KEY_SPECS: readonly KeySpec[] = [
     'ontario.medical.threshold',
     'ontario.medical.income_rate',
     'ontario.ltc.basic_copayment',
+    'ontario.ohip.min_days_present',
     'ontario.gains.max',
     'ontario.gains.cutoff.single',
     'ontario.gains.cutoff.couple',

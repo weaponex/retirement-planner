@@ -28,7 +28,9 @@ import {
   unansweredHome,
   type Unanswered,
 } from '../../state/homeSteps';
+import { WINTERS_AWAY } from '../../state/defaults';
 import { todayIn } from '../config';
+import { ruleValue } from '../rules';
 import { leftOutPart } from '../results/leftOut';
 
 type Asset = PlanDraft['ownedAssets'][number];
@@ -57,6 +59,21 @@ const KIND_TITLES: Record<Exclude<FutureEventKind, 'life_insurance'>, string> = 
   extra_cost: 'Extra cost',
   extra_money_in: 'Money in',
 };
+
+/** "every year, 2030 to 2045", "every 3 years, 2030 to 2042", or undefined when it happens once. */
+function repeatText(e: FutureEvent, draft: PlanDraft): string | undefined {
+  if (!('repeat' in e) || !e.repeat) return undefined;
+  const n = e.repeat.everyYears;
+  const one = 'winters' in e && e.winters ? 'Every winter' : 'every year';
+  const every = n === 1 ? one : `every ${n ?? '…'} years`;
+  const from = resolveWhen(e.when, draft);
+  const to = resolveWhen(e.repeat.until, draft);
+  return from === undefined || to === undefined ? every : `${every}, ${from} to ${to}`;
+}
+
+/** What a repeating amount is for: a year, or each time. */
+const repeatUnit = (e: FutureEvent): string | undefined =>
+  'repeat' in e && e.repeat ? (e.repeat.everyYears === 1 ? 'a year' : 'each time') : undefined;
 
 const dollars = (v: number | null | undefined) => (v === null || v === undefined ? '—' : money(v));
 
@@ -142,7 +159,8 @@ function cardsOf(draft: PlanDraft, names: string[]): Card[] {
   for (const e of draft.futureEvents ?? []) {
     if (e.kind === 'life_insurance') continue;
     const year = resolveWhen(e.when, draft);
-    const repeat = 'repeat' in e && e.repeat ? ` · every ${e.repeat.everyYears ?? '…'} years` : '';
+    const repeats = repeatText(e, draft);
+    const repeat = repeats ? ` · ${repeats}` : '';
     if (e.kind === 'renovation') {
       const a = (draft.ownedAssets ?? []).find((x) => x.id === e.assetId);
       cards.push({
@@ -169,10 +187,11 @@ function cardsOf(draft: PlanDraft, names: string[]): Card[] {
         key: e.id,
         target: { eventId: e.id },
         year,
-        tone: 'out',
+        tone: e.winters ? 'sun' : 'out',
         title: e.name || 'Extra cost',
-        detail: `Extra cost${repeat}`,
+        detail: e.winters ? (repeats ?? '') : `Extra cost${repeat}`,
         amount: e.amountToday === null ? '—' : `−${money(e.amountToday)}`,
+        amountNote: repeatUnit(e),
       });
     } else {
       cards.push({
@@ -183,6 +202,7 @@ function cardsOf(draft: PlanDraft, names: string[]): Card[] {
         title: e.name || 'Money in',
         detail: `For ${names[e.recipient]}${e.taxable ? ' · taxable' : ''}${repeat}`,
         amount: e.amountToday === null ? '—' : `+${money(e.amountToday)}`,
+        amountNote: repeatUnit(e),
       });
     }
   }
@@ -281,6 +301,50 @@ function RepeatSection({ e }: { e: Repeating }) {
   );
 }
 
+const OHIP_AWAY = 'https://www.ontario.ca/page/ohip-coverage-while-outside-canada';
+
+/** Winters away (EV22): a yearly extra cost, with the days-away limits beside it. */
+function WintersFields({ e }: { e: Repeating }) {
+  const draft = usePlan((s) => s.inputs);
+  const p = `futureEvents.${e.id}`;
+  const from = resolveWhen(e.when, draft);
+  const until = e.repeat ? resolveWhen(e.repeat.until, draft) : undefined;
+  const n = from === undefined || until === undefined ? 0 : until - from + 1;
+  const days = Number(ruleValue('ontario.ohip.min_days_present', draft.ruleOverrides));
+  return (
+    <>
+      <FormSection title="When" side={n > 0 ? `${n} winter${n === 1 ? '' : 's'}` : undefined}>
+        <TimingInput path={`${p}.when`} form="when" label="First winter" />
+        <TimingInput path={`${p}.repeat.until`} form="when" label="Last winter" />
+      </FormSection>
+      <FormSection
+        title="How much"
+        info="Comes out of savings first, then HELOC room if you’re short."
+      >
+        <CurrencyInput
+          path={`${p}.amountToday`}
+          label="Extra cost a year"
+          hint={draft.spouses.length === 1 ? IN_TODAYS : `${IN_TODAYS}, for both of you`}
+        />
+        <p className="form-tip">
+          Count rent, flights and travel insurance, less what you’d save at home. If travel is
+          already in your Spending, leave that part out here.
+        </p>
+      </FormSection>
+      <FormSection title="Days away">
+        <p className="form-tip">
+          The plan assumes you stay an Ontario resident. To keep OHIP, you generally need to be in
+          Ontario at least {days} days in any 12 months. The U.S. counts your days too, for its own
+          taxes.{' '}
+          <a href={OHIP_AWAY} target="_blank" rel="noopener noreferrer">
+            OHIP rules
+          </a>
+        </p>
+      </FormSection>
+    </>
+  );
+}
+
 /** The form for one Future plans event, by kind: what and when, how much, then what is optional. */
 function EventFields({ e }: { e: FutureEvent }) {
   const setInput = usePlan((s) => s.setInput);
@@ -330,6 +394,7 @@ function EventFields({ e }: { e: FutureEvent }) {
         </>
       );
     case 'extra_cost':
+      if (e.winters) return <WintersFields e={e} />;
       return (
         <>
           <FormSection title="What and when">
@@ -392,8 +457,8 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
     setSub(undefined);
     if (t) onAdded(t);
   };
-  const event = (kind: FutureEventKind) => {
-    const id = addEvent(kind);
+  const event = (kind: FutureEventKind, winters = false) => {
+    const id = addEvent(kind, undefined, winters);
     done(id ? { eventId: id } : undefined);
   };
   const unsold = assets.filter((a) => stepOf(a) === undefined);
@@ -514,6 +579,20 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
           <button
             type="button"
             role="menuitem"
+            aria-label={WINTERS_AWAY}
+            aria-describedby="fp-winters-hint"
+            disabled={fullEvents}
+            onClick={() => event('extra_cost', true)}
+          >
+            <Icon tone="sun" />
+            <span className="fp-menu-hint">
+              {WINTERS_AWAY}
+              <small id="fp-winters-hint">Part of each year somewhere warm</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
             disabled={fullEvents}
             onClick={() => event('extra_cost')}
           >
@@ -580,7 +659,8 @@ function stepsSummary(a: Asset, draft: PlanDraft): string {
 /** "2031 · $620,000": what a form's heading says it holds so far. */
 function cardSummary(c: Card | undefined): string | undefined {
   if (!c) return undefined;
-  const parts = [c.year ?? 'Year not set', c.amount];
+  const amount = c.amountNote === 'a year' ? `${c.amount} a year` : c.amount;
+  const parts = [c.year ?? 'Year not set', c.amount === '—' ? undefined : amount];
   return parts.filter((x) => x !== undefined && x !== '—').join(' · ');
 }
 
@@ -697,11 +777,13 @@ export function FuturePlansTab() {
       </section>
       {openEvent && (
         <Sheet
-          title={KIND_TITLES[openEvent.kind]}
-          subtitle={cardSummary(cards.find((c) => c.key === openEvent.id))}
-          tone={
-            openEvent.kind === 'renovation' ? 'p' : openEvent.kind === 'extra_cost' ? 'out' : 'in'
+          title={
+            openEvent.kind === 'extra_cost' && openEvent.winters
+              ? WINTERS_AWAY
+              : KIND_TITLES[openEvent.kind]
           }
+          subtitle={cardSummary(cards.find((c) => c.key === openEvent.id))}
+          tone={cards.find((c) => c.key === openEvent.id)?.tone ?? 'p'}
           onClose={() => setTarget(undefined)}
           onRemove={() => {
             setTarget(undefined);

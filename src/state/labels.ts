@@ -151,6 +151,7 @@ const EVENT_FIELDS: Record<string, string> = {
   'repeat.until.year': 'until',
   kind: 'kind of plan',
   growsWithInflation: 'grows with inflation',
+  winters: 'winters away',
 };
 
 /** "renewal 2 rate" for `…renewals.1.rate` (Stage D, D6). */
