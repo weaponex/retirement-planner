@@ -341,7 +341,6 @@ function PhaseCard({ i, sp }: { i: 0 | 1; sp: Spending }) {
 
 export function SpendingTab() {
   const sp = usePlan((s) => s.inputs.spending);
-  const setInput = usePlan((s) => s.setInput);
   const setSpendingMode = usePlan((s) => s.setSpendingMode);
   const active = activeMonthly(sp);
   return (
@@ -374,23 +373,14 @@ export function SpendingTab() {
           <div className="phase-card active">
             <span style={{ fontWeight: 600 }}>Active years</span>
             {sp.mode === 'one_total' ? (
-              <div className="field" data-path="spending.monthlyTotalToday">
-                <label htmlFor="one-total">Monthly spending in the active years</label>
-                <span className="with-unit amount-input">
-                  <span className="unit">$</span>
-                  <input
-                    id="one-total"
-                    className="num"
-                    inputMode="decimal"
-                    value={sp.monthlyTotalToday ?? ''}
-                    onChange={(e) =>
-                      setInput('spending.monthlyTotalToday', parseMoney(e.target.value))
-                    }
-                  />
-                  <small>/mo</small>
-                </span>
-                <p className="note">Not sure? Switch to “By category” and we’ll add it up.</p>
-              </div>
+              <>
+                <CurrencyInput
+                  path="spending.monthlyTotalToday"
+                  label="Monthly spending in the active years"
+                  suffix="/mo"
+                />
+                <span className="note">Not sure? Switch to “By category” and we’ll add it up.</span>
+              </>
             ) : (
               <>
                 <span className="amount num">

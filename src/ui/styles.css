@@ -1411,7 +1411,8 @@ input.switch:checked::after {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
+  height: 44px;
+  line-height: 28px;
 }
 /* The tile's name says what the amount is; the label is for screen readers. */
 .phase-card .field-label,
@@ -1436,23 +1437,52 @@ input.switch:checked::after {
   background: var(--quiet);
   border-color: transparent;
 }
-/* Typed amounts in a tile read like the worked-out ones. */
+/* A typed amount reads like the worked-out ones. The box sits out from the tile's
+   edge by its own padding and border, so its "$" starts where theirs do (UX23). */
+.phase-card .with-unit {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% + 16px);
+  margin-left: -8px;
+  padding: 0 7px;
+  gap: 0;
+  border: 1px solid var(--input-line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.phase-card .with-unit:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
 .phase-card .with-unit input {
+  line-height: 28px;
+  /* As wide as what is typed; the fixed width is for browsers without it. */
+  width: 6ch;
+  field-sizing: content;
+  min-width: 3ch;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  text-align: left;
   font-size: var(--size-figure);
   font-weight: 600;
-  min-height: 44px;
-  min-width: 0;
-  max-width: 130px;
+  font-variant-numeric: tabular-nums;
+}
+@supports (field-sizing: content) {
+  .phase-card .with-unit input {
+    width: auto;
+  }
 }
 .phase-card .with-unit .unit:first-child {
   font-size: var(--size-figure);
   font-weight: 600;
   color: var(--ink);
 }
-.amount-input small {
-  font-size: var(--size-body);
-  color: var(--label);
+.phase-card .with-unit .unit:last-child {
   margin-left: 4px;
+  color: var(--label);
 }
 .from-age {
   display: flex;
@@ -4698,9 +4728,6 @@ input.switch:checked::after {
   }
   .phase-cards {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .phase-card {
-    padding: 12px;
   }
   .strategy-card .desc {
     min-height: 0;
