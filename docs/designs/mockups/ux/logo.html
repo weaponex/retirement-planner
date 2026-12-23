@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Logo options</title>
+<style>
+  @font-face { font-family: 'Space Grotesk'; font-weight: 600; src: url('../../../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2'); }
+  body { margin: 0; background: #f5f8fc; color: #333; font: 14px/1.4 'Segoe UI', system-ui, sans-serif; width: 900px; }
+  main { padding: 24px; display: grid; gap: 18px; }
+  section { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px 24px; display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; }
+  h2 { margin: 0; font-size: 18px; } p { margin: 2px 0 14px; color: #5b6472; }
+  .row { display: flex; align-items: center; gap: 26px; }
+  .word { display: flex; align-items: center; gap: 11px; font: 600 21px 'Space Grotesk', sans-serif; }
+  .dark { background: #0f172a; color: #fff; padding: 9px 14px; border-radius: 10px; }
+  .tab { display: flex; align-items: center; gap: 8px; background: #e8edf5; border-radius: 9px 9px 0 0; padding: 8px 14px; font-size: 12px; }
+  svg { display: block; flex: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute">
+  <symbol id="a" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#2563eb" />
+    <circle cx="32" cy="18" r="7" fill="#fbbf4d" />
+    <g fill="#fff"><rect x="10" y="42" width="8" height="11" rx="2.5" /><rect x="19" y="35" width="8" height="18" rx="2.5" /><rect x="28" y="30" width="8" height="23" rx="2.5" /><rect x="37" y="35" width="8" height="18" rx="2.5" /><rect x="46" y="42" width="8" height="11" rx="2.5" /></g>
+  </symbol>
+  <symbol id="b" viewBox="0 0 64 64">
+    <clipPath id="bc"><rect width="64" height="64" rx="15" /></clipPath>
+    <g clip-path="url(#bc)"><rect width="64" height="64" fill="#2563eb" /><circle cx="32" cy="31" r="14" fill="#fbbf4d" /><path d="M0 33H64V64H0Z" fill="#1e3a8a" /><path d="M29.500 33H34.500C35 40 47 45 50 64H20C22 48 31 44 29.500 33Z" fill="#fff" /></g>
+  </symbol>
+  <symbol id="c" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#2563eb" />
+    <path d="M32 9C41 9 47 21 47 30.500C47 39.500 40.500 45 32 45S17 39.500 17 30.500C17 21 23 9 32 9Z" fill="#fff" />
+    <path d="M23.500 34L29 28.500L33 32L40.500 23.500" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M11 40C14 60 50 60 53 40" fill="none" stroke="#fbbf4d" stroke-width="6" stroke-linecap="round" />
+  </symbol>
+  <symbol id="d" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#2563eb" />
+    <path d="M21 52V14H33.500A11 11 0 0 1 33.500 36H21M33 36L45 52" fill="none" stroke="#fff" stroke-width="7.500" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="33.500" cy="25" r="4.500" fill="#fbbf4d" />
+  </symbol>
+</svg>
+<main></main>
+<script>
+  const u = (i, s) => `<svg width="${s}" height="${s}"><use href="#${i}" /></svg>`;
+  document.querySelector('main').innerHTML = [
+    ['a', '1. Sun over the years', 'Savings build up, then get spent down, under a retirement sun.'],
+    ['b', '2. Road to the horizon', 'A road leading to the sun: the years ahead.'],
+    ['c', '3. Nest egg', 'An egg in its nest, with a rising line.'],
+    ['d', '4. R with a sun', 'Closest to today’s plain R.'],
+  ].map(([i, t, d]) => `<section>${u(i, 150)}<div><h2>${t}</h2><p>${d}</p><div class="row"><span class="word">${u(i, 34)}Retirement planner</span><span class="word dark">${u(i, 30)}Retirement planner</span></div><div class="row" style="margin-top:14px"><span class="tab">${u(i, 16)}Retirement planner</span>${u(i, 48)}${u(i, 30)}${u(i, 20)}</div></div></section>`).join('');
+</script>
+</body>
+</html>

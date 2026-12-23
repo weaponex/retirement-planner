@@ -37,6 +37,18 @@ test('the landing page: first visit, New, About', async ({ page }) => {
   expect(outside).toEqual([]);
 });
 
+test('the logo shows, and the tab and home-screen icons load (UX15)', async ({ page }) => {
+  await page.goto('./');
+  const logo = page.locator('.app-header .logo');
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href');
+    const reply = await page.request.get(new URL(href!, page.url()).href);
+    expect(reply.headers()['content-type']).toMatch(/^image\//);
+  }
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 393, height: 852 } });
 

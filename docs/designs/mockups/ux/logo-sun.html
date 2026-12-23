@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Logo options: sun over the years</title>
+<style>
+  @font-face { font-family: 'Space Grotesk'; font-weight: 600; src: url('../../../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2'); }
+  body { margin: 0; background: #f5f8fc; color: #333; font: 14px/1.4 'Segoe UI', system-ui, sans-serif; width: 900px; }
+  main { padding: 24px; display: grid; gap: 18px; }
+  section { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px 24px; display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; }
+  h2 { margin: 0; font-size: 18px; } p { margin: 2px 0 14px; color: #5b6472; }
+  .row { display: flex; align-items: center; gap: 26px; }
+  .word { display: flex; align-items: center; gap: 11px; font: 600 21px 'Space Grotesk', sans-serif; }
+  .dark { background: #0f172a; color: #fff; padding: 9px 14px; border-radius: 10px; }
+  .tab { display: flex; align-items: center; gap: 8px; background: #e8edf5; border-radius: 9px 9px 0 0; padding: 8px 14px; font-size: 12px; }
+  section { grid-template-columns: 116px 1fr; padding: 14px 24px; } section > svg { width: 116px; height: 116px; } p { margin-bottom: 10px; }
+  svg { display: block; flex: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute">
+  <symbol id="a" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2563eb"/><circle cx="32" cy="16.5" r="7.5" fill="#fbbf4d"/><g fill="#fff"><rect x="11" y="37" width="12" height="16" rx="3"/><rect x="26" y="28" width="12" height="25" rx="3"/><rect x="41" y="37" width="12" height="16" rx="3"/></g></symbol>
+<symbol id="b" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2563eb"/><circle cx="32" cy="31" r="18" fill="#fbbf4d"/><g fill="#fff"><rect x="8" y="40" width="10" height="13" rx="2.5"/><rect x="20.7" y="31" width="10" height="22" rx="2.5"/><rect x="33.3" y="31" width="10" height="22" rx="2.5"/><rect x="46" y="40" width="10" height="13" rx="2.5"/></g></symbol>
+<symbol id="c" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2563eb"/><circle cx="9.5" cy="32.2" r="2.2" fill="#fbbf4d"/><circle cx="12.1" cy="25.5" r="2.2" fill="#fbbf4d"/><circle cx="16.6" cy="19.9" r="2.2" fill="#fbbf4d"/><circle cx="47.4" cy="19.9" r="2.2" fill="#fbbf4d"/><circle cx="51.9" cy="25.5" r="2.2" fill="#fbbf4d"/><circle cx="54.5" cy="32.2" r="2.2" fill="#fbbf4d"/><circle cx="32" cy="14" r="7" fill="#fbbf4d"/><g fill="#fff"><rect x="10" y="42" width="9" height="12" rx="2.5"/><rect x="21.7" y="33" width="9" height="21" rx="2.5"/><rect x="33.3" y="33" width="9" height="21" rx="2.5"/><rect x="45" y="42" width="9" height="12" rx="2.5"/></g></symbol>
+<symbol id="d" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2563eb"/><circle cx="46" cy="19" r="8.5" fill="#fbbf4d"/><g fill="#fff"><rect x="10" y="40" width="9" height="13" rx="2.5"/><rect x="21.5" y="32" width="9" height="21" rx="2.5"/><rect x="33" y="24" width="9" height="29" rx="2.5"/><rect x="44.5" y="36" width="9" height="17" rx="2.5"/></g></symbol>
+<symbol id="e" viewBox="0 0 64 64"><clipPath id="e1"><rect width="64" height="64" rx="15"/></clipPath><g clip-path="url(#e1)"><rect width="64" height="64" fill="#2563eb"/><circle cx="42" cy="23" r="11" fill="#fbbf4d"/><path d="M0 64V52C14 50 18 29 30 29S48 48 64 50V64Z" fill="#1e3a8a"/></g></symbol>
+<symbol id="f" viewBox="0 0 64 64"><clipPath id="f1"><rect width="64" height="64" rx="15"/></clipPath><g clip-path="url(#f1)"><rect width="64" height="64" fill="#2563eb"/><circle cx="32" cy="25" r="12" fill="#fbbf4d"/><g fill="#bfd4ff"><rect x="0" y="51" width="11.6" height="15" rx="2"/><rect x="13.1" y="41" width="11.6" height="25" rx="2"/><rect x="26.2" y="32" width="11.6" height="34" rx="2"/><rect x="39.3" y="41" width="11.6" height="25" rx="2"/><rect x="52.4" y="51" width="11.6" height="15" rx="2"/></g></g></symbol>
+<symbol id="g" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#dbe7ff"/><circle cx="46" cy="19" r="8.5" fill="#fbbf4d"/><g fill="#2563eb"><rect x="10" y="40" width="9" height="13" rx="2.5"/><rect x="21.5" y="32" width="9" height="21" rx="2.5"/><rect x="33" y="24" width="9" height="29" rx="2.5"/><rect x="44.5" y="36" width="9" height="17" rx="2.5"/></g></symbol>
+</svg>
+<main></main>
+<script>
+  const u = (i, s) => `<svg width="${s}" height="${s}"><use href="#${i}" /></svg>`;
+  document.querySelector('main').innerHTML = [["a","1. Three bold bars","Fewer, thicker bars, so it stays clear at tab size."],["b","2. Sunrise behind the bars","A big sun coming up behind the years."],["c","3. Across the sky","The sun follows the savings: rising, high, then setting."],["d","4. Setting sun","Savings build up to a sun low on the right: retirement."],["e","5. One smooth hill","The bars become a single hill, with the sun going down behind it."],["f","6. To the edges","Bars fill the tile from side to side, like a skyline at sunrise."],["g","7. Light tile","The setting sun (4) in blue on a pale tile, for a softer look."]].map(([i, t, d]) => `<section>${u(i, 150)}<div><h2>${t}</h2><p>${d}</p><div class="row"><span class="word">${u(i, 34)}Retirement planner</span><span class="word dark">${u(i, 30)}Retirement planner</span></div><div class="row" style="margin-top:14px"><span class="tab">${u(i, 16)}Retirement planner</span>${u(i, 48)}${u(i, 30)}${u(i, 20)}</div></div></section>`).join('');
+</script>
+</body>
+</html>

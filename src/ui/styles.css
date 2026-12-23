@@ -144,6 +144,9 @@ p {
   border-bottom: 1px solid var(--line);
 }
 .app-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 18px;
 }
 .household-names {
@@ -2064,16 +2067,10 @@ input.switch:checked::after {
   padding: 8px;
   font-size: 15px;
 }
-.sidebar-logo {
-  display: grid;
-  place-items: center;
+.logo {
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: calc(var(--radius) - 2px);
-  background: var(--sidebar-primary);
-  color: var(--sidebar-primary-foreground);
-  font-weight: 700;
 }
 @media (min-width: 761px) {
   .app.with-sidebar {

@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { usePlan } from '../state/react';
 import type { TabId } from '../state/store';
+import { Logo } from './Logo';
 import { ResultsBadge } from './results/ResultsBadge';
 
 const ICONS: Record<TabId, ComponentType<LucideProps>> = {
@@ -36,9 +37,7 @@ export function AppSidebar({ tabs }: { tabs: { id: TabId; label: string }[] }) {
   return (
     <aside className="app-sidebar">
       <div className="sidebar-brand">
-        <span className="sidebar-logo" aria-hidden="true">
-          R
-        </span>
+        <Logo />
         <span className="display">Retirement planner</span>
       </div>
       <nav className="tabs" aria-label="Plan">

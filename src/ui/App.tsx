@@ -11,6 +11,7 @@ import { DISCLAIMER } from './content/disclaimer';
 import { ConfigNotice } from './results/ConfigNotice';
 import { ResultsBar } from './results/ResultsBar';
 import { AppSidebar } from './AppSidebar';
+import { Logo } from './Logo';
 import { LinkIcon } from './inputs/LinkIcon';
 import { followVisibleArea } from './keyboard';
 import { useHouseholdNames } from './common';
@@ -417,9 +418,7 @@ export function App() {
           {phone ? (
             // Who the plan is for takes the app name's place (PH10).
             <>
-              <span className="sidebar-logo" aria-hidden="true">
-                R
-              </span>
+              <Logo />
               {view !== 'settings' && (
                 <span className={householdNames ? 'phone-title' : 'phone-title display'}>
                   {(!welcome && householdNames) || 'Retirement planner'}
@@ -427,7 +426,9 @@ export function App() {
               )}
             </>
           ) : (
-            <span className="app-name display">Retirement planner</span>
+            <span className="app-name display">
+              <Logo /> Retirement planner
+            </span>
           )}
           {view === 'settings' ? (
             <>

@@ -120,3 +120,4 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   the two lines outside the totals.
 - `keyboard.ts` (PH11): `followVisibleArea()` keeps the visible part of a phone's screen on the page's
   root, so pop-ups stay above the keyboard.
+- `Logo.tsx` (UX15): the app's logo, from `public/logo.svg`.
