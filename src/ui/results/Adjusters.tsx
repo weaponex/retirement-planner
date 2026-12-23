@@ -12,10 +12,10 @@ import { InfoNote } from '../inputs/Field';
 import { retirementAges } from '../../state/ages';
 import { activeMonthly } from '../tabs/spendingTotals';
 
-const SPENDING_STEP = 50;
+/** Both dollar sliders move in steps of $100 (RA13). */
+const DOLLAR_STEP = 100;
 const SPENDING_MIN_TOP = 5_000;
 const SPENDING_TOP_ROUND = 500;
-const LEGACY_STEP = 10_000;
 const LEGACY_MIN_TOP = 500_000;
 const LEGACY_TOP_ROUND = 50_000;
 /** How far past the projected legacy the legacy slider reaches. */
@@ -117,7 +117,7 @@ function SpendingSlider({
         type="range"
         min={0}
         max={top}
-        step={SPENDING_STEP}
+        step={DOLLAR_STEP}
         value={Math.min(shown, top)}
         disabled={total <= 0}
         aria-label="Spend more or less, a month in retirement"
@@ -164,7 +164,7 @@ function LegacySlider({
         type="range"
         min={0}
         max={top}
-        step={LEGACY_STEP}
+        step={DOLLAR_STEP}
         value={Math.min(shown, top)}
         aria-label="Legacy goal"
         onChange={(e) => onMove(Number(e.target.value))}

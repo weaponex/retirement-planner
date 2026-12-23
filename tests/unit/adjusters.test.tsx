@@ -83,6 +83,13 @@ describe('Try a change on Results', () => {
     expect((age as HTMLInputElement).value).toBe('68');
   });
 
+  it('moves both dollar sliders in $100 steps (RA13)', () => {
+    renderApp(workingPlan());
+    nav('Results');
+    for (const label of ['Spend more or less, a month in retirement', 'Legacy goal'])
+      expect((screen.getByLabelText(label) as HTMLInputElement).step).toBe('100');
+  });
+
   it('puts the sliders back on Cancel, changing nothing', () => {
     const { store } = renderApp(workingPlan());
     nav('Results');
@@ -114,6 +121,27 @@ describe('scaleRetirementSpending', () => {
     expect(out.workingMonthlyToday).toBe(4000);
     expect(out.phases).toEqual(sp.phases);
     expect(phaseMonthly(out, 0)).toBeCloseTo(phaseMonthly(sp, 0) * 1.5, -1);
+  });
+});
+
+describe('scaling to a total (RA13)', () => {
+  it('lands on the total asked for, however the amounts round', () => {
+    let sp = completePlan().spending;
+    sp = { ...sp, mode: 'by_category' };
+    for (const [id, v] of [
+      ['groceries', 333],
+      ['travel', 334],
+      ['dining', 335],
+    ] as const)
+      sp = setAt(sp, `categories.${id}`, { monthlyToday: v });
+    const from = activeMonthly(sp);
+    for (let to = 100; to <= 12_000; to += 100)
+      expect(activeMonthly(scaleRetirementSpending(sp, to / from))).toBe(to);
+    // The same when a group's own amount is the largest.
+    const grouped = setAt(sp, 'groupsMonthlyToday', { home: 1777 });
+    const total = activeMonthly(grouped);
+    for (let to = 100; to <= 12_000; to += 100)
+      expect(activeMonthly(scaleRetirementSpending(grouped, to / total))).toBe(to);
   });
 });
 
