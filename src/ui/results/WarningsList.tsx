@@ -3,6 +3,7 @@
 // them out: each warning's text, then what moves it most, each tip with a link
 // to its input, and the lines under the tips that are not fixes. Tips arrive in
 // the Worker's second message; until then each plan warning says so.
+import { useState } from 'react';
 import type { Warning } from '../../engine/types';
 import { fieldLabel } from '../../state/labels';
 import { usePlan } from '../../state/react';
@@ -35,7 +36,7 @@ function WarningItem({ w }: { w: Warning }) {
             <InputLink path={w.inputPaths[0]}>Review returns</InputLink>
           </>
         )}{' '}
-        <WhyLink to={LINKS.warnings[w.code]} />
+        <WhyLink to={LINKS.warnings[w.code]} named />
       </p>
       {w.basis === 'plan' && !tips && <p className="note">Finding tips…</p>}
       {w.basis === 'plan' && tips && list.length > 0 && (
@@ -67,20 +68,47 @@ function WarningItem({ w }: { w: Warning }) {
 
 const NONE: Warning[] = [];
 
+/** Folded under the goals (UX21): how many and their titles, or that there are none. */
 export function WarningsList() {
   const warnings = usePlan((s) => s.result?.warnings ?? NONE);
-  // No warnings: the section stays out of the way (UX10).
-  if (warnings.length === 0) return null;
+  const [open, setOpen] = useState(false);
+  if (warnings.length === 0) {
+    return (
+      <section className="card warnings-card" aria-label="Warnings">
+        <p className="warnings-none">
+          <span aria-hidden="true">✓</span> No warnings
+        </p>
+      </section>
+    );
+  }
   return (
-    <section className="card" aria-labelledby="warnings-h">
-      <h2 id="warnings-h" className="card-title">
+    <section className="card warnings-card" aria-labelledby="warnings-h">
+      <h2 id="warnings-h" className="sr-only">
         Warnings
       </h2>
-      <ul className="warnings">
-        {warnings.map((w) => (
-          <WarningItem key={w.id} w={w} />
-        ))}
-      </ul>
+      <button
+        type="button"
+        className="fold-head"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="chev" aria-hidden="true">
+          {open ? '▾' : '▸'}
+        </span>
+        <span className="title">Warnings</span>
+        <span className="badge badge-warnings">{warnings.length}</span>
+        {!open && (
+          <span className="fold-summary wide-only">{warnings.map((w) => w.title).join(' · ')}</span>
+        )}
+        <span className="open-label">{open ? 'Hide' : 'Show'}</span>
+      </button>
+      {open && (
+        <ul className="warnings">
+          {warnings.map((w) => (
+            <WarningItem key={w.id} w={w} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

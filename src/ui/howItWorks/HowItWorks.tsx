@@ -15,6 +15,7 @@ import {
   SOME_PLANS,
   type Entry,
   type EntryId,
+  type HowTarget,
 } from '../content/howItWorks';
 import { Logo } from '../Logo';
 import { useFullScreenLayer } from '../phone';
@@ -22,7 +23,7 @@ import { useEmptyPlan } from '../planButtons';
 import { formatRuleKey } from '../rules';
 import { ALWAYS, markFor } from './marks';
 
-const headingId = (id: EntryId) => `how-${id}`;
+const headingId = (id: HowTarget) => `how-${id}`;
 
 /** A text with each "{key}" replaced by the rule value the plan uses. */
 function useFill(): (text: string) => string {
@@ -71,18 +72,19 @@ function EntryCard({
   );
 }
 
-export function HowItWorks({ entry, onClose }: { entry?: EntryId | undefined; onClose(): void }) {
+export function HowItWorks({ entry, onClose }: { entry?: HowTarget | undefined; onClose(): void }) {
   const single = usePlan((s) => s.inputs.spouses.length === 1);
   const inputs = usePlan((s) => s.inputs);
   // The open scenario's name, with 2 or more (HW8).
   const scenario = usePlan((s) =>
     s.scenarios.length >= 2 ? s.scenarios.find((e) => e.id === s.openScenarioId)?.name : undefined,
   );
+  const fill = useFill();
   const empty = useEmptyPlan();
   const mark = (id: EntryId) => (empty ? null : markFor(id, inputs));
   const marked = ENTRIES.filter((e) => !ALWAYS.has(e.id) && mark(e.id) !== null);
   // The entry shown: the one a link opened the page at, then any picked in the box.
-  const [at, setAt] = useState<{ id?: EntryId | undefined }>({ id: entry });
+  const [at, setAt] = useState<{ id?: HowTarget | undefined }>({ id: entry });
   const title = useRef<HTMLHeadingElement>(null);
   useFullScreenLayer(onClose);
 
@@ -172,6 +174,31 @@ export function HowItWorks({ entry, onClose }: { entry?: EntryId | undefined; on
             ))}
           </ol>
         </div>
+
+        <h2>{HOW.deathTitle}</h2>
+        <section
+          className={at.id === 'at_death' ? 'card how-entry here' : 'card how-entry'}
+          aria-labelledby={headingId('at_death')}
+        >
+          <h3 id={headingId('at_death')} tabIndex={-1}>
+            {single ? HOW.deathLastTitleSingle : HOW.deathFirstTitle}
+          </h3>
+          {!single && (
+            <>
+              <ul>
+                {HOW.deathFirst.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+              <h3>{HOW.deathLastTitle}</h3>
+            </>
+          )}
+          <ul>
+            {HOW.deathLast.map((x) => (
+              <li key={x}>{fill(x)}</li>
+            ))}
+          </ul>
+        </section>
 
         <h2>{HOW.everyTitle}</h2>
         <p className="how-sub">{HOW.everySub}</p>

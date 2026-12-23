@@ -15,7 +15,7 @@ async function results(page: Page) {
 async function thereAndBack(page: Page) {
   await results(page);
   await page.getByRole('tab', { name: 'Estate' }).click();
-  const link = page.getByRole('button', { name: /^Why\? Tax and probate/ }).first();
+  const link = page.getByRole('button', { name: /^Tax at the last death/ }).first();
   await link.click();
   const how = page.getByRole('dialog', { name: 'How this works' });
   const heading = how.getByRole('heading', { name: /^Tax and probate/ });

@@ -48,6 +48,8 @@ describe('the shared mark', () => {
     const pay = s.getByLabelText('Gross yearly pay while working');
     expect(description(pay)).toBe('');
     expect(document.querySelectorAll('.field.shared svg.link-icon').length).toBeGreaterThan(0);
-    expect(document.querySelector('.shared-key')!.textContent).toBe(' Same in every scenario');
+    expect(document.querySelector('.shared-key')!.textContent).toContain(
+      'Purple boxes are the same in every scenario',
+    );
   });
 });

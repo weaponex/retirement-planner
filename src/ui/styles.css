@@ -178,32 +178,46 @@ p {
   font-size: var(--size-heading);
 }
 .household-names {
-  font-size: var(--size-body);
-  color: var(--label);
+  font-size: var(--size-title);
+  font-weight: 600;
 }
-/* The open scenario's name after the household's (G-SC6). */
-.scenario-dot {
-  color: var(--note);
-  margin: 0 -4px;
-}
-.scenario-control {
-  display: inline-flex;
+/* The scenario bar under the header (PH10, UX17). */
+.scenario-bar {
+  display: flex;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 24px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--scenario-bar);
+  border: 0;
+  border-bottom: 1px solid var(--scenario-bar-line);
+  cursor: pointer;
+}
+.scenario-bar-text {
+  flex: 1;
   min-width: 0;
+}
+.scenario-bar-text small {
+  margin-right: 10px;
+  font-size: var(--size-small);
+  color: var(--label);
 }
 .scenario-name-head {
-  font-size: var(--size-body);
-  color: var(--label);
-  min-width: 0;
-  max-width: 14em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--size-title);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--link-hover);
+  overflow-wrap: anywhere;
 }
-.scenario-button {
-  flex-shrink: 0;
+.scenario-bar-go {
   font-size: var(--size-body);
+  font-weight: 600;
+  color: var(--link);
   white-space: nowrap;
 }
 .scenario-create {
@@ -234,6 +248,15 @@ p {
 }
 .shared-key .link-icon {
   margin-left: 0;
+}
+main > .shared-key {
+  display: none;
+  padding: 12px 24px 0;
+  margin: 0;
+}
+main:has(.field.shared) > .shared-key {
+  display: flex;
+  gap: 6px;
 }
 .household-switch {
   margin-top: 4px;
@@ -1316,6 +1339,7 @@ input.switch:checked::after {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
+/* Name, amount, then its controls: the amounts sit on one line across the tiles (UX18). */
 .phase-card {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1323,6 +1347,31 @@ input.switch:checked::after {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.phase-card > .amount,
+.phase-card .with-unit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+/* The tile's name says what the amount is; the label is for screen readers. */
+.phase-card .field-label,
+.phase-card .field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.phase-card .field .message:empty {
+  display: none;
+}
+.phase-card .from-age {
+  flex-wrap: wrap;
+}
+.phase-card .from-age select {
+  width: 100%;
 }
 /* No outline on the Active tile (UX10): the amounts carry it. */
 .phase-card.active {
@@ -1334,9 +1383,13 @@ input.switch:checked::after {
   font-size: var(--size-figure);
   font-weight: 600;
   min-height: 44px;
+  min-width: 0;
+  max-width: 130px;
 }
-.phase-card .with-unit .unit {
-  font-size: var(--size-heading);
+.phase-card .with-unit .unit:first-child {
+  font-size: var(--size-figure);
+  font-weight: 600;
+  color: var(--ink);
 }
 .amount-input small {
   font-size: var(--size-body);
@@ -1399,11 +1452,109 @@ input.switch:checked::after {
   color: var(--label);
 }
 /* Results: Try a change (RA1–RA4) */
+.goals-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The goals and, attached under them, the sliders that move them (UX21). */
+.goal-set {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--tile-line);
+  border-radius: 16px;
+}
+.adjusters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.adjusters-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.adjusters-head h3 {
+  font-size: var(--size-title);
+  font-weight: 600;
+}
+.goal-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+.goal-marks li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--quiet);
+  color: var(--note);
+}
+.goal-marks .met {
+  background: var(--met-bg);
+  color: var(--met-ink);
+}
+.goal-marks .missed {
+  background: var(--missed-bg);
+  color: var(--missed-ink);
+}
 .adjuster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 16px 24px;
-  margin-top: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 16px 20px;
+}
+/* A folded part's line: the arrow, its name, what is in it, and Show or Hide. */
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fold-head .title {
+  font-size: var(--size-title);
+  font-weight: 600;
+}
+.fold-summary {
+  min-width: 0;
+  font-size: var(--size-small);
+  font-weight: 400;
+  color: var(--note);
+}
+.fold-head .open-label {
+  margin-left: auto;
+  color: var(--link);
+}
+.warnings-card {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.warnings-none {
+  font-weight: 600;
+  color: var(--good-ink);
+}
+.goal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: auto;
+  font-size: var(--size-small);
 }
 .adjuster {
   display: flex;
@@ -1413,20 +1564,26 @@ input.switch:checked::after {
 }
 .adjuster-head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
 }
 .adjuster-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 12px;
 }
 .adjuster-was {
   font-weight: 400;
   color: var(--note);
+}
+.adjuster-head .label {
+  min-height: 20px;
+  line-height: 20px;
+}
+.adjuster .info-toggle {
+  padding-block: 0;
+  min-height: 0;
+  line-height: 1;
 }
 .adjuster-head .num {
   font-weight: 600;
@@ -1460,7 +1617,7 @@ input.switch:checked::after {
   text-align: left;
   border: 1px solid var(--input-line);
   border-radius: 12px;
-  padding: 16px 96px 16px 16px;
+  padding: 16px;
   background: var(--card);
   display: flex;
   flex-direction: column;
@@ -1470,7 +1627,7 @@ input.switch:checked::after {
 }
 .strategy-card[aria-checked='true'] {
   border: 2px solid var(--ink);
-  padding: 15px 95px 15px 15px;
+  padding: 15px;
 }
 .strategy .learn {
   position: absolute;
@@ -1479,13 +1636,15 @@ input.switch:checked::after {
   font-size: var(--size-body);
 }
 .strategy-card .name {
+  padding-right: 88px;
   font-weight: 600;
   font-size: var(--size-title);
 }
 .strategy-card .desc {
   font-size: var(--size-small);
   color: var(--label);
-  min-height: 32px;
+  /* Three lines, so the figures line up across the cards (UX19). */
+  min-height: 54px;
 }
 .figure-big {
   font-weight: 600;
@@ -1616,7 +1775,7 @@ input.switch:checked::after {
 }
 .goal-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 16px;
 }
 /* The goal tiles (UX13, UX14): a blue tint, a blue top bar and navy numbers; red when missed. */
@@ -1894,7 +2053,8 @@ input.switch:checked::after {
   gap: 20px;
 }
 /* The sliders stay clear while the plan updates, so a drag never fades (RA1). */
-.updating > :not(.updating-label):not(.adjusters) {
+.updating > :not(.updating-label):not(.goals-section),
+.updating .goal-cards {
   opacity: 0.55;
 }
 .updating-label {
@@ -2098,6 +2258,12 @@ input.switch:checked::after {
   padding: 8px;
   font-size: var(--size-title);
 }
+.sidebar-version {
+  margin: auto 0 0;
+  padding: 10px;
+  font-size: var(--size-small);
+  color: var(--note);
+}
 .logo {
   flex: none;
   width: 30px;
@@ -2111,6 +2277,7 @@ input.switch:checked::after {
   .app-sidebar {
     position: sticky;
     top: 0;
+    box-sizing: border-box;
     height: 100vh;
     overflow-y: auto;
     display: flex;
@@ -2234,6 +2401,7 @@ input.switch:checked::after {
     display: contents;
   }
   .sidebar-brand,
+  .sidebar-version,
   .tab-icon {
     display: none;
   }
@@ -2944,54 +3112,15 @@ input.switch:checked::after {
   .scenario-bar {
     /* With the header, above the tabs. */
     order: -2;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
     min-height: 48px;
     padding: 8px 14px;
-    font: inherit;
-    text-align: left;
-    color: var(--ink);
-    background: var(--scenario-bar);
-    border: 0;
-    border-bottom: 1px solid var(--scenario-bar-line);
-    cursor: pointer;
-  }
-  .scenario-bar-text {
-    flex: 1;
-    min-width: 0;
   }
   .scenario-bar-text small {
     display: block;
-    font-size: var(--size-small);
-    color: var(--label);
-  }
-  .scenario-bar .scenario-name-head {
-    display: block;
-    max-width: none;
-    overflow: visible;
-    font-size: var(--size-title);
-    font-weight: 600;
-    line-height: 1.25;
-    color: var(--link-hover);
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .scenario-bar-go {
-    font-size: var(--size-body);
-    font-weight: 600;
-    color: var(--link);
-    white-space: nowrap;
-  }
-  main > .shared-key {
-    display: none;
-    padding: 12px 16px 0;
     margin: 0;
   }
-  main:has(.field.shared) > .shared-key {
-    display: flex;
-    gap: 6px;
+  .scenario-name-head {
+    display: block;
   }
   .header-crumb {
     flex: 1;
@@ -3345,8 +3474,7 @@ input.switch:checked::after {
 }
 
 /* PH7: charts, tables and folded notes */
-.phone-fold > summary,
-.chart-key > summary {
+.phone-fold > summary {
   color: var(--link);
   font-size: var(--size-body);
   cursor: pointer;
@@ -3354,8 +3482,7 @@ input.switch:checked::after {
   display: flex;
   align-items: center;
 }
-.phone-fold[open] > summary,
-.chart-key[open] > summary {
+.phone-fold[open] > summary {
   margin-bottom: 6px;
 }
 @media (max-width: 760px) {
@@ -4445,4 +4572,31 @@ input.switch:checked::after {
 /* "Why?" beside another link reads as its own link (HW6). */
 .link + .why-link {
   margin-left: 8px;
+}
+
+@media (max-width: 760px) {
+  /* The goals stand on their own; the sliders are a card under them (UX21). */
+  .goal-set {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .adjusters {
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .phase-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phase-card {
+    padding: 12px;
+  }
+  .strategy-card .desc {
+    min-height: 0;
+  }
+  .strategy-card .name {
+    padding-right: 0;
+  }
 }

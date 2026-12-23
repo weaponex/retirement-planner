@@ -1,14 +1,14 @@
-// Spending (design: Screens, Spending tab; mockup Spending): the total of
-// every stage's spending, living costs and asset costs together; monthly
-// after-tax spending by category or as one total; and the stages from before
-// retirement to the later years; and care at the end of life (Stage C).
+// Spending (design: Screens, Spending tab; UX18): monthly after-tax spending by
+// category or as one total, and the stages from before retirement to the later
+// years; the total of every stage's spending, living costs and asset costs
+// together; and care at the end of life (Stage C).
 import { useState } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { CATEGORY_GROUPS } from '../../state/categories';
 import type { PlanDraft } from '../../state/draft';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
-import { RuleValue, Section, Strip, useSpouseName } from '../common';
+import { RuleValue, Strip, useSpouseName } from '../common';
 import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { InfoNote } from '../inputs/Field';
@@ -312,6 +312,10 @@ function PhaseCard({ i, sp }: { i: 0 | 1; sp: Spending }) {
   return (
     <div className="phase-card" data-path={`spending.phases.${i}.fromYear`}>
       <span style={{ fontWeight: 600 }}>{label}</span>
+      <span className="amount num">
+        {money(monthly)}
+        <small> /mo</small>
+      </span>
       <PhaseAgePicker i={i} label={label} />
       <label className="note" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {keep === 100 ? 'Same as active years' : `${keep}% of active years`}
@@ -330,10 +334,6 @@ function PhaseCard({ i, sp }: { i: 0 | 1; sp: Spending }) {
           <span>100%</span>
         </span>
       </label>
-      <span className="amount num">
-        {money(monthly)}
-        <small> /mo</small>
-      </span>
     </div>
   );
 }
@@ -345,8 +345,6 @@ export function SpendingTab() {
   const active = activeMonthly(sp);
   return (
     <div className="content">
-      <StageTiles />
-      <TotalSpending />
       <section className="card" data-path="spending.active">
         <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
           <div style={{ flex: '999 1 320px' }}>
@@ -421,6 +419,7 @@ export function SpendingTab() {
           Spending grows with inflation of <RuleValue ruleKey="market.inflation" /> a year
         </Strip>
       </section>
+      <TotalSpending />
       <CareSection />
     </div>
   );
@@ -455,11 +454,12 @@ function WorkingCard() {
   return (
     <div className="phase-card" data-path="spending.workingMonthlyToday">
       <span style={{ fontWeight: 600 }}>Before retirement</span>
-      <span className="note">{until}</span>
       <CurrencyInput
         path="spending.workingMonthlyToday"
         label="Living costs while working (monthly)"
+        suffix="/mo"
       />
+      <span className="note">{until}</span>
     </div>
   );
 }
@@ -556,10 +556,11 @@ const cell = (v: number | undefined) => (v === undefined || v < 0.5 ? '—' : mo
 
 /**
  * Total spending (design: Spending tab): every stage's living costs and the
- * asset costs entered on the Assets tab, added up. Read-only; closed at first,
- * with each stage's total on its header line.
+ * asset costs entered on the Assets tab, added up. Read-only: a tile for each
+ * stage's total, with the table behind "Show the breakdown" (UX18).
  */
 function TotalSpending() {
+  const [open, setOpen] = useState(false);
   const draft = usePlan((s) => s.inputs);
   const setView = usePlan((s) => s.setView);
   const stages = stageTotals(draft);
@@ -567,143 +568,154 @@ function TotalSpending() {
     stages.some((st) => (st.assets[a.id]?.length ?? 0) > 0),
   );
   const byCategory = draft.spending.mode === 'by_category';
-  const active = stages.find((st) => st.id === 'active')!;
   const spans = stageSpans(draft, stages);
-  // The tiles above show each stage's total; the line says what is in them.
-  const summary =
-    active.assetTotal > 0
-      ? [
-          `Active years: living ${money(active.living)} + home and assets ${money(active.assetTotal)}`,
-        ]
-      : ['Living costs in each stage, a month and a year'];
   const head = (name: string) => (
     <th scope="row" className="spend-sub">
       {name}
     </th>
   );
   return (
-    <Section title="Total spending" summary={summary}>
-      <div className="scroll-x">
-        <table className="table spend-total" aria-label="Monthly spending in each stage">
-          <thead>
-            <tr>
-              <td />
-              {stages.map((st, k) => (
-                <th key={st.id} scope="col" className="num">
-                  {st.name}
-                  {spans[k]!.years && <div className="note">{spans[k]!.years}</div>}
-                  {(st.detail ?? spans[k]!.ages) && (
-                    <div className="note">{st.detail ?? spans[k]!.ages}</div>
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="spend-head">
-              <th scope="row">Living costs</th>
-              {stages.map((st) => (
-                <td key={st.id} className="num">
-                  {cell(st.living)}
-                </td>
-              ))}
-            </tr>
-            {byCategory &&
-              CATEGORY_GROUPS.map((g) => (
-                <tr key={g.id}>
-                  {head(g.name)}
+    <section className="card" aria-labelledby="total-spending-h">
+      <div>
+        <h2 id="total-spending-h" className="card-title">
+          Total spending
+        </h2>
+        <p className="card-sub">
+          Living costs plus the costs of your home and other assets, a month in today’s dollars.
+        </p>
+      </div>
+      <StageTiles />
+      <p>
+        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Hide the breakdown' : 'Show the breakdown'}{' '}
+          <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+        </button>
+      </p>
+      {open && (
+        <>
+          <div className="scroll-x">
+            <table className="table spend-total" aria-label="Monthly spending in each stage">
+              <thead>
+                <tr>
+                  <td />
+                  {stages.map((st, k) => (
+                    <th key={st.id} scope="col" className="num">
+                      {st.name}
+                      {spans[k]!.years && <div className="note">{spans[k]!.years}</div>}
+                      {(st.detail ?? spans[k]!.ages) && (
+                        <div className="note">{st.detail ?? spans[k]!.ages}</div>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="spend-head">
+                  <th scope="row">Living costs</th>
                   {stages.map((st) => (
                     <td key={st.id} className="num">
-                      {cell(st.groups[g.id])}
+                      {cell(st.living)}
                     </td>
                   ))}
                 </tr>
-              ))}
-            {assets.map((a) => {
-              const labels = [
-                ...new Set(stages.flatMap((st) => (st.assets[a.id] ?? []).map((x) => x.label))),
-              ];
-              return [
-                <tr key={a.id} className="spend-head">
-                  <th scope="row">
-                    {a.name || a.id}{' '}
-                    <button
-                      type="button"
-                      className="link"
-                      aria-label={`Edit ${a.name || a.id} on the Assets tab`}
-                      onClick={() => setView('assets', `ownedAssets.${a.id}`)}
-                    >
-                      Edit on Assets
-                    </button>
-                  </th>
-                  {stages.map((st) => (
-                    <td key={st.id} className="num">
-                      {cell((st.assets[a.id] ?? []).reduce((t, x) => t + x.monthly, 0))}
-                    </td>
+                {byCategory &&
+                  CATEGORY_GROUPS.map((g) => (
+                    <tr key={g.id}>
+                      {head(g.name)}
+                      {stages.map((st) => (
+                        <td key={st.id} className="num">
+                          {cell(st.groups[g.id])}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>,
-                ...labels.map((label) => (
-                  <tr key={`${a.id}-${label}`}>
-                    {head(label)}
+                {assets.map((a) => {
+                  const labels = [
+                    ...new Set(stages.flatMap((st) => (st.assets[a.id] ?? []).map((x) => x.label))),
+                  ];
+                  return [
+                    <tr key={a.id} className="spend-head">
+                      <th scope="row">
+                        {a.name || a.id}{' '}
+                        <button
+                          type="button"
+                          className="link"
+                          aria-label={`Edit ${a.name || a.id} on the Assets tab`}
+                          onClick={() => setView('assets', `ownedAssets.${a.id}`)}
+                        >
+                          Edit on Assets
+                        </button>
+                      </th>
+                      {stages.map((st) => (
+                        <td key={st.id} className="num">
+                          {cell((st.assets[a.id] ?? []).reduce((t, x) => t + x.monthly, 0))}
+                        </td>
+                      ))}
+                    </tr>,
+                    ...labels.map((label) => (
+                      <tr key={`${a.id}-${label}`}>
+                        {head(label)}
+                        {stages.map((st) => (
+                          <td key={st.id} className="num">
+                            {cell(st.assets[a.id]?.find((x) => x.label === label)?.monthly)}
+                          </td>
+                        ))}
+                      </tr>
+                    )),
+                  ];
+                })}
+                {stages.some((st) => st.care > 0) && (
+                  <tr className="spend-head">
+                    <th scope="row">Long-term care</th>
                     {stages.map((st) => (
                       <td key={st.id} className="num">
-                        {cell(st.assets[a.id]?.find((x) => x.label === label)?.monthly)}
+                        {cell(st.care)}
                       </td>
                     ))}
                   </tr>
-                )),
-              ];
-            })}
-            {stages.some((st) => st.care > 0) && (
-              <tr className="spend-head">
-                <th scope="row">Long-term care</th>
-                {stages.map((st) => (
-                  <td key={st.id} className="num">
-                    {cell(st.care)}
-                  </td>
-                ))}
-              </tr>
-            )}
-            <tr className="spend-total-row">
-              <th scope="row">Total a month</th>
-              {stages.map((st) => (
-                <td key={st.id} className="num">
-                  {money(st.total)}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row">Total a year</th>
-              {stages.map((st) => (
-                <td key={st.id} className="num">
-                  {money(st.total * MONTHS)}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {assets.length > 0 && (
-        <p className="note">
-          Asset costs come from the Assets tab, for what is held when each stage starts.{' '}
-          <InfoNote about="asset costs">
-            A mortgage payment stops when the mortgage is paid off and doesn’t rise with inflation,
-            so it is worth a little less each year. HELOC interest is on what is owed today. Each
-            year’s exact amounts are in the Retirement income breakdown.
-          </InfoNote>
-        </p>
+                )}
+                <tr className="spend-total-row">
+                  <th scope="row">Total a month</th>
+                  {stages.map((st) => (
+                    <td key={st.id} className="num">
+                      {money(st.total)}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">Total a year</th>
+                  {stages.map((st) => (
+                    <td key={st.id} className="num">
+                      {money(st.total * MONTHS)}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {assets.length > 0 && (
+            <p className="note">
+              Asset costs come from the Assets tab, for what is held when each stage starts.{' '}
+              <InfoNote about="asset costs">
+                A mortgage payment stops when the mortgage is paid off and doesn’t rise with
+                inflation, so it is worth a little less each year. HELOC interest is on what is owed
+                today. Each year’s exact amounts are in the Retirement income breakdown.
+              </InfoNote>
+            </p>
+          )}
+          <AssetCostsLine />
+          {stages.some((st) => st.id.startsWith('care-')) && (
+            <p className="note">
+              <InfoNote about="the Care column" text="About the Care column">
+                {draft.spouses.length > 1
+                  ? 'A Care column starts each time who is in care changes. It has living costs at the survivor share while one of you is at home (none when nobody is), what is still held then, and the care cost of everyone in care, so the cost doubles while you are both in care.'
+                  : 'Care has no living costs, only what is still held then and the care cost.'}
+              </InfoNote>
+            </p>
+          )}
+        </>
       )}
-      <AssetCostsLine />
-      {stages.some((st) => st.id.startsWith('care-')) && (
-        <p className="note">
-          <InfoNote about="the Care column" text="About the Care column">
-            {draft.spouses.length > 1
-              ? 'A Care column starts each time who is in care changes. It has living costs at the survivor share while one of you is at home (none when nobody is), what is still held then, and the care cost of everyone in care, so the cost doubles while you are both in care.'
-              : 'Care has no living costs, only what is still held then and the care cost.'}
-          </InfoNote>
-        </p>
-      )}
-    </Section>
+    </section>
   );
 }
 
@@ -784,7 +796,7 @@ function StageTiles() {
   const stages = stageTotals(draft).filter((st) => !st.id.startsWith('care-'));
   const spans = stageSpans(draft, stages);
   return (
-    <section className="stage-tiles" aria-label="Spending in each stage">
+    <div className="stage-tiles" role="group" aria-label="Spending in each stage">
       {stages.map((st, k) => (
         <div key={st.id} className={st.id === 'working' ? 'stage-tile plain' : 'stage-tile'}>
           <span className="stage-tile-name">{st.name}</span>
@@ -795,6 +807,6 @@ function StageTiles() {
           <span className="note">{spans[k]!.years || 'Years not set yet'}</span>
         </div>
       ))}
-    </section>
+    </div>
   );
 }

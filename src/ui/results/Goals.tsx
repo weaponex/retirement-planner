@@ -1,5 +1,6 @@
 // The three goal cards (design file 47; mockup Results; Goal 3, WI7). The
 // summary row that sat under them was removed on 2026-12-15 (RA8).
+import type { ReactNode } from 'react';
 import type { Result } from '../../engine/types';
 import { money, moneyShort } from '../../state/format';
 import { fieldLabel } from '../../state/labels';
@@ -9,8 +10,8 @@ import { useSpouseName } from '../common';
 import { DollarsChoice, type Dollars } from './DollarsChoice';
 import { LINKS } from '../content/howItWorks';
 import { WhyLink } from '../howItWorks/WhyLink';
-import { InfoNote } from '../inputs/Field';
-import { stressTestsOnly, type TestId, WhatIfGoal, whatIfFailures } from './WhatIf';
+import { goalStatuses } from './goalStatus';
+import { type TestId, WhatIfGoal } from './WhatIf';
 import { leftOutProperty } from './leftOut';
 
 const THOUSAND = 1000;
@@ -77,11 +78,6 @@ export function SpendingGoal({ result }: { result: Result }) {
           </>
         )}
       </p>
-      {eventCauses.length > 0 && (
-        <p className="note">
-          Under these assumptions, short years come from: {eventCauses.join(', ')}.
-        </p>
-      )}
       <div
         className="year-strip"
         role="img"
@@ -95,15 +91,16 @@ export function SpendingGoal({ result }: { result: Result }) {
         <span>{years[0]}</span>
         <span>{years.at(-1)}</span>
       </div>
-      <p className="note">
-        <InfoNote about="this goal" text="Assumptions">
-          Assuming deaths at the target ages and the same return every year. Real markets go up and
-          down, and many sequences of returns would leave you with less than this.
-        </InfoNote>{' '}
+      {eventCauses.length > 0 && (
+        <p className="note">
+          Under these assumptions, short years come from: {eventCauses.join(', ')}.
+        </p>
+      )}
+      <p className="goal-links">
         <button type="button" className="link" onClick={() => setView('spending')}>
           Change spending
-        </button>{' '}
-        <WhyLink to={LINKS.goals.spending} />
+        </button>
+        <WhyLink to={LINKS.goals.spending} named />
       </p>
     </article>
   );
@@ -147,14 +144,6 @@ export function LegacyGoal({
       </p>
       <p className="goal-stat num">{estateMoney(g.afterTaxLegacyToday)}</p>
       <p>{noGoal ? 'No legacy goal set' : `Goal ${money(g.goalToday)}`}</p>
-      {setDollars && (
-        <DollarsChoice
-          legend="Show the legacy in"
-          year={result.estate.year}
-          value={dollars}
-          onChange={setDollars}
-        />
-      )}
       <div
         className="legacy-bar"
         role="img"
@@ -182,14 +171,19 @@ export function LegacyGoal({
           style={{ right: 0 }}
         >{`$${Math.round(g.afterTaxLegacyToday / THOUSAND).toLocaleString('en-CA')}k`}</span>
       </div>
-      <p className="note">
-        {dollars === 'today'
-          ? 'After final-return tax and probate.'
-          : `In ${result.estate.year} dollars, after final-return tax and probate.`}{' '}
+      {setDollars && (
+        <DollarsChoice
+          legend="Show the legacy in"
+          year={result.estate.year}
+          value={dollars}
+          onChange={setDollars}
+        />
+      )}
+      <p className="goal-links">
         <button type="button" className="link" onClick={() => setView('estate')}>
           Change goal
-        </button>{' '}
-        <WhyLink to={LINKS.goals.legacy} />
+        </button>
+        <WhyLink to={LINKS.goals.legacy} named />
       </p>
     </article>
   );
@@ -201,18 +195,13 @@ export function LegacyGoal({
  */
 export function Verdict({ result }: { result: Result }) {
   const stressTests = usePlan((s) => s.stressTests);
-  const goalToday = result.goals.legacy.goalToday;
-  const runs = stressTests ? stressTestsOnly(stressTests) : undefined;
-  const missed = [
-    !result.goals.spending.met,
-    result.goals.legacy.status === 'missed',
-    runs !== undefined && runs.some((o) => whatIfFailures(o, goalToday).length > 0),
-  ].filter(Boolean).length;
+  const goals = goalStatuses(result, stressTests);
+  const missed = goals.filter((g) => g.met === false).length;
   return (
     <h1 className={missed === 0 ? 'verdict' : 'verdict missed'}>
       {missed === 0
         ? 'Under these assumptions, the plan holds up'
-        : `Under these assumptions, the plan falls short on ${missed} of 3 goals`}
+        : `Under these assumptions, the plan falls short on ${missed} of ${goals.length} goals`}
     </h1>
   );
 }
@@ -222,24 +211,27 @@ export function Goals({
   onShowWhatIf,
   dollars,
   setDollars,
+  children,
 }: {
   result: Result;
+  /** The sliders, attached under the cards (UX21). */
+  children?: ReactNode;
   onShowWhatIf: (test: TestId) => void;
   dollars?: Dollars | undefined;
   setDollars?: ((d: Dollars) => void) | undefined;
 }) {
   return (
-    <section
-      aria-labelledby="goals-h"
-      style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-    >
+    <section aria-labelledby="goals-h" className="goals-section">
       <h2 id="goals-h" className="card-title">
         Your goals
       </h2>
-      <div className="goal-cards">
-        <SpendingGoal result={result} />
-        <LegacyGoal result={result} dollars={dollars} setDollars={setDollars} />
-        <WhatIfGoal goalToday={result.goals.legacy.goalToday} onShow={onShowWhatIf} />
+      <div className="goal-set">
+        <div className="goal-cards">
+          <SpendingGoal result={result} />
+          <LegacyGoal result={result} dollars={dollars} setDollars={setDollars} />
+          <WhatIfGoal goalToday={result.goals.legacy.goalToday} onShow={onShowWhatIf} />
+        </div>
+        {children}
       </div>
     </section>
   );

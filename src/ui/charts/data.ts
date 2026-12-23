@@ -214,14 +214,22 @@ export function firstDeathYear(rows: YearRow[]): number | undefined {
  * The income charts' markers: the survivor year, and one per year with future plans
  * (Stage EV, G-EV10): "event", or "3 events" for several. Premiums never get one.
  */
-export function chartMarkers(rows: YearRow[]): { year: number; label: string }[] {
+export interface ChartMarker {
+  year: number;
+  label: string;
+  /** The future plan's name, when one happened that year (UX19). */
+  plan?: string | undefined;
+}
+
+export function chartMarkers(rows: YearRow[], nameOf?: (id: string) => string): ChartMarker[] {
   const death = firstDeathYear(rows);
-  const out = death ? [{ year: death, label: 'survivor' }] : [];
+  const out: ChartMarker[] = death ? [{ year: death, label: 'survivor' }] : [];
   for (const r of rows) {
     const e = r.events;
     const n = e.happenedIds.length + e.leftOutIds.length + e.leftOutAssetIds.length;
     if (n === 0 || r.year === death) continue;
-    out.push({ year: r.year, label: n === 1 ? 'event' : `${n} events` });
+    const only = e.happenedIds.length === 1 ? nameOf?.(e.happenedIds[0]!) : undefined;
+    out.push({ year: r.year, label: n === 1 ? 'event' : `${n} events`, plan: only });
   }
   return out;
 }
@@ -352,4 +360,43 @@ export function drawdownRows(
     }
     return { year: r.year, groups };
   });
+}
+
+/** Every one-off amount in a year: sales, purchases and future plans (UX19). */
+export const oneOffs = (r: IncomeRow) => r.sales + r.purchases + r.eventCosts + r.eventIn;
+
+/** The height a year needs: its stack and what it fell short, or everything it has to pay. */
+export const yearHeight = (r: IncomeRow, stack: number) => Math.max(stack + r.shortfall, toPay(r));
+
+/** A one-off year this much above every ordinary year is cut at the top of the chart. */
+const SPIKE = 1.1;
+
+/**
+ * The height the income chart is drawn for (UX19): the tallest year, leaving
+ * out a year with a sale, a purchase or a future plan that stands well above
+ * every other year. Such a year is cut at the top and labelled with its amounts.
+ */
+export function usualHeight(rows: IncomeRow[], stack: (r: IncomeRow) => number): number {
+  const all = rows.map((r) => ({ h: yearHeight(r, stack(r)), once: oneOffs(r) > 0.5 }));
+  const ordinary = Math.max(0, ...all.filter((x) => !x.once).map((x) => x.h));
+  const kept = ordinary > 0 ? all.filter((x) => !x.once || x.h <= ordinary * SPIKE) : all;
+  return Math.max(0, ...kept.map((x) => x.h));
+}
+
+/** "$600k", or "$1.25M" from a million. */
+const short = (v: number) =>
+  v >= 1_000_000
+    ? `$${Number((v / 1_000_000).toFixed(2))}M`
+    : `$${Math.round(v / 1000).toLocaleString('en-CA')}k`;
+
+/** A one-off year's amounts in words: "sold $870k, bought $640k". `plan`: the future plan's name. */
+export function oneOffText(r: IncomeRow, plan = 'future plans'): string {
+  return [
+    r.sales > 500 && `sold ${short(r.sales)}`,
+    r.purchases > 500 && `bought ${short(r.purchases)}`,
+    r.eventIn > 500 && `${plan} ${short(r.eventIn)}${r.eventCosts > 500 ? ' in' : ''}`,
+    r.eventCosts > 500 && `${plan} ${short(r.eventCosts)}${r.eventIn > 500 ? ' out' : ''}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
 }

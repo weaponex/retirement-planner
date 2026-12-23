@@ -56,5 +56,5 @@ test('a widowed person plans alone', async ({ page }) => {
   await tab(page, 'Estate');
   await expect(page.getByRole('heading', { name: 'What you leave behind' })).toBeVisible();
   await expect(page.getByText('When one of you dies')).toHaveCount(0);
-  await expect(page.getByText(/Measured after your death/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^How tax, benefits and probate/ })).toBeVisible();
 });

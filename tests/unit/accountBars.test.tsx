@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
-// Sales as markers on the income chart (A15), the chosen year's account bars
+// One-off years named above the income chart (UX19), the chosen year's account bars
 // with Play and Pause (A16), and where the money went, with the breakdown that
 // balances (A18).
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountBars, axisTicks, PLAY_STEP_MS } from '../../src/ui/charts/AccountBars';
+import { usualHeight } from '../../src/ui/charts/data';
 import type { BalanceGroup, Drawdown, DrawdownRow, IncomeRow } from '../../src/ui/charts/data';
-import { gross, IncomeChart, IncomeLegend } from '../../src/ui/charts/IncomeChart';
+import { gross, IncomeChart } from '../../src/ui/charts/IncomeChart';
 import { Breakdown, OUT_LINES, planLines } from '../../src/ui/charts/IncomeView';
 
 function income(year: number, extra: Partial<IncomeRow> = {}): IncomeRow {
@@ -53,16 +54,28 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('IncomeChart sales (A15)', () => {
-  it('leaves a sale out of the stack and marks its year with a label', () => {
+describe('IncomeChart one-off years (A15, UX19)', () => {
+  it('leaves a sale out of the stack and says what happened above its year', () => {
     expect(gross(incomeRows[1]!)).toBe(70_000);
     const { container } = render(<IncomeChart rows={incomeRows} label="Income" />);
-    const marks = container.querySelectorAll('[data-sale]');
+    const marks = container.querySelectorAll('[data-one-off]');
     expect(marks).toHaveLength(1);
-    expect(marks[0]!.getAttribute('data-sale')).toBe('2027');
-    expect(marks[0]!.textContent).toBe('Sale $600k');
+    expect(marks[0]!.getAttribute('data-one-off')).toBe('2027');
+    expect(marks[0]!.textContent).toBe('2027: sold $600k');
     // The scale fits the yearly money, not the sale: the top gridline is $70k.
     expect(container.textContent).toContain('$70k');
+  });
+
+  it('keeps the usual years’ scale when a purchase towers over them, and marks it cut off', () => {
+    const bought = income(2028, { sales: 870_000, purchases: 640_000 });
+    const rows = [income(2026), income(2027), bought, income(2029)];
+    expect(usualHeight(rows, gross)).toBeLessThan(80_000);
+    const { container } = render(<IncomeChart rows={rows} label="Income" />);
+    const mark = container.querySelector('[data-one-off="2028"]')!;
+    expect(mark.textContent).toContain('2028: sold $870k, bought $640k');
+    expect(mark.querySelector('[data-cut]') ?? mark.closest('[data-cut]')).not.toBeNull();
+    // With nothing but one-off years there is no usual height: the tallest is the scale.
+    expect(usualHeight([bought], gross)).toBeGreaterThan(600_000);
   });
 });
 
@@ -117,8 +130,6 @@ describe('where the money went (A18)', () => {
     const { container } = render(<IncomeChart rows={[borrowed, borrowed]} label="Income" />);
     expect(container.querySelector('[data-property-loan]')).not.toBeNull();
     expect(container.querySelector('[data-shortfall]')).toBeNull();
-    render(<IncomeLegend rows={[borrowed]} />);
-    expect(screen.getByText('Borrowed against property')).toBeTruthy();
     cleanup();
     render(<Breakdown row={borrowed} ages="80 / 78" />);
     const table = screen.getByRole('table', { name: '2030 breakdown' });
@@ -251,22 +262,6 @@ describe('AccountBars (A16)', () => {
     render(<Harness />);
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     spy.mockRestore();
-  });
-});
-
-describe('the income legend', () => {
-  it('names only the sources with money, and a DB pension as such', () => {
-    const { container } = render(<IncomeLegend rows={[income(2026), income(2027)]} />);
-    const text = container.textContent ?? '';
-    expect(text).toContain('RRSP / RRIF / LIF');
-    expect(text).toContain('Rent');
-    expect(text).not.toContain('Workplace pension');
-    expect(text).not.toContain('TFSA');
-    expect(text).not.toContain('Sale of an asset');
-    cleanup();
-    const withDb = render(<IncomeLegend rows={[income(2026, { db: 9_000, sales: 1_000 })]} />);
-    expect(withDb.container.textContent).toContain('Workplace pension (DB)');
-    expect(withDb.container.textContent).toContain('Sale of an asset');
   });
 });
 

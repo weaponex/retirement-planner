@@ -169,11 +169,14 @@ describe('the "Why?" links (HW6)', () => {
     act(() => void vi.advanceTimersByTime(1000));
     return app;
   };
-  const why = (scope: HTMLElement) => within(scope).getAllByRole('button', { name: /^Why\? / })[0]!;
+  const why = (scope: HTMLElement) => scope.querySelector<HTMLElement>('.why-link')!;
   const title = (id: string) => ENTRIES.find((e) => e.id === id)!.title;
   /** Follows a link: the page opens with that entry marked and its heading focused. */
   const follow = (link: HTMLElement, id: string) => {
-    expect(link.getAttribute('aria-label')).toBe(`Why? ${title(id)}`);
+    // "Why?", or the topic's own name (UX21); the label says both what shows and the entry.
+    const label = link.getAttribute('aria-label')!;
+    expect(label.startsWith(link.textContent!)).toBe(true);
+    expect(label.endsWith(title(id))).toBe(true);
     fireEvent.click(link);
     expect(document.activeElement).toBe(page().getByRole('heading', { name: title(id) }));
     expect(document.querySelector('.how-entry.here')!.textContent).toContain(title(id));
@@ -196,6 +199,11 @@ describe('the "Why?" links (HW6)', () => {
   it('open the entry from each goal and from a stress test', () => {
     results();
     const goals = [...document.querySelectorAll<HTMLElement>('.goal-card')];
+    expect(goals.map((g) => why(g).textContent)).toEqual([
+      'If savings run out',
+      'Tax at the last death',
+      'Why?',
+    ]);
     follow(why(goals[0]!), 'borrowing_covers');
     follow(why(goals[1]!), 'tax_at_death');
     follow(why(goals[2]!), 'harsh_tests');
@@ -211,10 +219,12 @@ describe('the "Why?" links (HW6)', () => {
     const { store } = results();
     const warnings = store.getState().result!.warnings;
     expect(warnings.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /^Warnings/ }));
     for (const w of warnings) {
       const item = document.querySelector<HTMLElement>(`[data-warning="${w.id}"]`)!;
       const to = LINKS.warnings[w.code];
-      const link = within(item).queryByRole('button', { name: /^Why\? / });
+      const link = item.querySelector<HTMLElement>('.why-link');
+      if (link) expect(link.textContent).not.toBe('Why?');
       if (to === 'none') expect(link).toBeNull();
       else follow(link!, to);
     }
@@ -241,6 +251,34 @@ describe('the "Why?" links (HW6)', () => {
     results(home(50_000));
     fireEvent.click(screen.getByRole('tab', { name: 'Estate' }));
     follow(why(screen.getByRole('tabpanel')), 'invest_loan_kept');
+  });
+});
+
+describe('what happens at a death (UX20)', () => {
+  const openFromEstate = (plan: PlanDraft) => {
+    const app = renderApp(plan);
+    act(() => app.store.getState().setView('estate'));
+    fireEvent.click(screen.getByRole('button', { name: /^How tax, benefits and probate work/ }));
+  };
+
+  it('opens from Estate at its own part, with the probate rule from the config', () => {
+    openFromEstate(completePlan());
+    expect(document.activeElement!.textContent).toBe(HOW.deathFirstTitle);
+    const part = document.querySelector('.how-entry.here')!.textContent!;
+    expect(part).toContain(HOW.deathLastTitle);
+    expect(part).toMatch(/Ontario probate is [\d.]+% of the estate’s value above \$[\d,]+\./);
+    expect(part).not.toMatch(/[{}]/);
+  });
+
+  it('has only "At your death" for one person', () => {
+    const d = completePlan();
+    openFromEstate({
+      ...d,
+      spouses: [d.spouses[0]!],
+      accounts: d.accounts.filter((a) => a.owner === 0),
+    });
+    expect(document.activeElement!.textContent).toBe(HOW.deathLastTitleSingle);
+    expect(page().queryByText(HOW.deathFirstTitle)).toBeNull();
   });
 });
 

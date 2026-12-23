@@ -7,7 +7,7 @@ import { shortYearCause, shortYearText } from '../results/shortYear';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
-import { tabFor } from '../../state/labels';
+import { fieldLabel, tabFor } from '../../state/labels';
 import { usePlan } from '../../state/react';
 import { useSpouseName } from '../common';
 import {
@@ -149,7 +149,8 @@ function Charts({
   const k = dollars === 'future' ? result.estate.toFuture : 1;
   const death = firstDeathYear(result.plan.rows);
   const incomeTop = useIncomeTop(result);
-  const accounts = usePlan((s) => s.inputs.accounts);
+  const inputs = usePlan((s) => s.inputs);
+  const accounts = inputs.accounts;
   const pensionIds = useMemo(
     () => new Set(accounts.filter((a) => a.dcPension).map((a) => a.id)),
     [accounts],
@@ -196,7 +197,7 @@ function Charts({
     { label: 'Not covered', value: (r: IncomeRow) => money(r.shortfall) },
   ];
   return (
-    <section className="card" aria-label="Charts">
+    <section className="card" aria-label="Charts" data-path="results.estateChart">
       <div className="row" style={{ gap: 12 }}>
         <h2 className="card-title">Charts</h2>
         <span className="note">
@@ -215,6 +216,7 @@ function Charts({
               type="button"
               role="tab"
               aria-selected={chart === c.id}
+              data-focus={chart === c.id ? '' : undefined}
               onClick={() => setChart(c.id)}
             >
               {single && c.id === 'tax' ? 'Tax' : c.label}
@@ -283,7 +285,9 @@ function Charts({
                 year={incomeAt ? shown : undefined}
                 onYear={setYear}
                 max={incomeTop}
-                markers={chartMarkers(result.plan.rows)}
+                markers={chartMarkers(result.plan.rows, (id) =>
+                  fieldLabel(`futureEvents.${id}`, inputs),
+                )}
                 label={`Yearly money by source under ${STRATEGIES[strategyId].title}`}
                 ages={ages}
                 sliderId="income-year"
@@ -389,7 +393,9 @@ function Charts({
 function ResultsBody({ result, assumptions }: { result: Result; assumptions: string }) {
   const banner = useShortfallBanner(result);
   const openHow = useOpenHow();
-  const [chart, setChart] = useState<ChartId>('balances');
+  // "See how it adds up" on the Estate tab opens the Estate chart (UX20).
+  const toEstate = usePlan((s) => s.focus === 'results.estateChart');
+  const [chart, setChart] = useState<ChartId>(toEstate ? 'estate' : 'balances');
   // One dollars choice for Goal 2 and the Estate chart (RA11).
   const [dollars, setDollars] = useState<Dollars>('today');
   // Goal 3's link opens the first failing stress test's tab, else the first (WI8, WI11).
@@ -410,19 +416,15 @@ function ResultsBody({ result, assumptions }: { result: Result; assumptions: str
           </button>
         </p>
         {banner && <div className="banner-bad">{banner}</div>}
-        <Goals
-          result={result}
-          onShowWhatIf={showWhatIf}
-          dollars={dollars}
-          setDollars={setDollars}
-        />
+        <Goals result={result} onShowWhatIf={showWhatIf} dollars={dollars} setDollars={setDollars}>
+          {/* Switching scenarios drops unapplied slider moves (SC10). */}
+          <Adjusters key={openId} result={result} />
+        </Goals>
+        <WarningsList />
       </UpdatingState>
       {/* Outside both fades: the comparison doesn't fade while the open scenario updates (SC8). */}
       {many && <CompareScenarios />}
       <UpdatingState>
-        {/* Switching scenarios drops unapplied slider moves (SC10). */}
-        <Adjusters key={openId} result={result} />
-        <WarningsList />
         <Charts
           result={result}
           chart={chart}

@@ -54,6 +54,7 @@ describe('Compare scenarios', () => {
       .getAllByRole('row')
       .map((r) => r.querySelector('th')!.textContent);
     expect(rows.slice(1)).toEqual([
+      'Retirement age',
       'Spending covered',
       'After-tax legacy',
       'Stress tests',
@@ -61,6 +62,14 @@ describe('Compare scenarios', () => {
       'Non-home spending, active years',
     ]);
     expect(table.textContent).toMatch(/of 3/);
+    // The ages come from the inputs; "What differs" starts folded (UX21).
+    const ages = within(table).getByRole('row', { name: /^Retirement age/ });
+    expect(ages.textContent).toMatch(/Alex .+ · Sam /);
+    expect(ages.textContent).not.toContain('Best');
+    const fold = screen.getByRole('button', { name: /What differs/, expanded: false });
+    expect(fold.textContent).toContain('1 difference');
+    expect(screen.queryByRole('table', { name: /^What differs/ })).toBeNull();
+    fireEvent.click(fold);
     const differs = screen.getByRole('table', { name: 'What differs: Retirement income' });
     expect(differs.textContent).toContain('CPP start age, Alex');
     expect(table.textContent).not.toContain('Incomplete');
@@ -89,19 +98,22 @@ describe('Compare scenarios', () => {
   });
 });
 
-describe('Create Scenario and Manage Scenarios (SC17)', () => {
+/** The bar under the header, on every size (UX17). */
+const scenarioBar = () => document.querySelector<HTMLElement>('button.scenario-bar')!;
+
+describe('the scenario bar and Manage Scenarios (SC17, UX17)', () => {
   it('shows no scenario control, Settings or Export on the landing page', () => {
     renderApp();
     expect(screen.getByRole('button', { name: 'Sample' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Create Scenario|Manage Scenarios/ })).toBeNull();
+    expect(document.querySelector('.scenario-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
   });
 
-  it('offers Create Scenario with no scenario yet, and asks only for a name', () => {
+  it('asks to name the scenario when none has a name, and asks only for a name', () => {
     const { store } = renderApp(completePlan());
     expect(screen.queryByText('Scenario 1')).toBeNull();
-    const button = screen.getByRole('button', { name: 'Create Scenario' });
+    const button = screen.getByRole('button', { name: /Name this scenario/ });
     fireEvent.click(button);
     const dialog = screen.getByRole('dialog', { name: 'Create Scenario' });
     const input = within(dialog).getByLabelText('Scenario name');
@@ -113,13 +125,13 @@ describe('Create Scenario and Manage Scenarios (SC17)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(store.getState().scenarios.map((s) => s.name)).toEqual(['Keep the cottage']);
     expect(screen.getByText('Keep the cottage')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Manage Scenarios' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Create Scenario' })).toBeNull();
+    expect(scenarioBar()).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Name this scenario/ })).toBeNull();
   });
 
   it('lists each scenario with Load, Rename, Clone and Delete, and closes', () => {
     const { store } = renderApp(twoScenarios());
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Scenarios' }));
+    fireEvent.click(scenarioBar());
     const dialog = screen.getByRole('dialog', { name: 'Manage Scenarios' });
     expect(document.activeElement?.textContent).toBe('Manage Scenarios');
     for (const action of ['Rename', 'Clone', 'Delete']) {
@@ -156,25 +168,25 @@ describe('Create Scenario and Manage Scenarios (SC17)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('CPP at 65')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Scenarios' }));
+    fireEvent.click(scenarioBar());
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('deleting the last scenario keeps the inputs and brings back Create Scenario', () => {
+  it('deleting the last scenario keeps the inputs and asks for a name again', () => {
     const { store } = renderApp(completePlan());
-    fireEvent.click(screen.getByRole('button', { name: 'Create Scenario' }));
+    fireEvent.click(screen.getByRole('button', { name: /Name this scenario/ }));
     fireEvent.change(screen.getByLabelText('Scenario name'), { target: { value: 'Base' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     const inputs = store.getState().inputs;
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Scenarios' }));
+    fireEvent.click(scenarioBar());
     fireEvent.click(screen.getByRole('button', { name: 'Delete Base' }));
     expect(screen.getByText(/The plan keeps its inputs, with no scenario\./)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(store.getState().scenarios.map((s) => s.name)).toEqual(['']);
     expect(store.getState().inputs).toBe(inputs);
-    expect(screen.getByRole('button', { name: 'Create Scenario' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Name this scenario/ })).toBeTruthy();
   });
 
   it('treats a lone scenario named "Scenario 1" from before SC17 as no scenario', () => {
@@ -185,7 +197,7 @@ describe('Create Scenario and Manage Scenarios (SC17)', () => {
       meta: {},
     });
     expect(store.getState().scenarios[0]!.name).toBe('');
-    expect(screen.getByRole('button', { name: 'Create Scenario' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Name this scenario/ })).toBeTruthy();
   });
 
   it('says every scenario is replaced in the confirmations', () => {
@@ -246,6 +258,7 @@ describe('the best scenario in each row (SC18)', () => {
   const row = (id: string, s: (number | undefined)[]) => ({
     id,
     cells: {
+      retire: cell(),
       spending: cell(s[0]),
       legacy: cell(s[1]),
       stress: cell(s[2]),

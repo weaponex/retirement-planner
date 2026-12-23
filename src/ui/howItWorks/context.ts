@@ -2,9 +2,9 @@
 // The app shell provides it; without one (a screen drawn alone in a test) it
 // does nothing.
 import { createContext, useContext } from 'react';
-import type { EntryId } from '../content/howItWorks';
+import type { HowTarget } from '../content/howItWorks';
 
-export type OpenHow = (entry?: EntryId) => void;
+export type OpenHow = (entry?: HowTarget) => void;
 
 export const HowItWorksContext = createContext<OpenHow>(() => {});
 

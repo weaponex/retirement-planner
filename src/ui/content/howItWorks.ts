@@ -35,6 +35,9 @@ export type EntryId =
   | 'harsh_tests'
   | 'insurance_pays';
 
+/** Where a link can open the page: an entry, or the part on what happens at a death (UX20). */
+export type HowTarget = EntryId | 'at_death';
+
 export interface EntryText {
   title: string;
   /** What the tool does. */
@@ -321,6 +324,18 @@ export const LINKS: {
   },
 };
 
+/**
+ * What a link to an entry says where "Why?" wouldn't fit (UX21): the topic it
+ * opens. The stress tests keep "Why?", which reads as a question about them.
+ */
+export const LINK_NAMES: Partial<Record<EntryId, { name: string; single?: string }>> = {
+  borrowing_covers: { name: 'If savings run out' },
+  tax_at_death: { name: 'Tax at the last death', single: 'Tax at your death' },
+  one_order: { name: 'How withdrawals are ordered' },
+  all_or_nothing: { name: 'When a future cost can’t be paid' },
+  insurance_pays: { name: 'When life insurance pays' },
+};
+
 /** The rest of the page. */
 export const HOW = {
   name: 'How this works',
@@ -354,6 +369,22 @@ export const HOW = {
     'If savings can’t cover it, borrow against property if you set that up. If that isn’t enough, the year is short.',
     'If money is left over, repay a HELOC, then save the rest, TFSA first.',
     'Grow what is left, and start the next year.',
+  ],
+  deathTitle: 'What happens at a death',
+  deathFirstTitle: 'At the first death',
+  deathFirst: [
+    'RRSP, RRIF, LIF, TFSA and non-registered accounts pass to the survivor without tax.',
+    'The deceased’s OAS stops. Their CPP becomes a survivor benefit, capped at the combined maximum.',
+    'Workplace pensions continue at their survivor share, set on the Savings tab.',
+    'The survivor files as a single person, so tax often rises.',
+  ],
+  deathLastTitle: 'At the last death',
+  deathLastTitleSingle: 'At your death',
+  deathLast: [
+    'Whatever is left in RRSP, RRIF and LIF is taxed as income, and non-registered investments are taxed as if sold.',
+    'RRSP, RRIF, LIF and TFSA are assumed to name a beneficiary, so they skip probate.',
+    'Non-registered accounts and property go through the estate; mortgages on real property are deducted for probate.',
+    'Ontario probate is {ontario.probate.rate} of the estate’s value above {ontario.probate.threshold}.',
   ],
   everyTitle: 'Choices that affect every plan',
   everySub:

@@ -1,5 +1,5 @@
 // Saved scenarios (Stage SC, SC17): the sample plan named as a first scenario
-// with Create Scenario, a clone renamed "Sell the cottage" with one change, the
+// from the bar under the header, a clone renamed "Sell the cottage" with one change, the
 // comparison on Results with its two tables' columns lined up, loading back and
 // forth, a reload that finds every scenario, and an export and import of them
 // all. On a phone the controls fit and the comparison has no sideways scroll.
@@ -7,14 +7,14 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { tab, waitForResults, planButton } from './helpers';
 
-const head = (page: Page) => page.locator('.app-header .scenario-name-head');
+const head = (page: Page) => page.locator('.scenario-name-head');
 
 async function createAndClone(page: Page) {
-  await page.getByRole('button', { name: 'Create Scenario' }).click();
+  await page.getByRole('button', { name: 'Name this scenario' }).click();
   await page.getByLabel('Scenario name').fill('Keep the cottage');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(head(page)).toHaveText('Keep the cottage');
-  await page.getByRole('button', { name: 'Manage Scenarios' }).click();
+  await page.locator('.scenario-bar').click();
   const dialog = page.getByRole('dialog', { name: 'Manage Scenarios' });
   await dialog.getByRole('button', { name: 'Clone Keep the cottage' }).click();
   await dialog.getByLabel('Name for Scenario 2').fill('Sell the cottage');
@@ -35,7 +35,7 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
   await createAndClone(page);
 
   // Two scenarios: the key in the header and the mark on shared fields (UX8).
-  await expect(page.locator('.shared-key')).toHaveText('Same in every scenario');
+  await expect(page.locator('.shared-key')).toContainText('the same in every scenario');
   await tab(page, 'Household');
   const name = page.getByRole('region', { name: 'Spouse 1' }).getByLabel('Name');
   await expect(name).toHaveAccessibleDescription('Same in every scenario');
@@ -51,6 +51,7 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
   const compare = page.getByRole('region', { name: 'Compare scenarios' });
   await expect(compare).toContainText('Sell the cottage (open)');
   await expect(compare).toContainText('Keep the cottage');
+  await compare.getByRole('button', { name: /What differs/ }).click();
   const differs = compare.getByRole('table', { name: 'What differs: Estate' });
   await expect(differs).toContainText('Legacy goal');
   await expect(compare).not.toContainText('Working out…', { timeout: 20_000 });
@@ -65,11 +66,11 @@ test('create, clone, compare, load, reload, export and import scenarios', async 
 
   // Loading back and forth keeps each scenario's own value.
   const dialog = page.getByRole('dialog', { name: 'Manage Scenarios' });
-  await page.getByRole('button', { name: 'Manage Scenarios' }).click();
+  await page.locator('.scenario-bar').click();
   await dialog.getByRole('button', { name: 'Load Keep the cottage' }).click();
   await tab(page, 'Estate');
   await expect(page.getByLabel('Legacy goal', { exact: true })).not.toHaveValue(/750,?000/);
-  await page.getByRole('button', { name: 'Manage Scenarios' }).click();
+  await page.locator('.scenario-bar').click();
   await dialog.getByRole('button', { name: 'Load Sell the cottage' }).click();
   await expect(page.getByLabel('Legacy goal', { exact: true })).toHaveValue(/750,?000/);
 

@@ -1,6 +1,6 @@
 // The income view shared by Results (Income by source) and Withdrawals (A18):
-// the income chart with its year slider, legend and account bars, and beside it
-// the chosen year's breakdown. The breakdown balances: the money in, where it
+// the income chart with its year slider and account bars, and beside it the
+// chosen year's breakdown, whose colours are the chart's key (UX19). The breakdown balances: the money in, where it
 // went, and what was not covered, with two bars drawn in the chart's colours so
 // the year can be checked by eye.
 import { useMemo, type ReactNode } from 'react';
@@ -9,13 +9,12 @@ import { money } from '../../state/format';
 import { SOURCE_COLOURS } from '../common';
 import { AccountBars, accountsFit } from './AccountBars';
 import { useHeldTop } from './heldScale';
-import type { DrawdownRow, IncomeRow } from './data';
+import type { ChartMarker, DrawdownRow, IncomeRow } from './data';
 import { moneyIn, moneyOut } from './data';
 import {
   incomeInset,
   PHONE_CHART_WIDTH,
   IncomeChart,
-  IncomeLegend,
   EVENT_COLOUR,
   LOAN_COLOUR,
   SHORTFALL_EDGE,
@@ -224,7 +223,20 @@ export function Breakdown({
             <LineRow key={l.key} line={l} row={row} />
           ))}
           <tr className="breakdown-total">
-            <td />
+            <td>
+              {/* The chart's dashed line. */}
+              <svg width="14" height="6" aria-hidden="true" style={{ display: 'block' }}>
+                <line
+                  x1="0"
+                  x2="14"
+                  y1="3"
+                  y2="3"
+                  stroke="var(--ink)"
+                  strokeWidth="2"
+                  strokeDasharray="4 3"
+                />
+              </svg>
+            </td>
             <th scope="row">Total out</th>
             <Amount v={totalOut} strong />
           </tr>
@@ -275,7 +287,7 @@ export interface IncomeViewProps {
   onYear(year: number): void;
   /** The income chart's scale, shared by the strategies and both tabs (useIncomeTop). */
   max?: number | undefined;
-  markers?: { year: number; label: string }[] | undefined;
+  markers?: ChartMarker[] | undefined;
   label: string;
   ages: string;
   sliderId: string;
@@ -326,14 +338,6 @@ export function IncomeView({
             onChange={onYear}
             {...incomeInset(width)}
           />
-        )}
-        {phone ? (
-          <details className="chart-key">
-            <summary>Show key</summary>
-            <IncomeLegend rows={rows} />
-          </details>
-        ) : (
-          <IncomeLegend rows={rows} />
         )}
         {year !== undefined && (
           <AccountBars rows={drawdown} year={year} onChange={onYear} max={accountsTop} />

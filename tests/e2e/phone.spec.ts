@@ -48,7 +48,7 @@ test('the sample plan on a phone', async ({ page }) => {
   const tabs = await page.getByRole('navigation', { name: 'Plan' }).boundingBox();
   expect(tabs!.y).toBeLessThanOrEqual(1);
   const bar = page.getByRole('button', { name: /Open Results$/ });
-  await expect(bar).toContainText('Spending covered');
+  await expect(bar).toContainText(/goals met/);
   const box = await bar.boundingBox();
   // In view at the bottom: stuck to the screen's edge on a long tab, under the content on a short one.
   expect(box!.y).toBeGreaterThanOrEqual(0);

@@ -1,5 +1,5 @@
-// The app shell (design file 45; UX4, UX14): the header with the household's
-// names, the scenario control and the plan menu; the sidebar of tabs; the
+// The app shell (design file 45; UX4, UX14, UX17): the header with the
+// household's names and the plan menu; the scenario bar under it; the sidebar of tabs; the
 // landing page and New's steps for an empty plan; the footer and the "How this
 // works" page (HW1); and (stage 7) the notices about saving in the browser.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -16,7 +16,7 @@ import { LinkIcon } from './inputs/LinkIcon';
 import { followVisibleArea } from './keyboard';
 import { useHouseholdNames } from './common';
 import { usePhone } from './phone';
-import { HOW, type EntryId } from './content/howItWorks';
+import { HOW, type HowTarget } from './content/howItWorks';
 import { HowItWorksContext } from './howItWorks/context';
 import { HowItWorks } from './howItWorks/HowItWorks';
 import { Landing } from './landing/Landing';
@@ -244,54 +244,10 @@ function View() {
   }
 }
 
-function HouseholdNames() {
-  const names = useHouseholdNames();
-  return names ? <span className="household-names">{names}</span> : null;
-}
-
 /**
- * The scenario part of the header (SC17). With no scenario yet, a "Create
- * Scenario" button that asks for a name; after that, the open scenario's name
- * and a "Manage Scenarios" button that opens the list.
- */
-function ScenarioControl({ withDot }: { withDot: boolean }) {
-  const name = usePlan((s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? '');
-  const many = usePlan((s) => s.scenarios.length >= 2);
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => button.current?.focus());
-  };
-  return (
-    <span className="scenario-control">
-      {withDot && name && (
-        <span className="scenario-dot" aria-hidden="true">
-          ·
-        </span>
-      )}
-      {name && <span className="scenario-name-head">{name}</span>}
-      {many && (
-        <span className="shared-key">
-          <LinkIcon /> Same in every scenario
-        </span>
-      )}
-      <button
-        ref={button}
-        type="button"
-        className="btn scenario-button"
-        onClick={() => setOpen(true)}
-      >
-        {name ? 'Manage Scenarios' : 'Create Scenario'}
-      </button>
-      {open && (name ? <ManageScenarios onClose={close} /> : <CreateScenario onClose={close} />)}
-    </span>
-  );
-}
-
-/**
- * A phone's scenario bar, under the header (PH10): the open scenario's whole
- * name, and the scenario list behind it. With no scenario yet, it asks for a name.
+ * The scenario bar under the header, on every screen size (PH10, UX17): the
+ * open scenario's whole name, and the scenario list behind it. With no scenario
+ * yet, it asks for a name (SC17).
  */
 function ScenarioBar() {
   const name = usePlan((s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? '');
@@ -382,8 +338,8 @@ export function App() {
   // 'landing' until the user starts; 'new' while New's steps show (UX4).
   const [mode, setMode] = useState<'landing' | 'new' | 'started'>('landing');
   // The "How this works" page, when open, and the entry it opened at (HW7).
-  const [how, setHow] = useState<{ entry?: EntryId | undefined } | null>(null);
-  const openHow = useCallback((entry?: EntryId) => setHow({ entry }), []);
+  const [how, setHow] = useState<{ entry?: HowTarget | undefined } | null>(null);
+  const openHow = useCallback((entry?: HowTarget) => setHow({ entry }), []);
   const phone = usePhone();
   const many = usePlan((s) => s.scenarios.length >= 2);
   useEffect(() => followVisibleArea(), []);
@@ -438,7 +394,6 @@ export function App() {
             {view === 'settings' ? (
               <>
                 <span className="header-crumb">Settings</span>
-                {!phone && <ScenarioControl withDot />}
                 <span className="spacer" />
                 <button
                   type="button"
@@ -452,8 +407,9 @@ export function App() {
               </>
             ) : (
               <>
-                {!phone && <HouseholdNames />}
-                {!welcome && !phone && <ScenarioControl withDot={householdNames !== null} />}
+                {!phone && householdNames && (
+                  <span className="household-names">{householdNames}</span>
+                )}
                 {/* The landing page has its own buttons (UX4). */}
                 {!welcome && (
                   <PlanMenu>
@@ -479,6 +435,7 @@ export function App() {
                           Export saves this plan as a file on this device. The file is not
                           encrypted.
                         </p>
+                        <p className="note phone-only">Version {__APP_VERSION__}</p>
                       </>
                     }
                   </PlanMenu>
@@ -486,12 +443,12 @@ export function App() {
               </>
             )}
           </header>
-          {phone && !welcome && <ScenarioBar />}
+          {!welcome && <ScenarioBar />}
           <SaveNotices />
           <ConfigNotice />
           <main>
-            {/* On a phone the shared fields' key sits with the fields it explains (PH10). */}
-            {phone && many && !welcome && (
+            {/* The shared fields' key sits with the fields it explains (PH10). */}
+            {many && !welcome && (
               <p className="shared-key">
                 <LinkIcon /> Purple boxes are the same in every scenario
               </p>
@@ -510,7 +467,8 @@ export function App() {
           {!welcome && BAR_TABS.has(view) && <ResultsBar />}
           <footer className="app-footer">
             <NotKeptNote />
-            <span className="app-version">Version {__APP_VERSION__}</span>
+            {/* The sidebar shows it on a desktop, where the results bar can't cover it (UX17). */}
+            {(phone || !sidebar) && <span className="app-version">Version {__APP_VERSION__}</span>}
             <button type="button" className="link about-link" onClick={() => openHow()}>
               {HOW.name}
             </button>

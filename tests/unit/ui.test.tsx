@@ -397,8 +397,7 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
     });
     expect(store.getState().inputs.spouses[0]!.care!.years).toBe(3);
     expect(screen.getByText(/Care from 2051 to 2053/)).toBeTruthy();
-    const head = screen.getByRole('button', { name: /^Total spending/, expanded: false });
-    fireEvent.click(head);
+    fireEvent.click(screen.getByRole('button', { name: /^Show the breakdown/, expanded: false }));
     const table = within(screen.getByRole('table', { name: 'Monthly spending in each stage' }));
     expect(table.getAllByRole('columnheader').some((h) => h.textContent!.startsWith('Care'))).toBe(
       true,
@@ -553,6 +552,7 @@ describe('Withdrawals', () => {
     const cards = screen.getAllByRole('radio', { name: /Registered last|Fill lower|Early RRSP/ });
     expect(cards).toHaveLength(3);
     expect(screen.getByText('The others compare to this')).toBeTruthy();
+    // The row stays, so nothing below the cards moves between strategies.
     expect(screen.getByText('No settings for this strategy.')).toBeTruthy();
     fireEvent.click(cards[1]!);
     expect(store.getState().inputs.withdrawal.strategyId).toBe('fill_brackets');
@@ -601,15 +601,19 @@ describe('Withdrawals', () => {
 });
 
 describe('Estate', () => {
-  it('names the first death, takes the legacy goal and links probate to Settings', () => {
+  it('names the first death, takes the legacy goal and opens the Estate chart (UX20)', () => {
     const { store } = renderApp(completePlan());
     nav('Estate');
-    expect(screen.getByText(/Alex at 92 in 2053/)).toBeTruthy();
+    expect(screen.getByText('The plan has Alex dying first, at 92 in 2053.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^Legacy goal/), { target: { value: '100000' } });
     expect(store.getState().inputs.estate.legacyGoalToday).toBe(100_000);
-    expect(screen.getByText(/per \$1,000/)).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
-    expect(store.getState()).toMatchObject({ view: 'settings', focus: 'ontario.probate.rate' });
+    // The rules are on "How this works"; the result is one line with its way to the chart.
+    expect(screen.queryByText(/per \$1,000/)).toBeNull();
+    settle();
+    expect(screen.getByText(/^The plan leaves/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'See how it adds up' }));
+    expect(store.getState().view).toBe('results');
+    expect(screen.getByRole('tab', { name: 'Estate' }).getAttribute('aria-selected')).toBe('true');
   });
 });
 
@@ -647,7 +651,7 @@ describe('Results', () => {
     const stat = () => goalCard.querySelector('.goal-stat')!.textContent;
     const future = estateMoney(estate.afterTaxLegacyToday * estate.toFuture);
     expect(stat()).toBe(future);
-    expect(goal.getByText(/dollars, after final-return tax and probate/)).toBeTruthy();
+    expect((goal.getByLabelText(`${estate.year} dollars`) as HTMLInputElement).checked).toBe(true);
     // Switching back on the goal card switches the chart too.
     fireEvent.click(goal.getByLabelText('Today’s dollars'));
     expect(stat()).toBe(estateMoney(estate.afterTaxLegacyToday));
@@ -663,6 +667,7 @@ describe('Results', () => {
     nav('Results');
     expect(screen.getAllByText('Missed')).toHaveLength(2);
     expect(screen.getByText(/money runs out at/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Warnings/ }));
     expect(screen.getAllByText(/below/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Short from \d{4}/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Change goal' }));
@@ -676,6 +681,10 @@ describe('Results', () => {
     nav('Results');
     const card = screen.getByRole('region', { name: 'Warnings' });
     const warnings = store.getState().result!.warnings;
+    // Folded at first, with how many and what they are (UX21).
+    const fold = within(card).getByRole('button', { name: /^Warnings/, expanded: false });
+    expect(fold.textContent).toContain(warnings[0]!.title);
+    fireEvent.click(fold);
     expect(warnings.map((w) => w.code)).toEqual(
       expect.arrayContaining(['legacy_missed', 'optimistic_returns']),
     );
@@ -693,10 +702,18 @@ describe('Results', () => {
     expect(document.querySelector('[data-path="investing.returnOverride"]')).toBeTruthy();
   });
 
+  it('says when there are no warnings (UX21)', () => {
+    const { store } = renderApp(completePlan());
+    nav('Results');
+    act(() => store.setState({ result: { ...store.getState().result!, warnings: [] } }));
+    expect(screen.getByRole('region', { name: 'Warnings' }).textContent).toContain('No warnings');
+  });
+
   it('says it is finding tips until they arrive', () => {
     const { store } = renderApp(setAt(completePlan(), 'estate.legacyGoalToday', 5_000_000));
     nav('Results');
     act(() => store.setState({ tips: undefined }));
+    fireEvent.click(screen.getByRole('button', { name: /^Warnings/ }));
     expect(screen.getAllByText('Finding tips…').length).toBeGreaterThan(0);
   });
 
@@ -1234,7 +1251,7 @@ describe('Assets (Stage A)', () => {
     const { store } = renderApp(plan);
     nav('Spending');
     // A line under the Total spending table (UX6); it opens the list.
-    fireEvent.click(screen.getByRole('button', { name: /^Total spending/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Show the breakdown/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Counted in your categories too/ }));
     expect(screen.getByText(/Property tax/, { selector: 'li' })).toBeTruthy();
     fireEvent.click(
@@ -1273,13 +1290,12 @@ describe('Assets (Stage A)', () => {
     ]);
     const { store } = renderApp(plan);
     nav('Spending');
-    // The tiles show each stage's total ($5,000 living + $500 property tax); the closed
-    // header line says what is in it.
-    const tiles = screen.getByRole('region', { name: 'Spending in each stage' });
+    // The tiles show each stage's total ($5,000 living + $500 property tax); the table is
+    // behind a link (UX18).
+    const tiles = screen.getByRole('group', { name: 'Spending in each stage' });
     expect(tiles.textContent).toContain('Active years$5,500 /mo');
-    const head = screen.getByRole('button', { name: /^Total spending/, expanded: false });
-    expect(head.textContent).toContain('Active years: living $5,000 + home and assets $500');
-    fireEvent.click(head);
+    expect(screen.queryByRole('table', { name: 'Monthly spending in each stage' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Show the breakdown/, expanded: false }));
     const table = within(screen.getByRole('table', { name: 'Monthly spending in each stage' }));
     const row = (name: string) => table.getByRole('row', { name: new RegExp(`^${name}`) });
     expect(row('Property tax').textContent).toContain('$500');
@@ -1287,13 +1303,6 @@ describe('Assets (Stage A)', () => {
     expect(row('Total a year').textContent).toContain('$66,000');
     fireEvent.click(table.getByRole('button', { name: 'Edit Family home on the Assets tab' }));
     expect(store.getState()).toMatchObject({ view: 'assets', focus: 'ownedAssets.home-1' });
-  });
-
-  it('Estate points to the Assets tab', () => {
-    const { store } = renderApp(completePlan());
-    nav('Estate');
-    fireEvent.click(screen.getByRole('button', { name: 'Assets tab' }));
-    expect(store.getState().view).toBe('assets');
   });
 });
 
@@ -1352,7 +1361,7 @@ describe('one person (Stage S, SS10–SS12)', () => {
     act(() => store.getState().removeOwnedAsset('home-1'));
     nav('Estate');
     expect(screen.queryByText('When one of you dies')).toBeNull();
-    expect(screen.getByText(/Measured after your death/)).toBeTruthy();
+    expect(screen.getByText('What you leave behind')).toBeTruthy();
     nav('Retirement income');
     open('When to start CPP and OAS');
     expect(screen.getByLabelText('Alex: CPP at')).toBeTruthy();

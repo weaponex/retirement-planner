@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// "Try a change" on Results (RA1–RA4), the spending scale (RA3) and the plain
+// The sliders under the goals on Results (RA1–RA4, UX21), the spending scale (RA3) and the plain
 // field and rule messages (RA5).
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,23 +40,21 @@ function workingPlan(): PlanDraft {
   return setAt(d, 'spending.workingMonthlyToday', 3_000);
 }
 
-describe('Try a change on Results', () => {
+describe('the sliders under the goals', () => {
   it('changes nothing until Update, then moves the plan itself (RA9)', () => {
     const { store } = renderApp(workingPlan());
     nav('Results');
-    expect(screen.getByRole('heading', { name: 'Try a change' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Adjust to meet your goals' })).toBeTruthy();
     // Only Sam still works, so only Sam has a retirement slider (RA2).
-    expect(
-      screen.queryByLabelText(/Retire sooner or later · Spouse 1|Retire sooner or later · Alex/),
-    ).toBeNull();
+    expect(screen.queryByLabelText(/^(Spouse 1|Alex) retires at/)).toBeNull();
     const update = screen.getByRole('button', { name: 'Update' }) as HTMLButtonElement;
     expect(update.disabled).toBe(true);
     const revision = store.getState().inputsRevision;
 
-    const retire = screen.getByLabelText(/^Retire sooner or later · /);
+    const retire = screen.getByLabelText(/ retires at$/);
     expect((retire as HTMLInputElement).value).toBe('66');
     fireEvent.change(retire, { target: { value: '68' } });
-    fireEvent.change(screen.getByLabelText('Spend more or less, a month in retirement'), {
+    fireEvent.change(screen.getByLabelText('Spending a month in retirement'), {
       target: { value: '6000' },
     });
     fireEvent.change(screen.getByLabelText('Legacy goal'), { target: { value: '200000' } });
@@ -86,17 +84,40 @@ describe('Try a change on Results', () => {
   it('moves both dollar sliders in $100 steps (RA13)', () => {
     renderApp(workingPlan());
     nav('Results');
-    for (const label of ['Spend more or less, a month in retirement', 'Legacy goal'])
+    for (const label of ['Spending a month in retirement', 'Legacy goal'])
       expect((screen.getByLabelText(label) as HTMLInputElement).step).toBe('100');
+  });
+
+  it('keeps each slider near the plan’s own value (UX21)', () => {
+    renderApp(setAt(workingPlan(), 'estate.legacyGoalToday', 400_000));
+    nav('Results');
+    const range = (label: string | RegExp) => {
+      const el = screen.getByLabelText(label) as HTMLInputElement;
+      return [el.min, el.max].map(Number);
+    };
+    expect(range('Spending a month in retirement')).toEqual([3500, 6500]);
+    expect(range('Legacy goal')).toEqual([0, 800_000]);
+    const [from, to] = range(/ retires at$/);
+    expect(from).toBeGreaterThanOrEqual(61);
+    expect(to).toBe(71);
+  });
+
+  it('marks each goal beside the sliders (UX21)', () => {
+    renderApp(setAt(workingPlan(), 'estate.legacyGoalToday', 50_000_000), { stressTests: true });
+    nav('Results');
+    settle();
+    const marks = screen.getByRole('list', { name: 'Goals now' });
+    expect(marks.querySelector('[aria-label="Legacy: missed"]')).toBeTruthy();
+    expect(marks.children).toHaveLength(3);
   });
 
   it('puts the sliders back on Cancel, changing nothing', () => {
     const { store } = renderApp(workingPlan());
     nav('Results');
     const before = store.getState().inputs;
-    const slider = screen.getByLabelText('Spend more or less, a month in retirement');
-    fireEvent.change(slider, { target: { value: '7000' } });
-    expect((slider as HTMLInputElement).value).toBe('7000');
+    const slider = screen.getByLabelText('Spending a month in retirement');
+    fireEvent.change(slider, { target: { value: '6400' } });
+    expect((slider as HTMLInputElement).value).toBe('6400');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect((slider as HTMLInputElement).value).toBe('5000');
     expect(store.getState().inputs).toBe(before);

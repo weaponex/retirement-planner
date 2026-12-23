@@ -31,9 +31,9 @@ test('a reverse mortgage covers a shortfall, with a warning and a smaller legacy
   await expect(spending).toContainText('Every year to');
   await expect(legacy).not.toHaveText(before ?? '');
 
-  const warning = page
-    .getByRole('region', { name: 'Warnings' })
-    .locator('[data-warning="borrows_against_property"]');
+  const warnings = page.getByRole('region', { name: 'Warnings' });
+  await warnings.getByRole('button', { name: /^Warnings/ }).click();
+  const warning = warnings.locator('[data-warning="borrows_against_property"]');
   await expect(warning).toContainText('Borrows against property');
   await expect(warning).toContainText(/first in \d{4}/);
   const first = /first in (\d{4})/.exec((await warning.textContent()) ?? '')![1]!;
@@ -46,5 +46,11 @@ test('a reverse mortgage covers a shortfall, with a warning and a smaller legacy
     breakdown.getByRole('row', { name: /^Borrowed against property/ }),
   ).not.toContainText('—');
   await tab(page, 'Estate');
-  await expect(page.getByText('Owed on HELOCs and reverse mortgages:')).toBeVisible();
+  await page.getByRole('button', { name: 'See how it adds up' }).click();
+  await page.getByLabel('View as table').check();
+  await expect(
+    page
+      .getByRole('region', { name: 'Charts' })
+      .getByRole('row', { name: /^HELOC and reverse mortgage/ }),
+  ).toBeVisible();
 });

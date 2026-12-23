@@ -1,9 +1,10 @@
 // The results bar at the bottom of an input tab (stage PH, PH3; on a desktop
-// too, RA6): whether spending is covered and the after-tax legacy, so an
-// edit's effect is in sight; clicking it opens Results.
+// too, RA6): how many goals are met, which are missed (UX17) and the after-tax
+// legacy, so an edit's effect is in sight; clicking it opens Results.
 import { moneyShort } from '../../state/format';
 import { usePlan } from '../../state/react';
 import { useStatus } from '../hooks';
+import { goalStatuses, goalsSummary } from './goalStatus';
 
 const MILLION = 1_000_000;
 
@@ -22,22 +23,27 @@ interface BarText {
 
 export function ResultsBar() {
   const status = useStatus();
-  const goals = usePlan((s) => s.result?.goals);
+  const result = usePlan((s) => s.result);
+  const stressTests = usePlan((s) => s.stressTests);
   const setView = usePlan((s) => s.setView);
 
   let t: BarText;
   if (status === 'incomplete') t = { dot: 'quiet', rest: 'Results need a few more inputs' };
   else if (status === 'error') t = { dot: 'bad', rest: 'The plan couldn’t be worked out' };
-  else if (!goals) t = { dot: 'quiet', rest: 'Working out the plan…' };
+  else if (!result) t = { dot: 'quiet', rest: 'Working out the plan…' };
   else {
-    const legacy = `legacy ${moneyCompact(goals.legacy.afterTaxLegacyToday)}`;
-    const spending = goals.spending.met
-      ? 'Spending covered'
-      : `Short from ${goals.spending.firstShortfallYear}`;
+    const legacy = `legacy ${moneyCompact(result.goals.legacy.afterTaxLegacyToday)}`;
+    const goals = goalsSummary(goalStatuses(result, stressTests));
+    const missed = goals.missed.length > 0 ? ` · missed: ${goals.missed.join(', ')}` : '';
+    const checking = goals.pending ? ' · checking the stress test…' : '';
     t =
       status === 'updating'
-        ? { dot: 'quiet', rest: `Updating… · was: ${spending.toLowerCase()}, ${legacy}` }
-        : { dot: goals.spending.met ? 'good' : 'bad', lead: spending, rest: ` · ${legacy}` };
+        ? { dot: 'quiet', rest: `Updating… · was: ${goals.text.toLowerCase()}, ${legacy}` }
+        : {
+            dot: !goals.met ? 'bad' : goals.pending ? 'quiet' : 'good',
+            lead: goals.text,
+            rest: `${missed}${checking} · ${legacy}`,
+          };
   }
   return (
     <button

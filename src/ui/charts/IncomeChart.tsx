@@ -5,10 +5,13 @@
 // is everything the year has to pay, and money not needed (saved) as a green
 // hatched band above it. In a year the money falls short, a red band between
 // the stack and the line shows what was not covered, and the first such year
-// is marked "short" on the x axis. Drawn as plain SVG, in today's dollars.
+// is marked "short" on the x axis. The scale is set by the usual years: a sale,
+// purchase or future plan is named above its year, and a year it lifts off the
+// scale is cut at the top (UX19). The table beside the chart is its key. Drawn as
+// plain SVG, in today's dollars.
 import { SOURCE_COLOURS } from '../common';
-import type { IncomeRow, Source } from './data';
-import { SOURCES, TAX_NOT_ON_PAY, toPay } from './data';
+import type { ChartMarker, IncomeRow, Source } from './data';
+import { oneOffs, oneOffText, SOURCES, toPay, usualHeight, yearHeight } from './data';
 
 const W0 = 44;
 /** Drawn at about the width it shows in, so its text stays 11 px. */
@@ -16,15 +19,19 @@ const WIDTH = 860;
 /** The width on a phone (PH7): about a phone's card, so the chart is taller there. */
 export const PHONE_CHART_WIDTH = 360;
 const H0 = 270;
-const HT = 10;
+/** Space under the one-off notes, to the top of the scale. */
+const NOTE_FOOT = 10;
 const THOUSAND = 1000;
 /** A band's name shows only where it is at least this tall. */
 const MIN_LABEL_HEIGHT = 15;
 const CHAR_WIDTH = 6.4;
 /** Space between two labels on the year axis. */
 const LABEL_GAP = 6;
-/** Sale markers closer than this share the top row only by taking turns. */
-const SALE_LABEL_GAP = 90;
+/** The rows the one-off notes take, from the top: a phone's narrower chart has a third. */
+const NOTE_ROWS = [12, 26];
+const NOTE_ROWS_NARROW = [12, 26, 40];
+/** A one-off under this share of the scale gets no note, unless its year is cut. */
+const NOTE_FROM = 0.1;
 
 const SHORT: Record<Source, string> = {
   work: 'Work',
@@ -54,6 +61,8 @@ export const LOAN_COLOUR = 'var(--chart-loan)';
 export const EVENT_COLOUR = 'var(--fp-in-ink)';
 /** The borrowing band's name on the chart. */
 const LOAN_SHORT = 'Borrowed';
+/** Two band names closer than this, one above the other, would touch. */
+const LINE_HEIGHT = 13;
 const kfmt = (v: number) => `$${Math.round(v / THOUSAND).toLocaleString('en-CA')}k`;
 
 /** The hatched "where it went" bands, as CSS backgrounds for swatches (A18). */
@@ -84,10 +93,47 @@ export interface IncomeChartProps {
   /** The top of the scale, so several strategies share one scale. */
   max?: number | undefined;
   /** Years named under the axis, for example the first death. */
-  markers?: { year: number; label: string }[] | undefined;
+  markers?: ChartMarker[] | undefined;
   label: string;
   /** The drawing's width: 860 on a desktop, PHONE_CHART_WIDTH on a phone. */
   width?: number | undefined;
+}
+
+/**
+ * The one-off years to name (UX19), the largest first, each on the first row
+ * with room; one with no room keeps its line, without the words.
+ */
+function oneOffNotes(
+  rows: IncomeRow[],
+  markers: ChartMarker[],
+  isCut: (r: IncomeRow) => boolean,
+  top: number,
+  xOf: (year: number) => number,
+  right: number,
+  noteRows: number[],
+) {
+  const taken: [number, number][][] = noteRows.map(() => []);
+  return rows
+    .filter((r) => oneOffs(r) > NONE && (isCut(r) || oneOffs(r) >= top * NOTE_FROM))
+    .sort((a, b) => oneOffs(b) - oneOffs(a))
+    .map((r) => {
+      const plan = markers.find((m) => m.year === r.year)?.plan;
+      const text = `${r.year}: ${oneOffText(r, plan)}`;
+      const half = (text.length * CHAR_WIDTH) / 2;
+      const x = Math.max(W0 + half, Math.min(right - half, xOf(r.year)));
+      const row = taken.findIndex((used) =>
+        used.every(([from, to]) => x - half > to + LABEL_GAP || x + half < from - LABEL_GAP),
+      );
+      if (row >= 0) taken[row]!.push([x - half, x + half]);
+      return {
+        year: r.year,
+        text,
+        x,
+        y: noteRows[Math.max(row, 0)]!,
+        shown: row >= 0,
+        cut: isCut(r),
+      };
+    });
 }
 
 export function IncomeChart({
@@ -100,11 +146,16 @@ export function IncomeChart({
 }: IncomeChartProps) {
   if (rows.length === 0) return null;
   const W1 = width - 4;
+  const noteRows = width < WIDTH ? NOTE_ROWS_NARROW : NOTE_ROWS;
+  const HT = noteRows.at(-1)! + NOTE_FOOT;
+  const placed: { x: number; y: number; w: number }[] = [];
   const first = rows[0]!.year;
   const last = rows.at(-1)!.year;
-  const top = Math.max(max ?? 0, ...rows.map((r) => gross(r) + r.shortfall), ...rows.map(toPay), 1);
+  const top = Math.max(max ?? 0, usualHeight(rows, gross), 1);
   const xOf = (y: number) => W0 + ((y - first) / Math.max(last - first, 1)) * (W1 - W0);
-  const yOf = (v: number) => H0 - (v / top) * (H0 - HT);
+  // A one-off year above the scale is cut at the top (UX19).
+  const yOf = (v: number) => H0 - (Math.min(v, top) / top) * (H0 - HT);
+  const isCut = (r: IncomeRow) => yearHeight(r, gross(r)) > top + NONE;
   const band = (lo: (r: IncomeRow) => number, hi: (r: IncomeRow) => number) => {
     const upper = rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(hi(r)).toFixed(1)}`);
     const lower = [...rows]
@@ -133,7 +184,9 @@ export function IncomeChart({
   // it is the shortfall, so a short year reads as short at a glance.
   const line = `M${rows.map((r) => `${xOf(r.year).toFixed(1)},${yOf(toPay(r)).toFixed(1)}`).join(' L')}`;
   const firstShort = rows.find((r) => r.shortfall > 0.5)?.year;
-  const sales = rows.filter((r) => r.sales > 0);
+  const usual = rows.filter((r) => !isCut(r));
+  const named = usual.length > 0 ? usual : rows;
+  const notes = oneOffNotes(rows, markers, isCut, top, xOf, W1, noteRows);
   const grid = [1, 2, 3].map((k) => (top * k) / 3);
   return (
     <svg
@@ -252,16 +305,23 @@ export function IncomeChart({
       )}
       <path d={line} fill="none" stroke="var(--ink)" strokeWidth="2" strokeDasharray="6 4" />
       {STACKED.map((s, i) => {
-        const best = rows.reduce((b, r) => (r[s] > b[s] ? r : b), rows[0]!);
+        const best = named.reduce((b, r) => (r[s] > b[s] ? r : b), named[0]!);
         const h = (best[s] / top) * (H0 - HT);
         if (h < MIN_LABEL_HEIGHT) return null;
         const w = SHORT[s].length * CHAR_WIDTH + 8;
         const x = Math.max(W0 + w / 2 + 4, Math.min(W1 - w / 2 - 4, xOf(best.year)));
+        const y = yOf(cum(best, i) + best[s] / 2);
+        // A name that would land on another is left to the table (a phone's narrower chart).
+        if (
+          placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < LINE_HEIGHT)
+        )
+          return null;
+        placed.push({ x, y, w });
         return (
           <text
             key={s}
             x={x}
-            y={yOf(cum(best, i) + best[s] / 2)}
+            y={y}
             textAnchor="middle"
             dominantBaseline="middle"
             fontSize="11"
@@ -274,7 +334,7 @@ export function IncomeChart({
         );
       })}
       {(() => {
-        const best = rows.reduce((b, r) => (r.propertyLoan > b.propertyLoan ? r : b), rows[0]!);
+        const best = named.reduce((b, r) => (r.propertyLoan > b.propertyLoan ? r : b), named[0]!);
         if ((best.propertyLoan / top) * (H0 - HT) < MIN_LABEL_HEIGHT) return null;
         const w = LOAN_SHORT.length * CHAR_WIDTH + 8;
         const x = Math.max(W0 + w / 2 + 4, Math.min(W1 - w / 2 - 4, xOf(best.year)));
@@ -294,39 +354,38 @@ export function IncomeChart({
         );
       })()}
       <line x1={W0} x2={W1} y1={yOf(0)} y2={yOf(0)} stroke="var(--input-line)" />
-      {sales.map((r, i) => {
-        const x = xOf(r.year);
-        // Close sales take turns on two label rows so they don't overlap.
-        const near = i > 0 && x - xOf(sales[i - 1]!.year) < SALE_LABEL_GAP;
-        const y = near && i % 2 === 1 ? 24 : 12;
-        const text = `Sale ${kfmt(r.sales)}`;
-        const w = text.length * CHAR_WIDTH;
-        const tx = Math.max(W0 + w / 2, Math.min(W1 - w / 2, x));
-        return (
-          <g key={r.year} data-sale={r.year}>
-            <line
-              x1={x}
-              x2={x}
-              y1={y + 4}
-              y2={yOf(0)}
-              stroke={SOURCE_COLOURS.sales}
-              strokeWidth="1.5"
-              strokeDasharray="2 3"
+      {notes.map((n) => (
+        <g key={n.year} data-one-off={n.year}>
+          <line
+            x1={xOf(n.year)}
+            x2={xOf(n.year)}
+            y1={n.cut ? HT : n.y + 4}
+            y2={yOf(0)}
+            stroke="var(--ink)"
+            strokeWidth="1.2"
+            strokeDasharray="2 3"
+          />
+          {n.cut && (
+            <path
+              d={`M${xOf(n.year) - 5} ${HT + 2} L${xOf(n.year)} ${HT - 6} L${xOf(n.year) + 5} ${HT + 2} Z`}
+              fill="var(--ink)"
+              data-cut
             />
-            <circle cx={x} cy={y + 4} r="3" fill={SOURCE_COLOURS.sales} />
+          )}
+          {n.shown && (
             <text
-              x={tx}
-              y={y}
+              x={n.x}
+              y={n.y}
               textAnchor="middle"
               fontSize="11"
               fontWeight="600"
-              fill={SOURCE_COLOURS.sales}
+              fill="var(--ink)"
             >
-              {text}
+              {n.text}
             </text>
-          </g>
-        );
-      })}
+          )}
+        </g>
+      ))}
       {year !== undefined && (
         <line
           x1={xOf(year)}
@@ -343,7 +402,10 @@ export function IncomeChart({
       {[
         // The first year not covered comes first, so it wins over a marker it would overlap.
         ...(firstShort === undefined ? [] : [{ year: firstShort, label: 'short', short: true }]),
-        ...markers.map((m) => ({ ...m, short: false })),
+        // A noted one-off year is already named above the chart.
+        ...markers
+          .filter((m) => m.label === 'survivor' || !notes.some((n) => n.shown && n.year === m.year))
+          .map((m) => ({ ...m, short: false })),
       ]
         .filter((m) => {
           // Clear of the first and last years' labels, which matters on a phone's narrower chart.
@@ -386,84 +448,3 @@ export function IncomeChart({
 
 /** Under half a dollar in every year counts as none. */
 const NONE = 0.5;
-
-/** The chart's legend: only the sources with money in some year. */
-export function IncomeLegend({ rows }: { rows: IncomeRow[] }) {
-  const has = (s: Source) => rows.some((r) => r[s] > NONE);
-  const names: Record<Source, string> = {
-    work: 'Work',
-    db: 'Workplace pension (DB)',
-    cpp: 'CPP',
-    oas: 'OAS',
-    gis: 'GIS and GAINS',
-    registered: 'RRSP / RRIF / LIF',
-    nonreg: 'Non-registered',
-    tfsa: 'TFSA',
-    rent: 'Rent',
-    sales: 'Sales',
-  };
-  return (
-    <div className="legend">
-      {STACKED.filter(has).map((s) => (
-        <span key={s}>
-          <span className="swatch" style={{ background: SOURCE_COLOURS[s] }} />
-          {names[s]}
-        </span>
-      ))}
-      {rows.some((r) => r.propertyLoan > NONE) && (
-        <span>
-          <span className="swatch" style={{ background: LOAN_COLOUR }} />
-          Borrowed against property
-        </span>
-      )}
-      {rows.some((r) => r.eventIn > NONE) && (
-        <span>
-          <span className="swatch" style={{ background: EVENT_COLOUR }} />
-          Future plans: money in
-        </span>
-      )}
-      {has('sales') && (
-        <span>
-          <svg width="10" height="10" aria-hidden="true">
-            <circle cx="5" cy="5" r="3.5" fill={SOURCE_COLOURS.sales} />
-          </svg>
-          Sale of an asset (marked, not stacked)
-        </span>
-      )}
-      <span>
-        <svg width="18" height="6" aria-hidden="true">
-          <line
-            x1="0"
-            y1="3"
-            x2="18"
-            y2="3"
-            stroke="var(--ink)"
-            strokeWidth="2"
-            strokeDasharray="4 3"
-          />
-        </svg>
-        Everything to pay, after tax
-      </span>
-      {(
-        [
-          ['costs', 'Asset costs, mortgage and purchases'],
-          ['contributions', 'Contributions from pay'],
-          ['tax', has('work') ? `Tax, ${TAX_NOT_ON_PAY}` : 'Tax'],
-          ['saved', 'Saved (not needed that year)'],
-          ['shortfall', 'Not covered (shortfall)'],
-        ] as const
-      ).map(([k, name]) => (
-        <span key={k}>
-          <span
-            className="swatch"
-            style={{
-              background: USE_SWATCH[k],
-              outline: k === 'shortfall' ? `1px dashed ${SHORTFALL_EDGE}` : undefined,
-            }}
-          />
-          {name}
-        </span>
-      ))}
-    </div>
-  );
-}

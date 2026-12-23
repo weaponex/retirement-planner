@@ -1,6 +1,7 @@
-// Withdrawals (design: Screens, Withdrawals tab; mockup Withdrawals): CPP and
-// OAS start ages and conversions (splitting is in Settings, AR2-W1), then the strategy cards, the
-// options row, the income chart with its year slider and the breakdown.
+// Retirement income (design: Screens, Withdrawals tab; UX19): the withdrawal
+// order's strategy cards and options, then CPP and OAS start ages and
+// conversions (splitting is in Settings, AR2-W1), then the income chart with its
+// year slider and the breakdown.
 import { useMemo, useState } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { rebaseConfig } from '../../engine/config/load';
@@ -10,7 +11,7 @@ import type { BracketLevel, Comparison, StrategyId } from '../../engine/types';
 import { normalizeInputs } from '../../engine/units';
 import { drawDownYears } from '../../engine/withdraw/earlyRrsp';
 import { money, moneyShort, percent } from '../../state/format';
-import { possessive } from '../../state/labels';
+import { fieldLabel, possessive } from '../../state/labels';
 import { usePlan } from '../../state/react';
 import { readyToRun } from '../../state/readiness';
 import { RuleValue, Section, Strip, useSpouseName } from '../common';
@@ -337,7 +338,13 @@ function HowToRead({ onClose }: { onClose(): void }) {
         year not covered is marked <b style={{ color: 'var(--bad-text)' }}>short</b> under the
         chart.
       </p>
-      <p>The table beside the chart lists the same amounts for the chosen year.</p>
+      <p>
+        A sale, a purchase or a future plan is named above its year. A year it would lift off the
+        chart is cut at the top, marked ▲.
+      </p>
+      <p>
+        The table with the chart lists the same amounts for the chosen year, in the chart’s colours.
+      </p>
       <button type="button" className="btn" onClick={onClose}>
         Got it
       </button>
@@ -388,6 +395,14 @@ export function WithdrawalsTab() {
   // One scale for all three strategies and for the visit, so switching or
   // lowering an amount changes only the shapes.
   const top = useIncomeTop(result);
+  const inputs = usePlan((s) => s.inputs);
+  const markers = useMemo(
+    () =>
+      result
+        ? chartMarkers(result.plan.rows, (id) => fieldLabel(`futureEvents.${id}`, inputs))
+        : [],
+    [result, inputs],
+  );
   const shownYear = year !== undefined && rows.some((r) => r.year === year) ? year : rows[0]?.year;
   const brackets = ruleValue('federal.tax.brackets', overrides) as { from: number }[] | undefined;
   const firstBracket = brackets?.[1]?.from ?? 0;
@@ -420,7 +435,6 @@ export function WithdrawalsTab() {
       .replace('{oasThreshold}', money(oasThreshold));
   return (
     <div className="content">
-      <SetupSections />
       <section className="card">
         <div>
           <h2 className="card-title">
@@ -519,6 +533,11 @@ export function WithdrawalsTab() {
                 <span>No draw-down years with these start ages; same as Registered last.</span>
               ))}
           </div>
+        </UpdatingState>
+      </section>
+      <SetupSections />
+      <section className="card" aria-label="Where each year’s money comes from">
+        <UpdatingState>
           {rows.length === 0 && <MissingSections what="The chart and the comparison appear" />}
           <IncomeView
             rows={rows}
@@ -526,7 +545,7 @@ export function WithdrawalsTab() {
             year={shownYear}
             onYear={setYear}
             max={top}
-            markers={result ? chartMarkers(result.plan.rows) : []}
+            markers={markers}
             label={`Yearly money by source under ${STRATEGIES[withdrawal.strategyId].title}`}
             ages={ages}
             sliderId="year-slider"
@@ -534,7 +553,7 @@ export function WithdrawalsTab() {
             head={
               <>
                 <div className="chart-head">
-                  <p style={{ fontWeight: 600 }}>Where each year’s money comes from</p>
+                  <h2 className="card-title">Where each year’s money comes from</h2>
                   <p className="note">Before tax · today’s dollars</p>
                   <button
                     type="button"

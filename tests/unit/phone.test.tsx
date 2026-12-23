@@ -76,8 +76,9 @@ describe('the results bar (PH3)', () => {
     const { store } = renderApp(completePlan());
     settle();
     const g = store.getState().result!.goals;
+    expect(g.spending.met).toBe(true);
     const bar = screen.getByRole('button', { name: /Open Results$/ });
-    expect(bar.textContent).toContain(g.spending.met ? 'Spending covered' : 'Short from');
+    expect(bar.textContent).toMatch(/goals? met/);
     expect(bar.textContent).toContain(`legacy ${moneyCompact(g.legacy.afterTaxLegacyToday)}`);
     // Withdrawals has it too (RA7); Results doesn't.
     nav('Retirement income');
@@ -186,11 +187,11 @@ describe('folds and strategies (PH6, PH7)', () => {
     expect(screen.queryByRole('region', { name: 'Spouse 1' })).toBeNull();
   });
 
-  it('folds the chart key, and Learn more names what the card leaves off', () => {
+  it('has no chart key beside the table (UX19), and Learn more names what the card leaves off', () => {
     renderApp(sample());
     settle();
     nav('Retirement income');
-    expect(screen.getByText('Show key').closest('details')).toBeTruthy();
+    expect(screen.queryByText('Show key')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Learn more about Registered last' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/^To TFSA \$[\d,]+ · Clawback years \d+$/)).toBeTruthy();

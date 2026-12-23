@@ -1,7 +1,8 @@
 // The app's sidebar (design: Simpler screens, UX14): the app name and the
 // plan's tabs. On a desktop it is a column on the left; on a phone the name is
 // hidden (the header shows it) and the tabs scroll sideways under the header
-// (PH2). The tabs keep their names and the "Plan" navigation landmark.
+// (PH2). The app's version is at the bottom, always in sight on a desktop
+// (UX17). The tabs keep their names and the "Plan" navigation landmark.
 import type { ComponentType } from 'react';
 import {
   Banknote,
@@ -59,6 +60,7 @@ export function AppSidebar({ tabs }: { tabs: { id: TabId; label: string }[] }) {
           );
         })}
       </nav>
+      <p className="sidebar-version">Version {__APP_VERSION__}</p>
     </aside>
   );
 }

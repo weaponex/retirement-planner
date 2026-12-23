@@ -1,11 +1,13 @@
 // Compare scenarios (design: Saved scenarios, part 7; SC8, SC14, SC16): a
 // column per scenario, the open one first, with each goal's outcome in today's
-// dollars, the best in each row marked (SC18), then "What differs", grouped by tab. Shown with 2 or more scenarios.
+// dollars, the best in each row marked (SC18), then "What differs", folded and
+// grouped by tab (UX21). Shown with 2 or more scenarios.
 // On a phone the table becomes one card per scenario and each tab's
 // differences fold.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { EngineError, Result, StressTestOutcome } from '../../engine/types';
 import { money } from '../../state/format';
+import type { PlanDraft } from '../../state/draft';
 import type { Missing } from '../../state/readiness';
 import { usePlan } from '../../state/react';
 import { scenarioDifferences } from '../../state/scenarioDifferences';
@@ -33,9 +35,25 @@ interface Column {
 /** A row's text, and a score where higher is better, when there is a result to rank (SC18). */
 type Cell = { text: string; action?: 'open'; score?: number };
 
+/** "Alex 62 · Sam 61"; someone retired when the plan starts reads "retired". */
+function retirementText(d: PlanDraft): string {
+  const ages = d.spouses.map((s) => {
+    if (s.birthYear === null || s.retirementYear === null) return '—';
+    if (d.planStartYear !== null && s.retirementYear <= d.planStartYear) return 'retired';
+    return String(s.retirementYear - s.birthYear);
+  });
+  if (ages.length === 1) return ages[0]!;
+  return ages.map((a, i) => `${d.spouses[i]!.name?.trim() || `Spouse ${i + 1}`} ${a}`).join(' · ');
+}
+
 /** One column's rows; a state ("Working out…", "Incomplete" and so on) fills every row. */
-function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax' | 'nonHome', Cell> {
+function cells(
+  c: Column,
+): Record<'retire' | 'spending' | 'legacy' | 'stress' | 'tax' | 'nonHome', Cell> {
+  // An input, so it shows whatever state the run is in; no age is "best" (UX21).
+  const retire: Cell = { text: retirementText(c.entry.inputs) };
   const all = (cell: Cell) => ({
+    retire,
     spending: cell,
     legacy: cell,
     stress: cell,
@@ -59,6 +77,7 @@ function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax' | 'no
   const tests = c.stressTests?.filter((o) => o.id !== 'plan');
   const s = c.result.plan.summary;
   return {
+    retire,
     spending: {
       text: g.spending.met ? 'Every year' : `Short from ${g.spending.firstShortfallYear ?? '—'}`,
       // Covered every year ranks first; otherwise a later first short year is better.
@@ -96,6 +115,7 @@ function cells(c: Column): Record<'spending' | 'legacy' | 'stress' | 'tax' | 'no
 type RowKey = keyof ReturnType<typeof cells>;
 
 const ROWS: { key: RowKey; label: string }[] = [
+  { key: 'retire', label: 'Retirement age' },
   { key: 'spending', label: 'Spending covered' },
   { key: 'legacy', label: 'After-tax legacy' },
   { key: 'stress', label: 'Stress tests' },
@@ -195,6 +215,7 @@ function CellText({ cell, id, best }: { cell: Cell; id: string; best?: boolean }
 export function CompareScenarios() {
   const columns = useColumns();
   const phone = usePhone();
+  const [showDiffers, setShowDiffers] = useState(false);
   const openId = usePlan((s) => s.openScenarioId);
   const scenarios = columns.map((c) => c.entry);
   const differences = useMemo(() => scenarioDifferences(scenarios, openId), [scenarios, openId]);
@@ -289,10 +310,28 @@ export function CompareScenarios() {
         {goals.size > 1 &&
           ' The scenarios have different legacy goals; each is measured against its own.'}
       </p>
-      <h3 className="compare-differs">What differs</h3>
       {differences.length === 0 ? (
         <p className="note">The scenarios’ inputs are the same.</p>
       ) : (
+        <h3 className="compare-differs">
+          <button
+            type="button"
+            className="fold-head"
+            aria-expanded={showDiffers}
+            onClick={() => setShowDiffers(!showDiffers)}
+          >
+            <span className="chev" aria-hidden="true">
+              {showDiffers ? '▾' : '▸'}
+            </span>
+            <span className="title">What differs</span>
+            <span className="fold-summary">
+              {differences.length === 1 ? '1 difference' : `${differences.length} differences`}
+            </span>
+            <span className="open-label">{showDiffers ? 'Hide' : 'Show'}</span>
+          </button>
+        </h3>
+      )}
+      {showDiffers &&
         [...byTab].map(([tab, list]) => {
           const table = (
             <table className="compare-table differs" aria-label={`What differs: ${TAB_NAMES[tab]}`}>
@@ -338,8 +377,7 @@ export function CompareScenarios() {
           ) : (
             <div key={tab}>{table}</div>
           );
-        })
-      )}
+        })}
     </section>
   );
 }

@@ -15,6 +15,7 @@ test('a warning lists its tips, links to an input, and clears when the goal is l
   await waitForResults(page);
 
   const card = page.getByRole('region', { name: 'Warnings' });
+  await card.getByRole('button', { name: /^Warnings/ }).click();
   const warning = card.locator('[data-warning="legacy_missed"]');
   await expect(warning).toContainText('Legacy goal missed');
   await expect(warning).toContainText('Under these assumptions');
