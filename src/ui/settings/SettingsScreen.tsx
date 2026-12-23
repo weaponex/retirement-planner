@@ -1,6 +1,7 @@
 // Settings (design: Screens, Settings; Config contract, User changes to rule
 // values; mockup Settings): every rule value by plain name, with its default
 // and source. Single values can be changed; tables are shown read-only.
+import { ASSET_CLASS_NAMES } from '../../state/labels';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ALL_KEYS } from '../../engine/config/keys';
 import { isOverridable, validateOverride } from '../../engine/config/overrides';
@@ -355,14 +356,7 @@ function CreditsTable() {
   );
 }
 
-const CLASSES: [id: string, name: string][] = [
-  ['cad_equity', 'Canadian stocks'],
-  ['us_equity', 'U.S. stocks'],
-  ['intl_equity', 'International developed stocks'],
-  ['em_equity', 'Emerging markets stocks'],
-  ['bonds', 'Bonds'],
-  ['cash', 'Cash and GICs'],
-];
+const CLASSES: [id: string, name: string][] = Object.entries(ASSET_CLASS_NAMES);
 
 function ReturnsTable() {
   return (

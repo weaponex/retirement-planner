@@ -4,6 +4,8 @@
 // wording.
 import type { DifferenceKind } from '../../state/differenceKinds';
 import type { PlanDraft } from '../../state/draft';
+import { ASSET_CLASS_NAMES } from '../../state/labels';
+import type { AssetClass } from '../../engine/types';
 import { money, percent } from '../../state/format';
 import { STRATEGIES, SHAPES } from '../content/explanations';
 
@@ -15,6 +17,20 @@ export const CHOICE_NAMES = {
     robo: 'Robo-advisor',
     advisor: 'Mutual funds with an advisor',
     custom: 'Custom',
+  },
+  assetKind: {
+    home: 'Home',
+    cottage: 'Cottage or second home',
+    rental: 'Rental property',
+    vehicle: 'Vehicle',
+    other: 'Other asset',
+  },
+  eventKind: {
+    renovation: 'Renovation',
+    inheritance_cash: 'Inheritance',
+    life_insurance: 'Life insurance',
+    extra_cost: 'Extra cost',
+    extra_money_in: 'Money in',
   },
   loanKind: { none: 'None', heloc: 'HELOC', reverse_mortgage: 'Reverse mortgage' },
   owned: { now: 'Owned now', later: 'Bought later', inherited: 'Inherited later' },
@@ -49,7 +65,13 @@ function choiceName(path: string, value: unknown, inputs: PlanDraft): string {
   const last = path.split('.').at(-1)!;
   const v = String(value);
   const pick = (names: Record<string, string>) => names[v] ?? v;
-  if (last === 'owner' || last === 'investOwner') return ownerName(value, inputs);
+  if (v === 'joint_first') return 'Both, first death';
+  if (v === 'joint_second') return 'Both, second death';
+  if (['owner', 'investOwner', 'recipient', 'insured', 'spouse'].includes(last))
+    return ownerName(value, inputs);
+  if (last === 'assetId') return inputs.ownedAssets.find((a) => a.id === v)?.name?.trim() || v;
+  if (/^ownedAssets\.[^.]+\.kind$/.test(path)) return pick(CHOICE_NAMES.assetKind);
+  if (/^futureEvents\.[^.]+\.kind$/.test(path)) return pick(CHOICE_NAMES.eventKind);
   if (last === 'strategyId') return STRATEGIES[v as keyof typeof STRATEGIES]?.title ?? v;
   if (last === 'shapeId') return SHAPES[v as keyof typeof SHAPES]?.title ?? v;
   if (last === 'mixId') return pick(CHOICE_NAMES.mixId);
@@ -95,10 +117,11 @@ function listText(path: string, value: unknown): string {
       .map((p) => `from ${p.fromYear ?? '—'} at ${p.keepPct ?? '—'}%`)
       .join('; ');
   }
-  // A mix or expected returns: "stocks 60%, bonds 40%".
+  // A mix holds percents, expected returns fractions: "Bonds 40%", "Bonds 3.40%".
+  const share = (v: number) => (path.endsWith('returnOverride') ? percent(v, 2) : `${v}%`);
   return Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => typeof v === 'number')
-    .map(([k, v]) => `${k.replace(/_/g, ' ')} ${v as number}%`)
+    .map(([k, v]) => `${ASSET_CLASS_NAMES[k as AssetClass] ?? k} ${share(v as number)}`)
     .join(', ');
 }
 

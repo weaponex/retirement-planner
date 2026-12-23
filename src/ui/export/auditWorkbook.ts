@@ -27,6 +27,7 @@ import {
   type Sheet,
   type Style,
 } from './xlsx';
+import { inputsSheet } from './inputsSheet';
 
 export interface AuditSource {
   result: Result;
@@ -913,26 +914,6 @@ function estateSheet(src: AuditSource): Sheet {
   };
 }
 
-/** Every input as a path and a value, as the plan file holds it. */
-function inputsSheet(src: AuditSource): Sheet {
-  const rows: Cell[][] = [[H('Input'), H('Value')]];
-  const walk = (v: unknown, path: string) => {
-    if (v === null || v === undefined) return;
-    if (Array.isArray(v)) {
-      v.forEach((x, i) => {
-        const id = x && typeof x === 'object' && 'id' in x ? String((x as { id: unknown }).id) : i;
-        walk(x, `${path}.${id}`);
-      });
-    } else if (typeof v === 'object') {
-      for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k);
-    } else {
-      rows.push([path, typeof v === 'number' ? v : String(v)]);
-    }
-  };
-  walk(src.inputs, '');
-  return { name: SHEETS.inputs, rows, widths: [52, 20], freeze: { rows: 1, cols: 0 } };
-}
-
 function rulesSheet(src: AuditSource): Sheet {
   const rows: Cell[][] = [
     [H('Rule'), H('Value'), H('Unit'), H('Overridden in this plan'), H('Source'), H('Where')],
@@ -1207,7 +1188,10 @@ function readMeSheet(): Sheet {
       `${SHEETS.events}`,
       "Future plans, one row per year with any: money in, life insurance paid out, premiums, costs paid and drawn on HELOCs, the HELOCs' part for future plans, its January 1 interest and what the HELOC lent to pay it (a short year), and costs left out because savings and HELOC room could not pay them in full. On Year by year, premiums are part of the spending need, and the left-out costs and borrowed interest sit outside the totals.",
     ],
-    [`${SHEETS.inputs}`, 'Every input of the plan, as the exported plan file holds it.'],
+    [
+      `${SHEETS.inputs}`,
+      'Everything entered, by tab and under the names the screens use, with each one’s place in the exported plan file.',
+    ],
     [`${SHEETS.rules}`, 'Every tax and benefit rule the run used, with its source.'],
     [],
     [B('How the engine works out a year')],
@@ -1322,7 +1306,7 @@ export function auditSheets(src: AuditSource): Sheet[] {
     assetsSheet(src),
     estateSheet(src),
     eventsSheet(src),
-    inputsSheet(src),
+    inputsSheet(SHEETS.inputs, src.inputs),
     rulesSheet(src),
   ];
   // Wrap the long text on Read me.

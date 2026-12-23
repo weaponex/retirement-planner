@@ -41,13 +41,7 @@ export type Asset = PlanDraft['ownedAssets'][number];
 type Renewal = { year: number | null; rate: number | null };
 type Loan = NonNullable<Asset['borrowing']>;
 
-export const KIND_LABELS: Record<AssetKind, string> = {
-  home: 'Home',
-  cottage: 'Cottage or second home',
-  rental: 'Rental property',
-  vehicle: 'Vehicle',
-  other: 'Other asset',
-};
+export const KIND_LABELS: Record<AssetKind, string> = CHOICE_NAMES.assetKind;
 
 export const LOAN_LABELS: Record<Loan['kind'], string> = CHOICE_NAMES.loanKind;
 

@@ -3,6 +3,17 @@
 import { CATEGORY_GROUPS, categoryName } from './categories';
 import { getAt, type PlanDraft } from './draft';
 import type { TabId } from './store';
+import type { AssetClass } from '../engine/types';
+
+/** Each kind of investment, in full. */
+export const ASSET_CLASS_NAMES: Record<AssetClass, string> = {
+  cad_equity: 'Canadian stocks',
+  us_equity: 'U.S. stocks',
+  intl_equity: 'International developed stocks',
+  em_equity: 'Emerging markets stocks',
+  bonds: 'Bonds',
+  cash: 'Cash and GICs',
+};
 
 const SPOUSE_FIELDS: Record<string, string> = {
   name: 'Name',
@@ -32,7 +43,7 @@ const ACCOUNT_FIELDS: Record<string, string> = {
   balanceToday: 'balance',
   annualContributionToday: 'yearly contribution',
   employerContributionToday: 'employer contribution',
-  tfsaRoomToday: 'TFSA room',
+  tfsaRoomToday: 'contribution room',
   conversionAge: 'conversion age',
   lifUnlock50: '50% unlock',
   positions: 'holdings',
@@ -47,6 +58,14 @@ const ASSET_FIELDS: Record<string, string> = {
   name: 'name',
   owner: 'owner',
   owned: 'owned now or bought later',
+  kind: 'kind of property',
+  'owned.purchaseWhen': 'when it is bought',
+  'owned.inherited': 'when it is inherited',
+  'owned.inherited.year': 'year it is inherited',
+  'owned.valueToday': 'value then',
+  'downsize.when': 'when you downsize',
+  'downsize.when.year': 'downsize year',
+  'rentOut.when': 'when it is rented out',
   'sale.whenCareStarts': 'sold when care starts',
   'sale.atFirstDeath': 'sold at the first death',
   'mortgage.renewals': 'mortgage renewals',
@@ -129,6 +148,8 @@ const EVENT_FIELDS: Record<string, string> = {
   repeat: 'repeats',
   'repeat.everyYears': 'every (years)',
   'repeat.until': 'until',
+  'repeat.until.year': 'until',
+  kind: 'kind of plan',
   growsWithInflation: 'grows with inflation',
 };
 
@@ -167,6 +188,7 @@ const OTHER: Record<string, string> = {
   'investing.rebalance': 'Rebalance once a year',
   'investing.feeLevel': 'Fee level',
   'investing.customFee': 'Custom fee',
+  planStartYear: 'First year of the plan',
   'investing.mixFromAccount': 'One mix for every account',
   'withdrawal.strategyId': 'Withdrawal strategy',
   'withdrawal.bracketLevel': 'Bracket level',
@@ -203,7 +225,7 @@ const DB_FIELDS: Record<string, string> = {
  * same owner has more than one (SC6). Unknown ids fall back to the id.
  */
 function dbPensionName(draft: PlanDraft, id: string): string {
-  const d = draft.dbPensions.find((p) => p.id === id);
+  const d = draft.dbPensions.find((p) => p.id === id) ?? draft.dbPensions[Number(id)];
   if (!d) return id;
   const owner = d.owner === 1 ? 1 : 0;
   const same = draft.dbPensions.filter((p) => (p.owner === 1 ? 1 : 0) === owner);
@@ -221,6 +243,9 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
   if (parts[0] === 'accounts' && parts.length >= 3) {
     const [type, owner, n] = parts[1]!.split('-');
     const what = `${ACCOUNT_TYPES[type!] ?? type}${n && n !== '1' ? ` ${n}` : ''}`;
+    const cls = ASSET_CLASS_NAMES[parts[3] as AssetClass];
+    if (parts[2] === 'positions' && cls)
+      return `${possessive(spouseName(draft, Number(owner)))} ${what}: ${cls}, ${parts[4] === 'originalCostToday' ? 'original cost' : 'value'}`;
     return `${possessive(spouseName(draft, Number(owner)))} ${what} ${ACCOUNT_FIELDS[parts[2]!] ?? parts[2]}`;
   }
   if (parts[0] === 'ownedAssets' && parts.length >= 3) {
@@ -238,12 +263,13 @@ export function fieldLabel(path: string, draft: PlanDraft): string {
   }
   if (parts[0] === 'dbPensions' && parts.length >= 3) {
     const field = DB_FIELDS[parts.slice(2).join('.')] ?? parts.slice(2).join('.');
-    return `${dbPensionName(draft, parts[1]!)} ${field}`;
+    return `${dbPensionName(draft, parts[1]!)}: ${field}`;
   }
   if (parts[0] === 'investing' && parts[1] === 'mix' && parts[2]) return `Mix: ${parts[2]}`;
   if (parts[0] === 'investing' && parts[1] === 'returnOverride') return 'Expected return';
   if (parts[0] === 'spending' && parts[1] === 'categories' && parts[2]) {
-    if (parts[3] === 'laterOverrideToday') return `${categoryName(parts[2])}, later years`;
+    if (parts[3] === 'laterOverrideToday')
+      return `${categoryName(parts[2])}, ${parts[4] === '0' ? 'slower' : 'later'} years`;
     return categoryName(parts[2]);
   }
   if (parts[0] === 'spending' && parts[1] === 'groupsMonthlyToday' && parts[2]) {

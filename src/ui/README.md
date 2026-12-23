@@ -129,6 +129,7 @@ the app shell, eight tabs, Settings, the result views and charts. Screens read t
 - Results: event lines in the breakdown and chart, a life insurance bar in the Estate chart,
   event-year markers (`chartMarkers`), the Goal 1 line naming the event behind a short year, and
   the Early death test in Goal 3 and its chart tab.
+- `export/inputsSheet.ts`: the Inputs sheet (A17), by tab with the labels of `state/labels.ts` and units.
 - `export/auditWorkbook.ts`: the Future plans sheet and the Year by year columns for premiums and
   the two lines outside the totals.
 - `keyboard.ts` (PH11): `followVisibleArea()` keeps the visible part of a phone's screen on the page's
