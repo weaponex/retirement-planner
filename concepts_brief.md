@@ -570,7 +570,7 @@ Future plans is a view over one set of records, so nothing is stored twice and n
 - **Effect:** each entry gives a direction. Real numbers appear only where the tool already works them out.
 - **Place:** it replaces "About this planner"; warnings, goals and charts link to the entry that explains them.
 
-**Assumed, not confirmed:** the author approves every "why", and a missing one is asked for, never invented; rates and amounts are read from the tool's settings, never typed; no result, saved data or plan file changes.
+**Confirmed since:** the author approves every "why", and a missing one was asked for, never invented. **Assumed, not confirmed:** rates and amounts are read from the tool's settings, never typed; no result, saved data or plan file changes.
 
 Seven review lenses read the idea and the code with no knowledge of this conversation ([full report](docs/reviews/2026-12-23/how_this_works_brainstorm_review.md)). They found 3 blockers, 8 majors and 6 minors, and judged the page worth building at about 15 entries, not 30 or more. The report's section 2 lists each candidate entry with its decision ids, recorded reason and likely direction.
 
@@ -605,12 +605,28 @@ Seven review lenses read the idea and the code with no knowledge of this convers
 
 #### Open questions (one at a time)
 
-1. How many entries: 15, or the nine most important first?
-2. What does "more or less" measure when tax and legacy differ?
-3. The missing reasons (questions 1 and 5 to 12 of the report).
-4. With no reason recalled, does an entry ship without one or wait?
-5. Who checks the directions, especially on tax?
-6. Which "why did it do that?" questions have testers asked?
+1. How many entries: **all 15** (author, 2026-12-23, after seeing the [mockup](docs/designs/mockups/ux/how-it-works.html)), plus the "Not in the planner" list.
+2. What does "more or less" measure when tax and legacy differ? The mockup uses what the reader is left with, and says otherwise in the entry when it differs. Not confirmed on its own.
+3. The missing reasons (questions 1 and 5 to 12 of the report). Chosen by the author, each in answer to its own question; the wording is final only when the author approves the page:
+   - **Money borrowed to invest is never paid down (D21), 2026-12-23.** Why: "I assumed that people borrow to invest because they expect the investments to earn more than the interest costs after the tax deduction. If they do, paying the loan down early leaves less money in the end." In real life, either way: "Paying it down is a certain saving, while returns aren’t. It can come out ahead if returns are low, interest rates rise, or a lower income makes the deduction worth less."
+   - **CPP is the figure you enter (O10), 2026-12-23.** Why: "CPP depends on what you earned in every working year. Asking for all of that would make the planner much harder to fill in." Update the entry when CPP is estimated from gross pay (the later model slice).
+   - **A year paid for by borrowing counts as covered (D11), 2026-12-23.** Why: "Many people have most of their wealth in their home and expect to lean on it late in life. Failing those years would ignore that."
+   - **A purchase always happens, even if savings can’t pay (A9): no reason is recorded, because the author wants the rule changed (2026-12-23).** A purchase savings can’t pay in full would be left out and its year would count as short, like other future costs (EV6). This replaces the decision in Alternative AJ and needs its own design. Known so far: `tests/fixtures/reference-plan-assets/` has such a purchase (28,825.69 short) and is protected, so the change needs the author’s exception and a rebuilt fixture; a downsize sells and buys together, so leaving out only the purchase would leave no home; and a later sale, renovation or HELOC on the property would have to be left out with it. The author chose to make this change before the page is built (2026-12-23). Once built, this entry merges into "Other future costs are paid in full or left out", leaving 14.
+   - **Taxable investments are taxed only when sold (A29), 2026-12-23.** Why: "One growth rate for each investment is easier to follow than tracking dividends, interest and foreign tax separately."
+   - **No probate at the first death (O23, BA-3), 2026-12-23.** Why: "Getting probate right at the first death would mean asking how each asset is held and who each account names."
+   - **Spending changes only in set steps (O27), 2026-12-23.** Why: "I assumed people slow down as they age: travel and activities tend to fall off, so flat spending would overstate what most need. The starting percentages are my own estimate, and you can change them."
+   - **You die at the ages you set, 2026-12-23.** Why: "A plan with a set end is easier to understand and check than a range of odds. The starting age is one that about 1 in 4 people reach, and you can change it."
+   - **The stress tests are harsh on purpose (WI3, WI11), 2026-12-23.** Why: "Bad things tend to come together, so each test pairs them the way they might happen. The sizes are my own judgement, and you can change them in Settings."
+4. With no reason recalled, does an entry ship without one or wait? **Closed:** all nine missing reasons are settled; only the purchase entry has none, because its rule is changing.
+5. Who checks the directions, especially on tax? **Answered (author, 2026-12-23):** each one that can be tested is tested with a worked case, then the author approves every tag. A tag that can’t be backed up becomes "could go either way".
+6. Which "why did it do that?" questions have testers asked? **Answered (author, 2026-12-23):** none beyond those covered. The borrowed-to-invest entry also says that a downsize repays the loan, and that in today’s dollars the amount owed looks smaller over time.
+
+#### Order of the work
+
+1. The purchase rule changes: its own short design, the author’s fixture exception, then the build. The page then has 14 entries.
+2. The page’s design, starting from the mockup and the reasons above, with dated decisions amending UX4 and UX10.
+3. The page, its content file and the link map; then the links from warnings, goals and charts; then the "In your plan" marks.
+4. The "more" and "less" tags are tested, and the author approves every entry before release.
 
 ## Goals vs. Non-Goals
 
