@@ -861,18 +861,22 @@ fieldset:disabled .choice-card {
 .hh-person.bare .info-toggle {
   display: none;
 }
-/* The arrival year has its own label: it opens in one column only. */
+/* The arrival year opens in either column. Opened only in the second, it shows its own
+   label above; opened in both, the first column's label serves the row, as elsewhere. */
 .hh-person.bare .form-nested {
   border: 0;
   padding: 0;
 }
-.hh-person.bare .form-nested .field-label {
+.hh-people:not(:has(.hh-person:not(.bare) .form-nested)) .hh-person.bare .form-nested .field-label {
   position: static;
   width: auto;
   height: auto;
   clip-path: none;
 }
-.hh-person.bare .form-nested .field-control {
+.hh-people:not(:has(.hh-person:not(.bare) .form-nested))
+  .hh-person.bare
+  .form-nested
+  .field-control {
   grid-row: 2;
   margin-top: 4px;
 }
