@@ -18,7 +18,7 @@ amount divided by that year's deflator.
     as `met`, `missed` or `no_goal` (a goal of 0);
   - `yearOneSaleTax(inputs, cfg, jurisdiction, deflator, variant): { gainsNom, taxNom }`;
   - `estateSummary(rows, inputs, deflator)`: also `propertyToday`, `mortgagesToday` and
-    `purchaseDebtToday`.
+    `purchaseDebtToday` (0 since Stage PU).
 
 ## Invariants
 

@@ -32,7 +32,7 @@ Worker calls.
   - the engine state: `PlanState`, `AccountState`, `PositionState`, `SpouseYearState`,
     `SplitChoice`, `Draw`, `Variant`, `Death`, `YearInProgress`, `IntegrityFailure`;
   - the owned assets (Stage A): `OwnedAssetInput`, `NormalizedOwnedAsset`, `AssetEvent`,
-    `OwnedAssetState` (in `PlanState.ownedAssets`, with `PlanState.purchaseDebtNom`),
+    `OwnedAssetState` (in `PlanState.ownedAssets`; `PlanState.purchaseDebtNom` stays 0 since Stage PU),
     `AssetYearAmounts` and the row's `OwnedAssetYear`; each spouse's `nonCapitalLosses`;
   - borrowing against property (Stage D): `PropertyLoanInput` (`borrowing` on a home, cottage
     or rental), `MortgageRenewal` (`renewals` on a mortgage), their normalized forms, the

@@ -12,8 +12,8 @@ the name is kept from the design. Future dollars only.
 - `variants.ts`: `STRATEGY_ORDER` (`registered_last`, `fill_brackets`, `early_rrsp`);
   `variants(inputs): { user, strategies, baseline }`.
 - `simulate.ts`: `simulate(inputs, cfg, jurisdiction): { plan, strategies, baseline }`;
-  `chartRows(rows)`: the Withdrawals chart's rows: money in by source, purchase debt
-  (`borrowedNom`), and where it went (tax, clawback, spending need, asset costs, purchases,
+  `chartRows(rows)`: the Withdrawals chart's rows: money in by source,
+  `borrowedNom` (0 since Stage PU), and where it went (tax, clawback, spending need, asset costs, purchases,
   contributions, deposits to the TFSA and non-registered) and the shortfall; money in + borrowed =
   the uses − the shortfall, the household identity (A18).
 

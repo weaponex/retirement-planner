@@ -59,8 +59,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `IncomeView.tsx` (the chart, slider, legend, account bars and the balancing `Breakdown`, shared
   by Withdrawals and Results, A18), `AccountBars.tsx` (the chosen year's drawdown, one bar per
   account type, with a y axis and Play and Pause, A16), `heldScale.ts` (the income chart's and account bars' scales held for the visit: `roundTop`, `useIncomeTop`, `useHeldTop`), `data.ts` (chart rows in today's dollars, `drawdownRows` for the account bars: rent
-  and sales as income sources, and Property, Mortgages, HELOC and reverse mortgage, and
-  Purchase debt in the estate steps; Stage D's "Borrowed against property" as money in, a band
+  and sales as income sources, and Property, Mortgages, and HELOC and reverse mortgage
+  in the estate steps; Stage D's "Borrowed against property" as money in, a band
   on top of the income chart's sources in `LOAN_COLOUR`), `ChartTable`.
 - `export/`: `xlsx.ts` (a small .xlsx writer: sheets, formulas, styles, a stored zip),
   `auditWorkbook.ts` (the audit workbook's sheets and formulas, A17; Stage D: the year's

@@ -41,7 +41,8 @@ by the deflator as plain numbers (M5).
 - `[death.ts]` The final return is one return (T10): the deceased's income after the split plus
   every RRSP, RRIF, LIRA and LIF balance and the deemed non-registered gains (after the carried
   loss) and the owned assets' deemed gains, taxed once; the year's tax is subtracted. The estate
-  is balances + property − mortgages − purchase debt − final-return tax − probate; probate
+  is balances + property − mortgages − purchase debt (0 since Stage PU) − final-return tax −
+  probate; probate
   follows the Estate Administration Tax Act (A12): non-registered balances + property −
   real-property mortgages.
 - `[initialState.ts]` A slot that is not present (one person, Stage S) gets no account; its
