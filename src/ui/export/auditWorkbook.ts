@@ -864,6 +864,7 @@ function estateSheet(src: AuditSource): Sheet {
       [H(`The estate at the second death, ${e.year}`), H("Today's dollars")],
       ['Savings balances', M(e.balancesToday)],
       ['Property (homes, cottages, rentals, vehicles, other)', M(e.propertyToday)],
+      ['Life insurance paid to a beneficiary (outside probate)', M(e.lifeInsuranceToday)],
       ['less mortgages and loans', M(e.mortgagesToday)],
       ['less HELOCs and reverse mortgages', M(e.propertyLoansToday)],
       ['less purchase debt', M(e.purchaseDebtToday)],
@@ -873,9 +874,10 @@ function estateSheet(src: AuditSource): Sheet {
       [
         'Legacy worked out here',
         F(
-          'B2+B3-B4-B5-B6-B7-B8',
+          'B2+B3+B4-B5-B6-B7-B8-B9',
           e.balancesToday +
-            e.propertyToday -
+            e.propertyToday +
+            e.lifeInsuranceToday -
             e.mortgagesToday -
             e.propertyLoansToday -
             e.purchaseDebtToday -
@@ -883,7 +885,7 @@ function estateSheet(src: AuditSource): Sheet {
             e.probateToday,
         ),
       ],
-      ['Difference (0)', F('ROUND(B9-B10,0)', 0)],
+      ['Difference (0)', F('ROUND(B10-B11,0)', 0)],
       [],
       ['Registered balances counted as income on the final return', M(e.deemedRegisteredToday)],
       ['Deemed capital gains on the final return', M(e.deemedGainsToday)],
@@ -960,11 +962,7 @@ function assumptionsSheet(src: AuditSource): Sheet {
     ['Slower years, monthly (today’s dollars)', M(monthlyNeed(n, 1)), 'Spending tab'],
     ['Later years start, years after the first retirement', later.fromYear, 'Spending tab'],
     ['Later years, monthly (today’s dollars)', M(monthlyNeed(n, 2)), 'Spending tab'],
-    [
-      'Survivor keeps this % of spending after the first death',
-      n.estate.survivorPct,
-      'Spending tab',
-    ],
+    ['Survivor keeps this % of spending after the first death', n.estate.survivorPct, 'Estate tab'],
     [
       'First death year',
       death ?? 'none: a plan for one person',
@@ -1073,15 +1071,15 @@ function readMeSheet(src: AuditSource): Sheet {
     ],
     [
       '4',
-      'Required draws: RRIF and LIF minimums, and with “Fill the low brackets” the draws up to the chosen income level.',
+      'Required draws: RRIF and LIF minimums, and with “Fill lower brackets first” the draws up to the chosen income level.',
     ],
     [
       '5',
-      'The solve: the engine finds the extra draw W, taken in the strategy’s account order, so that the after-tax cash pays for the spending need, the asset costs, purchases and contributions. Tax is worked out for both spouses at each try, with the best pension split.',
+      'The solve: the engine finds the extra draw W, taken in the strategy’s account order, so that the after-tax cash pays for the spending need, the asset costs, purchases, future plans’ costs and contributions. While everyone alive still works, savings pay only for purchases, future plans’ costs and the interest on what was borrowed for them; the rest comes from the year’s income (A28, EV6). Tax is worked out for both spouses at each try, with the best pension split.',
     ],
     [
       '6',
-      'If the accounts that can be drawn run out first, what is missing is the shortfall (“not covered”). Money not needed is saved: to the TFSA while there is room, then to non-registered.',
+      'If the accounts that can be drawn run out first: what is missing for a purchase becomes purchase debt (A9); a future plan’s cost can draw a HELOC, and one that still can’t be paid in full is left out (EV6); and once someone has retired, living costs draw a HELOC, then a reverse mortgage, up to its limit (D1, D4). What is still missing is the shortfall (“not covered”). Money not needed first repays HELOCs, except what was borrowed to invest (D3, D21), and the rest is saved: to the TFSA while there is room, then to non-registered.',
     ],
     [
       '7',
@@ -1095,7 +1093,7 @@ function readMeSheet(src: AuditSource): Sheet {
     [B('Reading a shortfall')],
     [
       '',
-      'A year is short when the accounts that can be drawn are empty or capped: RRSP, non-registered and TFSA used up, and a LIF limited to its yearly maximum. Compare the Year by year “Total out” with “Total in”, then look at the Accounts sheet for that year: the balances that are left show which accounts are locked or empty.',
+      'A year is short for one of four reasons. The accounts that can be drawn are empty or capped (RRSP, non-registered and TFSA used up, and a LIF limited to its yearly maximum) and there is no room left to borrow. Everyone alive still works and the year’s income does not cover living costs, even with savings left. A future plan’s cost can’t be paid in full and is left out. Or a HELOC lends the interest on what was borrowed for future plans; these last two are on the Future plans sheet. For the first two, compare the Year by year “Total out” with “Total in”, then look at the Accounts sheet for that year: the balances that are left show which accounts are locked or empty.',
     ],
   ];
   return { name: SHEETS.readMe, rows: lines, widths: [56, 110] };

@@ -302,9 +302,10 @@ function Borrowing({ a }: { a: Asset }) {
         label="Borrow against it"
         info={
           <>
-            Drawn only once someone has retired, in years savings can’t cover what is needed, up to
-            the limit. Borrowed money isn’t taxed, and interest on money borrowed for spending isn’t
-            deducted. {b && note}
+            For living costs, drawn only once someone has retired, in years savings can’t cover what
+            is needed, up to the limit. A HELOC can also pay a future plan’s cost before then.
+            Borrowed money isn’t taxed, and interest on money borrowed for spending isn’t deducted.{' '}
+            {b && note}
           </>
         }
         options={[
@@ -572,7 +573,7 @@ export function Selling({ a }: { a: Asset }) {
     <>
       <FormSection
         title="What happens"
-        info="Sold only at the time you set, never to cover a shortfall. The sale first pays that year’s needs; the rest goes to the TFSA, then non-registered savings."
+        info="Sold only at the time you set, never to cover a shortfall. The sale first pays that year’s needs, then repays HELOCs on other property, except money borrowed to invest; the rest goes to the TFSA, then non-registered savings."
       >
         {a.kind === 'home' && (
           <CardChoice

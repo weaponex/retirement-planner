@@ -40,7 +40,7 @@ test('a session: short plan, fast edits, export, reload, import, audit, keyboard
   await openApp(page);
   await enterCouple(page, { monthly: 15000, rrsp: 300000 });
   await waitForResults(page);
-  await expect(page.getByText(/Money runs out at/)).toBeVisible();
+  await expect(page.getByText(/money runs out at/)).toBeVisible();
 
   // Typing quickly: only the last value counts, and the results catch up.
   await tab(page, 'Spending');

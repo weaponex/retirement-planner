@@ -18,8 +18,8 @@ export const LANDING = {
     },
     {
       title: 'Stress test',
-      sub: 'Three bad-luck tests',
-      text: 'Lower returns with inflation, a fall at retirement, higher spending.',
+      sub: 'Up to four bad-luck tests',
+      text: 'Lower returns with inflation, a fall at retirement, higher spending, an early death.',
     },
     {
       title: 'See the levers',

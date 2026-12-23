@@ -3,6 +3,7 @@
 // table view, the last three tabs the stress tests (WI8, WI11).
 import { Adjusters } from '../results/Adjusters';
 import { CompareScenarios } from '../results/CompareScenarios';
+import { shortYearCause, shortYearText } from '../results/shortYear';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../engine/types';
 import { money } from '../../state/format';
@@ -97,22 +98,26 @@ function Legend({ items }: { items: [string, string][] }) {
   );
 }
 
-/** "Money runs out at Sam's age 92, before the second death." */
+/** Why and when the first short year is short (RA14): "…money runs out at Sam’s age 92, in 2052, before the second death." */
 function useShortfallBanner(result: Result): string | undefined {
   const spouses = usePlan((s) => s.inputs.spouses);
   const names = [useSpouseName(0), useSpouseName(1)];
   const year = result.goals.spending.firstShortfallYear;
-  if (year === undefined) return undefined;
   const row = result.plan.rows.find((r) => r.year === year);
-  if (spouses.length === 1) {
-    // One person (Stage S).
-    const age = year - (spouses[0].birthYear ?? year);
-    return `Money runs out at ${names[0] === 'You' ? 'your' : `${names[0]}’s`} age ${age}, in ${year}.`;
-  }
-  const alive = ([0, 1] as const).filter((i) => row?.spouse[i].alive);
-  const i = alive.length === 1 ? alive[0]! : 1;
+  if (year === undefined || !row) return undefined;
+  const cause = shortYearCause(
+    row,
+    spouses.map((s) => s.retirementYear),
+  );
+  const alive = ([0, 1] as const).filter((i) => row.spouse[i].alive);
+  const i = spouses.length === 1 ? 0 : alive.length === 1 ? alive[0]! : 1;
   const age = year - (spouses[i]?.birthYear ?? year);
-  return `Money runs out at ${names[i]}’s age ${age}, in ${year}, before the second death.`;
+  const whose = names[i] === 'You' ? 'your' : `${names[i]}’s`;
+  const early =
+    cause === 'savings' && spouses.length > 1 && year < result.plan.rows.at(-1)!.year
+      ? ', before the second death'
+      : '';
+  return shortYearText(cause, `${whose} age ${age}, in ${year}${early}`);
 }
 
 function Charts({

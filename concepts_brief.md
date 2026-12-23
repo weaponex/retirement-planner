@@ -557,6 +557,61 @@ Future plans is a view over one set of records, so nothing is stored twice and n
 - **Events skipped after a death, or a choice per event.** Rejected by author: they still happen.
 - **Limiting taxable money in to one-off amounts.** Rejected by author: O16 is closed, with an inflation option.
 
+### How this works (amendment, 2026-12-23; not designed yet)
+
+**The problem.** The app shows precise-looking results but nowhere says which of its shortcuts could change them, or why the author chose them. "About this planner" says what the tool is and isn't, and about 58 notes explain single fields. None of them says how far off a result could be, or in which direction.
+
+**The idea as the author framed it.** A full page, "How this works", in plain words. It covers what makes this a sketch and not a real plan, how the tool turns inputs into each year's results, and the author's own decisions with the logic behind them.
+
+**Decided by the author (2026-12-23):**
+- **Purpose:** mostly so readers know the limits of their results; also so they know what the author decided and why.
+- **What gets in:** decisions that can change a result, plus behaviour that surprises people.
+- **One page for everyone,** readable with no plan. Entries that touch the reader's plan are marked. Nothing is hidden, and nothing is called safe to ignore.
+- **Effect:** each entry gives a direction. Real numbers appear only where the tool already works them out.
+- **Place:** it replaces "About this planner"; warnings, goals and charts link to the entry that explains them.
+
+**Assumed, not confirmed:** the author approves every "why", and a missing one is asked for, never invented; rates and amounts are read from the tool's settings, never typed; no result, saved data or plan file changes.
+
+Seven review lenses read the idea and the code with no knowledge of this conversation ([full report](docs/reviews/2026-12-23/how_this_works_brainstorm_review.md)). They found 3 blockers, 8 majors and 6 minors, and judged the page worth building at about 15 entries, not 30 or more. The report's section 2 lists each candidate entry with its decision ids, recorded reason and likely direction.
+
+#### Problems that block drafting
+
+1. **The rule for what gets in does not limit length.** "Changes a result" admits about 30 entries. Proposed: an entry must be the author's choice (not the law or an input), must plausibly move a goal, tax or legacy or have been asked about, and must not already be answered on the screen where the question comes up. The approved list then is the rule.
+2. **Nothing keeps an entry true.** A link test proves only that the entry exists. The insurance example went out of date within a day (EV20 fixed most of it). Proposed: each entry stores its decision ids and names a test that proves the behaviour, and AGENTS.md requires a changed decision to update its entry in the same commit.
+3. **"Better" or "worse" does not say at what.** Tax and legacy can move in opposite directions. Proposed: "Real life would likely leave you with more (or less) than shown", a condition on every "either", and a separate label for scoring rules, such as borrowing counting as covered, which are not forecasts.
+
+#### Problems to settle in the design
+
+- **Missing reasons.** Of the 15 candidate entries, 6 have a recorded reason, 7 have part of one and 2 have none (D21, O10).
+- **Losing the reader's place.** Leaving Results drops the chosen chart and slider moves not yet applied. Proposed: the page opens over the current screen, and closing it returns there.
+- **What "In your plan" means.** Proposed: one yes or no check on the open scenario's inputs per entry, future purchases included. Entries that apply to everyone say "Affects every plan".
+- **Links.** Proposed: a typed map gives every warning, goal and stress test an entry or an explicit "none".
+- **Copies.** One content file holds each full explanation; other screens keep a short line and a link.
+- **Earlier decisions it changes:** UX4 (the About link) and UX10 (how-it-works text goes in notes). The open disclaimer check (O20) would need to cover the page.
+
+#### Found along the way, separate from the page
+
+- The audit workbook's Estate sheet leaves life insurance paid to a beneficiary out of its check, so "Difference (0)" was not 0 for those plans. Fixed 2026-12-23.
+- Twelve existing texts no longer matched the engine or the design (section 3 of the report), for example "Money runs out at…" when savings remain, and "Three bad-luck tests" when a fourth can run. Fixed 2026-12-23 (RA14 for the first).
+
+#### Alternatives weighed
+
+- **All calculation decisions, grouped by topic:** not chosen by the author; the review adds that more than 100 decisions would bury the ones that matter.
+- **Showing only what applies to the reader's plan:** not chosen by the author; it hides the rest and needs a second version for someone with no plan.
+- **Small, medium or large ratings:** not chosen by the author; the tool does not work these sizes out.
+- **Keeping About beside the page:** not chosen by the author; the two could contradict each other.
+- **More notes and no page:** leaves no single place for the limits, and people still asked about the HELOC although a note covers it.
+- **Building entries from the design tables:** the tables are technical, include replaced rules and often give no reason.
+
+#### Open questions (one at a time)
+
+1. How many entries: 15, or the nine most important first?
+2. What does "more or less" measure when tax and legacy differ?
+3. The missing reasons (questions 1 and 5 to 12 of the report).
+4. With no reason recalled, does an entry ship without one or wait?
+5. Who checks the directions, especially on tax?
+6. Which "why did it do that?" questions have testers asked?
+
 ## Goals vs. Non-Goals
 
 * **In-Scope Goals:**

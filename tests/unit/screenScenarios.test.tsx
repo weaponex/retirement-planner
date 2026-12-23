@@ -111,7 +111,10 @@ describe('random households on screen (screen pressure tests)', { timeout: 60_00
       expect(screen.getByRole('table')).toBeTruthy();
       fireEvent.click(screen.getByLabelText('View as table'));
     }
-    if (short) expect(screen.getByText(/Money runs out at/)).toBeTruthy();
+    // The message names the cause (RA14), so only its year is fixed here.
+    const banner = document.querySelector('.banner-bad')?.textContent;
+    if (short) expect(banner).toMatch(new RegExp(`^Under these assumptions, .*in ${short}`));
+    else expect(banner).toBeUndefined();
 
     // Income by source: the breakdown balances in the first, last and first short year.
     fireEvent.click(screen.getByRole('tab', { name: 'Income by source' }));

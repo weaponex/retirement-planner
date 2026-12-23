@@ -726,10 +726,12 @@ function SectionBody({ id }: { id: SectionId }) {
         <>
           <p className="note">
             <InfoNote about="the stress test" text="How the stress test works">
-              The stress test runs your plan three times, with two of these changed each time:
-              Stagflation (lower returns and inflation), Bad timing (a market fall at retirement and
-              a longer life) and Lifestyle creep (higher spending and a longer life). A test passes
-              when spending is covered every year and the legacy goal is met.
+              The stress test runs your plan again with these changed, two at a time: Stagflation
+              (lower returns and inflation), Bad timing (a market fall at retirement and a longer
+              life for the last survivor) and Lifestyle creep (higher spending and the same longer
+              life). With a life insurance policy that qualifies, Early death has the insured die at
+              the age set here. A test passes when spending is covered every year and the legacy
+              goal is met.
             </InfoNote>
           </p>
           <Group title="Stresses">{rows(STRESS)}</Group>

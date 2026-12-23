@@ -662,7 +662,7 @@ describe('Results', () => {
     const { store } = renderApp(d);
     nav('Results');
     expect(screen.getAllByText('Missed')).toHaveLength(2);
-    expect(screen.getByText(/Money runs out at/)).toBeTruthy();
+    expect(screen.getByText(/money runs out at/)).toBeTruthy();
     expect(screen.getAllByText(/below/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Short from \d{4}/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Change goal' }));
@@ -1365,6 +1365,8 @@ describe('one person (Stage S, SS10–SS12)', () => {
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).toEqual(['Year', 'Alex']);
     // One person: no "before the second death".
-    expect(screen.getByText(/^Money runs out at Alex’s age \d+, in \d+\.$/)).toBeTruthy();
+    expect(
+      screen.getByText(/^Under these assumptions, money runs out at Alex’s age \d+, in \d+\.$/),
+    ).toBeTruthy();
   });
 });

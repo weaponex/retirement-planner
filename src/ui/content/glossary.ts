@@ -10,7 +10,8 @@ export const GLOSSARY: Record<string, string> = {
     'The yearly return that, earned every year, gives the same growth as the long-run estimate.',
   'CPP / OAS': 'Canada Pension Plan and Old Age Security, the two federal retirement benefits.',
   'DB pension': 'A defined-benefit workplace pension, paying a set amount for life.',
-  'DC pension': 'A defined-contribution workplace pension; enter its money as a LIRA.',
+  'DC pension':
+    'A defined-contribution workplace pension, entered under Workplace pensions; the plan draws its money as a LIF.',
   'draw-down years':
     'Under “Early RRSP drawdown”, the years from the first retirement until both spouses’ CPP and OAS have started.',
   'final return':
@@ -32,7 +33,7 @@ export const GLOSSARY: Record<string, string> = {
   'RRSP / RRIF':
     'Registered retirement savings plan / registered retirement income fund (an RRSP after conversion, with yearly minimum withdrawals).',
   'sequence risk':
-    'The risk that bad returns early in retirement do lasting damage (not shown in version 1).',
+    'The risk that bad returns early in retirement do lasting damage. The Bad timing stress test shows one case: a market fall in the retirement year.',
   TFSA: 'Tax-free savings account.',
   'today’s dollars': 'Amounts in the money of the year the plan is made, with inflation taken out.',
 };

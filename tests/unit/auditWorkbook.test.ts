@@ -376,4 +376,26 @@ describe('the audit workbook with future plans (Stage EV)', () => {
     expect(events.rows.length).toBeGreaterThan(5);
     expect(header(events)).toContain('Left out, can’t be paid');
   });
+
+  it('counts life insurance paid to a beneficiary in the estate check', () => {
+    expect(result.estate.lifeInsuranceToday).toBeGreaterThan(1);
+    const rows = sheet(SHEETS.estate).rows;
+    // Work the formula out from the cells it names, as a spreadsheet would.
+    const cell = (ref: string) => value(rows[Number(ref.slice(1)) - 1]![1]!);
+    const worked = rows.find((r) => r[0] === 'Legacy worked out here')![1] as { f: string };
+    const sum = [...worked.f.matchAll(/([+-]?)(B\d+)/g)].reduce(
+      (t, [, sign, ref]) => t + (sign === '-' ? -1 : 1) * cell(ref!),
+      0,
+    );
+    expect(sum).toBeCloseTo(result.estate.afterTaxLegacyToday, 4);
+    const at = (label: string) =>
+      rows.findIndex((r) => {
+        const c = r[0];
+        return (c && typeof c === 'object' ? c.v : c) === label;
+      }) + 1;
+    const check = rows[at('Difference (0)') - 1]![1] as { f: string };
+    expect(check.f).toBe(
+      `ROUND(B${at('After-tax legacy (engine)')}-B${at('Legacy worked out here')},0)`,
+    );
+  });
 });
