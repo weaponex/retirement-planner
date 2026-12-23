@@ -557,7 +557,7 @@ Future plans is a view over one set of records, so nothing is stored twice and n
 - **Events skipped after a death, or a choice per event.** Rejected by author: they still happen.
 - **Limiting taxable money in to one-off amounts.** Rejected by author: O16 is closed, with an inflation option.
 
-### How this works (amendment, 2026-12-23; not designed yet)
+### How this works (amendment, 2026-12-23; designed: Stage HW)
 
 **The problem.** The app shows precise-looking results but nowhere says which of its shortcuts could change them, or why the author chose them. "About this planner" says what the tool is and isn't, and about 58 notes explain single fields. None of them says how far off a result could be, or in which direction.
 
@@ -606,7 +606,7 @@ Seven review lenses read the idea and the code with no knowledge of this convers
 #### Open questions (one at a time)
 
 1. How many entries: **all 15**, now 14 since the purchase rule changed (author, 2026-12-23, after seeing the [mockup](docs/designs/mockups/ux/how-it-works.html)), plus the "Not in the planner" list.
-2. What does "more or less" measure when tax and legacy differ? The mockup uses what the reader is left with, and says otherwise in the entry when it differs. Not confirmed on its own.
+2. What does "more or less" measure when tax and legacy differ? **Answered (author, 2026-12-23): the money the reader would have left over.** "Likely less than shown" means they would probably end up with less than the planner says. So "While you both work, savings don’t pay living costs" is tagged a scoring rule: in real life more years would be covered, with less left later.
 3. The missing reasons (questions 1 and 5 to 12 of the report). Chosen by the author, each in answer to its own question; the wording is final only when the author approves the page:
    - **Money borrowed to invest is never paid down (D21), 2026-12-23.** Why: "I assumed that people borrow to invest because they expect the investments to earn more than the interest costs after the tax deduction. If they do, paying the loan down early leaves less money in the end." In real life, either way: "Paying it down is a certain saving, while returns aren’t. It can come out ahead if returns are low, interest rates rise, or a lower income makes the deduction worth less."
    - **CPP is the figure you enter (O10), 2026-12-23.** Why: "CPP depends on what you earned in every working year. Asking for all of that would make the planner much harder to fill in." Update the entry when CPP is estimated from gross pay (the later model slice).
@@ -621,10 +621,13 @@ Seven review lenses read the idea and the code with no knowledge of this convers
 5. Who checks the directions, especially on tax? **Answered (author, 2026-12-23):** each one that can be tested is tested with a worked case, then the author approves every tag. A tag that can’t be backed up becomes "could go either way".
 6. Which "why did it do that?" questions have testers asked? **Answered (author, 2026-12-23):** none beyond those covered. The borrowed-to-invest entry also says that a downsize repays the loan, and that in today’s dollars the amount owed looks smaller over time.
 
+7. Where do people find the page? **Answered (author, 2026-12-23):** the footer link that said "About this planner", the line under the headline on Results, and the "What it’s not" box on the landing page. It opens over the current screen, and closing it returns there with slider moves kept.
+8. Which results link to an entry? **Answered (author, 2026-12-23):** only those an entry answers, listed in the design (HW6); the rest are recorded as needing none.
+
 #### Order of the work
 
 1. **Done 2026-12-23.** The purchase rule changed: Stage PU (decisions PU1 to PU7 in the design). The page has 14 entries.
-2. The page’s design, starting from the mockup and the reasons above, with dated decisions amending UX4 and UX10.
+2. **Written 2026-12-23** (HW1 to HW11 in the design), approved the same day. The page’s design, starting from the mockup and the reasons above, with dated decisions amending UX4 and UX10.
 3. The page, its content file and the link map; then the links from warnings, goals and charts; then the "In your plan" marks.
 4. The "more" and "less" tags are tested, and the author approves every entry before release.
 

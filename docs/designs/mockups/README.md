@@ -37,7 +37,7 @@ Plain HTML pages that open in any browser through a local web server (the charts
 | `ux/forms.html` | Every input form in one layout (`#buy`, `#sell`, `#asset`, `#money`, `#life`, `#pension`, `#household`): **approved 2026-12-23** (IF1 to IF5); replaces the form layouts in `assets-home.html`, `household.html` and `future-plans.html` |
 | `ux/phone-header.html` | The phone header: option 2, the scenario bar, **approved 2026-12-23** (PH10) |
 | `ux/logo.html`, `logo-sun.html`, `logo-dark.html` | Logo options: number 6 in `logo-sun.html`, the same on light and dark, **approved** (UX15) |
-| `ux/how-it-works.html` | The "How this works" page, 14 entries since Stage PU; drawn 2026-12-23, not approved yet |
+| `ux/how-it-works.html` | The "How this works" page, 14 entries since Stage PU; drawn 2026-12-23, layout **approved** the same day (each entry's wording is approved separately, before release) |
 | `ux/text-lists.md` | Keep / move / remove for every screen's text: **approved 2026-12-18** |
 | `ux/shadcn.css`, `mockup-charts.js`, `sample-data.js` | Shared styles, chart drawing and sample numbers |
 
