@@ -113,7 +113,7 @@ describe('random households on screen (screen pressure tests)', { timeout: 60_00
     }
     // The message names the cause (RA14), so only its year is fixed here.
     const banner = document.querySelector('.banner-bad')?.textContent;
-    if (short) expect(banner).toMatch(new RegExp(`^Under these assumptions, .*in ${short}`));
+    if (short) expect(banner).toMatch(new RegExp(`^On these numbers,? .*in ${short}`));
     else expect(banner).toBeUndefined();
 
     // Income by source: the breakdown balances in the first, last and first short year.
@@ -134,7 +134,7 @@ describe('random households on screen (screen pressure tests)', { timeout: 60_00
     fireEvent.click(screen.getByRole('button', { name: 'Download the audit workbook (.xlsx)' }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(blobs[0]!.size).toBeGreaterThan(1000);
-    expect(screen.queryByText(/The workbook could not be made/)).toBeNull();
+    expect(screen.queryByText(/The workbook didn’t come together/)).toBeNull();
 
     // Withdrawals: the same breakdown for each strategy, and Play runs to the last year.
     nav('Retirement income');

@@ -389,7 +389,7 @@ export function SpendingTab() {
                   />
                   <small>/mo</small>
                 </span>
-                <p className="note">Not sure? Switch to “By category” to add it up.</p>
+                <p className="note">Not sure? Switch to “By category” and we’ll add it up.</p>
               </div>
             ) : (
               <>
@@ -537,7 +537,7 @@ function CareSection() {
       <p className="card-sub">
         Years of long-term care before the death age, at a monthly cost in today’s dollars.
         {couple
-          ? ' While one of you is in care, usual spending drops to the survivor share on the Estate tab; when nobody is left at home it stops, and only asset costs carry on.'
+          ? ' While one of you is in care, your usual spending drops to the survivor share on the Estate tab. Once nobody’s left at home it stops, and only asset costs carry on.'
           : ' While in care, usual spending stops and only asset costs carry on.'}{' '}
         The cost counts as a medical expense for the tax credit.
       </p>

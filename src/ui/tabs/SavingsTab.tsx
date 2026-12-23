@@ -304,7 +304,7 @@ function AccountEditor({ a }: { a: Account }) {
             path={`${p}.originalCostToday`}
             label="Original cost"
             hint="Blank uses the balance"
-            info="What was paid for the investments: it sets the capital gain when they are sold."
+            info="What you paid for the investments. It decides how much gain gets taxed when you sell."
           />
         )}
         <CurrencyInput
@@ -964,8 +964,9 @@ function ReturnsSection() {
           <p style={{ fontWeight: 600 }}>
             Yearly fees{' '}
             <InfoNote about="fees">
-              What you pay in fund fees and advice, as a share of your savings. Fees compound like
-              returns, so this matters. The values behind each choice are set in Settings.
+              What you pay in fund fees and advice, as a share of your savings. Fees compound just
+              like returns, so small differences add up. The values behind each choice are set in
+              Settings.
             </InfoNote>
           </p>
         </div>

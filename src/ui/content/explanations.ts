@@ -20,7 +20,7 @@ export const STRATEGIES: Record<StrategyId, StrategyText> = {
   registered_last: {
     title: 'Registered last',
     short: 'Lowest tax now. Non-registered first, then RRSP/RRIF, then TFSA.',
-    tagline: 'Spend from the accounts that cost the least tax today, and leave the RRSP for later.',
+    tagline: 'Spend the money that costs you the least tax today and leave the RRSP for later.',
     blocks: [
       {
         h: 'What it does',
@@ -41,7 +41,7 @@ export const STRATEGIES: Record<StrategyId, StrategyText> = {
     ],
     pros: [
       'Simple and easy to follow',
-      'Defers tax as long as possible',
+      'Puts off tax as long as you can',
       'Keeps the RRSP growing tax-deferred',
       'Keeps the TFSA untouched as a reserve',
     ],
@@ -61,8 +61,8 @@ export const STRATEGIES: Record<StrategyId, StrategyText> = {
   fill_brackets: {
     title: 'Fill lower brackets first',
     short:
-      'Smoother tax over your life. Draw RRSP/RRIF up to a set income each year; what you don’t need goes to the TFSA.',
-    tagline: 'Pay some tax now at a moderate rate to avoid higher rates later.',
+      'Smoother tax over your life. Pull RRSP/RRIF money up to a set income each year, and tuck whatever you don’t need into the TFSA.',
+    tagline: 'Take a moderate tax hit now to dodge a bigger one later.',
     blocks: [
       {
         h: 'What it does',
@@ -89,7 +89,7 @@ export const STRATEGIES: Record<StrategyId, StrategyText> = {
     ],
     cons: [
       'You pay tax sooner and give up some tax deferral',
-      'If you die early, you prepaid tax you might never have owed',
+      'If you die early, you’ve paid tax you might never have owed',
       'Needs TFSA room; otherwise the extra lands in taxable savings',
       'Can reduce income-tested benefits such as GIS for lower-income households',
       'The level you pick matters; too high costs more tax than it saves',
@@ -118,7 +118,7 @@ export const STRATEGIES: Record<StrategyId, StrategyText> = {
       },
       {
         h: 'Your taxes',
-        t: 'Uses the low brackets in years when you would otherwise have little taxable income. Smaller RRIFs later mean smaller forced withdrawals, fewer years near the OAS clawback threshold, and less tax on the final return.',
+        t: 'Makes use of the low brackets in years when you’d have next to no taxable income. Smaller RRIFs later mean smaller forced withdrawals, fewer years near the OAS clawback threshold, and less tax on the final return.',
       },
       {
         h: 'Your savings',
@@ -127,12 +127,12 @@ export const STRATEGIES: Record<StrategyId, StrategyText> = {
     ],
     pros: [
       'Puts low-income years to use instead of wasting them',
-      'Works hand in hand with delaying CPP and OAS, which pay more for life and rise with inflation',
+      'Goes well with holding off on CPP and OAS, which then pay more for life and keep up with inflation',
       'Bigger guaranteed income protects you if you live a long time',
       'Smaller RRIF for a surviving spouse',
     ],
     cons: [
-      'Savings drop quickly in the first years, which can feel uncomfortable',
+      'Savings drop fast in the first few years, which can be hard to watch',
       'If you die early, delaying CPP and OAS may not pay off',
       'Selling investments early is riskier if markets fall soon after you retire',
       'Depends on the CPP and OAS start ages you choose',
@@ -177,4 +177,4 @@ export const FACE_VALUE_NOTE =
 
 /** The sentence explaining a comparison whose tax and legacy move in opposite directions. */
 export const OPPOSITE_DIRECTIONS =
-  'Under these assumptions, lower lifetime tax comes with a smaller after-tax legacy here (or the reverse), mostly because of when tax is paid and how long money grows untaxed.';
+  'On these numbers, lower lifetime tax comes with a smaller after-tax legacy here (or the reverse), mostly because of when tax is paid and how long money grows untaxed.';

@@ -35,11 +35,10 @@ export type TestId = Exclude<StressTestId, 'plan'>;
 
 /** What each stress test checks (WI11). */
 export const TEST_PURPOSE: Record<TestId, string> = {
-  stagflation: 'Does your buying power survive a sluggish, expensive economy?',
-  bad_timing:
-    'Can your savings recover from a crash just as you retire and still last a longer life?',
+  stagflation: 'Does your money still go far enough if the economy drags and prices climb?',
+  bad_timing: 'Can your savings take a crash right as you retire and still go the distance?',
   lifestyle_creep: 'Is your budget too tight for a long, active retirement?',
-  early_death: 'Does the plan hold for the survivor after an early death?',
+  early_death: 'Is the one left behind still okay if the other dies early?',
 };
 
 /** Who dies early in the Early death test, by name, or undefined when it doesn't run (EV12). */
@@ -113,7 +112,7 @@ export function WhatIfGoal({
       {stressTests === undefined ? (
         <p className="note">Working out the what-ifs…</p>
       ) : stressTests === null ? (
-        <p className="note">The what-ifs could not be worked out for this plan.</p>
+        <p className="note">Couldn’t work out the what-ifs for this plan.</p>
       ) : (
         <>
           <p>
@@ -121,8 +120,8 @@ export function WhatIfGoal({
               {runs!.length - failed.length} of {runs!.length}.
             </b>{' '}
             {met
-              ? 'Under these assumptions, spending and the legacy goal hold in every test.'
-              : `Under these assumptions, ${failed.length} fall short.`}
+              ? 'On these numbers, your spending and legacy goal hold up in every test.'
+              : `On these numbers, ${failed.length} fall short.`}
           </p>
           <ul className="what-if-list" aria-label="Stress tests">
             {runs!.map((o) => {
@@ -229,7 +228,7 @@ export function WhatIfPanel({
   const pct = (x: number) => `${Number((x * 100).toFixed(2))}%`;
   if (stressTests === undefined) return <p className="note">Working out the stress tests…</p>;
   if (stressTests === null) {
-    return <p className="note">The stress tests could not be worked out for this plan.</p>;
+    return <p className="note">Couldn’t work out the stress tests for this plan.</p>;
   }
   const runs = stressTests.filter((o) => o.id === 'plan' || o.id === test);
   const run = runs.find((o) => o.id === test);
@@ -323,8 +322,8 @@ export function WhatIfPanel({
             </>
           )}
           <li>
-            A test passes when spending is covered every year and its after-tax legacy meets your
-            legacy goal. Change these sizes in Settings, under Stress test.
+            You pass a test when every year’s spending is covered and you still hit your legacy goal
+            after tax. Change these sizes in Settings, under Stress test.
           </li>
         </ul>
       </PhoneFold>

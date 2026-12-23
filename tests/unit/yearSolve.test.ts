@@ -251,7 +251,7 @@ describe('borrowing against property in the year (Stage D, D1, D11)', () => {
     const w = withLoan.warnings.find((x) => x.code === 'borrows_against_property');
     expect(w?.years).toEqual(borrowed.map((r) => r.year));
     expect(w?.inputPaths).toContain('ownedAssets.home-1.borrowing');
-    expect(w?.text).toContain('still owed at the end');
+    expect(w?.text).toContain("You'd still owe");
   });
 
   it('a plan that never falls short is unchanged by a HELOC with nothing owed', () => {

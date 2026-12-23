@@ -14,6 +14,8 @@ import { firstRetirementYear } from '../../engine/solver/startOfYear';
 import { monthlyNeed } from '../../engine/project/spendingNeed';
 import { usualShareInCare } from '../../engine/project/care';
 import type { NormalizedInputs, PlanInputs, Result, YearRow } from '../../engine/types';
+import { entryText, EVERY_PLAN, SOME_PLANS, type Entry } from '../content/howItWorks';
+import { expectedReturn, householdMix } from '../portfolio';
 import { BALANCE_GROUPS, drawdownRows, groupOf } from '../charts/data';
 import {
   colName,
@@ -44,6 +46,7 @@ export interface AuditSource {
 }
 
 export const SHEETS = {
+  start: 'Start here',
   readMe: 'Read me',
   assumptions: 'Assumptions',
   years: 'Year by year',
@@ -993,35 +996,175 @@ function assumptionsSheet(src: AuditSource): Sheet {
   return { name: SHEETS.assumptions, rows, widths: [56, 16, 44] };
 }
 
-function readMeSheet(src: AuditSource): Sheet {
-  const { result } = src;
+/** The entries of "How this works" that most often move a figure away from another tool's. */
+const DIFFER: Entry[] = [
+  ...EVERY_PLAN,
+  ...SOME_PLANS.filter((e) =>
+    ['taxed_when_sold', 'working_years', 'property_tax', 'all_or_nothing'].includes(e.id),
+  ),
+];
+
+/** The years worth comparing: steady ones, where another tool counts whole years too. */
+function yearsToCompare(src: AuditSource): { label: string; year: number }[] {
+  const sp = src.inputs.spouses;
+  const years = src.result.plan.rows.map((r) => r.year);
+  const [first, last] = [years[0]!, years.at(-1)!];
+  const death = firstDeath(src.normalized);
+  const both = death ?? last;
+  const alone = sp.length === 1;
+  const picks = [
+    {
+      label: alone ? 'First year retired' : 'First year you’re both retired',
+      year: Math.max(first, ...sp.map((s) => s.retirementYear)),
+      until: both,
+    },
+    {
+      // The year after the last start, so no benefit is counted for part of a year.
+      label: 'First full year of CPP and OAS',
+      year: Math.max(
+        first,
+        ...sp.map((s) => s.birthYear + Math.max(s.cppStartAge, s.oasStartAge) + 1),
+      ),
+      until: both,
+    },
+    { label: 'First year alone', year: death === undefined ? Infinity : death + 1, until: last },
+  ];
+  return picks
+    .filter((x) => x.year <= x.until)
+    .filter((x, k, all) => all.findIndex((y) => y.year === x.year) === k)
+    .map(({ label, year }) => ({ label, year }));
+}
+
+/** Start here (A17): what someone checking the plan needs first, with no formula talk. */
+function startHereSheet(src: AuditSource, factors: number[]): Sheet {
+  const { result, inputs, names } = src;
+  const n = src.normalized;
   const g = result.goals.spending;
   const td = sheetRef(SHEETS.today);
-  const n = result.plan.rows.length;
+  const count = result.plan.rows.length;
   // The Today dollars sheet's "Not covered" and "Tax" columns.
   const shortCol = colName(TODAY_COL.short);
-  const taxCol = colName(TODAY_COL.firstOut + TODAY_OUT.findIndex((l) => l.cols[0] === 'tax'));
-  const lines: Cell[][] = [
-    [{ v: 'Retirement plan: audit workbook', s: STYLE.title }],
+  const taxAt = TODAY_COL.firstOut + TODAY_OUT.findIndex((l) => l.cols[0] === 'tax');
+  const taxCol = colName(taxAt);
+  const goal = inputs.estate.legacyGoalToday;
+  const changed = Object.values(src.rules).filter((r) => r.overridden).length;
+  const mix = householdMix(inputs.accounts, inputs.investing.mix) ?? inputs.investing.mix;
+  const returns = expectedReturn({ ...inputs.investing, mix }, inputs.ruleOverrides);
+  const pct = (v: number): Cell => ({ v, s: STYLE.percent });
+
+  const picks = yearsToCompare(src).map((x) => ({
+    ...x,
+    k: result.plan.rows.findIndex((r) => r.year === x.year),
+  }));
+  const line = (label: string, cell: (k: number) => Cell): Cell[] => [
+    label,
+    ...picks.map((x) => cell(x.k)),
+  ];
+  const today = todaySheet(src, factors);
+  /** A cell of the Today dollars sheet, by its column. */
+  const fromToday = (c: number) => (k: number) => {
+    const cell = today.rows[k + 1]![c] as Formula;
+    return F(`${td}${ref(c, k + 1)}`, cell.v);
+  };
+  const inCol = (name: string) => 2 + TODAY_IN.findIndex((l) => l.name === name);
+
+  const rows: Cell[][] = [
+    [{ v: 'Start here', s: STYLE.title }],
+    ['For an advisor, or anyone else checking this plan. It’s a sketch to talk over, not advice.'],
     [
-      `Made ${src.now.toISOString().slice(0, 10)} by the retirement planner, version ${src.appVersion}. Strategy: ${src.strategyTitle}.`,
-    ],
-    [
-      'Under the assumptions entered, with the same return every year. It is not financial, tax or legal advice.',
+      `Made ${src.now.toISOString().slice(0, 10)} by the retirement planner, version ${src.appVersion}. Ontario only. Amounts on this page are in today’s dollars.`,
     ],
     [],
-    [B('The results')],
+    [B('The plan')],
+    ...inputs.spouses.map((s, i): Cell[] => [
+      names[i]!,
+      `Born ${s.birthYear}-${String(s.birthMonth).padStart(2, '0')}, retires in ${s.retirementYear}, CPP at ${s.cppStartAge}, OAS at ${s.oasStartAge}, lives to ${s.lifeExpectancyTarget}`,
+    ]),
+    ['Savings today', M(sum(inputs.accounts.map((a) => a.balanceToday)))],
+    ['Spending a month, first years of retirement', M(monthlyNeed(n, 0))],
+    ['Return a year on today’s mix, before fees', pct(returns.gross)],
+    ['Fees a year', pct(returns.fee)],
+    ['Inflation a year', pct(src.inflation)],
+    ['Withdrawal order', src.strategyTitle],
+    [
+      'Tax and benefit rules changed by hand',
+      changed === 0 ? 'none' : `${changed}, marked on the ${SHEETS.rules} sheet`,
+    ],
+    [],
+    [B('How it came out')],
     ['Years with spending covered', `${g.yearsCovered} of ${g.yearsTotal}`],
     ['First year not covered', g.firstShortfallYear ?? 'none'],
     [
-      'Spending not covered over the plan (today’s dollars)',
-      F(`SUM(${td}${shortCol}2:${shortCol}${n + 1})`, g.totalShortfallToday),
+      'Spending not covered over the plan',
+      F(`SUM(${td}${shortCol}2:${shortCol}${count + 1})`, g.totalShortfallToday),
     ],
     [
-      'Tax over the plan (today’s dollars, before the final return)',
-      F(`SUM(${td}${taxCol}2:${taxCol}${n + 1})`, undefined),
+      'Tax over the plan, before the final return',
+      // Its value is written too, for viewers that don't work out formulas.
+      F(
+        `SUM(${td}${taxCol}2:${taxCol}${count + 1})`,
+        sum(today.rows.slice(1, count + 1).map((r) => Number((r[taxAt] as Formula).v))),
+      ),
     ],
-    ['After-tax legacy (today’s dollars)', M(result.estate.afterTaxLegacyToday)],
+    ['Left behind, after tax and probate', M(result.estate.afterTaxLegacyToday)],
+    ['Legacy goal', goal > 0 ? M(goal) : 'none'],
+    [],
+    [B('Years to compare with another tool')],
+    ['CPP, OAS and tax are the best test. Savings drift apart more, since small gaps add up.'],
+    [H('Today’s dollars'), ...picks.map((x) => H(`${x.label}, ${x.year}`))],
+    line('CPP', fromToday(inCol('CPP'))),
+    line('OAS', fromToday(inCol('OAS'))),
+    line('GIS and GAINS', fromToday(inCol('GIS and GAINS'))),
+    line('Workplace pension (DB)', fromToday(inCol('Workplace pension (DB)'))),
+    line('From RRSP, RRIF and LIF', fromToday(inCol('RRSP / RRIF / LIF'))),
+    line('From non-registered', fromToday(inCol('Non-registered'))),
+    line('From the TFSA', fromToday(inCol('TFSA'))),
+    ...names.map((name, o) =>
+      line(`${name}: taxable income`, (k) =>
+        F(
+          `${sheetRef(SHEETS.tax)}${ref(1 + o * TAX_PER.length + TAX_PER.indexOf('taxable income'), k + 1)}/${td}${ref(1, k + 1)}`,
+          result.plan.rows[k]!.spouse[o]!.taxableIncomeNom / factors[k]!,
+        ),
+      ),
+    ),
+    line('Tax', fromToday(taxAt)),
+    line('Savings left on December 31', (k) =>
+      M(
+        sum(Object.values(result.plan.rows[k]!.balancesEndNom)) /
+          (factors[k]! * (1 + src.inflation)),
+      ),
+    ),
+    [],
+    [B('Why another tool may not match')],
+    // One sentence a row: a long line would run off the page.
+    ...DIFFER.flatMap((e): Cell[][] => {
+      const t = entryText(e, names.length === 1);
+      return t.what.split(/(?<=\.) /).map((x, k) => [k === 0 ? t.title : '', x]);
+    }),
+    [],
+    [B('Where to look next')],
+    ['Everything that was entered', `${SHEETS.inputs}, and the main ones on ${SHEETS.assumptions}`],
+    [
+      'One year from start to finish',
+      `${SHEETS.today}, or ${SHEETS.years} for the dollars of that year`,
+    ],
+    ['Tax, credits and pension splitting', SHEETS.tax],
+    ['Each account’s balance and withdrawals', SHEETS.accounts],
+    ['A home, cottage or rental', SHEETS.assets],
+    ['Renovations, inheritances and life insurance', SHEETS.events],
+    ['Tax and probate at the end', SHEETS.estate],
+    ['The rates and brackets used, with sources', SHEETS.rules],
+    ['How the formulas and the steps in a year work', SHEETS.readMe],
+  ];
+  return { name: SHEETS.start, rows, widths: [54, 22, 22, 22, 22] };
+}
+
+function readMeSheet(): Sheet {
+  const lines: Cell[][] = [
+    [{ v: 'How this workbook works', s: STYLE.title }],
+    [
+      `The technical page: what each sheet holds and how a year is worked out. The plan and its results are on ${SHEETS.start}.`,
+    ],
     [],
     [B('The sheets')],
     [
@@ -1167,7 +1310,8 @@ export function auditSheets(src: AuditSource): Sheet[] {
   );
   const pensionIds = new Set(src.inputs.accounts.filter((a) => a.dcPension).map((a) => a.id));
   const sheets = [
-    readMeSheet(src),
+    startHereSheet(src, factors),
+    readMeSheet(),
     assumptionsSheet(src),
     yearsSheet(src, factors),
     todaySheet(src, factors),
@@ -1182,7 +1326,7 @@ export function auditSheets(src: AuditSource): Sheet[] {
     rulesSheet(src),
   ];
   // Wrap the long text on Read me.
-  for (const row of sheets[0]!.rows) {
+  for (const row of sheets[1]!.rows) {
     if (typeof row[1] === 'string' && row[1].length > 80) row[1] = { v: row[1], s: STYLE.wrap };
   }
   return sheets;

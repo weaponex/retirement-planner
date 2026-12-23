@@ -338,7 +338,7 @@ function EventFields({ e }: { e: FutureEvent }) {
           </FormSection>
           <FormSection
             title="How much"
-            info="Paid from savings, then HELOC room if savings run short."
+            info="Comes out of savings first, then HELOC room if you’re short."
           >
             <CurrencyInput path={`${p}.amountToday`} label="Amount" hint={IN_TODAYS} />
           </FormSection>
@@ -537,9 +537,9 @@ function NoHomeNotice({ home, open }: { home: Unanswered; open(t: Target): void 
     <div className="fp-notice" role="note" aria-labelledby="fp-no-home">
       <b id="fp-no-home">No home from {year}, and no rent counted</b>
       <p>
-        Under these assumptions you {how === 'rented' ? 'rent out' : 'sell'} the{' '}
+        On these numbers you {how === 'rented' ? 'rent out' : 'sell'} the{' '}
         {asset.name || KIND_LABELS[asset.kind]} in {year}, and the plan has nowhere else for you to
-        live. Results look better than they would with housing costs.
+        live. That makes your results look rosier than they’d be with housing costs.
       </p>
       <div className="fp-notice-actions">
         <button

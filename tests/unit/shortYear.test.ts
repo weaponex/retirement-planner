@@ -59,7 +59,7 @@ describe('the cause of a short year', () => {
 
   it('is conditional for every cause', () => {
     for (const c of ['savings', 'locked', 'income', 'event', 'interest'] as const) {
-      expect(shortYearText(c, 'Sam’s age 92, in 2052')).toMatch(/^Under these assumptions, /);
+      expect(shortYearText(c, 'Sam’s age 92, in 2052')).toMatch(/^On these numbers, /);
     }
   });
 });

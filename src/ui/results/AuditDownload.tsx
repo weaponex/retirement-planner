@@ -39,9 +39,11 @@ export function AuditDownload({ result }: { result: Result }) {
         <div style={{ flex: 1, minWidth: 240 }}>
           <h2 className="card-title">Check the numbers</h2>
           <p className="card-sub">
-            A spreadsheet of every year: the money in, where it went, each account’s balance and the
-            tax, with formulas that add them up again, the rules used and how the engine works out a
-            year. The charts and tables above are its “Today dollars” and “Account bars” sheets.
+            A spreadsheet to check yourself or hand to an advisor. Its “Start here” page has the
+            plan, the results and which years to compare. The rest has every year: the money in,
+            where it went, each account’s balance and the tax, with formulas that add them up again,
+            the rules used and how the engine works out a year. The charts and tables above are its
+            “Today dollars” and “Account bars” sheets.
           </p>
         </div>
         <button type="button" className="btn" onClick={download}>
@@ -50,7 +52,7 @@ export function AuditDownload({ result }: { result: Result }) {
       </div>
       {failed && (
         <p className="note" role="alert">
-          The workbook could not be made. The results on this page are not affected.
+          The workbook didn’t come together. Your results on this page are fine.
         </p>
       )}
     </section>

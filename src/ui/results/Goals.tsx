@@ -92,9 +92,7 @@ export function SpendingGoal({ result }: { result: Result }) {
         <span>{years.at(-1)}</span>
       </div>
       {eventCauses.length > 0 && (
-        <p className="note">
-          Under these assumptions, short years come from: {eventCauses.join(', ')}.
-        </p>
+        <p className="note">On these numbers, short years come from: {eventCauses.join(', ')}.</p>
       )}
       <p className="goal-links">
         <button type="button" className="link" onClick={() => setView('spending')}>
@@ -200,8 +198,8 @@ export function Verdict({ result }: { result: Result }) {
   return (
     <h1 className={missed === 0 ? 'verdict' : 'verdict missed'}>
       {missed === 0
-        ? 'Under these assumptions, the plan holds up'
-        : `Under these assumptions, the plan falls short on ${missed} of ${goals.length} goals`}
+        ? 'On these numbers, the plan holds up'
+        : `On these numbers, the plan falls short on ${missed} of ${goals.length} goals`}
     </h1>
   );
 }

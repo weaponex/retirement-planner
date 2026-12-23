@@ -115,8 +115,10 @@ describe('what a run says about a property left out', () => {
       ),
     );
     const left = r.warnings.filter((w) => w.code === 'event_left_out');
-    expect(left.map((w) => w.text).join(' ')).toMatch(/can't pay the purchase of Lake place: \$/);
-    expect(left.map((w) => w.text).join(' ')).toMatch(/can't pay Yacht: \$/);
+    expect(left.map((w) => w.text).join(' ')).toMatch(
+      /won't stretch to the purchase of Lake place\. It's \$/,
+    );
+    expect(left.map((w) => w.text).join(' ')).toMatch(/won't stretch to Yacht\. It's \$/);
     expect(left.map((w) => w.text).join(' ')).not.toMatch(/ev-1|cottage-1/);
     expect(left[0]!.inputPaths).toEqual(['ownedAssets.cottage-1.owned']);
     expect(r.warnings.some((w) => w.code === 'no_home_after_sale')).toBe(false);
@@ -127,8 +129,8 @@ describe('what a run says about a property left out', () => {
     const next = bought('home-2', 'home', 'Next home', year);
     const r = resultOf(withAssets([home({ sale: { year } }), next]));
     const w = r.warnings.find((x) => x.code === 'no_home_after_sale')!;
-    expect(w.text).toContain(`the plan has no home from ${year}`);
-    expect(w.text).toContain('Under these assumptions');
+    expect(w.text).toContain(`you've got no home from ${year}`);
+    expect(w.text).toContain('On these numbers');
     // One that can be paid gives no notice.
     const paid = { ...next, owned: { purchaseYear: year, priceToday: 100_000 } };
     const ok = resultOf(withAssets([home({ sale: { year } }), paid]));

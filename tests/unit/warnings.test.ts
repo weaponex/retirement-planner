@@ -316,7 +316,7 @@ describe('the text', () => {
     expect(w?.id).toBe('oas_clawback:1');
     expect(w?.title).toContain('Sam');
     expect(w?.when).toBe(`in ${START_YEAR} (age ${START_YEAR - 1963})`);
-    expect(w?.text.startsWith('Under these assumptions')).toBe(true);
+    expect(w?.text.startsWith('On these numbers')).toBe(true);
     expect(w?.inputPaths[0]).toBe('spouses.1.oasStartAge');
   });
 

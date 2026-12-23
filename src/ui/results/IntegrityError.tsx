@@ -22,8 +22,8 @@ export function IntegrityError({ error }: { error: EngineError }) {
     <div className="error-box" role="alert">
       <h3>The calculation failed a safety check</h3>
       <p>
-        No results are shown because they could be wrong. This is a bug in the planner, not in your
-        plan. With your plan, these details are enough to reproduce it.
+        I’ve held the results back because they could be wrong. It’s a bug in the planner, not your
+        plan. Send me these details with your plan and I can track it down.
       </p>
       <pre>{details}</pre>
       <div className="row">

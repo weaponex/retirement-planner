@@ -95,7 +95,7 @@ function SellingCost({
       path={`${path}.${field}`}
       label="Selling costs"
       stored="fraction"
-      info="Real estate commission, legal fees and other costs, as a share of the sale price. They come off the proceeds and the capital gain."
+      info="Commission, legal fees and the rest, as a share of the sale price. They come off what you pocket and off the gain you’re taxed on."
     />
   );
 }
@@ -319,8 +319,8 @@ function Borrowing({ a }: { a: Asset }) {
         label="Borrow against it"
         info={
           <>
-            For living costs, drawn only once someone has retired, in years savings can’t cover what
-            is needed, up to the limit. A HELOC can also pay a future plan’s cost before then.
+            For living costs, the plan only borrows once someone’s retired and savings can’t cover
+            the year, up to your limit. A HELOC can also pay a future plan’s cost before then.
             Borrowed money isn’t taxed, and interest on money borrowed for spending isn’t deducted.{' '}
             {b && note}
           </>
@@ -736,7 +736,7 @@ export function Selling({ a }: { a: Asset }) {
         info={
           rent
             ? 'It becomes a rental on January 1 of that year. No money changes hands, and its mortgage and HELOC carry on.'
-            : 'Sold only at the time you set, never to cover a shortfall. The sale first pays that year’s needs, then repays HELOCs on other property, except money borrowed to invest; the rest goes to the TFSA, then non-registered savings.'
+            : 'The plan only sells it when you say so, never to plug a gap. The sale first pays that year’s needs, then repays HELOCs on other property, except money borrowed to invest; the rest goes to the TFSA, then non-registered savings.'
         }
       >
         {a.kind === 'home' && (

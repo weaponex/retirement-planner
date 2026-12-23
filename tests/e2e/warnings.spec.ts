@@ -18,7 +18,7 @@ test('a warning lists its tips, links to an input, and clears when the goal is l
   await card.getByRole('button', { name: /^Warnings/ }).click();
   const warning = card.locator('[data-warning="legacy_missed"]');
   await expect(warning).toContainText('Legacy goal missed');
-  await expect(warning).toContainText('Under these assumptions');
+  await expect(warning).toContainText('On these numbers');
   // Tips follow in the Worker's second message.
   await expect(warning.getByText('What moves it most:')).toBeVisible({ timeout: 15_000 });
   const count = await card.locator('[data-warning]').count();

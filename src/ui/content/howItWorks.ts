@@ -66,7 +66,7 @@ export const EVERY_PLAN: Entry[] = [
     direction: 'either',
     title: 'Returns and inflation are the same every year',
     what: 'Each kind of investment earns one steady return every year, less fees, and prices rise at one steady rate.',
-    why: 'Random markets need extra figures that are hard to source and check, and they make a result harder to trace and explain.',
+    why: 'Random markets need extra numbers that are hard to find and check, and then it’s tough to say why you got the answer you did.',
     life: 'Less if bad years come early in retirement. More if markets do better.',
     decisions: ['O3', 'O1'],
     proof: {
@@ -79,7 +79,7 @@ export const EVERY_PLAN: Entry[] = [
     direction: 'either',
     title: 'You die at the ages you set',
     what: 'Each of you dies at the end of the year you reach your target age, and the plan stops at the last death.',
-    why: 'A plan with a set end is easier to understand and check than a range of odds. The starting age is one that about 1 in 4 people reach, and you can change it.',
+    why: 'A plan with an end date is easier to follow and check than a pile of odds. The starting age is one that about 1 in 4 people reach, and you can change it.',
     life: 'Less if you live longer, which costs more. More if you don’t.',
     single: {
       title: 'You die at the age you set',
@@ -126,7 +126,7 @@ export const EVERY_PLAN: Entry[] = [
     direction: 'more',
     title: 'Withdrawals follow one order every year',
     what: 'The order you choose is used every year. It isn’t adjusted to save tax in a particular year.',
-    why: 'A custom order means too many combinations to check, and odd ones cost tax without saying so.',
+    why: 'Let people build their own order and there are too many combinations to check, and the odd ones cost you tax without telling you.',
     life: 'Slightly more: a plan adjusted each year can pay less tax.',
     decisions: ['O7'],
     proof: {
@@ -206,7 +206,7 @@ export const SOME_PLANS: Entry[] = [
     title: 'Money borrowed to invest is never paid down',
     what: 'On a HELOC, the amount owed for investments stays the same. The plan pays the interest and deducts it from income. A sale or downsize repays it, or else the estate does. In today’s dollars, the amount owed looks smaller over time because prices rise.',
     why: 'I assumed that people borrow to invest because they expect the investments to earn more than the interest costs after the tax deduction. If they do, paying the loan down early leaves less money in the end.',
-    life: 'Paying it down is a certain saving, while returns aren’t. That leaves more if returns are low, interest rates rise, or a lower income makes the deduction worth less, and less if the investments do well.',
+    life: 'Paying it down is money in the bank. Returns aren’t. Paying it down leaves more if returns are low, interest rates rise, or a lower income makes the deduction worth less, and less if the investments do well.',
     decisions: ['D20', 'D21', 'D22', 'D23'],
     proof: {
       file: 'tests/unit/yearSolve.test.ts',
@@ -218,7 +218,7 @@ export const SOME_PLANS: Entry[] = [
     direction: 'either',
     title: 'Future costs are paid in full or left out',
     what: 'A property, a renovation or an extra cost that savings and a HELOC can’t fully pay is left out, and that year counts as short. A downsize that can’t be paid is left out too, so you stay in your home. You also stay, and don’t rent your home out, if the plan can’t pay for the next one.',
-    why: 'Paying part of it would show a better home on money that wasn’t there. Leaving it out silently would hide a cost you can’t afford.',
+    why: 'Paying part of it would show you a nicer home on money you don’t have. Dropping it quietly would hide a cost you can’t afford.',
     life: 'People might buy something cheaper, do a smaller job, or wait. Less if you still pay a cost the plan left out. More if you’d have sold a property it left out for a gain.',
     decisions: ['EV6', 'EV8', 'PU1', 'PU2', 'PU3', 'PU4', 'PU5', 'HC4'],
     proof: {
@@ -245,7 +245,7 @@ export const SOME_PLANS: Entry[] = [
     title: 'The stress tests are harsh on purpose',
     what: 'Each test runs your plan again with worse conditions. A market fall hits every investment, bonds and cash included, which is harsher than real life for a cautious mix.',
     why: 'Bad things tend to come together, so each test pairs them the way they might happen. The sizes are my own judgement, and you can change them in Settings. Only the last survivor lives longer, so a life insurance payout the survivor needs isn’t delayed.',
-    life: 'They show what the plan can take. They don’t say how likely it is.',
+    life: 'They show what your plan can take, not how likely any of it is.',
     single: {
       why: 'Bad things tend to come together, so each test pairs them the way they might happen. The sizes are my own judgement, and you can change them in Settings.',
     },
@@ -341,7 +341,7 @@ export const LINK_NAMES: Partial<Record<EntryId, { name: string; single?: string
 export const HOW = {
   name: 'How this works',
   title: 'This is a sketch, not a full plan',
-  lead: 'What the planner does with what you enter, the choices I made in building it, and how far off they could be.',
+  lead: 'What the planner does with your numbers, the calls I made building it, and how far off they could be.',
   closelyTitle: 'What it works out closely',
   closely: [
     'Federal and Ontario income tax, CPP, OAS and GIS, year by year',
@@ -353,7 +353,7 @@ export const HOW = {
     'Nobody knows future markets, prices, tax rules or lifespans; the plan picks one of each',
     'It covers Ontario only',
     'It isn’t financial, tax or legal advice, and isn’t precise enough for urgent or critical decisions',
-    'It’s one view among several; other views of your options may disagree',
+    'It’s one take on your options, and others may not agree',
   ],
   privacy:
     'What you enter stays in this browser. The app can’t send it over the network; Export saves a copy as a file.',

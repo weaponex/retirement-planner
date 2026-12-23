@@ -239,7 +239,7 @@ export function computeTips(inputs: PlanInputs, result: Result, cfg: Config): Ti
       if (tip) tips.push(tip);
       else
         notes[w.id] = [
-          `Under these assumptions, converting it to a LIF as early as ${EARLIEST_LIF_AGE} still leaves these years short.`,
+          `On these numbers, converting it to a LIF as early as ${EARLIEST_LIF_AGE} still leaves these years short.`,
         ];
     }
     const ranked = runs
@@ -256,7 +256,7 @@ export function computeTips(inputs: PlanInputs, result: Result, cfg: Config): Ti
         inputPath: r.nudge.path,
         change: r.nudge.change,
         effect,
-        text: `Under these assumptions, ${r.nudge.action} ${effectText(w, effect, after)}.`,
+        text: `On these numbers, ${r.nudge.action} ${effectText(w, effect, after)}.`,
       });
     }
     if (tips.length > 0) byWarning[w.id] = tips;
@@ -298,8 +298,8 @@ function liraTip(inputs: PlanInputs, w: Warning, cfg: Config): Tip | undefined {
     change: `LIF at ${best.age}`,
     effect: best.covered,
     text: all
-      ? `Under these assumptions, converting this LIRA to a LIF at ${best.age} covers these years.`
-      : `Under these assumptions, converting this LIRA to a LIF at ${best.age} covers ${best.covered} of these ${years(w.years.length)}.`,
+      ? `On these numbers, converting this LIRA to a LIF at ${best.age} covers these years.`
+      : `On these numbers, converting this LIRA to a LIF at ${best.age} covers ${best.covered} of these ${years(w.years.length)}.`,
   };
 }
 

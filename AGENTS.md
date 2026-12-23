@@ -37,7 +37,7 @@ disagree, stop and ask the author.
 - No screen or store code in `src/engine`.
 - Only `src/engine/assets/` changes asset state, and asset kinds are defined only in
   `src/engine/assets/kinds.ts`.
-- All user-facing text is conditional ("under these assumptions…"). Never "you should".
+- All user-facing text is conditional ("on these numbers…"), in the plain, spoken tone of UX22. Never "you should".
 - Each entry in `src/ui/content/howItWorks.ts` lists the design decisions it describes. A change
   to one of them updates its entry in the same commit, and the author approves the new wording
   (HW9).

@@ -145,13 +145,13 @@ describe('the audit workbook (A17)', () => {
     for (const r of acc.rows.slice(1)) expect(value(r[check])).toBeCloseTo(0, 2);
   });
 
-  it('points the Read me totals and the account bars at the right columns', () => {
+  it('points the Start here totals and the account bars at the right columns', () => {
     const formula = (c: Cell) => (c as { f: string }).f;
-    // Read me: "Spending not covered" and "Tax over the plan" add up Today dollars columns.
+    // Start here: "Spending not covered" and "Tax over the plan" add up Today dollars columns.
     const today = sheet(SHEETS.today);
-    const readMe = sheet(SHEETS.readMe);
+    const start = sheet(SHEETS.start);
     const total = (label: RegExp) =>
-      formula(readMe.rows.find((r) => typeof r[0] === 'string' && label.test(r[0]))![1]);
+      formula(start.rows.find((r) => typeof r[0] === 'string' && label.test(r[0]))![1]);
     expect(total(/^Spending not covered/)).toContain(
       `!${colName(col(today, 'Not covered (shortfall)'))}2:`,
     );
@@ -369,6 +369,57 @@ describe('the audit workbook with future plans (Stage EV)', () => {
       expect(value(r[again!])).toBeCloseTo(value(r[need!]), 4);
     });
     expect(rows.some((r) => value(r[left!]) > 0)).toBe(true);
+  });
+
+  it('opens on Start here, whose compared years point at the right cells', () => {
+    expect(sheets[0]!.name).toBe(SHEETS.start);
+    const rows = sheets[0]!.rows;
+    const text = (c: Cell) => String(c && typeof c === 'object' ? c.v : (c ?? ''));
+    const top = rows.findIndex((r) => text(r[0]!) === 'Today’s dollars');
+    const picked = rows[top]!.slice(1).map((c) => Number(text(c).slice(-4)));
+    expect(picked.length).toBeGreaterThan(1);
+    expect(new Set(picked).size).toBe(picked.length);
+    const names: Record<string, string> = {
+      CPP: 'CPP',
+      OAS: 'OAS',
+      'From RRSP, RRIF and LIF': 'RRSP / RRIF / LIF',
+      'From the TFSA': 'TFSA',
+      Tax: 'Tax',
+    };
+    for (const n of ['Alex', 'Jordan']) names[`${n}: taxable income`] = `${n}: taxable income`;
+    const tax = rows.find((r) => r[0] === 'Tax over the plan, before the final return')![1]!;
+    expect(value(tax)).toBeGreaterThan(0);
+    for (const [label, column] of Object.entries(names)) {
+      const line = rows.slice(top).find((r) => r[0] === label)!;
+      picked.forEach((year, i) => {
+        const c = line[i + 1] as { f: string; v: number };
+        const [, name, letters, row] = c.f.match(/^'([^']+)'!([A-Z]+)(\d+)/)!;
+        const target = sheet(name!);
+        const at = target.rows[Number(row) - 1]!;
+        expect(Number(text(at[0]))).toBe(year);
+        expect(colName(col(target, column))).toBe(letters);
+        const factor = c.f.includes('/')
+          ? value(sheet(SHEETS.today).rows[Number(row) - 1]![1]!)
+          : 1;
+        expect(c.v).toBeCloseTo(value(at[col(target, column)]!) / factor, 4);
+      });
+    }
+  });
+
+  it('says on Start here why another tool may differ, for a couple and one person', () => {
+    const one = readyToRun(singlePlan(), loadConfig());
+    if (!one.ready) throw new Error('the plan should be complete');
+    const r = runPlan(one.inputs, { revision: 1, appVersion: 'test', today: TODAY });
+    const alone = auditSheets(
+      auditSource(one.inputs, r, ['Dana'], { appVersion: 'test', now: TODAY }),
+    )[0]!;
+    const all = (x: Sheet) => JSON.stringify(x.rows);
+    expect(all(sheets[0]!)).toContain('While you both work, savings don’t pay living costs');
+    expect(all(alone)).toContain('While you work, savings don’t pay living costs');
+    expect(all(alone)).not.toMatch(/both|First year alone/);
+    // A rule value written as {key} would show up raw.
+    for (const x of [sheets[0]!, alone])
+      for (const c of x.rows.flat()) if (typeof c === 'string') expect(c).not.toMatch(/[{}]/);
   });
 
   it('lists each year’s events on the Future plans sheet', () => {

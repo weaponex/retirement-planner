@@ -51,7 +51,7 @@ describe('the ⓘ note', () => {
     const button = spouse().getByRole('button', { name: 'About Life expectancy target' });
     const note = document.getElementById(button.getAttribute('aria-controls')!)!;
     expect(note.textContent).toMatch(/^The age the plan assumes a spouse lives to/);
-    expect(note.textContent).toMatch(/A lower age raises the risk of outliving the plan\./);
+    expect(note.textContent).toMatch(/Go lower and you’re more likely to outlive the plan\./);
     // No hover-only tooltip on the label any more.
     expect(document.querySelector('label[title]')).toBeNull();
   });

@@ -180,7 +180,7 @@ describe('the notice (HC5)', () => {
       (x) => x.code === 'no_home',
     )!;
     expect(w.text).toBe(
-      'Under these assumptions, the plan has no home from 2036 and counts no rent, so results look better than they would with housing costs.',
+      "On these numbers, you've got no home from 2036 and no rent is counted. That makes your results look rosier than they'd be with housing costs.",
     );
     expect(w.inputPaths).toEqual(['ownedAssets.home-1.housingAfter']);
   });

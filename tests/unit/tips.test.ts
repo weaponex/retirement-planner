@@ -76,7 +76,7 @@ describe('runTips', () => {
         expect(w.inputPaths).toContain(t.inputPath);
         expect(t.effect).toBeGreaterThan(0);
         expect(t.effect).toBeLessThanOrEqual(w.measure + 1e-9);
-        expect(t.text.startsWith('Under these assumptions')).toBe(true);
+        expect(t.text.startsWith('On these numbers')).toBe(true);
       }
     }
   });

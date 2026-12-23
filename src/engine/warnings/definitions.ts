@@ -49,7 +49,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => 'Savings run low',
     text: (f, when) =>
-      `Under these assumptions, savings fall below ${f.facts.yearsOfSpending} years of spending, ${when}, though every year is covered.`,
+      `On these numbers you're covered every year, but it gets thin: savings drop below ${f.facts.yearsOfSpending} years of spending, ${when}.`,
     inputPaths: () => [
       'spending.active',
       ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
@@ -62,7 +62,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: (f) => `OAS clawback · ${f.facts.name}`,
     text: (f, when) =>
-      `Under these assumptions, ${f.facts.name}'s income is within ${money(Number(f.facts.nearToday))} of the OAS clawback threshold, or above it, ${when}.`,
+      `On these numbers, ${f.facts.name}'s income is within ${money(Number(f.facts.nearToday))} of where OAS clawback kicks in, or past it, ${when}.`,
     inputPaths: (f) => [
       ...spouseInputs(f.about as 0 | 1, ['oasStartAge', 'cppStartAge', 'retirementYear']),
       'withdrawal.bracketLevel',
@@ -75,7 +75,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => 'Withdrawals force extra income',
     text: (f, when) =>
-      `Under these assumptions, required withdrawals bring in more than ${money(Number(f.facts.aboveToday))} above what is spent, ${when}. The extra is saved.`,
+      `On these numbers, the withdrawals you have to take come to over ${money(Number(f.facts.aboveToday))} more than you'd spend, ${when}. The extra goes into savings.`,
     inputPaths: () => [
       'withdrawal.bracketLevel',
       ...bothSpouses(['cppStartAge', 'oasStartAge']),
@@ -89,7 +89,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'dollars_today',
     title: () => 'Large registered balance at the second death',
     text: (f) =>
-      `Under these assumptions, ${money(f.measure)} is still in RRSPs, RRIFs and LIFs at the second death in ${f.years[0]}, and all of it is taxed on the final return.`,
+      `On these numbers, there's still ${money(f.measure)} in RRSPs, RRIFs and LIFs at the second death in ${f.years[0]}, and it all gets taxed in one shot on the final return.`,
     inputPaths: () => [
       'withdrawal.bracketLevel',
       ...bothSpouses(['cppStartAge', 'oasStartAge', 'retirementYear']),
@@ -102,7 +102,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'dollars_today',
     title: () => 'Legacy goal missed',
     text: (f) =>
-      `Under these assumptions, the after-tax legacy is ${money(f.measure)} below the goal of ${money(Number(f.facts.goalToday))}.`,
+      `On these numbers, you'd leave ${money(f.measure)} less than your ${money(Number(f.facts.goalToday))} goal, after tax.`,
     inputPaths: () => [
       'spending.active',
       'estate.survivorPct',
@@ -116,7 +116,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => 'Short before CPP and OAS start',
     text: (f, when) =>
-      `Under these assumptions, spending is not covered before both spouses' CPP and OAS have started, ${when}.`,
+      `On these numbers, you come up short before CPP and OAS have started for both of you, ${when}.`,
     inputPaths: () => [
       ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
       'spending.active',
@@ -128,7 +128,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'points',
     title: (f) => `Survivor's tax rises · ${f.facts.name}`,
     text: (f) =>
-      `Under these assumptions, ${f.facts.name}'s average tax rate rises from ${f.facts.before}% to ${f.facts.after}% in ${f.years[0]}, the first year alone.`,
+      `On these numbers, ${f.facts.name}'s average tax rate goes from ${f.facts.before}% to ${f.facts.after}% in ${f.years[0]}, their first year alone.`,
     inputPaths: () => [
       'estate.survivorPct',
       'withdrawal.bracketLevel',
@@ -141,7 +141,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: (f) => `Money locked in a LIRA · ${f.facts.name}`,
     text: (f, when) =>
-      `Under these assumptions, spending is short while ${f.facts.name}'s LIRA still holds ${money(Number(f.facts.lockedToday))}, which can't be drawn before it becomes a LIF at ${f.facts.conversionAge}, ${when}.`,
+      `On these numbers, you come up short while ${money(Number(f.facts.lockedToday))} is sitting in ${f.facts.name}'s LIRA. It's locked until it becomes a LIF at ${f.facts.conversionAge}, ${when}.`,
     inputPaths: (f) => [`accounts.${String(f.about)}.conversionAge`],
   },
   borrows_against_property: {
@@ -151,8 +151,8 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     title: () => 'Borrows against property',
     text: (f, when) =>
       f.measure > 0
-        ? `Under these assumptions, the plan borrows against property to cover spending, ${when}. ${money(f.measure)} is still owed at the end, which the after-tax legacy already takes off.`
-        : `Under these assumptions, the plan borrows against property to cover spending, ${when}, and repays it before the end.`,
+        ? `On these numbers, the plan leans on your property to cover spending, ${when}. You'd still owe ${money(f.measure)} at the end, and that's already taken off your legacy.`
+        : `On these numbers, the plan leans on your property to cover spending, ${when}, and pays it back before the end.`,
     inputPaths: (f) => [
       'spending.active',
       ...bothSpouses(['retirementYear', 'cppStartAge', 'oasStartAge']),
@@ -168,7 +168,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'points',
     title: () => 'Optimistic returns',
     text: (f) =>
-      `${f.facts.list}: more than half a point above the planning guideline. Results under these returns may be better than the guideline suggests.`,
+      `${f.facts.list}: more than half a point above the planning guideline, so these results could be on the rosy side.`,
     inputPaths: () => ['investing.returnOverride'],
   },
   gis_lost_to_oas_deferral: {
@@ -177,7 +177,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'dollars_today',
     title: (f) => `GIS lost while OAS is deferred · ${f.facts.name}`,
     text: (f) =>
-      `${f.facts.name} would get GIS once OAS starts. GIS isn't paid while OAS is deferred, and deferring doesn't raise it. Under these assumptions, starting OAS at 65 pays about ${money(Math.round(f.measure / ROUND_TO) * ROUND_TO)} more in OAS, GIS and GAINS over the plan.`,
+      `${f.facts.name} would get GIS once OAS starts. GIS isn't paid while OAS is deferred, and deferring doesn't raise it. On these numbers, starting OAS at 65 pays about ${money(Math.round(f.measure / ROUND_TO) * ROUND_TO)} more in OAS, GIS and GAINS over the plan.`,
     inputPaths: (f) => spouseInputs(f.about as 0 | 1, ['oasStartAge']),
   },
   // Future plans (Stage EV, data contracts): `about` is the event's id.
@@ -187,7 +187,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'dollars_today',
     title: () => "A future plan can't be paid",
     text: (f, when) =>
-      `Under these assumptions, savings and HELOC room can't pay ${f.facts.event}: ${money(f.measure)} short, ${when}, so it is left out of the plan.`,
+      `On these numbers, savings and HELOC room won't stretch to ${f.facts.event}. It's ${money(f.measure)} short, ${when}, so the plan leaves it out.`,
     inputPaths: (f) =>
       f.facts.property
         ? [`ownedAssets.${String(f.about)}.${f.facts.property}`]
@@ -200,7 +200,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => 'No home after the sale',
     text: (f) =>
-      `Under these assumptions, the plan has no home from ${f.years[0]}: the current one is sold and the new one can't be paid in full. It counts no rent; rent can be entered as a living cost on Spending.`,
+      `On these numbers you've got no home from ${f.years[0]}: the current one is sold and there isn't enough to buy the next. No rent is counted, so add it on Spending if you'd be paying some.`,
     inputPaths: () => ['spending.monthlyTotalToday'],
   },
   // Stage HC: a home sold or rented out, and nothing says where the household lives next (HC5).
@@ -210,7 +210,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => 'No home, and no rent counted',
     text: (f) =>
-      `Under these assumptions, the plan has no home from ${f.years[0]} and counts no rent, so results look better than they would with housing costs.`,
+      `On these numbers, you've got no home from ${f.years[0]} and no rent is counted. That makes your results look rosier than they'd be with housing costs.`,
     inputPaths: (f) => [`ownedAssets.${String(f.about)}.housingAfter`],
   },
   event_interest_borrowed: {
@@ -219,7 +219,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'dollars_today',
     title: () => 'Borrowing to pay interest',
     text: (f, when) =>
-      `Under these assumptions, the HELOC lends ${money(f.measure)} to pay interest on money borrowed for future plans, ${when}.`,
+      `On these numbers, you'd be borrowing ${money(f.measure)} on the HELOC just to pay the interest on your future plans, ${when}.`,
     inputPaths: (f) =>
       String(f.facts.assets ?? '')
         .split(',')
@@ -232,7 +232,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => "A future plan doesn't happen",
     text: (f) =>
-      `Under these assumptions, ${f.facts.event} doesn't happen in the plan: its year is outside the plan, or its property isn't held then.`,
+      `On these numbers, ${f.facts.event} doesn't happen in the plan: its year is outside the plan, or its property isn't held then.`,
     inputPaths: (f) => [`futureEvents.${String(f.about)}`],
   },
   term_ends_before_death: {
@@ -241,7 +241,7 @@ export const DEFINITIONS: Record<WarningCode, Definition> = {
     unit: 'years',
     title: () => 'This policy ends before the planned death',
     text: () =>
-      "Under these assumptions, this life insurance policy ends before the insured's planned death, so in this plan it costs premiums and pays nothing.",
+      "On these numbers, this policy runs out before the insured dies, so you'd pay the premiums and get nothing back.",
     inputPaths: (f) => [`futureEvents.${String(f.about)}.endAge`],
   },
   // Stage EV (EV12): the Early death stress test applies but can't run.

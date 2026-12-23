@@ -108,8 +108,8 @@ export function NewPlanButton({ className, onCleared }: { className: string; onC
             >
               <h2 id="new-plan-title">Start a new plan?</h2>
               <p>
-                An empty plan replaces the plan open now and its copy saved in this browser,
-                including any changes in Settings. Export the plan open now first to keep it.
+                This wipes the plan you have open, the copy saved in this browser and any changes in
+                Settings. Want to keep it? Export it first.
                 <ReplacesAll />
               </p>
               <div className="row">

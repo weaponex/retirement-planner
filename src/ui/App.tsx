@@ -62,7 +62,7 @@ function NotKeptNote() {
   const notKept = usePlan((s) => s.saveProblem?.kind === 'not_kept');
   return notKept ? (
     <span className="not-kept">
-      This browser may clear saved plans when it needs space; Export keeps a copy.
+      Your browser can wipe saved plans when it runs low on space. Export one to be safe.
     </span>
   ) : null;
 }
@@ -134,8 +134,8 @@ function DroppedRulesNotice() {
   if (!dropped) return null;
   return (
     <div className="notice" role="alert">
-      This plan came with changed rule values the app can’t use, so the default values apply
-      instead:
+      This plan has some changed rule values the app can’t use, so it’s gone back to the defaults
+      for these:
       <ul className="notice-list">
         {dropped.map((d) => (
           <li key={d.key}>{droppedRuleText(d)}</li>
@@ -171,8 +171,8 @@ function SaveNotices({
       <SafariReminder userAgent={userAgent} now={now} />
       {problem?.kind === 'failed' && (
         <div className="notice" role="alert">
-          This browser couldn’t save your plan (storage is full or turned off, as in some private
-          windows). <ExportButton className="link" label="Export it" /> to keep a copy.
+          Your browser couldn’t save this plan. Storage is full or switched off, which happens in
+          some private windows. <ExportButton className="link" label="Export it" /> to keep a copy.
         </div>
       )}
       {other && (

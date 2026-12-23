@@ -26,14 +26,14 @@ export function shortYearCause(
 export function shortYearText(cause: ShortCause, when: string): string {
   switch (cause) {
     case 'savings':
-      return `Under these assumptions, money runs out at ${when}.`;
+      return `On these numbers, money runs out at ${when}.`;
     case 'locked':
-      return `Under these assumptions, the savings the plan can use run out at ${when}. Some money is still in accounts it can’t draw on that year.`;
+      return `On these numbers, the savings you can get at run out at ${when}. There’s still some money left, but it’s locked up that year.`;
     case 'income':
-      return `Under these assumptions, income doesn’t cover living costs at ${when}. Savings aren’t used for living costs while everyone is still working.`;
+      return `On these numbers, your income doesn’t cover the bills at ${when}. The plan won’t dip into savings for living costs while everyone’s still working.`;
     case 'event':
-      return `Under these assumptions, a future plan can’t be paid in full at ${when}, so it is left out and the year counts as short.`;
+      return `On these numbers, you can’t fully pay for a future plan at ${when}, so it’s left out and the year counts as short.`;
     case 'interest':
-      return `Under these assumptions, the plan borrows to pay interest on future plans at ${when}, so the year counts as short.`;
+      return `On these numbers, the plan borrows to pay interest on future plans at ${when}, so the year counts as short.`;
   }
 }

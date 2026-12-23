@@ -5,7 +5,7 @@ export const LANDING = {
   kicker: 'Ontario · free · stays in your browser',
   greeting: 'Hi there',
   title: 'Sketch your retirement, year by year.',
-  lead: 'Tell the planner about your savings, home and spending. It works out, for each year, what to draw from which account, the tax, and what’s left. Then try a different choice and see what changes, so you can ask an advisor better questions.',
+  lead: 'Tell the planner about your savings, home and spending. It works out what to pull from which account each year, the tax, and what’s left. Then play with it, see what moves, and walk into your advisor’s office with better questions.',
   startNew: 'Start a new plan',
   lookAround: 'Look around with a sample',
   accept: 'By starting, you agree this is a learning tool, not advice.',

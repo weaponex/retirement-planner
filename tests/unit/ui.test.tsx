@@ -138,9 +138,9 @@ describe('the app shell', () => {
     const { store } = renderApp(completePlan());
     act(() => store.getState().setSaveProblem({ kind: 'not_kept' }));
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByText(/may clear saved plans when it needs space/)).toBeTruthy();
+    expect(screen.getByText(/can wipe saved plans when it runs low on space/)).toBeTruthy();
     act(() => store.getState().setSaveProblem({ kind: 'failed' }));
-    expect(screen.getByRole('alert').textContent).toMatch(/couldn’t save your plan/);
+    expect(screen.getByRole('alert').textContent).toMatch(/couldn’t save this plan/);
     act(() => store.getState().setSaveProblem(undefined));
     const theirs = setAt(completePlan(), 'spouses.0.name', 'Jo');
     act(() => store.getState().offerOtherTab(singleScenario(theirs)));
@@ -162,7 +162,7 @@ describe('Household', () => {
     fireEvent.change(s.getByLabelText('Birth month'), { target: { value: '4' } });
     fireEvent.click(s.getByLabelText('Male'));
     expect(store.getState().inputs.spouses[0].lifeExpectancyTarget).toBeGreaterThan(65);
-    expect(s.getAllByText(/a 25% chance of reaching/).length).toBeGreaterThan(0);
+    expect(s.getAllByText(/about 1 in 4 people of your sex/).length).toBeGreaterThan(0);
     fireEvent.click(s.getByLabelText('Female'));
     expect(store.getState().inputs.spouses[0].sexAtBirth).toBe('F');
     // The picker offers only ages that fit (UX9): "Already retired", then next year's age on.
@@ -457,8 +457,8 @@ describe('What if (WI1 to WI11)', () => {
     const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.textContent).toMatch(
       goal.className.includes('missed')
-        ? /\d of 3\. Under these assumptions, \d fall short\./
-        : /3 of 3\. Under these assumptions, spending and the legacy goal hold in every test\./,
+        ? /\d of 3\. On these numbers, \d fall short\./
+        : /3 of 3\. On these numbers, your spending and legacy goal hold up in every test\./,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     const open = ['Stagflation', 'Bad timing', 'Lifestyle creep'].find(
@@ -472,7 +472,7 @@ describe('What if (WI1 to WI11)', () => {
     expect(
       rows.slice(1).map((r) => r.querySelector('th')!.textContent!.replace(/[✓✗]/g, '').trim()),
     ).toEqual(['Your plan', 'Bad timing']);
-    expect(screen.getByText(/Can your savings recover from a crash/)).toBeTruthy();
+    expect(screen.getByText(/Can your savings take a crash/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('View as table'));
     const byYear = screen.getByRole('table', { name: /Total savings by year/ });
     expect(within(byYear).getAllByRole('row').length).toBeGreaterThan(10);
@@ -496,7 +496,7 @@ describe('What if (WI1 to WI11)', () => {
     nav('Results');
     const goal = screen.getByText('Pass the stress test').closest('article')!;
     expect(goal.className).toContain('missed');
-    expect(goal.textContent).toContain('0 of 3. Under these assumptions, 3 fall short.');
+    expect(goal.textContent).toContain('0 of 3. On these numbers, 3 fall short.');
     expect(goal.textContent).toMatch(/below goal/);
     expect(store.getState().stressTests).toHaveLength(4);
   });
@@ -668,7 +668,7 @@ describe('Results', () => {
     expect(screen.getAllByText('Missed')).toHaveLength(2);
     expect(screen.getByText(/money runs out at/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Warnings/ }));
-    expect(screen.getAllByText(/below/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/less than your .* goal, after tax/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Short from \d{4}/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Change goal' }));
     expect(store.getState().view).toBe('estate');
@@ -1375,7 +1375,7 @@ describe('one person (Stage S, SS10–SS12)', () => {
     expect(headers).toEqual(['Year', 'Alex']);
     // One person: no "before the second death".
     expect(
-      screen.getByText(/^Under these assumptions, money runs out at Alex’s age \d+, in \d+\.$/),
+      screen.getByText(/^On these numbers, money runs out at Alex’s age \d+, in \d+\.$/),
     ).toBeTruthy();
   });
 });

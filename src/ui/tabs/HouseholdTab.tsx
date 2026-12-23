@@ -282,7 +282,7 @@ function Person({ i, bare }: { i: 0 | 1; bare: boolean }) {
       <GroupTitle bare={bare}>How long the plan runs</GroupTitle>
       <LifeExpectancyPicker
         i={i}
-        info="The default is the age someone of the same sex and birth year has a 25% chance of reaching, filled in once both are set. A lower age raises the risk of outliving the plan."
+        info="We start you at the age about 1 in 4 people of your sex and birth year reach. Go lower and you’re more likely to outlive the plan."
       />
     </section>
   );

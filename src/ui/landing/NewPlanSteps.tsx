@@ -62,7 +62,7 @@ export function NewPlanSteps({ onBack, onStarted }: { onBack(): void; onStarted(
             />
           </div>
         ))}
-        <p className="note">Only used to label the plan. Leave blank if you prefer.</p>
+        <p className="note">Just to label the plan. Skip it if you like.</p>
         <div className="row">
           <button type="button" className="btn" onClick={() => setPeople(null)}>
             Back
