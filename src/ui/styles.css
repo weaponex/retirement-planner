@@ -61,6 +61,9 @@
   --hatch-tax-bg: rgba(220, 38, 38, 0.25);
   --hatch-saved: #15803d;
   --hatch-saved-bg: rgba(255, 255, 255, 0.6);
+  /* Forms (IF1): the line beside nested fields and around totals, and a switch that is off. */
+  --form-line: #c7d7fb;
+  --switch-off: #cbd5e1;
   /* Chart series. */
   --chart-cad: #1e40af;
   --chart-us: #3b6fd8;
@@ -689,9 +692,6 @@ fieldset:disabled .choice-card {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.edit-row > td {
-  background: var(--surface-2);
-}
 
 /* Assets (Stage A): the editor's labelled groups */
 .assets-summary {
@@ -703,39 +703,7 @@ fieldset:disabled .choice-card {
   color: var(--ink);
   font-weight: 600;
 }
-.asset-editor {
-  display: flex;
-  flex-direction: column;
-  padding: 4px 6px;
-}
-.asset-group {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 32px;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-}
-.asset-group:first-child {
-  border-top: 0;
-  padding-top: 8px;
-}
-.asset-group h4 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.asset-group-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  min-width: 0;
-}
-.asset-group-body > * {
-  max-width: 100%;
-}
-.fields-3,
-.fields-4 {
+.fields-3 {
   display: grid;
   gap: 16px;
   width: 100%;
@@ -743,9 +711,6 @@ fieldset:disabled .choice-card {
 }
 .fields-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.fields-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .choice-row {
   display: flex;
@@ -774,30 +739,371 @@ fieldset:disabled .choice-card {
   .row-actions .link + .link {
     margin-left: 0;
   }
-  .asset-group {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .fields-3,
-  .fields-4 {
+  .fields-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Household */
-.spouse-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
+/* Household (IF5): the first person's column holds the labels; both columns share
+   the same rows, so every input lines up with its label. */
+.hh {
+  padding: 6px 24px 14px;
+  max-width: 900px;
 }
-.spouse-card {
-  padding: 20px;
-  gap: 14px;
+.hh-people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 0 20px;
+}
+.hh-people.one {
+  display: block;
+}
+.hh-person {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / span 13;
+  min-width: 0;
+}
+.hh-people.one .hh-person {
+  display: block;
+}
+.hh-name {
+  display: grid;
+  justify-items: end;
+  padding: 14px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.hh-name h2 {
+  margin: 0;
+  width: var(--ctl);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hh-title {
+  padding-top: 18px;
+}
+.hh-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.hh-person.bare .field,
+.hh-person.bare .form-nested .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hh-person.bare .field > * {
+  grid-column: 1;
+}
+.hh-person.bare .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hh-person.bare .info-toggle {
+  display: none;
+}
+/* The arrival year has its own label: it opens in one column only. */
+.hh-person.bare .form-nested {
+  border: 0;
+  padding: 0;
+}
+.hh-person.bare .form-nested .field-label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.hh-person.bare .form-nested .field-control {
+  grid-row: 2;
+  margin-top: 4px;
 }
 .born {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+}
+
+/* One form layout (IF1; docs/designs/mockups/ux/forms.html): the label on the left,
+   every control on the same line down the right. */
+.rows,
+.hh {
+  --ctl: 250px;
+}
+.form-section {
+  padding: 18px 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.form-section:last-child {
+  border-bottom: 0;
+}
+.form-section > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.form-section > header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.form-side {
+  font-size: 13px;
+  color: var(--note);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.rows .field,
+.hh .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ctl);
+  gap: 0 16px;
+  align-items: center;
+  align-content: start;
+  padding: 6px 0;
+}
+.rows .field > *,
+.hh .field > * {
+  grid-column: 2;
+}
+.rows .field-label,
+.hh .field-label {
+  grid-column: 1;
+  grid-row: 1;
+}
+.rows .field .field-label label,
+.rows .field .field-label .label,
+.hh .field .field-label label,
+.hh .field .field-label .label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.rows .field-control,
+.hh .field-control {
+  grid-row: 1;
+  min-width: 0;
+}
+.rows .hint,
+.hh .hint {
+  grid-column: 1;
+  grid-row: 2;
+}
+.rows .has-hint .field-control,
+.hh .has-hint .field-control {
+  grid-row: 1 / span 2;
+}
+.rows .field-under,
+.hh .field-under {
+  font-size: 12px;
+  color: var(--note);
+  padding-top: 4px;
+}
+.rows .field .info-note,
+.hh .field .info-note {
+  grid-column: 1 / -1;
+}
+.rows .field .message,
+.hh .field .message {
+  min-height: 0;
+}
+.rows .stack > *,
+.rows .stack > .field-control {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+.rows .stack > .field-control {
+  margin-top: 6px;
+}
+/* The $, % and "/ month" sit inside the box. */
+.rows .field .with-unit,
+.hh .field .with-unit {
+  border: 1px solid var(--input-line);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 0 10px;
+}
+.rows .field .with-unit input,
+.hh .field .with-unit input {
+  border: 0;
+  background: none;
+  padding: 8px 0;
+  min-height: 38px;
+  min-width: 0;
+  outline: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rows .field .with-unit:focus-within,
+.hh .field .with-unit:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+.rows .field.shared .with-unit,
+.hh .field.shared .with-unit {
+  border-color: var(--shared-soft);
+}
+.rows .field input[type='number'],
+.hh .field input[type='number'] {
+  text-align: right;
+  appearance: textfield;
+}
+.rows .field input[type='number']::-webkit-inner-spin-button,
+.hh .field input[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+.rows .field .segments,
+.hh .field .segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-radius: 8px;
+  padding: 3px;
+}
+.rows .field .segments label,
+.hh .field .segments label {
+  justify-content: center;
+  text-align: center;
+  border-radius: 6px;
+  padding: 6px;
+  min-height: 34px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.form-nested {
+  border-left: 2px solid var(--form-line);
+  padding-left: 14px;
+  margin: 2px 0 6px;
+}
+.timing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+}
+.timing-alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+input.switch {
+  appearance: none;
+  display: block;
+  margin-left: auto;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--switch-off);
+  cursor: pointer;
+}
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  transition: left 0.12s;
+}
+input.switch:checked {
+  background: var(--primary);
+}
+input.switch:checked::after {
+  left: 18px;
+}
+.sum-box {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--form-line);
+  border-radius: 10px;
+  background: var(--chip-bg);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.sum-box div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+.sum-box dd {
+  margin: 0;
+}
+.sum-box .sum-total {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--form-line);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--chip-ink);
+}
+.card-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.card-choice label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--input-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.card-choice label.selected {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: var(--chip-bg);
+}
+.card-choice label:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+.card-choice input {
+  position: absolute;
+  opacity: 0;
+}
+.renewal {
+  padding-bottom: 6px;
+}
+.form-section > .mix-bar,
+.form-section > .mix-detail {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .rows,
+  .hh {
+    --ctl: 186px;
+  }
+  .hh {
+    padding: 4px 14px 12px;
+  }
+  .rows .field,
+  .hh .field {
+    column-gap: 10px;
+  }
+  .form-nested {
+    padding-left: 10px;
+  }
+  .rows .wide > *,
+  .rows .wide > .field-control {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .rows .wide > .field-control {
+    margin-top: 6px;
+  }
+  .born {
+    grid-template-columns: minmax(0, 1fr) 66px;
+    gap: 6px;
+  }
 }
 
 /* Mix */
@@ -2979,12 +3285,6 @@ fieldset:disabled .choice-card {
 .chart-key[open] > summary {
   margin-bottom: 6px;
 }
-.folded-spouse-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 @media (max-width: 760px) {
   /* The readout under the chart names the year's values; a hover box would cover the chart. */
   .recharts-tooltip-wrapper {
@@ -3441,33 +3741,6 @@ fieldset:disabled .choice-card {
   color: var(--link);
   margin-bottom: 6px;
 }
-/* Folded rows of the Home form (UX6, the Assets mockup). */
-.asset-fold {
-  border-top: 1px solid var(--line);
-}
-.asset-fold-head {
-  font: inherit;
-  width: 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 12px 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-align: left;
-}
-.asset-fold-title {
-  font-weight: 600;
-}
-.asset-fold-head .chev {
-  margin-left: auto;
-  color: var(--note);
-}
-.asset-fold-body {
-  padding-bottom: 12px;
-}
-
 /* Future plans (Stage EV, EV18; docs/designs/mockups/ux/future-plans.html): one timeline
    grouped by year; the editor is a side sheet (a bottom sheet on a phone). */
 .fp-head {
@@ -3690,7 +3963,7 @@ fieldset:disabled .choice-card {
   right: 0;
   bottom: 0;
   z-index: 41;
-  width: min(440px, 100vw);
+  width: min(540px, 100vw);
   display: flex;
   flex-direction: column;
   background: var(--card);
@@ -3700,49 +3973,39 @@ fieldset:disabled .choice-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 20px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--border);
+}
+.fp-sheet-head p {
+  margin: 1px 0 0;
 }
 .fp-sheet-head h2 {
   margin: 0;
   font-size: 17px;
 }
 .fp-sheet-close {
+  text-decoration: none;
   margin-left: auto;
   font-size: 22px;
   line-height: 1;
 }
 .fp-sheet-body {
-  padding: 16px 20px;
-  display: grid;
-  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  padding: 4px 24px 20px;
   overflow: auto;
-  align-content: start;
-}
-.fp-sheet-body .asset-group {
-  grid-template-columns: 1fr;
 }
 .fp-sheet-foot {
   margin-top: auto;
-  padding: 12px 20px;
+  padding: 14px 24px;
   border-top: 1px solid var(--border);
   display: flex;
   gap: 8px;
-}
-.fp-also {
-  display: grid;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .fp-also-row {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.timing {
-  display: grid;
-  gap: 10px;
 }
 @media (max-width: 760px) {
   .fp-head {
@@ -3775,10 +4038,16 @@ fieldset:disabled .choice-card {
     width: calc(100vw - 32px);
   }
   .fp-sheet {
-    top: auto;
+    top: 36px;
     left: 0;
     width: auto;
-    max-height: 88vh;
     border-radius: 16px 16px 0 0;
+  }
+  .fp-sheet-head,
+  .fp-sheet-foot {
+    padding: 12px 16px;
+  }
+  .fp-sheet-body {
+    padding: 0 16px 16px;
   }
 }

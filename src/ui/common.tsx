@@ -25,7 +25,9 @@ export function Section({
   children: ReactNode;
 }) {
   const focus = usePlan((s) => s.focus);
-  const wanted = focus !== undefined && (focusPaths?.includes(focus) ?? false);
+  const wanted =
+    focus !== undefined &&
+    (focusPaths?.some((p) => focus === p || focus.startsWith(`${p}.`)) ?? false);
   const [open, setOpen] = useState(defaultOpen || wanted);
   const about = useInfo(info, title);
   useEffect(() => {

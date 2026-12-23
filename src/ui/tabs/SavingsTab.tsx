@@ -1,8 +1,8 @@
 // Savings (design: Screens, Savings tab; mockup Investing; author review
 // AR-S1 to AR-S6): accounts with their balances and each account's own mix,
-// workplace pensions (DB and DC), returns and fees, and the growth-to-safety
+// workplace pensions (DB and DC), each opening its form in the editor panel (IF2), returns and fees, and the growth-to-safety
 // shape, each a section with a summary beside its title.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { ASSET_CLASSES, type AssetClass } from '../../engine/config/keys';
 import { planObject, planValue } from '../../engine/config/read';
@@ -20,7 +20,9 @@ import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { InfoNote } from '../inputs/Field';
 import { PercentInput, parsePercent, shownPercent } from '../inputs/PercentInput';
 import { SegmentedChoice } from '../inputs/SegmentedChoice';
-import { FullScreenEditor, usePhone } from '../phone';
+import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
+import { EditorPanel } from '../EditorSheet';
+import { usePhone } from '../phone';
 
 export const CLASS_NAMES: Record<AssetClass, string> = {
   cad_equity: 'Canadian',
@@ -93,34 +95,30 @@ function AccountMix({ a }: { a: Account }) {
     if (a.mixId !== 'custom') setInput(`accounts.${a.id}.mixId`, 'custom');
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SegmentedChoice<MixId>
-        legend="Investment mix"
+    <FormSection title="Investment mix" side={mixTotals(mix)}>
+      <ChoiceRow<MixId>
+        label="Mix"
         options={(Object.keys(MIX_NAMES) as MixId[]).map((k) => ({
           value: k,
           label: MIX_NAMES[k],
         }))}
         value={a.mixId ?? 'balanced'}
         onChange={(v) => chooseAccountMix(a.id, v)}
+        stack
       />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={shared}
-          onChange={(e) => shareMix(a.id, e.target.checked)}
-        />
-        Use this mix for every account, workplace DC pensions included
-      </label>
+      <SwitchRow
+        label="Use this mix for every account"
+        hint="Workplace DC pensions included"
+        checked={shared}
+        onChange={(on) => shareMix(a.id, on)}
+      />
       {shared && (
         <InfoNote about="the shared mix" text="How the shared mix works">
           Every account follows this mix. Changing another account’s mix turns this off; each
           account then keeps the mix it has.
         </InfoNote>
       )}
-      <div>
-        <MixBar mix={mix} />
-        <div className="mix-totals">{mixTotals(mix)}</div>
-      </div>
+      <MixBar mix={mix} />
       {/* The presets lead; the six classes fold below, open for a custom mix (UX12). */}
       <details
         className="mix-detail"
@@ -165,7 +163,7 @@ function AccountMix({ a }: { a: Account }) {
           )}
         </div>
       </details>
-    </div>
+    </FormSection>
   );
 }
 
@@ -298,12 +296,32 @@ function AccountList({
   );
 }
 
-function AccountEditor({ a }: { a: Account }) {
+/** "Unlock 50%" of a locked-in account when it becomes a LIF. */
+function Unlock({ a }: { a: Account }) {
   const setInput = usePlan((s) => s.setInput);
+  return (
+    <SwitchRow
+      label="Unlock 50% into the RRSP when it becomes a LIF"
+      checked={a.lifUnlock50 ?? false}
+      onChange={(on) => setInput(`accounts.${a.id}.lifUnlock50`, on)}
+    />
+  );
+}
+
+function AccountEditor({ a }: { a: Account }) {
   const p = `accounts.${a.id}`;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div className="grid-auto">
+    <>
+      <FormSection title="What’s in it">
+        <CurrencyInput path={`${p}.balanceToday`} label="Balance today" />
+        {a.type === 'nonreg' && !a.positions && (
+          <CurrencyInput
+            path={`${p}.originalCostToday`}
+            label="Original cost"
+            hint="Blank uses the balance"
+            info="What was paid for the investments: it sets the capital gain when they are sold."
+          />
+        )}
         <CurrencyInput
           path={`${p}.annualContributionToday`}
           label="Yearly saving, until retiring"
@@ -312,40 +330,24 @@ function AccountEditor({ a }: { a: Account }) {
           <CurrencyInput
             path={`${p}.tfsaRoomToday`}
             label="Unused room today"
-            hint="As CRA’s My Account shows it."
+            hint="As CRA’s My Account shows it"
           />
         )}
-        {(a.type === 'rrsp' || a.type === 'lira') && (
+        {a.type === 'tfsa' && <TfsaRoomAlert a={a} />}
+      </FormSection>
+      {(a.type === 'rrsp' || a.type === 'lira') && (
+        <FormSection title="Turning it into income">
           <AgeInput
             path={`${p}.conversionAge`}
             label={a.type === 'rrsp' ? 'Becomes a RRIF at age' : 'Becomes a LIF at age'}
             min={55}
             max={71}
           />
-        )}
-      </div>
-      {a.type === 'tfsa' && <TfsaRoomAlert a={a} />}
-      {a.type === 'lira' && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={a.lifUnlock50 ?? false}
-            onChange={(e) => setInput(`${p}.lifUnlock50`, e.target.checked)}
-          />
-          Unlock 50% into the RRSP when it becomes a LIF
-        </label>
-      )}
-      {a.type === 'nonreg' && !a.positions && (
-        <div style={{ maxWidth: 260 }}>
-          <CurrencyInput
-            path={`${p}.originalCostToday`}
-            label="Original cost"
-            hint="For capital gains. Blank uses the balance."
-          />
-        </div>
+          {a.type === 'lira' && <Unlock a={a} />}
+        </FormSection>
       )}
       <AccountMix a={a} />
-    </div>
+    </>
   );
 }
 
@@ -399,6 +401,12 @@ function AddAccount({ onDone }: { onDone(id: string): void }) {
   );
 }
 
+/** The id in a link to a field inside `list` ("accounts.rrsp-0-1.mix"), not to the item itself. */
+function fieldOwner(focus: string | null | undefined, list: string): string | undefined {
+  const [head, id, field] = (focus ?? '').split('.');
+  return head === list && field !== undefined ? id : undefined;
+}
+
 function AccountsSection() {
   const all = usePlan((s) => s.inputs.accounts);
   const accounts = useMemo(() => all.filter((a) => !a.dcPension), [all]);
@@ -410,6 +418,11 @@ function AccountsSection() {
   const [adding, setAdding] = useState(false);
   const phone = usePhone();
   const editingAccount = accounts.find((a) => a.id === editing);
+  // A link to one of an account's fields opens its form.
+  const linked = usePlan((s) => fieldOwner(s.focus, 'accounts'));
+  useEffect(() => {
+    if (linked) setEditing(linked);
+  }, [linked]);
   const total = accounts.reduce((s, a) => s + (a.balanceToday ?? 0), 0);
   const saving = accounts.reduce((s, a) => s + (a.annualContributionToday ?? 0), 0);
   const byType = (['rrsp', 'tfsa', 'nonreg', 'lira'] as const)
@@ -447,9 +460,21 @@ function AccountsSection() {
           onOpen={setEditing}
         />
       )}
-      {phone && editingAccount && (
-        <FullScreenEditor
-          title={`${single ? '' : `${possessive(names[editingAccount.owner]!)} `}${TYPE_NAMES[editingAccount.type]}`}
+      {editingAccount && (
+        <EditorPanel
+          title={
+            single
+              ? TYPE_NAMES[editingAccount.type]
+              : `${possessive(names[editingAccount.owner]!)} ${TYPE_NAMES[editingAccount.type]}`
+          }
+          subtitle={[
+            money(editingAccount.balanceToday ?? 0),
+            (editingAccount.annualContributionToday ?? 0) > 0 &&
+              `saving ${money(editingAccount.annualContributionToday ?? 0)} a year`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          tone="in"
           backLabel="Savings"
           onClose={() => setEditing(undefined)}
           removeLabel="Remove this account"
@@ -458,12 +483,8 @@ function AccountsSection() {
             removeAccount(editingAccount.id);
           }}
         >
-          <CurrencyInput
-            path={`accounts.${editingAccount.id}.balanceToday`}
-            label="Balance today"
-          />
           <AccountEditor a={editingAccount} />
-        </FullScreenEditor>
+        </EditorPanel>
       )}
       {accounts.length > 0 && !phone && (
         <table className="table">
@@ -484,66 +505,49 @@ function AccountsSection() {
             </tr>
           </thead>
           <tbody>
-            {accounts.flatMap((a) => {
-              const open = editing === a.id;
-              const rows = [
-                <tr key={a.id} data-account={a.id} data-path={`accounts.${a.id}`}>
-                  <td>{TYPE_NAMES[a.type]}</td>
-                  {!single && <td>{names[a.owner]}</td>}
-                  <td className="num">
-                    <BalanceCell
-                      a={a}
-                      label={`${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]} balance`}
-                    />
-                  </td>
-                  <td>
-                    <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                      <MixBar mix={(a.mix ?? {}) as Mix} small />
-                      {MIX_NAMES[a.mixId ?? 'balanced']}
-                      {sharedFrom === a.id && ' · used for every account'}
-                    </span>
-                  </td>
-                  <td>
-                    {details(a)}
-                    {(a.annualContributionToday ?? 0) > 0 &&
-                      ` · saving ${money(a.annualContributionToday ?? 0)} a year`}
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <button
-                      type="button"
-                      className="link"
-                      aria-expanded={open}
-                      aria-label={`${open ? 'Close' : 'Edit'} ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
-                      onClick={() => setEditing(open ? undefined : a.id)}
-                    >
-                      {open ? 'Close' : 'Edit'}
-                    </button>
-                    <button
-                      type="button"
-                      className="link"
-                      style={{ marginLeft: 12 }}
-                      aria-label={`Remove ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
-                      onClick={() => {
-                        if (open) setEditing(undefined);
-                        removeAccount(a.id);
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </td>
-                </tr>,
-              ];
-              if (open) {
-                rows.push(
-                  <tr key={`${a.id}-edit`} className="edit-row">
-                    <td colSpan={single ? 5 : 6}>
-                      <AccountEditor a={a} />
-                    </td>
-                  </tr>,
-                );
-              }
-              return rows;
-            })}
+            {accounts.map((a) => (
+              <tr key={a.id} data-account={a.id} data-path={`accounts.${a.id}`}>
+                <td>{TYPE_NAMES[a.type]}</td>
+                {!single && <td>{names[a.owner]}</td>}
+                <td className="num">
+                  <BalanceCell
+                    a={a}
+                    label={`${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]} balance`}
+                  />
+                </td>
+                <td>
+                  <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                    <MixBar mix={(a.mix ?? {}) as Mix} small />
+                    {MIX_NAMES[a.mixId ?? 'balanced']}
+                    {sharedFrom === a.id && ' · used for every account'}
+                  </span>
+                </td>
+                <td>
+                  {details(a)}
+                  {(a.annualContributionToday ?? 0) > 0 &&
+                    ` · saving ${money(a.annualContributionToday ?? 0)} a year`}
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <button
+                    type="button"
+                    className="link"
+                    aria-label={`Edit ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
+                    onClick={() => setEditing(a.id)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="link"
+                    style={{ marginLeft: 12 }}
+                    aria-label={`Remove ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
+                    onClick={() => removeAccount(a.id)}
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       )}
@@ -564,60 +568,149 @@ function AccountsSection() {
   );
 }
 
-function DcPension({ a }: { a: Account }) {
-  const removeAccount = usePlan((s) => s.removeAccount);
-  const setInput = usePlan((s) => s.setInput);
-  const names = [useSpouseName(0), useSpouseName(1)];
+/** A defined contribution pension's form: an invested balance, like an account. */
+function DcFields({ a }: { a: Account }) {
   const p = `accounts.${a.id}`;
   const gross = usePlan((s) => s.inputs.spouses[a.owner]?.grossPayToday ?? null);
-  // "≈ 4% of pay" beside each contribution while gross pay is entered (UX12).
+  // "≈ 4% of pay" under each contribution while gross pay is entered (UX12).
   const ofPay = (v: number | null | undefined) =>
     gross !== null && gross > 0 && v ? `≈ ${percent(v / gross, 1)} of pay` : undefined;
   return (
-    <div
-      className="card"
-      style={{ padding: 16, gap: 12 }}
-      data-account={a.id}
-      data-path={`accounts.${a.id}`}
-    >
-      <p style={{ fontWeight: 600 }}>{names[a.owner]}: defined contribution pension</p>
-      <div className="grid-auto">
+    <>
+      <FormSection
+        title="What’s in it"
+        info="On leaving the employer, a DC pension moves to a LIRA and is drawn as a LIF; the plan holds it that way from the start."
+      >
         <CurrencyInput path={`${p}.balanceToday`} label="Value today" />
         <CurrencyInput
           path={`${p}.annualContributionToday`}
           label="Your yearly contribution, until retiring"
-          hint={ofPay(a.annualContributionToday)}
+          under={ofPay(a.annualContributionToday)}
         />
         <CurrencyInput
           path={`${p}.employerContributionToday`}
           label="Employer’s yearly contribution"
-          hint={ofPay(a.employerContributionToday)}
+          under={ofPay(a.employerContributionToday)}
         />
+      </FormSection>
+      <FormSection title="Turning it into income">
         <AgeInput path={`${p}.conversionAge`} label="Becomes a LIF at age" min={55} max={71} />
-      </div>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={a.lifUnlock50 ?? false}
-          onChange={(e) => setInput(`${p}.lifUnlock50`, e.target.checked)}
-        />
-        Unlock 50% into the RRSP when it becomes a LIF
-      </label>
+        <Unlock a={a} />
+      </FormSection>
       <AccountMix a={a} />
-      <p className="note">
-        <InfoNote about="how a DC pension is held" text="How it is held">
-          On leaving the employer, a DC pension moves to a LIRA and is drawn as a LIF; the plan
-          holds it that way from the start.
-        </InfoNote>{' '}
-        <button type="button" className="link" onClick={() => removeAccount(a.id)}>
-          Remove this pension
-        </button>
-      </p>
+    </>
+  );
+}
+
+type Db = PlanDraft['dbPensions'][number];
+
+/** A defined benefit pension's form: the pension, a bridge if it pays one, and the survivor's share. */
+function DbFields({ d }: { d: Db }) {
+  const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
+  const single = usePlan((s) => s.inputs.spouses.length === 1);
+  const names = [useSpouseName(0), useSpouseName(1)];
+  const p = `dbPensions.${d.id}`;
+  const bridge = d.bridgeAnnualToday !== undefined || d.bridgeEndAge !== undefined;
+  const amounts =
+    d.indexing === 'full' ? 'In today’s dollars' : 'As on the statement, at the start age';
+  return (
+    <>
+      <FormSection title="The pension">
+        <WhoRow label="Owner" value={d.owner} onChange={(v) => setInput(`${p}.owner`, v)} />
+        <CurrencyInput
+          path={`${p}.lifetimeAnnualToday`}
+          label="Yearly pension"
+          term="DB pension"
+          hint={amounts}
+        />
+        <AgeInput path={`${p}.startAge`} label="Starts at age" />
+        <SelectRow
+          label="Indexing"
+          hint="How it rises each year"
+          options={[
+            { value: 'full', label: CHOICE_NAMES.indexing.full },
+            { value: 'fixed', label: CHOICE_NAMES.indexing.fixed },
+            { value: 'none', label: CHOICE_NAMES.indexing.none },
+          ]}
+          value={d.indexing}
+          onChange={(v) => setInput(`${p}.indexing`, v)}
+        />
+        {d.indexing === 'fixed' && (
+          <Nested label="Indexing rate">
+            <PercentInput path={`${p}.indexRate`} label="Yearly increase" stored="fraction" />
+          </Nested>
+        )}
+      </FormSection>
+      <FormSection title="Bridge" side="Optional">
+        <SwitchRow
+          label="It pays a bridge"
+          hint="Extra pension until a set age"
+          checked={bridge}
+          onChange={(on) => {
+            if (on) {
+              setInput(`${p}.bridgeAnnualToday`, null);
+              setInput(`${p}.bridgeEndAge`, null);
+            } else {
+              clearInput(`${p}.bridgeAnnualToday`);
+              clearInput(`${p}.bridgeEndAge`);
+            }
+          }}
+        />
+        {bridge && (
+          <Nested label="Bridge">
+            <CurrencyInput
+              path={`${p}.bridgeAnnualToday`}
+              label="Bridge, yearly"
+              term="bridge"
+              hint={amounts}
+            />
+            <AgeInput path={`${p}.bridgeEndAge`} label="Bridge until age" />
+          </Nested>
+        )}
+      </FormSection>
+      {!single && (
+        <FormSection title={`If ${names[d.owner]} dies first`}>
+          <PercentInput path={`${p}.survivorPct`} label="Survivor gets" stored="percent" />
+        </FormSection>
+      )}
+    </>
+  );
+}
+
+/** One pension in the list; its form opens in the editor panel. */
+function PensionRow({
+  name,
+  detail,
+  path,
+  account,
+  onOpen,
+  onRemove,
+}: {
+  name: string;
+  detail: string;
+  path: string;
+  account?: string | undefined;
+  onOpen(): void;
+  onRemove(): void;
+}) {
+  return (
+    <div className="phone-row" data-path={path} data-account={account}>
+      <div className="phone-row-main">
+        <div className="phone-row-name">{name}</div>
+        <div className="phone-row-sub">{detail}</div>
+      </div>
+      <button type="button" className="link" aria-label={`Edit ${name}`} onClick={onOpen}>
+        Edit
+      </button>
+      <button type="button" className="link" aria-label={`Remove ${name}`} onClick={onRemove}>
+        Remove
+      </button>
     </div>
   );
 }
 
-function AddPension() {
+function AddPension({ onAdd }: { onAdd(id: string): void }) {
   const addDbPension = usePlan((s) => s.addDbPension);
   const addDcPension = usePlan((s) => s.addDcPension);
   const names = [useSpouseName(0), useSpouseName(1)];
@@ -653,7 +746,7 @@ function AddPension() {
       <button
         type="button"
         className="btn"
-        onClick={() => (kind === 'db' ? addDbPension(owner) : addDcPension(owner))}
+        onClick={() => onAdd(kind === 'db' ? addDbPension(owner) : addDcPension(owner))}
       >
         Add pension
       </button>
@@ -665,10 +758,33 @@ function PensionsSection() {
   const dbs = usePlan((s) => s.inputs.dbPensions);
   const all = usePlan((s) => s.inputs.accounts);
   const dcs = useMemo(() => all.filter((a) => a.dcPension), [all]);
-  const setInput = usePlan((s) => s.setInput);
+  const removeAccount = usePlan((s) => s.removeAccount);
   const removeDbPension = usePlan((s) => s.removeDbPension);
   const names = [useSpouseName(0), useSpouseName(1)];
   const single = usePlan((s) => s.inputs.spouses.length === 1);
+  const [editing, setEditing] = useState<string | undefined>();
+  const linked = usePlan(
+    (s) => fieldOwner(s.focus, 'accounts') ?? fieldOwner(s.focus, 'dbPensions'),
+  );
+  useEffect(() => {
+    if (linked) setEditing(linked);
+  }, [linked]);
+  const dc = dcs.find((a) => a.id === editing);
+  const db = dbs.find((d) => d.id === editing);
+  const dcName = (a: Account) => `${names[a.owner]}: defined contribution pension`;
+  const dbName = (d: Db) => `${names[d.owner]}: defined benefit pension`;
+  const dcDetail = (a: Account) =>
+    [
+      money(a.balanceToday ?? 0),
+      `${money((a.annualContributionToday ?? 0) + (a.employerContributionToday ?? 0))} a year going in`,
+    ].join(' · ');
+  const dbDetail = (d: Db) =>
+    [
+      `${money(d.lifetimeAnnualToday ?? 0)} a year from ${d.startAge ?? '?'}`,
+      d.bridgeAnnualToday && `bridge ${money(d.bridgeAnnualToday)} to ${d.bridgeEndAge ?? '?'}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   const summary =
     dbs.length === 0 && dcs.length === 0
       ? ['None']
@@ -698,67 +814,49 @@ function PensionsSection() {
       focusPaths={[...dcs.map((a) => `accounts.${a.id}`), ...dbs.map((d) => `dbPensions.${d.id}`)]}
       info="A defined benefit pension pays a set amount for life; a defined contribution pension is an invested balance."
     >
-      <AddPension />
-      {dcs.map((a) => (
-        <DcPension key={a.id} a={a} />
-      ))}
-      {dbs.map((d, i) => {
-        const p = `dbPensions.${d.id}`;
-        return (
-          <div key={d.id} className="card" style={{ padding: 16, gap: 12 }} data-path={p}>
-            <p style={{ fontWeight: 600 }}>{names[d.owner]}: defined benefit pension</p>
-            <div className="grid-auto">
-              {!single && (
-                <div className="field">
-                  <label htmlFor={`db-owner-${i}`}>Owner</label>
-                  <select
-                    id={`db-owner-${i}`}
-                    value={d.owner}
-                    onChange={(e) => setInput(`${p}.owner`, Number(e.target.value))}
-                  >
-                    <option value={0}>{names[0]}</option>
-                    <option value={1}>{names[1]}</option>
-                  </select>
-                </div>
-              )}
-              <CurrencyInput
-                path={`${p}.lifetimeAnnualToday`}
-                label="Yearly pension"
-                term="DB pension"
-              />
-              <AgeInput path={`${p}.startAge`} label="Starts at age" />
-              <CurrencyInput path={`${p}.bridgeAnnualToday`} label="Bridge, yearly" term="bridge" />
-              <AgeInput path={`${p}.bridgeEndAge`} label="Bridge until age" />
-              <div className="field">
-                <label htmlFor={`db-index-${i}`}>Indexing</label>
-                <select
-                  id={`db-index-${i}`}
-                  value={d.indexing}
-                  onChange={(e) => setInput(`${p}.indexing`, e.target.value)}
-                >
-                  <option value="full">{CHOICE_NAMES.indexing.full}</option>
-                  <option value="fixed">{CHOICE_NAMES.indexing.fixed}</option>
-                  <option value="none">{CHOICE_NAMES.indexing.none}</option>
-                </select>
-              </div>
-              {d.indexing === 'fixed' && (
-                <PercentInput path={`${p}.indexRate`} label="Yearly increase" stored="fraction" />
-              )}
-              {!single && (
-                <PercentInput path={`${p}.survivorPct`} label="Survivor gets" stored="percent" />
-              )}
-            </div>
-            <p className="note">
-              {d.indexing === 'full'
-                ? 'Amounts in today’s dollars.'
-                : 'Amounts as on the pension statement, at the start age.'}{' '}
-              <button type="button" className="link" onClick={() => removeDbPension(d.id!)}>
-                Remove this pension
-              </button>
-            </p>
-          </div>
-        );
-      })}
+      {(dcs.length > 0 || dbs.length > 0) && (
+        <div className="phone-list">
+          {dcs.map((a) => (
+            <PensionRow
+              key={a.id}
+              name={dcName(a)}
+              detail={dcDetail(a)}
+              path={`accounts.${a.id}`}
+              account={a.id}
+              onOpen={() => setEditing(a.id)}
+              onRemove={() => removeAccount(a.id)}
+            />
+          ))}
+          {dbs.map((d) => (
+            <PensionRow
+              key={d.id}
+              name={dbName(d)}
+              detail={dbDetail(d)}
+              path={`dbPensions.${d.id}`}
+              onOpen={() => setEditing(d.id)}
+              onRemove={() => removeDbPension(d.id!)}
+            />
+          ))}
+        </div>
+      )}
+      <AddPension onAdd={setEditing} />
+      {(dc || db) && (
+        <EditorPanel
+          title={dc ? dcName(dc) : dbName(db!)}
+          subtitle={dc ? dcDetail(dc) : dbDetail(db!)}
+          tone="in"
+          backLabel="Savings"
+          onClose={() => setEditing(undefined)}
+          removeLabel="Remove this pension"
+          onRemove={() => {
+            setEditing(undefined);
+            if (dc) removeAccount(dc.id);
+            else removeDbPension(db!.id!);
+          }}
+        >
+          {dc ? <DcFields a={dc} /> : <DbFields d={db!} />}
+        </EditorPanel>
+      )}
     </Section>
   );
 }

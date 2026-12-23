@@ -23,15 +23,25 @@ export interface CurrencyInputProps {
   info?: ReactNode | undefined;
   /** Shown after the input, for example "/ month". */
   suffix?: string | undefined;
+  /** Shown under the input. */
+  under?: ReactNode | undefined;
 }
 
-export function CurrencyInput({ path, label, term, hint, info, suffix }: CurrencyInputProps) {
+export function CurrencyInput({
+  path,
+  label,
+  term,
+  hint,
+  info,
+  suffix,
+  under,
+}: CurrencyInputProps) {
   const value = usePlan((s) => getAt(s.inputs, path) as number | null | undefined);
   const setInput = usePlan((s) => s.setInput);
   const [editing, setEditing] = useState<string | null>(null);
   const shown = editing ?? (value === null || value === undefined ? '' : commas.format(value));
   return (
-    <Field label={label} term={term} hint={hint} info={info} path={path}>
+    <Field label={label} term={term} hint={hint} info={info} under={under} path={path}>
       {(id, describedBy) => (
         <span className="with-unit">
           <span className="unit">$</span>

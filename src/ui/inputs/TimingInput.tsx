@@ -1,22 +1,30 @@
-// When an event happens (Stage EV, EV4): a calendar year, or the year a spouse
-// reaches an age. One control for every timing: a Future plans event's `when`,
-// a purchase (stored as `purchaseYear` or `purchaseWhen`), an inheritance, a
-// sale and a downsize (`year` or `when`). The hint shows both spouses' ages in
-// the year it resolves to.
+// When an event happens (Stage EV, EV4; one row since IF3): a calendar year, or
+// the year a spouse reaches an age. One control for every timing: a Future plans
+// event's `when`, a purchase (stored as `purchaseYear` or `purchaseWhen`), an
+// inheritance, a sale and a downsize (`year` or `when`). Under it, both spouses'
+// ages in the year it resolves to.
+import type { ReactNode } from 'react';
 import { getAt } from '../../state/draft';
 import { usePlan } from '../../state/react';
 import { resolveWhen, type TimingDraft } from '../../engine/units';
 import { useSpouseName } from '../common';
-import { AgeInput } from './AgeInput';
-import { SegmentedChoice } from './SegmentedChoice';
+import { parseWhole } from './AgeInput';
+import { Field } from './Field';
 
 /**
  * Where the timing is stored:
  * - `when`: an object at `path` (`{ year }` or `{ age, spouse }`);
- * - `purchase`: the \`owned\` object at `path` (`purchaseYear` or `purchaseWhen`);
+ * - `purchase`: the `owned` object at `path` (`purchaseYear` or `purchaseWhen`);
  * - `downsize`: the downsize at `path` (`year` or `when`).
  */
 export type TimingForm = 'when' | 'purchase' | 'downsize';
+
+/** A timing with no number: a sale's "At the first death" and "When care starts". */
+export interface TimingExtra {
+  /** The stored key, `{ [key]: true }`. */
+  key: string;
+  label: string;
+}
 
 function timingOf(stored: Record<string, unknown> | undefined, form: TimingForm): TimingDraft {
   if (!stored) return { year: null };
@@ -35,10 +43,15 @@ export function TimingInput({
   path,
   form,
   label = 'When',
+  extras = [],
+  under,
 }: {
   path: string;
   form: TimingForm;
   label?: string;
+  extras?: readonly TimingExtra[];
+  /** Shown in place of the ages. */
+  under?: ReactNode | undefined;
 }) {
   const stored = usePlan((s) => getAt(s.inputs, path) as Record<string, unknown> | undefined);
   const draft = usePlan((s) => s.inputs);
@@ -46,8 +59,9 @@ export function TimingInput({
   const names = [useSpouseName(0), useSpouseName(1)];
   const single = draft.spouses.length === 1;
   const t = timingOf(stored, form);
+  const extra = extras.find((x) => x.key in t);
   const byAge = 'age' in t;
-  const write = (next: TimingDraft) => {
+  const write = (next: TimingDraft | Record<string, true>) => {
     if (form === 'when') return setInput(path, next);
     const rest = { ...(stored ?? {}) };
     if (form === 'purchase') {
@@ -82,35 +96,60 @@ export function TimingInput({
     )
     .filter(Boolean)
     .join(', ');
+  // Changing how it is timed keeps the year it falls in.
+  const choose = (v: string) => {
+    if (v === 'year') return write({ year: year ?? null });
+    if (v === '0' || v === '1') {
+      const spouse = Number(v) as 0 | 1;
+      const born = draft.spouses[spouse]?.birthYear ?? null;
+      return write({ age: year === undefined || born === null ? null : year - born, spouse });
+    }
+    write({ [v]: true });
+  };
+  const turns = (i: 0 | 1) => (names[i] === 'You' ? 'When you turn' : `When ${names[i]} turns`);
+  const unit = byAge ? 'Age' : 'Year';
+  const value = byAge ? t.age : 'year' in t ? t.year : null;
   return (
-    <div className="timing">
-      <SegmentedChoice<'year' | 'age'>
-        legend={label}
-        options={[
-          { value: 'year', label: 'Year' },
-          { value: 'age', label: 'Age' },
-        ]}
-        value={byAge ? 'age' : 'year'}
-        onChange={(v) => write(v === 'year' ? { year: year ?? null } : { age: null, spouse: 0 })}
-      />
-      {byAge && !single && (
-        <SegmentedChoice<'0' | '1'>
-          legend="Whose age"
-          options={[
-            { value: '0', label: names[0]! },
-            { value: '1', label: names[1]! },
-          ]}
-          value={String((t as { spouse: 0 | 1 }).spouse) as '0' | '1'}
-          onChange={(v) =>
-            write({ age: (t as { age: number | null }).age, spouse: Number(v) as 0 | 1 })
-          }
-        />
+    <Field
+      label={label}
+      path={extra ? path : numberPath}
+      wide
+      under={under ?? (byAge && year !== undefined ? `In ${year}: ${ages}` : ages || undefined)}
+    >
+      {(id, describedBy) => (
+        <span className={extra ? 'timing timing-alone' : 'timing'}>
+          <select
+            id={id}
+            aria-describedby={describedBy}
+            value={extra?.key ?? (byAge ? String((t as { spouse: 0 | 1 }).spouse) : 'year')}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="year">In the year</option>
+            <option value="0">{turns(0)}</option>
+            {!single && <option value="1">{turns(1)}</option>}
+            {extras.map((x) => (
+              <option key={x.key} value={x.key}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+          {!extra && (
+            <input
+              className="num"
+              type="number"
+              inputMode="numeric"
+              // A link to this field lands on the number, not the dropdown.
+              data-focus
+              aria-label={label === 'When' ? unit : `${label}, ${unit.toLowerCase()}`}
+              value={value ?? ''}
+              onChange={(e) => {
+                const n = parseWhole(e.target.value);
+                write(byAge ? { age: n, spouse: (t as { spouse: 0 | 1 }).spouse } : { year: n });
+              }}
+            />
+          )}
+        </span>
       )}
-      <AgeInput
-        path={numberPath}
-        label={byAge ? 'Age' : 'Year'}
-        hint={byAge && year !== undefined ? `In ${year}: ${ages}` : ages || undefined}
-      />
-    </div>
+    </Field>
   );
 }

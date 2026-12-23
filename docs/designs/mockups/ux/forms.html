@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Input forms, one pattern, mockup</title>
+<style>
+  /* tweakcn theme "Modern Minimal, darker blue, mixed chart hues" (shadcn MCP), light mode. */
+  :root {
+    --background: #ffffff;
+    --foreground: #333333;
+    --card: #ffffff;
+    --card-foreground: #333333;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary: #eff6ff;
+    --secondary-foreground: #1e3a8a;
+    --muted: #f3f6fa;
+    --muted-foreground: #5b6472;
+    --accent: #e0f2fe;
+    --accent-foreground: #1e3a8a;
+    --destructive: #ef4444;
+    --border: #e5e7eb;
+    --chart-1: #1d4ed8;
+    --chart-2: #38bdf8;
+    --chart-3: #f59e0b;
+    --chart-4: #10b981;
+    --chart-5: #e0245e;
+    --sidebar: #f5f8fc;
+    --sidebar-foreground: #333333;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e0ecff;
+    --sidebar-accent-foreground: #1e3a8a;
+    --sidebar-border: #e5e7eb;
+    --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+    --radius: 0.5rem;
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --shadow-xs: 0 4px 8px -1px rgb(0 0 0 / 8%);
+    --shadow-sm: 0 4px 8px -1px rgb(0 0 0 / 8%);
+    --tracking: 0em;
+    /* For mockup-charts.js */
+    --axis: var(--muted-foreground);
+    --grid: var(--border);
+    --line-ink: var(--foreground);
+    --c-registered: var(--chart-1);
+    --c-locked: var(--chart-2);
+    --c-nonreg: var(--chart-3);
+    --c-tfsa: var(--chart-4);
+  }
+</style>
+<style>
+  /* The goal tiles stand out from the page: a blue tint, a stronger edge, a coloured top bar and deep-blue numbers. */
+  .section-cards .card {
+    background: linear-gradient(to bottom, #e8f0ff, #ffffff 75%);
+    border-color: #c7d7fb;
+    border-top: 4px solid var(--primary);
+    box-shadow: 0 1px 2px rgb(30 58 138 / 6%), 0 8px 20px -6px rgb(30 58 138 / 18%);
+  }
+  .section-cards .card-desc { color: #1e3a8a; font-weight: 600; }
+  .section-cards .stat { color: #1e3a8a; font-size: 28px; white-space: nowrap; }
+  .section-cards .badge-outline { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
+  @media (max-width: 760px) {
+    /* Short tiles: a steadier tint, and the badge stays beside the label. */
+    .section-cards .card { background: linear-gradient(to bottom, #e3ecff, #f4f8ff); }
+    .section-cards .card-header .card-desc { grid-column: 1; }
+    .section-cards .card-header .stat { grid-column: 1 / -1; }
+    .section-cards .card-action { grid-row: 1; }
+  }
+</style>
+<link rel="stylesheet" href="shadcn.css" />
+<style>
+  .page { max-width: 1060px; }
+  h1.title { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .sub { color: var(--muted-foreground); margin: 2px 0 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  label.f { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+  .ctl { gap: 6px; height: 36px; border: 1px solid var(--input, #d1d5db); border-radius: calc(var(--radius) - 2px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #fff; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .ctl .u { color: var(--muted-foreground); }
+  .hint { font-size: 13px; color: var(--muted-foreground); font-weight: 400; }
+  .info { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 12px; color: var(--primary); margin-left: 4px; cursor: pointer; }
+  .seg2 { display: inline-flex; background: var(--muted); padding: 3px; border-radius: var(--radius-lg); }
+  .seg2 span { padding: 5px 12px; border-radius: calc(var(--radius) - 2px); font-size: 14px; font-weight: 500; color: color-mix(in srgb, var(--foreground) 60%, transparent); }
+  .seg2 span.on { background: #fff; color: var(--foreground); box-shadow: var(--shadow-sm); }
+  .fold { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .fold b { font-weight: 600; } .fold .s { color: var(--muted-foreground); } .fold .chev { margin-left: auto; color: var(--muted-foreground); }
+  .tile { border: 1px solid #c7d7fb; border-top: 4px solid var(--primary); border-radius: var(--radius-xl); padding: 14px 16px; background: linear-gradient(to bottom, #e8f0ff, #fff 80%); }
+  .tile.plain { border: 1px solid var(--border); border-top-width: 1px; background: #fff; }
+  .tile .k { font-size: 13px; font-weight: 600; color: #1e3a8a; } .tile .v { font-size: 24px; font-weight: 600; color: #1e3a8a; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .tile .s { font-size: 13px; color: var(--muted-foreground); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t thead th { vertical-align: bottom; font-weight: 600; }
+  table.t thead th small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: 12px; }
+  table.t tr.sub td { color: var(--muted-foreground); font-size: 13px; padding-top: 4px; padding-bottom: 4px; }
+  table.t tr.sub td:first-child { padding-left: 24px; }
+  table.t tr.total td { font-weight: 600; border-top: 2px solid var(--foreground); }
+  .fine { font-size: 13px; color: var(--muted-foreground); padding: 0 24px; }
+  .link { color: var(--primary); font-weight: 500; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 760px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; gap: 12px; } .grid4 { grid-template-columns: 1fr 1fr; gap: 8px; }
+    h1.title { font-size: 21px; } .fine { padding: 0 16px; }
+  }
+
+
+
+  /* One form pattern: label left, control right, every control on the same edge. */
+  body { margin: 0; }
+  .scrim { position: fixed; inset: 0; background: rgb(15 23 42 / 35%); }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: 540px; background: #fff; display: flex; flex-direction: column; box-shadow: -12px 0 30px -10px rgb(15 23 42 / 30%); }
+  .sh { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .sh h3 { margin: 0; font-size: 18px; font-weight: 600; } .sh p { margin: 1px 0 0; font-size: 13px; color: var(--muted-foreground); }
+  .sh .x { margin-left: auto; color: var(--muted-foreground); font-size: 22px; }
+  .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #e0ecff; color: #1d4ed8; } .ic svg { width: 18px; height: 18px; }
+  .ic.in { background: #dcfce7; color: #15803d; } .ic.ins { background: #ede9fe; color: #6d28d9; }
+  .sb { padding: 4px 24px 20px; overflow: auto; flex: 1; }
+  .sf { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .btn-p { background: var(--primary); color: #fff; }
+  .sec { padding: 18px 0 14px; border-bottom: 1px solid var(--border); } .sec:last-child { border-bottom: 0; }
+  .sec > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .sec h4 { margin: 0; font-size: 15px; font-weight: 600; } .sec header span { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .r { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 4px 16px; align-items: center; padding: 6px 0; font-size: 14px; }
+  .r .l { font-weight: 500; } .r .h { font-size: 12.5px; color: var(--muted-foreground); font-weight: 400; }
+  .r .under { grid-column: 2; }
+  .c { box-sizing: border-box; min-width: 0; width: 100%; height: 38px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; display: flex; align-items: center; gap: 6px; padding: 0 11px; font-variant-numeric: tabular-nums; }
+  .c .u { color: var(--muted-foreground); } .c .v { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .c.n .v { text-align: right; } .c .v.ph { color: #94a3b8; }
+  .pair { display: grid; grid-template-columns: 1fr 84px; gap: 8px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #eef2f7; border-radius: 8px; padding: 3px; height: 38px; box-sizing: border-box; }
+  .seg span { display: grid; place-items: center; font-size: 13.5px; font-weight: 500; border-radius: 6px; color: #475569; white-space: nowrap; padding: 0 6px; } .seg .on { background: #fff; color: #1e3a8a; font-weight: 600; box-shadow: 0 1px 3px rgb(15 23 42 / 18%); }
+  .sw { justify-self: end; width: 38px; height: 22px; border-radius: 99px; background: #cbd5e1; position: relative; } .sw::after { content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:2px; left:2px; } .sw.on { background: var(--primary); } .sw.on::after { left: 18px; }
+  .kids { border-left: 2px solid #c7d7fb; padding-left: 14px; margin: 2px 0 6px; } .kids .r { grid-template-columns: minmax(0,1fr) 250px; }
+  .sum { background: #eff6ff; border: 1px solid #c7d7fb; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .sum div { display: flex; justify-content: space-between; padding: 2px 0; } .sum .t { font-weight: 600; color: #1e3a8a; border-top: 1px solid #c7d7fb; margin-top: 4px; padding-top: 6px; font-size: 14.5px; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pick > div { border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px 13px; font-size: 13px; color: var(--muted-foreground); } .pick b { display: block; font-size: 14.5px; color: var(--foreground); } .pick .on { border: 2px solid var(--primary); padding: 10px 12px; background: #eff6ff; }
+  .i { color: var(--primary); font-size: 12px; margin-left: 4px; } .lk { color: var(--primary); font-weight: 500; font-size: 13.5px; }
+  .hh { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 6px 24px 14px; max-width: 900px; }
+  .g { display: grid; grid-template-columns: minmax(0,1fr) 250px 250px; gap: 4px 20px; align-items: center; padding: 6px 0; font-size: 14px; } .g .l { font-weight: 500; } .g .h { font-size: 12.5px; color: var(--muted-foreground); font-weight: 400; }
+  .g.top { position: sticky; top: 0; padding: 14px 0 10px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 15px; }
+  .born { display: grid; grid-template-columns: 1fr 84px; gap: 8px; } .who { display: none; }
+  .bg { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; } .bgl { padding: 14px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+  @media (max-width: 760px) {
+    .sheet { top: 36px; left: 0; width: auto; border-radius: 16px 16px 0 0; } .sb { padding: 0 16px 16px; } .sh, .sf { padding: 12px 16px; }
+    .r, .kids .r { grid-template-columns: minmax(0,1fr) 186px; gap: 4px 10px; } .pair, .born { grid-template-columns: minmax(0,1fr) 62px; gap: 6px; } .c { padding: 0 9px; }
+    .kids { padding-left: 10px; } .stack { grid-template-columns: 1fr !important; } .stack .under { grid-column: 1; } .stack .pair { grid-template-columns: 1fr 96px; }
+    .hh { padding: 4px 14px 12px; } .g { grid-template-columns: minmax(0,1fr) 186px; gap: 4px 10px; } .g > .b2, .g.top { display: none; } .who { display: block; margin: 0 0 12px; }
+  }
+</style></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo">R</span><span>Retirement planner<span class="sb-sub">Alex and Sam · Base plan</span></span></div>
+    <div class="sb-group">Your plan</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 6 1.5 6 4"/></svg>Household</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9H4z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Savings</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Assets</div>
+    <div class="sb-item on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Future plans</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Spending</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg>Retirement income</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>Estate</div>
+    <div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</div>
+    <div class="sb-foot"><div class="sb-group">Plan</div><div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Scenarios</div><div class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Settings</div></div>
+  </aside>
+  <div>
+    <div class="topbar"><span class="phone-brand"><span class="sb-logo">R</span>Alex and Sam</span><span class="crumb">Alex and Sam › <b>Future plans</b></span><div class="grow"></div><button class="btn btn-outline btn-sm">⋯</button></div>
+    <nav class="phone-nav"><span>Household</span><span>Savings</span><span>Assets</span><span class="on">Future plans</span><span>Spending</span><span>Retirement income</span><span>Estate</span><span>Results</span></nav>
+    <main class="page"></main></div></div>
+<script>
+const HOME="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11l9-7 9 7\"/><path d=\"M5 10v10h14V10\"/></svg>", DOWN=HOME.replace(/<path.*<\/svg>/,'<path d="M12 5v14M5 12l7 7 7-7"/></svg>'), SH=HOME.replace(/<path.*<\/svg>/,'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>');
+const I='<span class="i">ⓘ</span>';
+const txt=v=>'<div class="c"><span class="v">'+v+'</span></div>', sel=v=>'<div class="c"><span class="v">'+v+'</span><span class="u">▾</span></div>';
+const usd=(v,s='')=>'<div class="c n"><span class="u">$</span><span class="v">'+v+'</span>'+(s?'<span class="u">'+s+'</span>':'')+'</div>';
+const pct=v=>'<div class="c n"><span class="v">'+v+'</span><span class="u">%</span></div>';
+const num=(v,s='')=>'<div class="c n"><span class="v">'+v+'</span>'+(s?'<span class="u">'+s+'</span>':'')+'</div>';
+const seg=(on,...o)=>'<div class="seg">'+o.map((x,i)=>'<span class="'+(i===on?'on':'')+'">'+x+'</span>').join('')+'</div>';
+const sw=on=>'<div class="sw '+(on?'on':'')+'"></div>';
+const r=(l,c,h='',cls='')=>'<div class="r '+cls+'"><div class="l">'+l+(h?'<div class="h">'+h+'</div>':'')+'</div>'+c+'</div>';
+const when=(how,n,ages)=>'<div class="r stack"><div class="l">When</div>'+(n?'<div class="pair">'+sel(how)+num(n)+'</div>':sel(how))+'<div class="h under">'+ages+'</div></div>';
+const sec=(t,s,...b)=>'<section class="sec"><header><h4>'+t+'</h4><span>'+s+'</span></header>'+b.join('')+'</section>';
+const kids=(...b)=>'<div class="kids">'+b.join('')+'</div>';
+const sum=(...x)=>'<div class="sum">'+x.map(([a,b],i)=>'<div class="'+(i===x.length-1?'t':'')+'"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>';
+const costs=(a,b,c,d,t)=>sec('Yearly costs',t+' a year',r('Property tax',usd(a)),r('Insurance',usd(b)),r('Upkeep',usd(c)),r('Utilities',usd(d)));
+const grow=sec('Value over time','',r('Its value rises',sel('With inflation (2.1%)')));
+const F={
+ buy:['Future plans','ic',HOME,'Buy a home','2031 · $620,000',
+  sec('The purchase','',r('Name',txt('Condo downtown')),r('Owner',seg(2,'Alex','Sam','Joint')),when('In the year','2031','Alex 66, Sam 63'),r('Price',usd('620,000'),'In today’s dollars'),r('Buying costs '+I,pct('2.0'))),
+  sec('Paying for it','',r('Mortgage',sw(1)),kids(r('Amount',usd('300,000')),r('Interest rate',pct('4.8')),r('Payment',usd('1,720','/ month')),r('Renewals',sel('None'))),sum(['Price and buying costs','$632,400'],['Mortgage','−$300,000'],['Needed from savings','$332,400'])),
+  costs('4,800','1,200','3,000','2,400','$11,400'),grow,
+  sec('Later','Optional',r('Sell or downsize it',sw(0)),r('Borrow against it',sel('No'),'HELOC or reverse mortgage'))],
+ sell:['Future plans','ic',HOME,'Sell or downsize the Home','2034 · to a $600,000 home',
+  sec('What happens','','<div class="pick"><div><b>Sell it</b>Leave the property market or rent.</div><div class="on"><b>Downsize</b>Sell it and buy a smaller home.</div></div>',when('In the year','2034','Alex 69, Sam 66')),
+  sec('Selling the Home','Worth $850,000 today',r('Selling costs '+I,pct('5.0'))),
+  sec('Buying the next one','',r('Price',usd('600,000'),'In today’s dollars'),r('Buying costs '+I,pct('2.0')),r('New mortgage',sw(0))),
+  sec('What it frees up','In today’s dollars',sum(['Home sold','$850,000'],['Selling costs','−$42,500'],['Next home and buying costs','−$612,000'],['Freed up, before the mortgage','$195,500']))],
+ asset:['Assets','ic',HOME,'Home','Worth $850,000 · owing $165,000',
+  sec('The home','',r('Name',txt('Home')),r('Owner',seg(2,'Alex','Sam','Joint')),r('Value today',usd('850,000'))),
+  sec('What you owe on it','$165,000',r('Mortgage',sw(1)),kids(r('Balance today',usd('165,000')),r('Interest rate',pct('4.8')),r('Payment',usd('1,850','/ month')),r('Renewals',sel('None'))),
+   r('Borrow against it '+I,sel('HELOC')),kids(r('Limit',pct('65'),'Share of its value'),r('Interest rate',pct('6.2')),r('Owed today, for spending',usd('0')),r('Owed today, for investments '+I,usd('0')))),
+  costs('5,400','1,800','4,200','3,000','$14,400'),grow],
+ money:['Future plans','ic in',DOWN,'Money in','2029 to 2033 · $15,000 a year',
+  sec('What and when','',r('What',txt('Consulting')),when('In the year','2029','Alex 64, Sam 61'),r('For',seg(0,'Alex','Sam'))),
+  sec('How much','',r('Amount',usd('15,000'),'In today’s dollars'),r('Tax',seg(1,'Tax-free','Taxable'))),
+  sec('Repeats','5 times',r('Happens more than once',sw(1)),kids(r('Every',num('1','years')),'<div class="r stack"><div class="l">Until</div><div class="pair">'+sel('The year')+num('2033')+'</div><div class="h under">Alex 68, Sam 65</div></div>',r('Each time',sel('Grows with inflation'))))],
+ life:['Future plans','ic ins',SH,'Life insurance','On Alex · $250,000 to age 75',
+  sec('The policy','',r('Insured',sel('Alex')),r('Pays '+I,usd('250,000')),r('Lasts',seg(0,'To an age','For life')),r('Ends when Alex turns',num('75'))),
+  sec('What it costs','$720 a year',r('Premium',usd('720','/ year')))],
+ pension:['Savings','ic in',DOWN,'Defined benefit pension','Alex · $24,000 a year from 62',
+  sec('The pension','',r('Owner',seg(0,'Alex','Sam')),r('Yearly pension '+I,usd('24,000','/ year'),'In today’s dollars'),r('Starts at age',num('62')),r('Rises each year',sel('Fully, with inflation'))),
+  sec('Bridge','Optional',r('Has a bridge '+I,sw(1),'A top-up until CPP or OAS starts'),kids(r('Bridge',usd('7,200','/ year')),r('Paid until age',num('65')))),
+  sec('If Alex dies first','',r('Sam gets',pct('60'),'Share of the pension'))]
+};
+const k=(location.hash||'#buy').slice(1).split('-')[0], M=document.querySelector('main');
+const on=t=>document.querySelectorAll('.sb-item,.phone-nav span').forEach(e=>e.classList.toggle('on',e.textContent.trim()===t));
+if(k==='household'){
+ on('Household');document.querySelector('.crumb b').textContent='Household';
+ const g=(l,a,b,h='')=>'<div class="g"><div class="l">'+l+(h?'<div class="h">'+h+'</div>':'')+'</div><div>'+a+'</div><div class="b2">'+b+'</div></div>';
+ const born=(m,y)=>'<div class="born">'+sel(m)+num(y)+'</div>', note=t=>'<span class="h">'+t+'</span>';
+ M.innerHTML='<h1 class="title">Household</h1><div><div class="who">'+seg(0,'Alex','Sam')+'</div><div class="hh"><div class="g top"><div></div><div>Alex</div><div>Sam</div></div>'
+ +sec('About you','',g('Name',txt('Alex'),txt('Sam')),g('Born',born('April','1965'),born('September','1968')),g('Sex at birth',seg(1,'Female','Male'),seg(0,'Female','Male')))
+ +sec('Work and retirement','',g('Gross pay',usd('98,000','/ year'),usd('84,000','/ year'),'Before tax'),g('',note('Take-home $72,825 · top rate 29.7%'),note('Take-home $63,004 · top rate 29.6%')),g('Retires at age',sel('62'),sel('61')))
+ +sec('Government benefits','',g('CPP at 70 '+I,usd('1,219','/ month'),usd('1,219','/ month'),'Blank uses the average'),g('Born in Canada',seg(0,'Yes','No'),seg(0,'Yes','No'),'No asks the year of arrival'))
+ +sec('How long the plan runs','',g('Life expectancy target '+I,sel('94'),sel('96')))+'</div><p class="lk">Remove Sam <span class="h" style="color:var(--muted-foreground);font-weight:400">if planning on your own</span></p></div>';
+}else{
+ const f=F[k];on(f[0]);document.querySelector('.crumb b').textContent=f[0];
+ M.innerHTML='<h1 class="title">'+f[0]+'</h1><div class="bg"><div class="bgl"><b>'+f[3]+'</b><span>'+f[4]+'</span></div></div>';
+ document.body.insertAdjacentHTML('beforeend','<div class="scrim"></div><aside class="sheet"><div class="sh"><span class="'+f[1]+'">'+f[2]+'</span><div><h3>'+f[3]+'</h3><p>'+f[4]+'</p></div><span class="x">×</span></div><div class="sb">'+f.slice(5).join('')+'</div><div class="sf"><button class="btn btn-p">Done</button><button class="btn btn-outline">Remove</button></div></aside>');
+}</script></body></html>

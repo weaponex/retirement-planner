@@ -20,7 +20,7 @@ test('a downsize shows in the breakdown and changes the legacy', async ({ page }
   const sheet = page.getByRole('dialog');
   await sheet.getByText('Downsize', { exact: true }).click();
   await sheet.getByRole('spinbutton', { name: 'Year' }).fill('2041');
-  await sheet.getByLabel('New home’s price (today’s $)').fill('600000');
+  await sheet.getByLabel('Price', { exact: true }).fill('600000');
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('To a $600,000 home')).toBeVisible();
 

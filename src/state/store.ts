@@ -177,7 +177,8 @@ export interface PlanState {
   setSpendingMode(mode: 'by_category' | 'one_total'): void;
   addAccount(type: AccountType, owner: Owner): void;
   /** A defined contribution pension, held as a LIRA (AR-S6). */
-  addDcPension(owner: Owner): void;
+  /** Returns the new account's id. */
+  addDcPension(owner: Owner): string;
   /** Sets an account's mix to a starting mix, or marks it custom (AR-S3). */
   chooseAccountMix(id: string, mixId: 'conservative' | 'balanced' | 'growth' | 'custom'): void;
   /**
@@ -194,7 +195,8 @@ export interface PlanState {
    */
   scaleSpending(from: PlanDraft['spending'], k: number): void;
   removeAccount(id: string): void;
-  addDbPension(owner: Owner): void;
+  /** Returns its id. */
+  addDbPension(owner: Owner): string;
   removeDbPension(id: string): void;
   /**
    * Adds an asset with its kind's defaults; nothing past MAX_OWNED_ASSETS (A3).
@@ -705,6 +707,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           employerContributionToday: 0,
         });
         change({ ...inputs, accounts: [...inputs.accounts, account] }, 'accounts');
+        return account.id;
       },
       chooseAccountMix(id, mixId) {
         const i = get().inputs.accounts.findIndex((a) => a.id === id);
@@ -760,8 +763,9 @@ export function createPlanStore(options: StoreOptions): PlanStore {
         change({ ...inputs, accounts }, 'accounts');
       },
       addDbPension(owner) {
+        const id = nextId(`db-${owner}`);
         const db: PlanDraft['dbPensions'][number] = {
-          id: nextId(`db-${owner}`),
+          id,
           owner,
           lifetimeAnnualToday: null,
           startAge: 65,
@@ -769,6 +773,7 @@ export function createPlanStore(options: StoreOptions): PlanStore {
           survivorPct: 60,
         };
         change({ ...get().inputs, dbPensions: [...get().inputs.dbPensions, db] }, 'dbPensions');
+        return id;
       },
       removeDbPension(id) {
         const dbPensions = get().inputs.dbPensions.filter((d) => d.id !== id);

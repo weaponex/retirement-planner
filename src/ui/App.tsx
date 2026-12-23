@@ -361,7 +361,10 @@ export function App() {
     const frame = requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-path="${focus}"]`);
       el?.scrollIntoView?.({ block: 'center' });
-      el?.querySelector<HTMLElement>('input, select, button')?.focus();
+      (
+        el?.querySelector<HTMLElement>('[data-focus]') ??
+        el?.querySelector<HTMLElement>('input, select, button')
+      )?.focus();
     });
     return () => cancelAnimationFrame(frame);
   }, [view, focus]);

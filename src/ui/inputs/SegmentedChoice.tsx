@@ -15,6 +15,8 @@ export interface SegmentedChoiceProps<T extends string> {
   value: T | null | undefined;
   onChange(value: T): void;
   disabled?: boolean | undefined;
+  /** The id of a note that describes it, such as "Same in every scenario". */
+  describedBy?: string | undefined;
   /** Shown under the choice when it is disabled. */
   disabledReason?: string | undefined;
 }
@@ -35,10 +37,11 @@ export function SegmentedChoice<T extends string>({
   onChange,
   disabled,
   disabledReason,
+  describedBy,
 }: SegmentedChoiceProps<T>) {
   const name = useId();
   return (
-    <fieldset className="segmented" disabled={disabled}>
+    <fieldset className="segmented" disabled={disabled} aria-describedby={describedBy}>
       <legend style={hideLegend ? HIDDEN : undefined}>{legend}</legend>
       <div className="segments">
         {options.map((o) => (

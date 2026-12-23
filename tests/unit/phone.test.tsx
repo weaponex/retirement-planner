@@ -140,7 +140,7 @@ describe('lists and full-screen editors (PH4, PH5)', () => {
     const home = store.getState().inputs.ownedAssets[0]!;
     fireEvent.click(screen.getByRole('button', { name: `Edit ${home.name}` }));
     const editor = screen.getByRole('dialog', { name: home.name });
-    expect(within(editor).getByText('The asset')).toBeTruthy();
+    expect(within(editor).getByText('The home')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `Edit ${home.name}` }));
@@ -174,17 +174,16 @@ describe('lists and full-screen editors (PH4, PH5)', () => {
 });
 
 describe('folds and strategies (PH6, PH7)', () => {
-  it('folds the second spouse and the CPP note; Open swaps the spouses', () => {
+  it('shows one spouse at a time, with a switch at the top (IF5)', () => {
     renderApp(sample());
-    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeTruthy();
-    const folded = screen.getByRole('region', { name: 'Spouse 2' });
-    expect(folded.textContent).toMatch(/Sam/);
-    expect(folded.textContent).toMatch(/retires at/);
-    // The CPP note is an ⓘ under the field now (UX10), the same on a phone.
+    const name = () => (screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value;
+    expect(name()).toBe('Alex');
+    expect(screen.queryByRole('region', { name: 'Spouse 2' })).toBeNull();
     expect(screen.getAllByRole('button', { name: /^About CPP at/ }).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Open spouse 2' }));
-    expect(screen.getByRole('button', { name: 'Open spouse 1' })).toBeTruthy();
-    expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Sam');
+    const who = within(screen.getByRole('group', { name: 'Whose details' }));
+    fireEvent.click(who.getByLabelText('Sam'));
+    expect(name()).toBe('Sam');
+    expect(screen.queryByRole('region', { name: 'Spouse 1' })).toBeNull();
   });
 
   it('folds the chart key, and Learn more names what the card leaves off', () => {

@@ -30,7 +30,7 @@ test('a widowed person plans alone', async ({ page }) => {
   await you.getByLabel('Name').fill('Pat');
   await you.getByLabel('Birth month').selectOption('6');
   await you.getByLabel('Birth year').fill(String(born));
-  await you.getByLabel('Sex at birth').selectOption('F');
+  await you.getByText('Female', { exact: true }).click();
   await you.getByLabel('Retires at age').selectOption('retired');
   await you.getByLabel('CPP at 70 (monthly estimate)', { exact: true }).fill('900');
   await page

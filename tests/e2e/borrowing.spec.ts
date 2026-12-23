@@ -19,12 +19,12 @@ test('a reverse mortgage covers a shortfall, with a warning and a smaller legacy
 
   await tab(page, 'Assets');
   await page.getByRole('button', { name: /^Edit / }).click();
-  await page.getByRole('button', { name: /^Borrow against it/ }).click();
+  await page.getByLabel('Borrow against it', { exact: true }).selectOption('reverse_mortgage');
   const loan = page.getByRole('group', { name: 'Borrowing against it' });
-  await loan.getByText('Reverse mortgage', { exact: true }).click();
   await loan.getByLabel('Limit').fill('55');
   await loan.getByLabel('Interest rate').fill('6.5');
   await loan.getByLabel('Opens from age').fill('60');
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText(/Reverse mortgage from age 60/)).toBeVisible();
 
   await waitForResults(page);

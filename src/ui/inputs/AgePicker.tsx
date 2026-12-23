@@ -118,7 +118,7 @@ function Picker({
       term={term}
       info={info}
       path={path}
-      hint={disabled ? 'Enter the birth year first.' : undefined}
+      under={disabled ? 'Enter the birth year first.' : undefined}
     >
       {(id, describedBy) => (
         <select

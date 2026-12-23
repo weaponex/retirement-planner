@@ -70,7 +70,7 @@ describe('Future plans tab', () => {
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Year' }), {
       target: { value: '2032' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Amount (today’s $)'), {
+    fireEvent.change(within(dialog).getByLabelText('Amount'), {
       target: { value: '75000' },
     });
     expect(store.getState().inputs.futureEvents).toEqual([
@@ -90,13 +90,43 @@ describe('Future plans tab', () => {
     const { store } = renderApp(completePlan());
     nav('Future plans');
     add('Extra cost');
-    fireEvent.click(screen.getByLabelText('Age'));
+    fireEvent.change(screen.getByLabelText('When'), { target: { value: '0' } });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Age' }), {
       target: { value: '70' },
     });
     expect(store.getState().inputs.futureEvents![0]).toMatchObject({
       when: { age: 70, spouse: 0 },
     });
+  });
+
+  it('keeps the year when the timing changes from a year to an age and back', () => {
+    const { store } = renderApp(completePlan());
+    nav('Future plans');
+    add('Extra cost');
+    const when = () => store.getState().inputs.futureEvents![0]!;
+    const born = store.getState().inputs.spouses[1]!.birthYear!;
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Year' }), {
+      target: { value: '2035' },
+    });
+    fireEvent.change(screen.getByLabelText('When'), { target: { value: '1' } });
+    expect(when()).toMatchObject({ when: { age: 2035 - born, spouse: 1 } });
+    fireEvent.change(screen.getByLabelText('When'), { target: { value: 'year' } });
+    expect(when()).toMatchObject({ when: { year: 2035 } });
+  });
+
+  it('totals what a purchase needs from savings, after its mortgage', () => {
+    renderApp(completePlan());
+    nav('Future plans');
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Buy a property' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cottage or second home' }));
+    fireEvent.change(screen.getByLabelText('Price'), { target: { value: '500000' } });
+    fireEvent.change(screen.getByLabelText('Buying costs'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Mortgage' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '200000' } });
+    expect(screen.getByText('Needed from savings').nextElementSibling!.textContent).toBe(
+      '$310,000',
+    );
   });
 
   it('marks a cost that savings and HELOC room cannot pay, and removes an event', () => {
@@ -124,7 +154,9 @@ describe('Future plans tab', () => {
     renderApp(plan);
     nav('Future plans');
     fireEvent.click(screen.getByRole('button', { name: /Sell the Home/ }));
-    expect(within(screen.getByRole('dialog')).getByLabelText('Sell in year…')).toBeTruthy();
+    expect(
+      within(screen.getByRole('dialog')).getByRole('spinbutton', { name: 'Year' }),
+    ).toBeTruthy();
   });
 
   it('keeps life insurance in the Ongoing strip', () => {

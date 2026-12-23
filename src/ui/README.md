@@ -20,8 +20,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   `landing/shots/`, made by `npm run landing:shots`), `NewPlanSteps` ("Just me" or "The two of
   us", then the names; Start calls the store's `startPlan`) and `About`.
 - `tabLabels.ts`: `TABS` and `TAB_LABELS`, the tabs' names in order (UX11).
-- `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, an editor per
-  kind with its mortgage and events, Add asset up to 6; Stage D: Add asset offers a home, cottage
+- `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, Add asset up to 6;
+  each asset's form is `PropertyEditor`, shared with Future plans; Stage D: Add asset offers a home, cottage
   or rental only, each with "Borrowing against it" and mortgage renewals; a vehicle or "other"
   asset from a file still edits), `SpendingTab` (Total spending, a closed, read-only section adding each stage's living costs and the asset costs as entered, from `spendingTotals.ts`; the stage boxes from before retirement to the later years; Care at the end of life, a row per spouse, with a Care column in Total spending, Stage C; the asset-costs notice, A4), `WithdrawalsTab` (the 15-row breakdown, with rent,
   sales, asset costs and purchases), `EstateTab` (the property lines point to Assets),
@@ -68,6 +68,11 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   on the Estate sheet), `auditFile.ts` (gathers
   the run's inputs and rules and names the file like the plan file, with `exportFileName`).
 - `inputs/`: `Field`, `TextInput`, `CurrencyInput`, `PercentInput`, `AgeInput`, `SegmentedChoice`.
+  `FormRows` is the one form layout (IF1, `docs/designs/mockups/ux/forms.html`): `FormSection`,
+  `SelectRow`, `ChoiceRow`, `SwitchRow`, `WhoRow`, `Nested`, `SumBox`, `CardChoice`. A `Field` inside
+  `.rows` lays itself out as a row; elsewhere its label stays above.
+- `EditorSheet.tsx` (IF2): `Sheet` (side panel, bottom sheet on a phone) and `EditorPanel` (the same,
+  full screen on a phone).
 - `content/`: `glossary.ts`, `explanations.ts`, `disclaimer.ts`. `common.tsx`: `Section`,
   `Strip`, `useRule`, `RuleValue`, `useSpouseName`, `CLASS_COLOURS`, `SOURCE_COLOURS`.
 - `styles.css`: the mockups' look (design: Look and feel). Fonts are bundled through
@@ -106,7 +111,8 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   grouped Add menu and the editor sheet (a bottom sheet on a phone), from the approved mockup
   `docs/designs/mockups/ux/future-plans.html` (EV18). `inputs/TimingInput.tsx`: a year or a
   spouse's age, for every timing.
-- Assets lists only what is owned now; its editor is shared (`AssetEditor`, `Selling`).
+- Assets lists only what is owned now; its form is shared (`AssetEditor`, `Selling` in
+  `tabs/PropertyEditor.tsx`).
 - Results: event lines in the breakdown and chart, a life insurance bar in the Estate chart,
   event-year markers (`chartMarkers`), the Goal 1 line naming the event behind a short year, and
   the Early death test in Goal 3 and its chart tab.

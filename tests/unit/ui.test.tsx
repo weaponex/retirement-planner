@@ -160,12 +160,11 @@ describe('Household', () => {
     expect((s.getByLabelText('Retires at age') as HTMLSelectElement).disabled).toBe(true);
     fireEvent.change(s.getByLabelText('Birth year'), { target: { value: '1961' } });
     fireEvent.change(s.getByLabelText('Birth month'), { target: { value: '4' } });
-    expect(s.getByText(/the age a person of 65/)).toBeTruthy();
-    fireEvent.change(s.getByLabelText('Sex at birth'), { target: { value: 'M' } });
+    fireEvent.click(s.getByLabelText('Male'));
     expect(store.getState().inputs.spouses[0].lifeExpectancyTarget).toBeGreaterThan(65);
-    expect(s.getByText(/the age a man of 65/)).toBeTruthy();
-    fireEvent.change(s.getByLabelText('Sex at birth'), { target: { value: 'F' } });
-    expect(s.getByText(/the age a woman of 65/)).toBeTruthy();
+    expect(s.getAllByText(/a 25% chance of reaching/).length).toBeGreaterThan(0);
+    fireEvent.click(s.getByLabelText('Female'));
+    expect(store.getState().inputs.spouses[0].sexAtBirth).toBe('F');
     // The picker offers only ages that fit (UX9): "Already retired", then next year's age on.
     fireEvent.change(s.getByLabelText('Retires at age'), { target: { value: '70' } });
     expect(store.getState().inputs.spouses[0].retirementYear).toBe(2031);
@@ -175,13 +174,10 @@ describe('Household', () => {
     expect(store.getState().inputs.spouses[0].retirementYear).toBeNull();
     fireEvent.change(s.getByLabelText('Birth month'), { target: { value: '' } });
     fireEvent.change(s.getByLabelText('Birth year'), { target: { value: '' } });
-    fireEvent.change(s.getByLabelText('Sex at birth'), { target: { value: '' } });
     expect(store.getState().inputs.spouses[0]).toMatchObject({
       birthMonth: null,
       birthYear: null,
-      sexAtBirth: null,
     });
-    expect(s.getByText(/Filled in once the birth year and sex are set/)).toBeTruthy();
   });
 
   it('shows the CPP default at the start age, takes an estimate, and works out pay from gross', () => {
@@ -197,8 +193,14 @@ describe('Household', () => {
     fireEvent.blur(cpp);
     expect(store.getState().inputs.spouses[1]!.cppAtStartToday).toBe(1250);
     expect(s.queryByText(/Blank uses the average CPP/)).toBeNull();
+    // The arrival year is asked only of someone born elsewhere (IF5).
+    expect(s.queryByLabelText('Year you arrived in Canada')).toBeNull();
+    fireEvent.click(s.getByLabelText('No'));
+    expect(s.getByText(/Counted as born in Canada until a year is entered/)).toBeTruthy();
     fireEvent.change(s.getByLabelText('Year you arrived in Canada'), { target: { value: '1995' } });
     expect(store.getState().inputs.spouses[1]!.arrivedInCanadaYear).toBe(1995);
+    fireEvent.click(s.getByLabelText('Yes'));
+    expect(store.getState().inputs.spouses[1]!.arrivedInCanadaYear).toBeNull();
     fireEvent.change(s.getByLabelText('Gross yearly pay while working'), {
       target: { value: '90000' },
     });
@@ -249,12 +251,13 @@ describe('Savings', () => {
     fireEvent.change(screen.getByLabelText('Cash and GICs share, percent'), {
       target: { value: 'x' },
     });
-    fireEvent.click(screen.getByRole('button', { name: "Close Spouse 1's LIRA" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: "Edit Spouse 1's Non-registered" }));
     fireEvent.change(screen.getByLabelText('Original cost'), { target: { value: '60000' } });
     expect(store.getState().inputs.accounts[3]!.originalCostToday).toBe(60_000);
     expect(screen.getByText(/Original cost \$60,000/)).toBeTruthy();
-    // Removed from its row, open or closed (AR2-S3).
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    // Removed from its row (AR2-S3).
     fireEvent.click(screen.getByRole('button', { name: "Remove Spouse 1's Non-registered" }));
     expect(store.getState().inputs.accounts.some((a) => a.id === 'nonreg-0-1')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: "Remove Spouse 2's TFSA" }));
@@ -287,7 +290,7 @@ describe('Savings', () => {
     fireEvent.change(screen.getByLabelText('Indexing'), { target: { value: 'fixed' } });
     expect(screen.getByLabelText('Yearly increase')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Indexing'), { target: { value: 'none' } });
-    expect(screen.getByText(/as on the pension statement/)).toBeTruthy();
+    expect(screen.getByText('As on the statement, at the start age')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove this pension' }));
     expect(store.getState().inputs.dbPensions).toEqual([]);
     fireEvent.change(screen.getByLabelText('Pension type'), { target: { value: 'dc' } });
@@ -295,7 +298,7 @@ describe('Savings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add pension' }));
     const dc = store.getState().inputs.accounts.at(-1)!;
     expect(dc).toMatchObject({ type: 'lira', owner: 1, dcPension: true });
-    expect(screen.getByText('Sam: defined contribution pension')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Sam: defined contribution pension' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Value today'), { target: { value: '120000' } });
     expect(store.getState().inputs.accounts.at(-1)!.balanceToday).toBe(120_000);
     fireEvent.click(screen.getByLabelText('Unlock 50% into the RRSP when it becomes a LIF'));
@@ -424,7 +427,7 @@ describe('Care at the end of life (Stage C, C1, C5, C6)', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add a future plan' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sell or downsize' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Family home' }));
-    fireEvent.click(screen.getByLabelText('Sell when care starts'));
+    fireEvent.change(screen.getByLabelText('When'), { target: { value: 'whenCareStarts' } });
     expect(store.getState().inputs.ownedAssets[0]!.sale).toEqual({ whenCareStarts: true });
     expect(
       screen.getByText('Sold on January 1, 2057, when nobody is left living at home.'),
@@ -1093,7 +1096,7 @@ describe('Assets (Stage A)', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Year' }), {
       target: { value: '2040' },
     });
-    fireEvent.change(screen.getByLabelText('New home’s price (today’s $)'), {
+    fireEvent.change(screen.getByLabelText('Price'), {
       target: { value: '500000' },
     });
     expect(store.getState().inputs.ownedAssets[0]!.downsize).toEqual({
@@ -1116,8 +1119,8 @@ describe('Assets (Stage A)', () => {
     expect(add.queryByRole('button', { name: 'Other asset' })).toBeNull();
     act(() => void store.getState().addOwnedAsset('vehicle'));
     fireEvent.click(screen.getByRole('button', { name: 'Edit Vehicle' }));
-    expect(screen.getByLabelText('Replacement price (today’s $)')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Borrowing against it' })).toBeNull();
+    expect(screen.getByLabelText('Replacement price')).toBeTruthy();
+    expect(screen.queryByLabelText('Borrow against it')).toBeNull();
     expect(screen.queryByLabelText('Property tax')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Rental' }));
@@ -1129,9 +1132,10 @@ describe('Assets (Stage A)', () => {
     nav('Assets');
     addKind('home');
     const asset = () => store.getState().inputs.ownedAssets[0]!;
-    fireEvent.click(screen.getByRole('button', { name: /^Borrow against it/ }));
+    const borrow = (kind: string) =>
+      fireEvent.change(screen.getByLabelText('Borrow against it'), { target: { value: kind } });
+    borrow('heloc');
     const loan = within(screen.getByRole('group', { name: 'Borrowing against it' }));
-    fireEvent.click(loan.getByLabelText('HELOC'));
     expect(asset().borrowing).toEqual({
       kind: 'heloc',
       limitPct: null,
@@ -1142,10 +1146,10 @@ describe('Assets (Stage A)', () => {
     expect(loan.queryByLabelText('Opens from age')).toBeNull();
     fireEvent.change(loan.getByLabelText('Limit'), { target: { value: '40' } });
     fireEvent.change(loan.getByLabelText('Interest rate'), { target: { value: '7' } });
-    fireEvent.change(loan.getByLabelText('Owed on it today'), { target: { value: '20000' } });
+    fireEvent.change(loan.getByLabelText('Owed for spending'), { target: { value: '20000' } });
     // Money borrowed to invest (D20): who holds the investments is asked once there is some.
     expect(loan.queryByRole('group', { name: 'Investments held by' })).toBeNull();
-    fireEvent.change(loan.getByLabelText('Owed today for investments'), {
+    fireEvent.change(loan.getByLabelText('Owed for investments'), {
       target: { value: '150000' },
     });
     const held = within(loan.getByRole('group', { name: 'Investments held by' }));
@@ -1153,7 +1157,7 @@ describe('Assets (Stage A)', () => {
     fireEvent.click(held.getByLabelText('Sam'));
     expect(asset().borrowing).toMatchObject({ investNom: 150_000, investOwner: 1 });
     // Switching kind keeps what was typed and asks for the opening age.
-    fireEvent.click(loan.getByLabelText('Reverse mortgage'));
+    borrow('reverse_mortgage');
     fireEvent.change(loan.getByLabelText('Opens from age'), { target: { value: '70' } });
     expect(asset().borrowing).toEqual({
       kind: 'reverse_mortgage',
@@ -1163,11 +1167,10 @@ describe('Assets (Stage A)', () => {
       balanceNom: 20_000,
     });
     expect(screen.getByText(/Reverse mortgage from age 70/)).toBeTruthy();
-    fireEvent.click(loan.getByLabelText('None'));
+    borrow('none');
     expect(asset().borrowing).toBeUndefined();
 
-    fireEvent.click(screen.getByLabelText('Mortgage today'));
-    fireEvent.click(screen.getByRole('button', { name: /^Renewals/ }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Mortgage' }));
     const renewals = within(screen.getByRole('group', { name: 'Renewals' }));
     fireEvent.click(renewals.getByRole('button', { name: 'Add renewal' }));
     fireEvent.click(renewals.getByRole('button', { name: 'Add renewal' }));
@@ -1182,7 +1185,7 @@ describe('Assets (Stage A)', () => {
     expect(asset().mortgage!.renewals).toBeUndefined();
   });
 
-  it('opens a folded part of the Home form for a link to a field inside it (UX6)', () => {
+  it('opens the Home form for a link to a field inside it (IF2)', () => {
     const plan = setAt(completePlan(), 'ownedAssets', [
       {
         id: 'home-1',
@@ -1196,13 +1199,15 @@ describe('Assets (Stage A)', () => {
     ]);
     const { store } = renderApp(plan);
     nav('Assets');
-    fireEvent.click(screen.getAllByRole('button', { name: /Family home/ })[0]!);
-    expect(screen.queryByRole('group', { name: 'Borrowing against it' })).toBeNull();
-    act(() => store.getState().setView('assets', 'ownedAssets.home-1.borrowing.rate'));
-    expect(screen.getByRole('group', { name: 'Borrowing against it' })).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: /^Borrow against it/ }).getAttribute('aria-expanded'),
-    ).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => store.getState().setView('assets', 'ownedAssets.home-1.valueToday'));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Value today')).toBeTruthy();
+    // Its sale is a future plan (EV2), so a link to that opens there.
+    act(() => store.getState().setInput('ownedAssets.home-1.sale', { year: 2040 }));
+    act(() => store.getState().setView('future', 'ownedAssets.home-1.sale.year'));
+    expect((screen.getByRole('spinbutton', { name: 'Year' }) as HTMLInputElement).value).toBe(
+      '2040',
+    );
   });
 
   it('stops at 6 assets', () => {

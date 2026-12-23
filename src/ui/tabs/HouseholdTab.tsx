@@ -1,6 +1,7 @@
-// Household (design: Screens, Household tab; mockup Main): "Just me" or "The
-// two of us" (S2), one card per person, fields in pairs, and for one person
-// the survivor income already being paid (S1).
+// Household (design: Screens, Household tab; Input forms, IF5; mockup
+// ux/forms.html): one set of labels with a column for each person, in the order
+// a person thinks of it: who, work, government benefits, how long. A phone shows
+// one person at a time. For one person, the survivor income already being paid (S1).
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cppAtStartFrom65 } from '../../engine/benefits/residence';
@@ -14,10 +15,13 @@ import type { HouseholdBlock } from '../../state/store';
 import { tabFor } from '../../state/labels';
 import { bundledConfig, planConfig } from '../config';
 import { AgeInput } from '../inputs/AgeInput';
+import { ChoiceRow, FormSection, Nested, SelectRow } from '../inputs/FormRows';
+import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { CurrencyInput, parseMoney } from '../inputs/CurrencyInput';
 import { Field, TextInput } from '../inputs/Field';
 import { PercentInput } from '../inputs/PercentInput';
 import { useSpouseName } from '../common';
+import { CHOICE_NAMES } from '../results/differenceFormat';
 import { LifeExpectancyPicker, RetirementAgePicker } from '../inputs/AgePicker';
 import { usePhone } from '../phone';
 
@@ -56,9 +60,18 @@ function usePlanConfig() {
  * The CPP estimate at the age CPP starts (AR-H2). Empty shows the default: the
  * average CPP at 65 moved to the start age.
  */
-function CppEstimate({ i, info }: { i: 0 | 1; info?: ReactNode }) {
+function CppEstimate({
+  i,
+  info,
+  usesOwnLabels,
+}: {
+  i: 0 | 1;
+  info?: ReactNode;
+  usesOwnLabels: boolean;
+}) {
   const p = `spouses.${i}`;
   const s = usePlan((st) => st.inputs.spouses[i]!);
+  const first = usePlan((st) => st.inputs.spouses[usesOwnLabels ? i : 0]!.cppStartAge);
   const setInput = usePlan((st) => st.setInput);
   const clearInput = usePlan((st) => st.clearInput);
   const cfg = usePlanConfig();
@@ -75,8 +88,14 @@ function CppEstimate({ i, info }: { i: 0 | 1; info?: ReactNode }) {
     <Field
       label={`CPP at ${s.cppStartAge} (monthly estimate)`}
       path={`${p}.cppAtStartToday`}
-      hint={
-        own === null ? `Blank uses the average CPP (${money(average)} a month at 65).` : undefined
+      under={
+        [
+          // The labels are the first person's, so a different start age is said here.
+          s.cppStartAge !== first && `At age ${s.cppStartAge}.`,
+          own === null && `Blank uses the average CPP (${money(average)} a month at 65).`,
+        ]
+          .filter(Boolean)
+          .join(' ') || undefined
       }
       info={info}
     >
@@ -110,147 +129,158 @@ function GrossPay({ i }: { i: 0 | 1 }) {
   const cfg = usePlanConfig();
   const pay = gross === null ? undefined : payFromGross(gross, cfg);
   return (
-    <>
-      <CurrencyInput path={`spouses.${i}.grossPayToday`} label="Gross yearly pay while working" />
-      {pay && (
-        <p className="note">
-          Take-home {money(pay.afterTax)} a year · marginal rate {percent(pay.marginalRate, 1)}
-        </p>
+    <CurrencyInput
+      path={`spouses.${i}.grossPayToday`}
+      label="Gross yearly pay while working"
+      under={
+        pay &&
+        `Take-home ${money(pay.afterTax)} a year · marginal rate ${percent(pay.marginalRate, 1)}`
+      }
+    />
+  );
+}
+
+/** Born in Canada, or the year of arrival: OAS counts the years here (B9). */
+function BornInCanada({ i }: { i: 0 | 1 }) {
+  const p = `spouses.${i}.arrivedInCanadaYear`;
+  const year = usePlan((st) => st.inputs.spouses[i]!.arrivedInCanadaYear ?? null);
+  const setInput = usePlan((st) => st.setInput);
+  const [abroad, setAbroad] = useState(false);
+  const no = year !== null || abroad;
+  return (
+    <div>
+      <ChoiceRow
+        label="Born in Canada"
+        path={no ? undefined : p}
+        options={[
+          { value: 'yes', label: 'Yes' },
+          { value: 'no', label: 'No' },
+        ]}
+        value={no ? 'no' : 'yes'}
+        onChange={(v) => {
+          setAbroad(v === 'no');
+          if (v === 'yes' && year !== null) setInput(p, null);
+        }}
+      />
+      {no && (
+        <Nested label="Arrival">
+          <AgeInput
+            path={p}
+            label="Year you arrived in Canada"
+            under={year === null ? 'Counted as born in Canada until a year is entered.' : undefined}
+            min={1930}
+            max={2100}
+          />
+        </Nested>
       )}
-    </>
+    </div>
+  );
+}
+
+/** A section's title; the second column repeats it for screen readers only. */
+function GroupTitle({ children, bare }: { children: string; bare: boolean }) {
+  return (
+    <div className="hh-title">
+      <h3 className={bare ? 'sr-only' : undefined}>{children}</h3>
+    </div>
   );
 }
 
 /**
- * On a phone a couple's spouse cards take turns (PH7): the one not open folds
- * to its name and a summary line, with Open to swap.
+ * One person's column. `bare` is the second column beside the first: it keeps
+ * its labels for screen readers and shows only the inputs. Both columns have
+ * the same rows in the same order, so every row lines up.
  */
-function FoldedSpouse({ i, onOpen }: { i: 0 | 1; onOpen(): void }) {
-  const s = usePlan((st) => st.inputs.spouses[i]!);
-  const start = usePlan((st) => st.inputs.planStartYear);
-  const name = useSpouseName(i);
-  const age = s.birthYear !== null && start !== null ? start - s.birthYear : undefined;
-  const parts = [
-    age !== undefined ? `${age} now` : undefined,
-    s.retirementYear && s.birthYear ? `retires at ${s.retirementYear - s.birthYear}` : undefined,
-    s.lifeExpectancyTarget ? `target age ${s.lifeExpectancyTarget}` : undefined,
-  ].filter(Boolean);
-  return (
-    <section className="card spouse-card folded-spouse" aria-label={`Spouse ${i + 1}`}>
-      <div className="folded-spouse-head">
-        <div>
-          <h2 style={{ fontSize: 16, fontWeight: 600 }}>
-            Spouse {i + 1} · {name}
-          </h2>
-          <p className="note">{parts.join(' · ') || 'Not filled in yet'}</p>
-        </div>
-        <button type="button" className="link" onClick={onOpen} aria-label={`Open spouse ${i + 1}`}>
-          Open
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function SpouseCard({ i }: { i: 0 | 1 }) {
+function Person({ i, bare }: { i: 0 | 1; bare: boolean }) {
   const p = `spouses.${i}`;
   const single = usePlan((st) => st.inputs.spouses.length === 1);
   const s = usePlan((st) => st.inputs.spouses[i]!);
-  const start = usePlan((st) => st.inputs.planStartYear);
+  const phone = usePhone();
+  const name = useSpouseName(i);
   const setInput = usePlan((st) => st.setInput);
   const cfg = bundledConfig();
   const fullYears = planValue(cfg, 'federal.oas.residence.full_years');
   const fromAge = planValue(cfg, 'federal.oas.residence.from_age');
-  const age = s.birthYear !== null && start !== null ? start - s.birthYear : undefined;
-  const who = s.sexAtBirth === 'F' ? 'a woman' : s.sexAtBirth === 'M' ? 'a man' : 'a person';
   return (
-    <section className="card spouse-card" aria-label={single ? 'You' : `Spouse ${i + 1}`}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>{single ? 'You' : `Spouse ${i + 1}`}</h2>
+    <section
+      className={bare ? 'hh-person bare' : 'hh-person'}
+      aria-label={single ? 'You' : `Spouse ${i + 1}`}
+    >
+      <div className="hh-name">
+        <h2>{single ? 'You' : name}</h2>
+      </div>
+      <GroupTitle bare={bare}>About you</GroupTitle>
       <TextInput path={`${p}.name`} label="Name" />
-      <div className="grid-2">
-        <Field label="Born" path={`${p}.birthYear`}>
-          {(id, describedBy) => (
-            <span className="born">
-              <select
-                aria-label="Birth month"
-                value={s.birthMonth ?? ''}
-                onChange={(e) =>
-                  setInput(`${p}.birthMonth`, e.target.value ? Number(e.target.value) : null)
-                }
-              >
-                <option value="">Month</option>
-                {MONTHS.map((m, k) => (
-                  <option key={m} value={k + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <input
-                id={id}
-                aria-describedby={describedBy}
-                aria-label="Birth year"
-                inputMode="numeric"
-                placeholder="Year"
-                value={s.birthYear ?? ''}
-                onChange={(e) =>
-                  setInput(
-                    `${p}.birthYear`,
-                    e.target.value.trim() === '' ? null : Number(e.target.value) || null,
-                  )
-                }
-              />
-            </span>
-          )}
-        </Field>
-        <Field label="Sex at birth" path={`${p}.sexAtBirth`}>
-          {(id, describedBy) => (
+      <Field label="Born" path={`${p}.birthYear`}>
+        {(id, describedBy) => (
+          <span className="born">
             <select
+              aria-label="Birth month"
+              value={s.birthMonth ?? ''}
+              onChange={(e) =>
+                setInput(`${p}.birthMonth`, e.target.value ? Number(e.target.value) : null)
+              }
+            >
+              <option value="">Month</option>
+              {MONTHS.map((m, k) => (
+                <option key={m} value={k + 1}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <input
               id={id}
               aria-describedby={describedBy}
-              value={s.sexAtBirth ?? ''}
-              onChange={(e) => setInput(`${p}.sexAtBirth`, e.target.value || null)}
-            >
-              <option value="">Choose</option>
-              <option value="F">Female</option>
-              <option value="M">Male</option>
-            </select>
-          )}
-        </Field>
-        <RetirementAgePicker i={i} />
-        <LifeExpectancyPicker
-          i={i}
-          info={
-            (age !== undefined
-              ? `The default is the age ${who} of ${age} has a 25% chance of reaching.`
-              : 'Filled in once the birth year and sex are set.') +
-            ' A lower age raises the risk of outliving the plan.'
-          }
-        />
-      </div>
-      <div className="grid-2">
-        <CppEstimate
-          i={i}
-          info={
-            <>
-              My Service Canada shows the estimate at each start age; it assumes contributions
-              continue to 65.{' '}
-              <a href={CPP_HELP} target="_blank" rel="noopener noreferrer">
-                How to adjust it
-              </a>
-              . The start age is set on the Retirement income tab. OAS counts years in Canada after
-              age {fromAge}; {fullYears} years give the full pension.
-            </>
-          }
-        />
-        <AgeInput
-          path={`${p}.arrivedInCanadaYear`}
-          label="Year you arrived in Canada"
-          hint="Leave empty if born in Canada."
-          min={1930}
-          max={2100}
-        />
-      </div>
+              data-focus
+              aria-label="Birth year"
+              inputMode="numeric"
+              placeholder="Year"
+              value={s.birthYear ?? ''}
+              onChange={(e) =>
+                setInput(
+                  `${p}.birthYear`,
+                  e.target.value.trim() === '' ? null : Number(e.target.value) || null,
+                )
+              }
+            />
+          </span>
+        )}
+      </Field>
+      <ChoiceRow
+        label="Sex at birth"
+        path={`${p}.sexAtBirth`}
+        options={[
+          { value: 'F', label: 'Female' },
+          { value: 'M', label: 'Male' },
+        ]}
+        value={s.sexAtBirth}
+        onChange={(v) => setInput(`${p}.sexAtBirth`, v)}
+      />
+      <GroupTitle bare={bare}>Work and retirement</GroupTitle>
       <GrossPay i={i} />
+      <RetirementAgePicker i={i} />
+      <GroupTitle bare={bare}>Government benefits</GroupTitle>
+      <CppEstimate
+        i={i}
+        usesOwnLabels={single || phone}
+        info={
+          <>
+            My Service Canada shows the estimate at each start age; it assumes contributions
+            continue to 65.{' '}
+            <a href={CPP_HELP} target="_blank" rel="noopener noreferrer">
+              How to adjust it
+            </a>
+            . The start age is set on the Retirement income tab. OAS counts years in Canada after
+            age {fromAge}; {fullYears} years give the full pension.
+          </>
+        }
+      />
+      <BornInCanada i={i} />
+      <GroupTitle bare={bare}>How long the plan runs</GroupTitle>
+      <LifeExpectancyPicker
+        i={i}
+        info="The default is the age someone of the same sex and birth year has a 25% chance of reaching, filled in once both are set. A lower age raises the risk of outliving the plan."
+      />
     </section>
   );
 }
@@ -351,35 +381,34 @@ function SurvivorIncome() {
   const indexing = usePlan((st) => st.inputs.spouses[0]?.survivorIncome?.dbIndexing ?? 'full');
   const setInput = usePlan((st) => st.setInput);
   return (
-    <section className="card spouse-card" aria-label="Paid to you as a survivor">
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Paid to you as a survivor</h2>
-      <p className="note">As on the latest statement; blank if none.</p>
-      <div className="grid-2">
+    <section className="card hh" aria-label="Paid to you as a survivor">
+      <FormSection title="Paid to you as a survivor" side="Blank if none">
         <CurrencyInput
           path={`${p}.cppMonthlyToday`}
           label="CPP survivor benefit, monthly"
+          hint="As on the latest statement"
           info="Rises with inflation. Once your own CPP starts, the two together are capped at the CPP maximum."
         />
         <CurrencyInput
           path={`${p}.dbAnnualToday`}
           label="Workplace pension survivor share, yearly"
         />
-        <div className="field">
-          <label htmlFor="survivor-db-index">Pension indexing</label>
-          <select
-            id="survivor-db-index"
-            value={indexing}
-            onChange={(e) => setInput(`${p}.dbIndexing`, e.target.value)}
-          >
-            <option value="full">Full, with inflation</option>
-            <option value="fixed">A fixed % a year</option>
-            <option value="none">None</option>
-          </select>
-        </div>
+        <SelectRow
+          label="Pension indexing"
+          options={[
+            { value: 'full', label: CHOICE_NAMES.indexing.full },
+            { value: 'fixed', label: CHOICE_NAMES.indexing.fixed },
+            { value: 'none', label: CHOICE_NAMES.indexing.none },
+          ]}
+          value={indexing}
+          onChange={(v) => setInput(`${p}.dbIndexing`, v)}
+        />
         {indexing === 'fixed' && (
-          <PercentInput path={`${p}.dbIndexRate`} label="Yearly increase" stored="fraction" />
+          <Nested label="Pension indexing rate">
+            <PercentInput path={`${p}.dbIndexRate`} label="Yearly increase" stored="fraction" />
+          </Nested>
         )}
-      </div>
+      </FormSection>
     </section>
   );
 }
@@ -388,24 +417,40 @@ export function HouseholdTab() {
   const single = usePlan((st) => st.inputs.spouses.length === 1);
   const phone = usePhone();
   const [open, setOpen] = useState<0 | 1>(0);
-  // A link to the other spouse's field opens their card.
+  const names = [useSpouseName(0), useSpouseName(1)];
+  // A link to the other spouse's field shows them.
   const focus = usePlan((st) => st.focus);
   useEffect(() => {
     const m = focus ? /^spouses.([01])./.exec(focus) : null;
     if (m) setOpen(Number(m[1]) as 0 | 1);
   }, [focus]);
-  const card = (i: 0 | 1) =>
-    phone && !single && open !== i ? (
-      <FoldedSpouse i={i} onOpen={() => setOpen(i)} />
-    ) : (
-      <SpouseCard i={i} />
-    );
+  // A phone has room for one person at a time.
+  const one = single || phone;
   return (
     <div className="content">
-      <div className="spouse-cards">
-        {card(0)}
-        {single ? <SurvivorIncome /> : card(1)}
+      {phone && !single && (
+        <SegmentedChoice
+          legend="Whose details"
+          hideLegend
+          options={[
+            { value: '0', label: names[0]! },
+            { value: '1', label: names[1]! },
+          ]}
+          value={String(open)}
+          onChange={(v) => setOpen(Number(v) as 0 | 1)}
+        />
+      )}
+      <div className={one ? 'card hh hh-people one' : 'card hh hh-people'}>
+        {one ? (
+          <Person key={single ? 0 : open} i={single ? 0 : open} bare={false} />
+        ) : (
+          <>
+            <Person i={0} bare={false} />
+            <Person i={1} bare />
+          </>
+        )}
       </div>
+      {single && <SurvivorIncome />}
       <HouseholdSwitch />
     </div>
   );

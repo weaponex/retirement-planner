@@ -5,8 +5,7 @@
 // bottom sheet on a phone); "+ Add a future plan" opens one grouped menu. A
 // purchase, an inheritance of property, and a sale or downsize live on the
 // property itself (EV2); the other kinds are `futureEvents`.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
 import { MAX_FUTURE_EVENTS, MAX_OWNED_ASSETS } from '../../engine/constants';
 import type { AssetKind, FutureEventKind } from '../../engine/types';
 import { purchaseTiming, resolveWhen, type TimingDraft } from '../../engine/units';
@@ -17,14 +16,14 @@ import { useSpouseName } from '../common';
 import { AgeInput } from '../inputs/AgeInput';
 import { CurrencyInput } from '../inputs/CurrencyInput';
 import { TextInput } from '../inputs/Field';
-import { SegmentedChoice } from '../inputs/SegmentedChoice';
+import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
 import { TimingInput } from '../inputs/TimingInput';
-import { AssetEditor, KIND_LABELS, Selling } from './AssetsTab';
+import { Sheet, ToneIcon as Icon, type Tone } from '../EditorSheet';
+import { AssetEditor, KIND_LABELS, Selling } from './PropertyEditor';
 
 type Asset = PlanDraft['ownedAssets'][number];
 type FutureEvent = NonNullable<PlanDraft['futureEvents']>[number];
 const NO_EVENTS: FutureEvent[] = [];
-type Tone = 'p' | 'in' | 'out' | 'ins';
 
 /** What a card opens: a Future plans event, or a property's purchase, inheritance, sale or downsize. */
 type Target = { eventId: string } | { assetId: string; part: 'acquire' | 'sell' };
@@ -47,23 +46,6 @@ const KIND_TITLES: Record<FutureEventKind, string> = {
   extra_cost: 'Extra cost',
   extra_money_in: 'Money in',
 };
-
-const ICONS: Record<Tone, ReactNode> = {
-  p: <path d="M3 11l9-7 9 7M5 10v10h14V10" />,
-  in: <path d="M12 5v14M5 12l7 7 7-7" />,
-  out: <path d="M12 19V5M5 12l7-7 7 7" />,
-  ins: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
-};
-
-function Icon({ tone }: { tone: Tone }) {
-  return (
-    <span className={`fp-icon fp-${tone}`} aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        {ICONS[tone]}
-      </svg>
-    </span>
-  );
-}
 
 const dollars = (v: number | null | undefined) => (v === null || v === undefined ? '—' : money(v));
 
@@ -184,72 +166,6 @@ function useProblems(): { leftOut: Map<string, number>; noYear: Set<string> } {
   return { leftOut, noYear };
 }
 
-/** The editor overlay: a side sheet on a desktop, a bottom sheet on a phone. Edits save as typed. */
-function Sheet({
-  title,
-  tone,
-  onClose,
-  onRemove,
-  children,
-  footer,
-}: {
-  title: string;
-  tone: Tone;
-  onClose(): void;
-  onRemove?: (() => void) | undefined;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  const close = useRef(onClose);
-  close.current = onClose;
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus();
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close.current();
-    };
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
-  }, []);
-  return createPortal(
-    <>
-      <div className="fp-scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="fp-sheet" role="dialog" aria-modal="true" aria-labelledby="fp-sheet-title">
-        <div className="fp-sheet-head">
-          <Icon tone={tone} />
-          <h2 id="fp-sheet-title" ref={heading} tabIndex={-1}>
-            {title}
-          </h2>
-          <button
-            type="button"
-            className="link fp-sheet-close"
-            aria-label="Close"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        <div className="fp-sheet-body">
-          {children}
-          {footer}
-        </div>
-        <div className="fp-sheet-foot">
-          <button type="button" className="btn btn-primary" onClick={onClose}>
-            Done
-          </button>
-          <span style={{ flex: 1 }} />
-          {onRemove && (
-            <button type="button" className="btn" onClick={onRemove}>
-              Remove
-            </button>
-          )}
-        </div>
-      </aside>
-    </>,
-    document.body,
-  );
-}
-
 /** "Also in": copy what is open to other scenarios (EV16). */
 function AlsoIn({ what }: { what: { eventId: string } | { assetId: string } }) {
   const scenarios = usePlan((s) => s.scenarios);
@@ -273,8 +189,7 @@ function AlsoIn({ what }: { what: { eventId: string } | { assetId: string } }) {
     return JSON.stringify(theirs) === JSON.stringify(mine) ? 'has it' : 'has a different version';
   };
   return (
-    <div className="fp-also" role="group" aria-label="Also in">
-      <b>Also in</b>
+    <FormSection title="Also in" side="Copies it as it is now">
       {others.map((e) => (
         <label key={e.id} className="fp-also-row">
           <input
@@ -303,189 +218,205 @@ function AlsoIn({ what }: { what: { eventId: string } | { assetId: string } }) {
           Copy
         </button>
       </div>
-    </div>
+    </FormSection>
   );
 }
 
-/** A spouse choice for a recipient or an insured, hidden for one person. */
-function SpouseChoice({
-  legend,
-  value,
-  onChange,
-}: {
-  legend: string;
-  value: 0 | 1;
-  onChange(v: 0 | 1): void;
-}) {
-  const names = [useSpouseName(0), useSpouseName(1)];
-  const single = usePlan((s) => s.inputs.spouses.length === 1);
-  if (single) return null;
-  return (
-    <SegmentedChoice<'0' | '1'>
-      legend={legend}
-      options={[
-        { value: '0', label: names[0]! },
-        { value: '1', label: names[1]! },
-      ]}
-      value={String(value) as '0' | '1'}
-      onChange={(v) => onChange(Number(v) as 0 | 1)}
-    />
-  );
+const IN_TODAYS = 'In today’s dollars';
+
+type Repeating = Extract<FutureEvent, { repeat?: unknown }>;
+
+/** How many times it happens, once its first and last years are known. */
+function timesOf(e: Repeating, draft: PlanDraft): string | undefined {
+  const every = e.repeat?.everyYears;
+  const from = resolveWhen(e.when, draft);
+  const until = e.repeat ? resolveWhen(e.repeat.until, draft) : undefined;
+  if (!every || from === undefined || until === undefined || until < from) return undefined;
+  const n = Math.floor((until - from) / every) + 1;
+  return n === 1 ? 'Once' : `${n} times`;
 }
 
-/** The editor for one Future plans event, by kind. */
-function EventFields({ e }: { e: FutureEvent }) {
+function RepeatSection({ e }: { e: Repeating }) {
   const setInput = usePlan((s) => s.setInput);
   const clearInput = usePlan((s) => s.clearInput);
-  const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
+  const draft = usePlan((s) => s.inputs);
   const p = `futureEvents.${e.id}`;
-  const repeatFields = (ev: Extract<FutureEvent, { repeat?: unknown }>) => (
-    <>
-      <SegmentedChoice<'once' | 'repeat'>
-        legend="How often"
-        options={[
-          { value: 'once', label: 'Once' },
-          { value: 'repeat', label: 'Repeats' },
-        ]}
-        value={'repeat' in ev && ev.repeat ? 'repeat' : 'once'}
-        onChange={(v) =>
-          v === 'once'
-            ? clearInput(`${p}.repeat`)
-            : setInput(`${p}.repeat`, { everyYears: 1, until: { year: null } })
+  return (
+    <FormSection title="Repeats" side={timesOf(e, draft)}>
+      <SwitchRow
+        label="Happens more than once"
+        checked={!!e.repeat}
+        onChange={(on) =>
+          on
+            ? setInput(`${p}.repeat`, { everyYears: 1, until: { year: null } })
+            : clearInput(`${p}.repeat`)
         }
       />
-      {'repeat' in ev && ev.repeat && (
-        <div className="fields-2">
+      {e.repeat && (
+        <Nested label="How it repeats">
           <AgeInput path={`${p}.repeat.everyYears`} label="Every (years)" min={1} max={50} />
           <TimingInput path={`${p}.repeat.until`} form="when" label="Until" />
-        </div>
-      )}
-    </>
-  );
-  switch (e.kind) {
-    case 'renovation':
-      return (
-        <>
-          <label className="field">
-            <span className="field-label">Property</span>
-            <select value={e.assetId} onChange={(ev) => setInput(`${p}.assetId`, ev.target.value)}>
-              {assets.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name || KIND_LABELS[a.kind]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <TimingInput path={`${p}.when`} form="when" />
-          <div className="fields-2">
-            <CurrencyInput path={`${p}.costToday`} label="Cost" />
-            <CurrencyInput
-              path={`${p}.addsToValueToday`}
-              label="Adds to value"
-              hint="Enter 0 if nothing."
-              info="What it adds to the sale price. On a cottage or rental the whole cost also counts as its cost for tax."
-            />
-          </div>
-          <p className="note">Paid from savings, then the property’s HELOC if savings run short.</p>
-        </>
-      );
-    case 'inheritance_cash':
-      return (
-        <>
-          <TimingInput path={`${p}.when`} form="when" />
-          <CurrencyInput path={`${p}.amountToday`} label="Amount (today’s $)" />
-          <SpouseChoice
-            legend="For"
-            value={e.recipient}
-            onChange={(v) => setInput(`${p}.recipient`, v)}
-          />
-          <p className="note">Tax-free. Saved like money left over in a year.</p>
-        </>
-      );
-    case 'life_insurance':
-      return (
-        <>
-          <InsuredChoice e={e} />
-          <div className="fields-2">
-            <CurrencyInput
-              path={`${p}.amount`}
-              label="Pays"
-              info="As on the policy: it doesn’t rise with inflation."
-            />
-            <CurrencyInput path={`${p}.premiumYear`} label="Premium" suffix="/ year" />
-          </div>
-          <AgeInput path={`${p}.endAge`} label="Ends at age" hint="Blank for a permanent policy." />
-          <p className="note">
-            Tax-free, to the survivor; with no survivor, to a named beneficiary outside probate.
-          </p>
-        </>
-      );
-    case 'extra_cost':
-      return (
-        <>
-          <TextInput path={`${p}.name`} label="What" />
-          <TimingInput path={`${p}.when`} form="when" />
-          <CurrencyInput path={`${p}.amountToday`} label="Amount (today’s $)" />
-          {repeatFields(e)}
-          <p className="note">Paid from savings, then HELOC room if savings run short.</p>
-        </>
-      );
-    default:
-      return (
-        <>
-          <TextInput path={`${p}.name`} label="What" />
-          <TimingInput path={`${p}.when`} form="when" />
-          <CurrencyInput path={`${p}.amountToday`} label="Amount (today’s $)" />
-          <SpouseChoice
-            legend="For"
-            value={e.recipient}
-            onChange={(v) => setInput(`${p}.recipient`, v)}
-          />
-          <SegmentedChoice<'free' | 'taxable'>
-            legend="Tax"
-            options={[
-              { value: 'free', label: 'Tax-free' },
-              { value: 'taxable', label: 'Taxable income' },
-            ]}
-            value={e.taxable ? 'taxable' : 'free'}
-            onChange={(v) => setInput(`${p}.taxable`, v === 'taxable')}
-          />
-          {repeatFields(e)}
-          {e.repeat && (
-            <SegmentedChoice<'grows' | 'fixed'>
-              legend="Each time"
+          {e.kind === 'extra_money_in' && (
+            <SelectRow
+              label="Each time"
               options={[
-                { value: 'grows', label: 'Grows with inflation' },
+                { value: 'grows', label: 'With inflation' },
                 { value: 'fixed', label: 'Same dollars' },
               ]}
               value={e.growsWithInflation === false ? 'fixed' : 'grows'}
               onChange={(v) => setInput(`${p}.growsWithInflation`, v === 'grows')}
             />
           )}
+        </Nested>
+      )}
+    </FormSection>
+  );
+}
+
+/** The form for one Future plans event, by kind: what and when, how much, then what is optional. */
+function EventFields({ e }: { e: FutureEvent }) {
+  const setInput = usePlan((s) => s.setInput);
+  const assets = usePlan((s) => s.inputs.ownedAssets ?? []);
+  const p = `futureEvents.${e.id}`;
+  switch (e.kind) {
+    case 'renovation':
+      return (
+        <>
+          <FormSection title="What and when">
+            <SelectRow
+              label="Property"
+              options={assets.map((a) => ({ value: a.id, label: a.name || KIND_LABELS[a.kind] }))}
+              value={e.assetId}
+              onChange={(v) => setInput(`${p}.assetId`, v)}
+            />
+            <TimingInput path={`${p}.when`} form="when" />
+          </FormSection>
+          <FormSection
+            title="How much"
+            info="Paid from savings, then the property’s HELOC if savings run short."
+          >
+            <CurrencyInput path={`${p}.costToday`} label="Cost" hint={IN_TODAYS} />
+            <CurrencyInput
+              path={`${p}.addsToValueToday`}
+              label="Adds to value"
+              hint="Enter 0 if nothing"
+              info="What it adds to the sale price. On a cottage or rental the whole cost also counts as its cost for tax."
+            />
+          </FormSection>
+        </>
+      );
+    case 'inheritance_cash':
+      return (
+        <>
+          <FormSection title="Who and when">
+            <WhoRow
+              label="For"
+              value={e.recipient}
+              onChange={(v) => setInput(`${p}.recipient`, v)}
+            />
+            <TimingInput path={`${p}.when`} form="when" />
+          </FormSection>
+          <FormSection title="How much" info="Tax-free. Saved like money left over in a year.">
+            <CurrencyInput path={`${p}.amountToday`} label="Amount" hint={IN_TODAYS} />
+          </FormSection>
+        </>
+      );
+    case 'life_insurance':
+      return <PolicyFields e={e} />;
+    case 'extra_cost':
+      return (
+        <>
+          <FormSection title="What and when">
+            <TextInput path={`${p}.name`} label="What" />
+            <TimingInput path={`${p}.when`} form="when" />
+          </FormSection>
+          <FormSection
+            title="How much"
+            info="Paid from savings, then HELOC room if savings run short."
+          >
+            <CurrencyInput path={`${p}.amountToday`} label="Amount" hint={IN_TODAYS} />
+          </FormSection>
+          <RepeatSection e={e} />
+        </>
+      );
+    default:
+      return (
+        <>
+          <FormSection title="What and when">
+            <TextInput path={`${p}.name`} label="What" />
+            <TimingInput path={`${p}.when`} form="when" />
+            <WhoRow
+              label="For"
+              value={e.recipient}
+              onChange={(v) => setInput(`${p}.recipient`, v)}
+            />
+          </FormSection>
+          <FormSection title="How much">
+            <CurrencyInput path={`${p}.amountToday`} label="Amount" hint={IN_TODAYS} />
+            <ChoiceRow
+              label="Tax"
+              options={[
+                { value: 'free', label: 'Tax-free' },
+                { value: 'taxable', label: 'Taxable' },
+              ]}
+              value={e.taxable ? 'taxable' : 'free'}
+              onChange={(v) => setInput(`${p}.taxable`, v === 'taxable')}
+            />
+          </FormSection>
+          <RepeatSection e={e} />
         </>
       );
   }
 }
 
-function InsuredChoice({ e }: { e: Extract<FutureEvent, { kind: 'life_insurance' }> }) {
+function PolicyFields({ e }: { e: Extract<FutureEvent, { kind: 'life_insurance' }> }) {
   const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
   const names = [useSpouseName(0), useSpouseName(1)];
   const single = usePlan((s) => s.inputs.spouses.length === 1);
-  if (single) return null;
+  const p = `futureEvents.${e.id}`;
+  const term = e.endAge !== undefined;
   return (
-    <SegmentedChoice<string>
-      legend="Insured"
-      options={[
-        { value: '0', label: names[0]! },
-        { value: '1', label: names[1]! },
-        { value: 'joint_first', label: 'Both, first death' },
-        { value: 'joint_second', label: 'Both, second death' },
-      ]}
-      value={String(e.insured)}
-      onChange={(v) =>
-        setInput(`futureEvents.${e.id}.insured`, v === '0' || v === '1' ? Number(v) : v)
-      }
-    />
+    <>
+      <FormSection
+        title="The policy"
+        info="Tax-free, to the survivor; with no survivor, to a named beneficiary outside probate."
+      >
+        {!single && (
+          <SelectRow
+            label="Insured"
+            options={[
+              { value: '0', label: names[0]! },
+              { value: '1', label: names[1]! },
+              { value: 'joint_first', label: 'Both, first death' },
+              { value: 'joint_second', label: 'Both, second death' },
+            ]}
+            value={String(e.insured)}
+            onChange={(v) => setInput(`${p}.insured`, v === '0' || v === '1' ? Number(v) : v)}
+          />
+        )}
+        <CurrencyInput
+          path={`${p}.amount`}
+          label="Pays"
+          info="As on the policy: it doesn’t rise with inflation."
+        />
+        <ChoiceRow
+          label="Lasts"
+          options={[
+            { value: 'term', label: 'To an age' },
+            { value: 'life', label: 'For life' },
+          ]}
+          value={term ? 'term' : 'life'}
+          onChange={(v) =>
+            v === 'life' ? clearInput(`${p}.endAge`) : !term && setInput(`${p}.endAge`, null)
+          }
+        />
+        {term && <AgeInput path={`${p}.endAge`} label="Ends at age" />}
+      </FormSection>
+      <FormSection title="What it costs">
+        <CurrencyInput path={`${p}.premiumYear`} label="Premium" suffix="/ year" />
+      </FormSection>
+    </>
   );
 }
 
@@ -650,6 +581,24 @@ function AddMenu({ onAdded }: { onAdded(t: Target): void }) {
   );
 }
 
+/** "2031 · $620,000": what a form's heading says it holds so far. */
+function cardSummary(c: Card | undefined, detail: boolean): string | undefined {
+  if (!c) return undefined;
+  const parts = [c.year ?? 'Year not set', detail ? c.detail : undefined, c.amount];
+  return parts.filter((x) => x !== undefined && x !== '—').join(' · ');
+}
+
+function eventSummary(e: FutureEvent, cards: Card[], names: string[]): string | undefined {
+  if (e.kind !== 'life_insurance')
+    return cardSummary(
+      cards.find((c) => c.key === e.id),
+      false,
+    );
+  const who = typeof e.insured === 'number' ? names[e.insured] : 'both of you';
+  const pays = e.amount === null ? '' : `${dollars(e.amount)} `;
+  return `On ${who} · ${pays}${e.endAge ? `to age ${e.endAge}` : 'for life'}`;
+}
+
 export function FuturePlansTab() {
   const draft = usePlan((s) => s.inputs);
   const removeEvent = usePlan((s) => s.removeFutureEvent);
@@ -661,8 +610,14 @@ export function FuturePlansTab() {
   const { leftOut, noYear } = useProblems();
   // A link to an event (a notice, a difference) opens its editor.
   useEffect(() => {
-    const m = focus ? /^futureEvents\.([^.]+)/.exec(focus) : null;
-    if (m) setTarget({ eventId: m[1]! });
+    const event = focus ? /^futureEvents\.([^.]+)/.exec(focus) : null;
+    if (event) setTarget({ eventId: event[1]! });
+    // A property's sale, or a property that joins the plan later, opens its form here (EV2).
+    const asset = focus ? /^ownedAssets\.([^.]+)(?:\.(\w+))?/.exec(focus) : null;
+    const a = asset && (draft.ownedAssets ?? []).find((x) => x.id === asset[1]);
+    if (a) setTarget({ assetId: a.id, part: a.owned === 'now' ? 'sell' : 'acquire' });
+    // Only when a link is followed, not on every edit after it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
   const cards = cardsOf(draft, names);
   const policies = (draft.futureEvents ?? []).filter((e) => e.kind === 'life_insurance');
@@ -777,6 +732,7 @@ export function FuturePlansTab() {
       {openEvent && (
         <Sheet
           title={KIND_TITLES[openEvent.kind]}
+          subtitle={eventSummary(openEvent, cards, names)}
           tone={
             openEvent.kind === 'renovation'
               ? 'p'
@@ -791,18 +747,22 @@ export function FuturePlansTab() {
             setTarget(undefined);
             removeEvent(openEvent.id);
           }}
-          footer={<AlsoIn what={{ eventId: openEvent.id }} />}
         >
           <EventFields e={openEvent} />
+          <AlsoIn what={{ eventId: openEvent.id }} />
         </Sheet>
       )}
       {openAsset && target && 'part' in target && (
         <Sheet
           title={
             target.part === 'sell'
-              ? `Sell or downsize the ${openAsset.name || KIND_LABELS[openAsset.kind]}`
+              ? `${openAsset.kind === 'home' ? 'Sell or downsize' : 'Sell'} the ${openAsset.name || KIND_LABELS[openAsset.kind]}`
               : openAsset.name || KIND_LABELS[openAsset.kind]
           }
+          subtitle={cardSummary(
+            cards.find((c) => c.key === `${openAsset.id}-${target.part}`),
+            target.part === 'sell',
+          )}
           tone="p"
           onClose={() => setTarget(undefined)}
           onRemove={() => {
@@ -813,15 +773,9 @@ export function FuturePlansTab() {
               if (openAsset.downsize) clearInput(`ownedAssets.${openAsset.id}.downsize`);
             }
           }}
-          footer={
-            openAsset.owned !== 'now' ? <AlsoIn what={{ assetId: openAsset.id }} /> : undefined
-          }
         >
-          {target.part === 'acquire' ? (
-            <AssetEditor a={openAsset} place="future" />
-          ) : (
-            <Selling a={openAsset} />
-          )}
+          {target.part === 'acquire' ? <AssetEditor a={openAsset} /> : <Selling a={openAsset} />}
+          {openAsset.owned !== 'now' && <AlsoIn what={{ assetId: openAsset.id }} />}
         </Sheet>
       )}
     </div>

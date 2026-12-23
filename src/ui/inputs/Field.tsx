@@ -1,6 +1,7 @@
 // A labelled field (design file 49): the label sits above the input, with an
 // optional ⓘ note (UX10) and hint; the message line keeps its height, so a
-// message never shifts the layout.
+// message never shifts the layout there. Inside a form's `.rows` (IF1) the same field
+// is one row: the label and hint on the left, the input on the right.
 import { useId, useState, type ReactNode } from 'react';
 import { GLOSSARY } from '../content/glossary';
 import { getAt } from '../../state/draft';
@@ -17,6 +18,14 @@ export interface FieldProps {
   info?: ReactNode | undefined;
   /** The input path, to show the readiness message for it. */
   path?: string | undefined;
+  /** Shown under the input, for example what it works out to. */
+  under?: ReactNode | undefined;
+  /** The input is a set of choices with its own name, so the label isn't tied to one input. */
+  group?: boolean | undefined;
+  /** On a phone, the input takes the full width under its label. */
+  wide?: boolean | undefined;
+  /** The input always takes the full width under its label. */
+  stack?: boolean | undefined;
   /** `describedBy`: the hidden "Same in every scenario" for a shared field (UX8). */
   children: (id: string, describedBy: string | undefined) => ReactNode;
 }
@@ -50,7 +59,18 @@ export function useInfo(info: ReactNode | undefined, about: string, text?: strin
   return { button, note };
 }
 
-export function Field({ label, term, hint, info, path, children }: FieldProps) {
+export function Field({
+  label,
+  term,
+  hint,
+  info,
+  path,
+  under,
+  group,
+  wide,
+  stack,
+  children,
+}: FieldProps) {
   const id = useId();
   const sharedId = useId();
   // An empty field shows its message only once it was edited or linked to;
@@ -76,9 +96,20 @@ export function Field({ label, term, hint, info, path, children }: FieldProps) {
   const shared =
     usePlan((s) => s.scenarios.length >= 2) && path !== undefined && isSharedPath(path);
   return (
-    <div className={shared ? 'field shared' : 'field'} data-path={path}>
+    <div
+      className={[
+        'field',
+        shared && 'shared',
+        hint !== undefined && 'has-hint',
+        wide && 'wide',
+        stack && 'stack',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      data-path={path}
+    >
       <div className="field-label">
-        <label htmlFor={id}>{label}</label>
+        {group ? <span className="label">{label}</span> : <label htmlFor={id}>{label}</label>}
         {shared && <LinkIcon />}
         {button}
       </div>
@@ -87,7 +118,8 @@ export function Field({ label, term, hint, info, path, children }: FieldProps) {
           Same in every scenario
         </span>
       )}
-      {children(id, shared ? sharedId : undefined)}
+      <div className="field-control">{children(id, shared ? sharedId : undefined)}</div>
+      {under && <div className="field-under">{under}</div>}
       {note}
       {hint && <div className="hint">{hint}</div>}
       <div className="message" role={message ? 'alert' : undefined}>

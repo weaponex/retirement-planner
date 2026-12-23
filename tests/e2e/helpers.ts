@@ -51,14 +51,14 @@ export async function enterCouple(page: Page, c: Couple = {}) {
     [0, 'Alex', b0, '4', 'M', '1400'],
     [1, 'Sam', b1, '9', 'F', '1000'],
   ] as const) {
-    // On a phone the spouse not being edited is folded (PH7).
-    const fold = page.getByRole('button', { name: `Open spouse ${i + 1}` });
-    if (await fold.isVisible()) await fold.click();
+    // A phone shows one spouse at a time (IF5).
+    const who = page.getByRole('group', { name: 'Whose details' });
+    if (await who.isVisible()) await who.locator('label').nth(i).click();
     const s = spouse(i);
     await s.getByLabel('Name').fill(name);
     await s.getByLabel('Birth month').selectOption(month);
     await s.getByLabel('Birth year').fill(String(born));
-    await s.getByLabel('Sex at birth').selectOption(sex);
+    await s.getByText(sex === 'F' ? 'Female' : 'Male', { exact: true }).click();
     // Already retired: retires this year (UX9's picker).
     await s.getByLabel('Retires at age').selectOption('retired');
     if (c.targets) {
@@ -100,4 +100,5 @@ export async function addAsset(page: Page, kind: string, a: { value: string }) {
     .getByRole('button', { name: names[kind]!, exact: true })
     .click();
   await page.getByLabel('Value today').fill(a.value);
+  await page.getByRole('button', { name: 'Done' }).click();
 }
