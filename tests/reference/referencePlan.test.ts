@@ -54,13 +54,41 @@ const LOAN_FIELDS = [
   'loanEndNom',
 ];
 
+/** Stage EV's fields of an owned asset, after its loan fields (design: Future plans data contracts). */
+const EVENT_ASSET_FIELDS = [
+  'improvementNom',
+  'inheritedNom',
+  'eventCostNom',
+  'eventInterestNom',
+  'eventDrawnNom',
+  'eventRepaidNom',
+];
+
+/** Stage EV's `YearRow.events` columns, after `loanExtraInterestNom` (the id lists are left out). */
+const EVENT_FIELDS = [
+  'events.moneyInNom',
+  'events.taxableBySpouseNom.0',
+  'events.taxableBySpouseNom.1',
+  'events.premiumsNom',
+  'events.payoutToSpouseNom',
+  'events.payoutToBeneficiaryNom',
+  'events.costsPaidNom',
+  'events.helocDrawnNom',
+  'events.helocEventEndNom',
+  'events.eventInterestNom',
+  'events.interestBorrowedNom',
+  'events.unaffordableNom',
+];
+
 /**
  * Options for a reference file. `loans`: the file has Stage D's property loan columns.
  * `gis`: it has Stage G's `gisNom`, `gainsNom` and `gisIncomeNom` after each `oasNom`.
+ * `events`: it has Stage EV's asset and `events` columns (EV17); off, the header is unchanged.
  */
 export interface ReferenceOptions {
   loans?: boolean;
   gis?: boolean;
+  events?: boolean;
 }
 
 /**
@@ -93,7 +121,11 @@ export function flatten(
   // a plan with no loan owes nothing, which `differences` checks below.
   const estateFields = Object.keys(rows[0]!.estate).filter((f) => f !== 'propertyLoansNom');
   if (options.loans) estateFields.push('propertyLoansNom');
-  const assetFields = options.loans ? [...ASSET_FIELDS, ...LOAN_FIELDS] : ASSET_FIELDS;
+  const assetFields = [
+    ...ASSET_FIELDS,
+    ...(options.loans ? LOAN_FIELDS : []),
+    ...(options.events ? EVENT_ASSET_FIELDS : []),
+  ];
   for (const i of [0, 1]) {
     for (const f of spouseFields) {
       if (f === 'withdrawals') ids.forEach((id) => header.push(`spouse.${i}.withdrawals.${id}`));
@@ -108,6 +140,7 @@ export function flatten(
   assetIds.forEach((id) => assetFields.forEach((f) => header.push(`ownedAssets.${id}.${f}`)));
   header.push('assetCashInNom', 'assetCashOutNom', 'purchaseShortfallNom');
   if (options.loans) header.push('borrowedNom', 'loanRepaidNom', 'loanExtraInterestNom');
+  if (options.events) header.push(...EVENT_FIELDS);
 
   const cells = rows.map((r) =>
     header.map((h) => {
@@ -182,6 +215,14 @@ export function differences(
     if (r.spouse.some((sp) => sp.gisNom !== 0 || sp.gainsNom !== 0)) {
       out.push({ column: '(GIS)', year: String(r.year), expected: '0', engine: 'not 0' });
     }
+  }
+  // A plan whose reference file has no Stage EV columns has no events, so every figure is 0.
+  for (const r of options.events ? [] : rows) {
+    const ev = (r as { events?: Record<string, number | number[] | string[]> }).events ?? {};
+    const any = Object.values(ev).some((v) =>
+      Array.isArray(v) ? v.some((x) => typeof x === 'number' && x !== 0) : v !== 0,
+    );
+    if (any) out.push({ column: '(events)', year: String(r.year), expected: '0', engine: 'not 0' });
   }
   // No reference plan has long-term care (Stage C), so its amounts are 0.
   for (const r of rows) {

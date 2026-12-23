@@ -18,6 +18,11 @@ disagree, stop and ask the author.
   current stage's plan calls for one. One exception, in Stage A only: `tests/fixtures/reference-plan/`
   is replaced by the separate session's rebuild (design decision A7), and the author reviews the
   diff before the `stage-assets` tag.
+- Stage EV exception (author, 2026-12-22): until the `stage-ev` tag,
+  `tests/fixtures/reference-plan-events/` may be rebuilt only by a separate session working from
+  the design, and each rebuild needs the author's approval. The author reviews
+  `git diff tests/fixtures` before each commit. After the tag it is protected like the other
+  reference plans.
 - The author reviews `git diff tests/fixtures config` before each stage is tagged.
 
 ## Code
