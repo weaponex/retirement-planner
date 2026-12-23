@@ -137,3 +137,14 @@ export const SOURCE_COLOURS: Record<string, string> = {
   rent: 'var(--chart-rent)',
   sales: 'var(--chart-sales)',
 };
+
+/** "Alex and Sam", or "Alex" for one person, once a name of their own is entered; else null. */
+export function useHouseholdNames(): string | null {
+  const names = usePlan((s) => s.inputs.spouses.map((x) => x.name?.trim() ?? '').join('|'));
+  const [a, b] = names.split('|');
+  const own = (n: string | undefined, i: number) => Boolean(n) && n !== `Spouse ${i + 1}`;
+  // One person (Stage S): their name alone.
+  if (b === undefined) return own(a, 0) ? a! : null;
+  if (!own(a, 0) && !own(b, 1)) return null;
+  return [a || 'Spouse 1', b || 'Spouse 2'].join(' and ');
+}

@@ -22,11 +22,11 @@ test('the sample plan on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Sample', exact: true }).click();
   await waitForResults(page);
 
-  // PH1: the app name and the menu button on one line, the plan buttons behind the menu;
-  // the scenario control on a second line (SC17).
+  // PH10: who the plan is for and the menu button on one line, the plan buttons behind the menu;
+  // the scenario bar is under it.
   const header = await page.locator('.app-header').boundingBox();
-  expect(header!.height).toBeLessThan(115);
-  const name = await page.locator('.app-name').boundingBox();
+  expect(header!.height).toBeLessThan(65);
+  const name = await page.locator('.phone-title').boundingBox();
   const menu = await page.getByRole('button', { name: 'Plan menu' }).boundingBox();
   expect(Math.abs(name!.y + name!.height / 2 - (menu!.y + menu!.height / 2))).toBeLessThan(4);
   await expect(page.getByRole('button', { name: 'Export' })).toBeHidden();

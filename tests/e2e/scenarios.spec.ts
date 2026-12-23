@@ -104,13 +104,71 @@ test.describe('on a phone', () => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Sample', exact: true }).click();
     await waitForResults(page);
-    await createAndClone(page);
-    await expect(page.getByRole('button', { name: 'Manage Scenarios' })).toBeVisible();
+    // The bar under the header asks for a name, then shows it whole (PH10).
+    const long = 'Downsize, retire at 60 and buy a cottage';
+    await page.getByRole('button', { name: 'Name this scenario' }).click();
+    await page.getByLabel('Scenario name').fill(long);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    const bar = page.locator('.scenario-bar');
+    await expect(bar).toContainText(long);
+    const [above, tabs] = [await bar.boundingBox(), await page.locator('.tabs').boundingBox()];
+    expect(above!.y).toBeLessThan(tabs!.y);
+    const cut = await bar
+      .locator('.scenario-name-head')
+      .evaluate((e) => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1);
+    expect(cut).toBe(false);
+    await bar.click();
+    const list = page.getByRole('dialog', { name: 'Scenarios' });
+    await list.getByRole('button', { name: /Copy the open one/ }).click();
+    await list.getByLabel('Name for Scenario 2').fill('Stay in the house');
+    await list.getByRole('button', { name: 'Save' }).click();
+    await list.getByRole('button', { name: /^Stay in the house/ }).click();
+    await expect(bar).toContainText('Stay in the house');
     await tab(page, 'Results');
     await expect(page.getByRole('region', { name: 'Compare scenarios' })).toBeVisible();
     const wide = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(wide).toBe(false);
+  });
+
+  test('a pop-up stays above the phone keyboard (PH11)', async ({ page }) => {
+    // Playwright has no on-screen keyboard: a stand-in reports the visible part of the screen.
+    await page.addInitScript(() => {
+      const area = Object.assign(new EventTarget(), {
+        offsetTop: 0,
+        height: window.innerHeight,
+        scale: 1,
+      });
+      Object.defineProperty(window, 'visualViewport', { value: area, configurable: true });
+      Object.assign(window, {
+        keyboard: (height: number, offsetTop: number) => {
+          Object.assign(area, { height, offsetTop });
+          area.dispatchEvent(new Event('resize'));
+        },
+      });
+    });
+    const keyboard = (height: number, top: number) =>
+      page.evaluate(
+        ([h, t]) =>
+          (window as unknown as { keyboard(h: number, t: number): void }).keyboard(h!, t!),
+        [height, top],
+      );
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Sample', exact: true }).click();
+    await page.getByRole('button', { name: 'Name this scenario' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Create Scenario' });
+    const box = async () => (await dialog.boundingBox())!;
+    const before = await box();
+    expect(Math.round(before.y + before.height)).toBe(852);
+    // The keyboard covers the lower 340 pixels, and the page has moved up by 40.
+    await keyboard(512, 40);
+    const during = await box();
+    expect(Math.round(during.y + during.height)).toBe(552);
+    expect(during.y).toBeGreaterThanOrEqual(40);
+    await expect(dialog.getByRole('button', { name: 'Create' })).toBeInViewport();
+    await keyboard(852, 0);
+    const after = await box();
+    expect(Math.round(after.y + after.height)).toBe(852);
   });
 });

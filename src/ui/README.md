@@ -118,3 +118,5 @@ the app shell, seven tabs, Settings, the result views and charts. Screens read t
   the Early death test in Goal 3 and its chart tab.
 - `export/auditWorkbook.ts`: the Future plans sheet and the Year by year columns for premiums and
   the two lines outside the totals.
+- `keyboard.ts` (PH11): `followVisibleArea()` keeps the visible part of a phone's screen on the page's
+  root, so pop-ups stay above the keyboard.

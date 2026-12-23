@@ -4,6 +4,9 @@
   --page: #f5f8fc;
   --line: var(--border);
   --line-soft: #eef1f5;
+  /* The open scenario on a phone (PH10). */
+  --scenario-bar: #eff6ff;
+  --scenario-bar-line: #c7d7fb;
   --input-line: var(--input);
   --ink: var(--foreground);
   --ink-2: #4b5563;
@@ -1867,10 +1870,15 @@ input.switch:checked::after {
   z-index: 1;
 }
 
-/* Dialogs and the welcome screen */
+/* Dialogs and the welcome screen. They sit in the part of the screen a phone's
+   keyboard leaves visible (PH11, keyboard.ts); the shadow dims the rest. */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
+  top: var(--visible-top, 0);
+  bottom: auto;
+  height: var(--visible-height, 100%);
+  box-shadow: 0 100vh 0 var(--backdrop);
   background: var(--backdrop);
   display: flex;
   align-items: center;
@@ -1883,7 +1891,7 @@ input.switch:checked::after {
   border-radius: 14px;
   padding: 28px;
   max-width: 600px;
-  max-height: 90vh;
+  max-height: 100%;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -2059,6 +2067,7 @@ input.switch:checked::after {
 .sidebar-logo {
   display: grid;
   place-items: center;
+  flex: none;
   width: 30px;
   height: 30px;
   border-radius: calc(var(--radius) - 2px);
@@ -2889,42 +2898,75 @@ input.switch:checked::after {
     display: block;
   }
 
-  /* PH1: one line, the plan buttons behind ⋯; the scenario name and its
-     button on a second line (SC17). */
+  /* PH10: who the plan is for and the plan buttons behind ⋯; the scenario bar below. */
   .app-header {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 10px;
     padding: 8px 12px;
     position: relative;
   }
-  .app-name {
-    font-size: 16px;
+  .phone-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .scenario-bar {
+    /* With the header, above the tabs. */
+    order: -2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    background: var(--scenario-bar);
+    border: 0;
+    border-bottom: 1px solid var(--scenario-bar-line);
+    cursor: pointer;
+  }
+  .scenario-bar-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .scenario-bar-text small {
+    display: block;
+    font-size: 12px;
+    color: var(--label);
+  }
+  .scenario-bar .scenario-name-head {
+    display: block;
+    max-width: none;
+    overflow: visible;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--link-hover);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .scenario-bar-go {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--link);
     white-space: nowrap;
   }
-  .household-names {
-    /* Takes the room left on the first line and shortens, so it never wraps (SC17). */
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  main > .shared-key {
+    display: none;
+    padding: 12px 16px 0;
+    margin: 0;
+  }
+  main:has(.field.shared) > .shared-key {
+    display: flex;
+    gap: 6px;
   }
   .header-crumb {
     flex: 1;
-  }
-  .scenario-control {
-    order: 10;
-    flex: 1 0 100%;
-    justify-content: space-between;
-  }
-  .scenario-control .scenario-dot {
-    display: none;
-  }
-  .scenario-name-head {
-    max-width: none;
-  }
-  .scenario-button {
-    margin-left: auto;
   }
   .plan-menu {
     display: block;
@@ -3137,6 +3179,9 @@ input.switch:checked::after {
 .full-editor {
   position: fixed;
   inset: 0;
+  top: var(--visible-top, 0);
+  bottom: auto;
+  height: var(--visible-height, 100%);
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -3325,7 +3370,7 @@ input.switch:checked::after {
   .dialog {
     width: 100%;
     max-width: none;
-    max-height: 88vh;
+    max-height: 92%;
     border-radius: 16px 16px 0 0;
     padding: 22px 16px 18px;
     gap: 12px;
@@ -3429,6 +3474,85 @@ input.switch:checked::after {
     left: 0;
     z-index: 1;
     background: var(--card);
+  }
+}
+
+/* PH10: the scenario list on a phone. */
+@media (max-width: 760px) {
+  .dialog .scenario-rows {
+    margin: 0;
+    padding: 0;
+  }
+  .dialog .scenario-row {
+    align-items: center;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0;
+  }
+  .dialog .scenario-open {
+    border-color: var(--link);
+    background: var(--scenario-bar);
+  }
+  .scenario-pick {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .scenario-pick .scenario-name,
+  .scenario-pick small {
+    display: block;
+  }
+  .scenario-pick small {
+    font-size: 13px;
+    color: var(--label);
+  }
+  .scenario-radio {
+    box-sizing: border-box;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--neutral-strong);
+  }
+  .scenario-open .scenario-radio {
+    border: 5px solid var(--link);
+  }
+  .scenario-more {
+    flex: none;
+    width: 48px;
+    min-height: 48px;
+    font-size: 20px;
+    color: var(--label);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .dialog .scenario-actions {
+    width: 100%;
+    justify-content: space-around;
+    border-top: 1px solid var(--line);
+  }
+  .dialog .scenario-actions .link {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .dialog .scenario-rename {
+    padding: 12px;
+  }
+  .scenario-copy {
+    border-style: dashed;
+    color: var(--link);
+    font-weight: 600;
   }
 }
 
@@ -4038,7 +4162,9 @@ input.switch:checked::after {
     width: calc(100vw - 32px);
   }
   .fp-sheet {
-    top: 36px;
+    top: calc(var(--visible-top, 0px) + 36px);
+    bottom: auto;
+    height: calc(var(--visible-height, 100%) - 36px);
     left: 0;
     width: auto;
     border-radius: 16px 16px 0 0;

@@ -204,4 +204,42 @@ describe('folds and strategies (PH6, PH7)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Accounts/ }));
     expect(screen.getByRole('table')).toBeTruthy();
   });
+
+  it('shows who the plan is for and the whole scenario name, and lists the scenarios (PH10)', () => {
+    const { store } = renderApp(sample());
+    const header = document.querySelector('.app-header')!;
+    expect(header.textContent).toContain('Alex and Sam');
+    expect(header.textContent).not.toContain('Retirement planner');
+    fireEvent.click(screen.getByRole('button', { name: /Name this scenario/ }));
+    const long = 'Downsize, retire at 60 and buy a cottage';
+    fireEvent.change(screen.getByLabelText('Scenario name'), { target: { value: long } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    settle();
+
+    fireEvent.click(screen.getByRole('button', { name: `Scenario ${long} Manage` }));
+    const list = screen.getByRole('dialog', { name: 'Scenarios' });
+    expect(list.textContent).toContain('For Alex and Sam.');
+    expect(within(list).getByRole('button', { name: /Open now · Legacy \$/ })).toBeTruthy();
+    // Rename, Clone and Delete wait behind ⋯.
+    expect(within(list).queryByRole('button', { name: `Rename ${long}` })).toBeNull();
+    fireEvent.click(within(list).getByRole('button', { name: `More for ${long}` }));
+    expect(within(list).getByRole('button', { name: `Delete ${long}` })).toBeTruthy();
+
+    fireEvent.click(within(list).getByRole('button', { name: /Copy the open one/ }));
+    fireEvent.change(within(list).getByLabelText('Name for Scenario 2'), {
+      target: { value: 'Stay put' },
+    });
+    fireEvent.click(within(list).getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(list).getByRole('button', { name: /^Stay put/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      store.getState().scenarios.find((s) => s.id === store.getState().openScenarioId)!.name,
+    ).toBe('Stay put');
+    expect(screen.getByRole('button', { name: 'Scenario Stay put Switch' })).toBeTruthy();
+    // The shared fields' key moves from the header to the page.
+    expect(document.querySelector('main > .shared-key')!.textContent).toContain(
+      'Purple boxes are the same in every scenario',
+    );
+    expect(document.querySelector('.app-header .shared-key')).toBeNull();
+  });
 });

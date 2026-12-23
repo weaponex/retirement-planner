@@ -46,6 +46,6 @@ test.describe('on a phone', () => {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(wide).toBeLessThanOrEqual(393);
     await page.getByRole('button', { name: 'Sample', exact: true }).click();
-    await expect(page.locator('.household-names')).toHaveText('Alex and Sam');
+    await expect(page.locator('.phone-title')).toHaveText('Alex and Sam');
   });
 });

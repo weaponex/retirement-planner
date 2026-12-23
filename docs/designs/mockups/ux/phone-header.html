@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Phone header: who the plan is for and which scenario is open</title>
+<style>
+  :root { --p: #2563eb; --deep: #1e3a8a; --ink: #333; --mut: #5b6472; --line: #e5e7eb; --bg: #f5f8fc; --tint: #eff6ff; --edge: #c7d7fb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #dfe5ee; font: 15px/1.35 Inter, 'Segoe UI', system-ui, sans-serif; color: var(--ink); }
+  .opt { width: 860px; padding: 24px 24px 30px; }
+  .opt > h1 { margin: 0 0 2px; font-size: 21px; } .opt > p { margin: 0 0 18px; color: var(--mut); }
+  .cols { display: grid; grid-template-columns: 393px 393px; gap: 26px; align-items: start; }
+  .cap { font-size: 13px; font-weight: 600; color: var(--mut); margin: 0 0 6px; } .cap:not(:first-child) { margin-top: 16px; }
+  .ph { width: 393px; background: var(--bg); border-radius: 14px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgb(15 23 42 / 14%); }
+  .ph.tall { height: 560px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 9px 12px; display: flex; align-items: center; gap: 10px; }
+  .logo { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--p); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .dots { flex: none; width: 40px; height: 40px; border: 1px solid #d1d5db; border-radius: 8px; display: grid; place-items: center; font-weight: 700; margin-left: auto; }
+  .who { font-size: 13px; color: var(--mut); overflow-wrap: anywhere; }
+  .ttl { flex: 1; min-width: 0; } .sc { font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--ink); } .sc .cv, .bar .cv { color: var(--p); font-size: 12px; margin-left: 4px; }
+  .new { color: var(--p); font-size: 15px; font-weight: 600; }
+  .big { font-size: 17px; font-weight: 600; flex: 1; min-width: 0; }
+  .bar { display: flex; align-items: center; gap: 10px; background: var(--tint); border-bottom: 1px solid var(--edge); padding: 9px 14px; min-height: 44px; }
+  .bar .k { font-size: 12px; color: var(--mut); display: block; } .bar .n { font-weight: 600; color: var(--deep); line-height: 1.25; } .bar .cv { margin-left: auto; font-size: 14px; white-space: nowrap; font-weight: 600; }
+  .chips { background: #fff; padding: 0 12px 10px; display: flex; gap: 8px; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .chip { flex: none; border: 1px solid #cbd5e1; border-radius: 99px; padding: 8px 13px; font-size: 14px; white-space: nowrap; } .chip.on { background: var(--p); border-color: var(--p); color: #fff; font-weight: 600; }
+  nav { background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 20px; padding: 0 16px; white-space: nowrap; overflow: hidden; color: #4b5563; } nav span { padding: 10px 0; } nav .on { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--p); }
+  .pg { padding: 14px 12px; } .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; } .row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-weight: 500; font-size: 14px; } .row i { font-style: normal; font-weight: 400; border: 1px solid #a78bda; border-radius: 8px; width: 186px; padding: 9px 11px; } .row i.o { border-color: #d1d5db; text-align: right; }
+  .key { font-size: 12.5px; color: var(--mut); margin: 0 0 6px; } .key b { color: #7c3aed; }
+  .dim { position: absolute; inset: 0; background: rgb(15 23 42 / 40%); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; padding: 16px; }
+  .sheet h2 { margin: 0; font-size: 18px; } .sheet .s { color: var(--mut); font-size: 13px; margin: 0 0 10px; }
+  .it { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; } .it.on { border: 2px solid var(--p); background: var(--tint); padding: 10px 11px; }
+  .rd { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; } .on .rd { border: 5px solid var(--p); } .it b { font-weight: 600; display: block; line-height: 1.25; } .it small { color: var(--mut); font-size: 12.5px; } .it .m { margin-left: auto; color: var(--mut); font-weight: 700; padding: 6px; }
+  .add { border: 1px dashed #9db7f0; color: var(--p); font-weight: 600; border-radius: 10px; padding: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<script>
+  const LONG = 'Downsize, retire at 60 and buy a cottage';
+  const nav = '<nav><span class="on">Household</span><span>Savings</span><span>Assets</span><span>Future plans</span><span>Spending</span></nav>';
+  const page = '<div class="pg"><div class="card"><p class="key"><b>⚭ Purple boxes</b> are the same in every scenario</p><div class="row">Name<i>Alex</i></div><div class="row">Born<i>April 1965</i></div><div class="row">Gross yearly pay<i class="o">98,000</i></div></div></div>';
+  const it = (n, sub, on) => `<div class="it ${on ? 'on' : ''}"><span class="rd"></span><span><b>${n}</b><small>${sub}</small></span><span class="m">⋯</span></div>`;
+  const sheet = `<div class="dim"></div><div class="sheet"><h2>Scenarios</h2><p class="s">For Alex and Sam. Tap one to open it.</p>${it('Stay in the house', 'Legacy $2.43M', 0)}${it(LONG, 'Open now · legacy $2.61M', 1)}<div class="add">+ Copy this one as a new scenario</div></div>`;
+  const dots = '<span class="dots">⋯</span>';
+  const A = (who, sc) => `<header><span class="logo">R</span><span class="ttl"><span class="who">${who}</span><br>${sc ? `<span class="sc">${sc}<span class="cv">▼</span></span>` : '<span class="new">+ Name this scenario</span>'}</span>${dots}</header>`;
+  const B = (who, sc) => `<header><span class="logo">R</span><span class="big">${who}</span>${dots}</header>` + (sc ? `<div class="bar"><span><span class="k">Scenario</span><span class="n">${sc}</span></span><span class="cv">Switch ▼</span></div>` : '<div class="bar"><span class="new">+ Name this scenario</span></div>');
+  const C = (who, list) => `<header style="border:0"><span class="logo">R</span><span class="big">${who}</span>${dots}</header><div class="chips">${list.map((n, i) => `<span class="chip ${i ? '' : 'on'}">${n}</span>`).join('')}<span class="chip" style="color:var(--p)">+</span></div>`;
+  const ph = (h, x = '', c = '') => `<div class="ph ${c}">${h}${nav}${page}${x}</div>`;
+  const strip = (h) => `<div class="ph">${h}${nav}</div>`;
+  const opt = (id, t, d, main, open, rest) => `<section class="opt" id="${id}"><h1>${t}</h1><p>${d}</p><div class="cols"><div><p class="cap">Longest name allowed (40 letters)</p>${ph(main)}${rest.map(([c, h]) => `<p class="cap">${c}</p>${strip(h)}`).join('')}</div><div><p class="cap">${open[0]}</p>${ph(main, open[1], 'tall')}</div></div></section>`;
+  document.body.insertAdjacentHTML('beforeend',
+    opt('a', 'Option 1: the plan is the title', 'Who it is for, then the open scenario. Tap the name to switch.', A('Alex and Sam', LONG), ['After tapping the name', sheet], [['Short name', A('Alex and Sam', 'Stay in the house')], ['Long household names', A('Alexandra and Christopher', LONG)], ['No scenario yet', A('Alex and Sam')]]) +
+    opt('b', 'Option 2: a scenario bar', 'The household on top, the scenario in its own labelled bar.', B('Alex and Sam', LONG), ['After tapping the bar', sheet], [['Short name', B('Alex and Sam', 'Stay in the house')], ['Long household names', B('Alexandra and Christopher', LONG)], ['No scenario yet', B('Alex and Sam')]]) +
+    opt('c', 'Option 3: scenarios as buttons', 'One tap switches. Long names scroll off the side.', C('Alex and Sam', [LONG, 'Stay in the house']), ['After tapping ⋯ or holding a name', sheet], [['Short names', C('Alex and Sam', ['Stay in the house', 'Downsize'])], ['Long household names', C('Alexandra and Christopher', [LONG, 'Stay in the house'])], ['No scenario yet', C('Alex and Sam', ['Name this scenario'])]]));
+</script>
+</body>
+</html>

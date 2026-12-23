@@ -3,11 +3,16 @@
 // - Manage Scenarios: one row per scenario with Load, Rename, Clone and Delete,
 //   and a Close button. Clone copies that scenario (up to 3) and leaves the open
 //   one open; the copy's row starts renaming.
+// On a phone the list is titled Scenarios (PH10): a tap opens a scenario, and
+// Rename, Clone and Delete sit behind its ⋯.
 // Escape closes either dialog; focus goes to its heading or field on open and
 // back to the header's button on close (the caller does that).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { usePlan, usePlanStore } from '../../state/react';
+import { useHouseholdNames } from '../common';
+import { usePhone } from '../phone';
+import { moneyCompact } from '../results/ResultsBar';
 import { MAX_SCENARIO_NAME, MAX_SCENARIOS } from '../../state/scenarios';
 
 function Dialog({
@@ -93,6 +98,21 @@ export function CreateScenario({ onClose }: { onClose(): void }) {
   );
 }
 
+/** Each scenario's after-tax legacy, where its last run is still current. */
+function useLegacies(): Record<string, number> {
+  const others = usePlan((s) => s.others);
+  const result = usePlan((s) => s.result);
+  const openId = usePlan((s) => s.openScenarioId);
+  const changedAt = usePlan((s) => s.changedAt);
+  const out: Record<string, number> = {};
+  for (const [id, r] of [
+    ...Object.entries(others).map(([k, o]) => [k, o.result] as const),
+    [openId, result] as const,
+  ])
+    if (r && r.revision === changedAt[id]) out[id] = r.goals.legacy.afterTaxLegacyToday;
+  return out;
+}
+
 export function ManageScenarios({ onClose }: { onClose(): void }) {
   const store = usePlanStore();
   const scenarios = usePlan((s) => s.scenarios);
@@ -103,6 +123,11 @@ export function ManageScenarios({ onClose }: { onClose(): void }) {
   const deleteScenario = usePlan((s) => s.deleteScenario);
   const [renaming, setRenaming] = useState<{ id: string; name: string; reason?: string }>();
   const [deleting, setDeleting] = useState<string>();
+  // A phone's list (PH10): a tap opens a scenario; its other actions sit behind ⋯.
+  const phone = usePhone();
+  const [more, setMore] = useState<string>();
+  const household = useHouseholdNames();
+  const legacies = useLegacies();
   const renameInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -120,9 +145,19 @@ export function ManageScenarios({ onClose }: { onClose(): void }) {
   };
   const toDelete = scenarios.find((s) => s.id === deleting);
   const last = scenarios.length === 1;
+  const load = (id: string) => {
+    openScenario(id);
+    onClose();
+  };
+  /** Copies a scenario as "Scenario <n>"; the copy's row starts renaming. */
+  const clone = (from: string) => {
+    const id = newScenario(from, { open: false });
+    const name = store.getState().scenarios.find((x) => x.id === id)?.name;
+    if (id && name) setRenaming({ id, name });
+  };
 
   return (
-    <Dialog title="Manage Scenarios" onClose={onClose}>
+    <Dialog title={phone && !toDelete ? 'Scenarios' : 'Manage Scenarios'} onClose={onClose}>
       {toDelete ? (
         <>
           <p>
@@ -150,9 +185,18 @@ export function ManageScenarios({ onClose }: { onClose(): void }) {
         </>
       ) : (
         <>
+          {phone && (
+            <p className="note">
+              {household ? `For ${household}. ` : ''}
+              {last ? '' : 'Tap one to open it.'}
+            </p>
+          )}
           <ul className="scenario-rows">
             {scenarios.map((s) => (
-              <li key={s.id} className="scenario-row">
+              <li
+                key={s.id}
+                className={phone && s.id === openId ? 'scenario-row scenario-open' : 'scenario-row'}
+              >
                 {renaming?.id === s.id ? (
                   <form
                     className="scenario-rename"
@@ -186,61 +230,95 @@ export function ManageScenarios({ onClose }: { onClose(): void }) {
                   </form>
                 ) : (
                   <>
-                    <span className="scenario-name">
-                      {s.name}
-                      {s.id === openId && <span className="note"> (open)</span>}
-                    </span>
-                    <span className="scenario-actions">
-                      {s.id !== openId && (
+                    {phone ? (
+                      <>
+                        <button
+                          type="button"
+                          className="scenario-pick"
+                          aria-current={s.id === openId ? 'true' : undefined}
+                          onClick={() => load(s.id)}
+                        >
+                          <span className="scenario-radio" aria-hidden="true" />
+                          <span>
+                            <span className="scenario-name">{s.name}</span>{' '}
+                            <small>
+                              {[
+                                s.id === openId ? 'Open now' : '',
+                                legacies[s.id] === undefined
+                                  ? ''
+                                  : `Legacy ${moneyCompact(legacies[s.id]!)}`,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </small>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="scenario-more"
+                          aria-label={`More for ${s.name}`}
+                          aria-expanded={more === s.id}
+                          onClick={() => setMore(more === s.id ? undefined : s.id)}
+                        >
+                          ⋯
+                        </button>
+                      </>
+                    ) : (
+                      <span className="scenario-name">
+                        {s.name}
+                        {s.id === openId && <span className="note"> (open)</span>}
+                      </span>
+                    )}
+                    {(!phone || more === s.id) && (
+                      <span className="scenario-actions">
+                        {!phone && s.id !== openId && (
+                          <button
+                            type="button"
+                            className="link"
+                            aria-label={`Load ${s.name}`}
+                            onClick={() => load(s.id)}
+                          >
+                            Load
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="link"
-                          aria-label={`Load ${s.name}`}
-                          onClick={() => {
-                            openScenario(s.id);
-                            onClose();
-                          }}
+                          aria-label={`Rename ${s.name}`}
+                          onClick={() => setRenaming({ id: s.id, name: s.name })}
                         >
-                          Load
+                          Rename
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="link"
-                        aria-label={`Rename ${s.name}`}
-                        onClick={() => setRenaming({ id: s.id, name: s.name })}
-                      >
-                        Rename
-                      </button>
-                      {scenarios.length < MAX_SCENARIOS && (
+                        {scenarios.length < MAX_SCENARIOS && (
+                          <button
+                            type="button"
+                            className="link"
+                            aria-label={`Clone ${s.name}`}
+                            onClick={() => clone(s.id)}
+                          >
+                            Clone
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="link"
-                          aria-label={`Clone ${s.name}`}
-                          onClick={() => {
-                            const id = newScenario(s.id, { open: false });
-                            // The copy is "Scenario <n>"; its row starts renaming.
-                            const name = store.getState().scenarios.find((x) => x.id === id)?.name;
-                            if (id && name) setRenaming({ id, name });
-                          }}
+                          aria-label={`Delete ${s.name}`}
+                          onClick={() => setDeleting(s.id)}
                         >
-                          Clone
+                          Delete
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="link"
-                        aria-label={`Delete ${s.name}`}
-                        onClick={() => setDeleting(s.id)}
-                      >
-                        Delete
-                      </button>
-                    </span>
+                      </span>
+                    )}
                   </>
                 )}
               </li>
             ))}
           </ul>
+          {phone && scenarios.length < MAX_SCENARIOS && !renaming && (
+            <button type="button" className="btn scenario-copy" onClick={() => clone(openId)}>
+              + Copy the open one as a new scenario
+            </button>
+          )}
           {scenarios.length >= MAX_SCENARIOS && (
             <p className="note">A plan holds up to {MAX_SCENARIOS} scenarios.</p>
           )}

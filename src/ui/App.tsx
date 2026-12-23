@@ -12,6 +12,9 @@ import { ConfigNotice } from './results/ConfigNotice';
 import { ResultsBar } from './results/ResultsBar';
 import { AppSidebar } from './AppSidebar';
 import { LinkIcon } from './inputs/LinkIcon';
+import { followVisibleArea } from './keyboard';
+import { useHouseholdNames } from './common';
+import { usePhone } from './phone';
 import { About } from './landing/About';
 import { Landing } from './landing/Landing';
 import { NewPlanSteps } from './landing/NewPlanSteps';
@@ -238,17 +241,6 @@ function View() {
   }
 }
 
-/** "Alex and Sam", or "Alex" for one person, once a name of their own is entered; else null. */
-function useHouseholdNames(): string | null {
-  const names = usePlan((s) => s.inputs.spouses.map((x) => x.name?.trim() ?? '').join('|'));
-  const [a, b] = names.split('|');
-  const own = (n: string | undefined, i: number) => Boolean(n) && n !== `Spouse ${i + 1}`;
-  // One person (Stage S): their name alone.
-  if (b === undefined) return own(a, 0) ? a! : null;
-  if (!own(a, 0) && !own(b, 1)) return null;
-  return [a || 'Spouse 1', b || 'Spouse 2'].join(' and ');
-}
-
 function HouseholdNames() {
   const names = useHouseholdNames();
   return names ? <span className="household-names">{names}</span> : null;
@@ -291,6 +283,42 @@ function ScenarioControl({ withDot }: { withDot: boolean }) {
       </button>
       {open && (name ? <ManageScenarios onClose={close} /> : <CreateScenario onClose={close} />)}
     </span>
+  );
+}
+
+/**
+ * A phone's scenario bar, under the header (PH10): the open scenario's whole
+ * name, and the scenario list behind it. With no scenario yet, it asks for a name.
+ */
+function ScenarioBar() {
+  const name = usePlan((s) => s.scenarios.find((e) => e.id === s.openScenarioId)?.name ?? '');
+  const many = usePlan((s) => s.scenarios.length >= 2);
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => button.current?.focus());
+  };
+  return (
+    <>
+      <button ref={button} type="button" className="scenario-bar" onClick={() => setOpen(true)}>
+        {name ? (
+          <>
+            <span className="scenario-bar-text">
+              <small>Scenario</small> <span className="scenario-name-head">{name}</span>
+            </span>{' '}
+            <span className="scenario-bar-go">
+              {many ? 'Switch' : 'Manage'} <span aria-hidden="true">▾</span>
+            </span>
+          </>
+        ) : (
+          <span className="scenario-bar-go">
+            <span aria-hidden="true">+ </span>Name this scenario
+          </span>
+        )}
+      </button>
+      {open && (name ? <ManageScenarios onClose={close} /> : <CreateScenario onClose={close} />)}
+    </>
   );
 }
 
@@ -351,6 +379,9 @@ export function App() {
   // 'landing' until the user starts; 'new' while New's steps show (UX4).
   const [mode, setMode] = useState<'landing' | 'new' | 'started'>('landing');
   const [about, setAbout] = useState(false);
+  const phone = usePhone();
+  const many = usePlan((s) => s.scenarios.length >= 2);
+  useEffect(() => followVisibleArea(), []);
   const welcome = empty && mode !== 'started' && view !== 'settings';
   const setStarted = (on: boolean) => setMode(on ? 'started' : 'landing');
 
@@ -383,11 +414,25 @@ export function App() {
       {sidebar && <AppSidebar tabs={TABS} />}
       <div className="app-body">
         <header className="app-header">
-          <span className="app-name display">Retirement planner</span>
+          {phone ? (
+            // Who the plan is for takes the app name's place (PH10).
+            <>
+              <span className="sidebar-logo" aria-hidden="true">
+                R
+              </span>
+              {view !== 'settings' && (
+                <span className={householdNames ? 'phone-title' : 'phone-title display'}>
+                  {(!welcome && householdNames) || 'Retirement planner'}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="app-name display">Retirement planner</span>
+          )}
           {view === 'settings' ? (
             <>
               <span className="header-crumb">Settings</span>
-              <ScenarioControl withDot />
+              {!phone && <ScenarioControl withDot />}
               <span className="spacer" />
               <button
                 type="button"
@@ -401,8 +446,8 @@ export function App() {
             </>
           ) : (
             <>
-              <HouseholdNames />
-              {!welcome && <ScenarioControl withDot={householdNames !== null} />}
+              {!phone && <HouseholdNames />}
+              {!welcome && !phone && <ScenarioControl withDot={householdNames !== null} />}
               {/* The landing page has its own buttons (UX4). */}
               {!welcome && (
                 <PlanMenu>
@@ -434,9 +479,16 @@ export function App() {
             </>
           )}
         </header>
+        {phone && !welcome && <ScenarioBar />}
         <SaveNotices />
         <ConfigNotice />
         <main>
+          {/* On a phone the shared fields' key sits with the fields it explains (PH10). */}
+          {phone && many && !welcome && (
+            <p className="shared-key">
+              <LinkIcon /> Purple boxes are the same in every scenario
+            </p>
+          )}
           {!welcome ? (
             <View />
           ) : mode === 'new' ? (
