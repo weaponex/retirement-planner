@@ -203,7 +203,8 @@ describe('folds and strategies (PH6, PH7)', () => {
     expect(screen.queryByRole('region', { name: 'Spouse 2' })!.textContent).toMatch(/Name/);
     nav('Savings');
     fireEvent.click(screen.getByRole('button', { name: /^Accounts/ }));
-    expect(screen.getByRole('table')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: "Edit Alex's RRSP" }));
+    expect(document.querySelector('.full-editor')).toBeNull();
   });
 
   it('shows who the plan is for and the whole scenario name, and lists the scenarios (PH10)', () => {

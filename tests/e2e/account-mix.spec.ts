@@ -12,6 +12,6 @@ test("an account's own mix changes the plan", async ({ page }) => {
   await page.getByRole('button', { name: "Edit Alex's RRSP" }).click();
   await page.getByText('Conservative', { exact: true }).click();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('tr[data-account="rrsp-0-1"]')).toContainText('Conservative');
+  await expect(page.locator('[data-account="rrsp-0-1"]')).toContainText('Conservative');
   await waitForResults(page);
 });

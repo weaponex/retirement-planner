@@ -473,8 +473,9 @@ main:has(.field.shared) > .shared-key {
   color: var(--link);
   font-size: var(--size-body);
 }
+/* Its content starts under the title's first letter: past the arrow (12px) and its gap (UX24). */
 .section-body {
-  padding: 16px 20px 20px;
+  padding: 16px 20px 20px 46px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -751,15 +752,6 @@ fieldset:disabled .choice-card {
 }
 
 /* Assets (Stage A): the editor's labelled groups */
-.assets-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-}
-.assets-summary b {
-  color: var(--ink);
-  font-weight: 600;
-}
 .fields-3 {
   display: grid;
   gap: 16px;
@@ -774,27 +766,9 @@ fieldset:disabled .choice-card {
   flex-wrap: wrap;
   gap: 16px 32px;
 }
-.row-actions {
-  white-space: nowrap;
-  text-align: right;
-}
-.row-actions .link + .link {
-  margin-left: 12px;
-}
 @media (max-width: 760px) {
   .wide-only {
     display: none;
-  }
-  .asset-table th,
-  .asset-table td {
-    padding: 8px 4px;
-  }
-  .row-actions .link {
-    display: block;
-    margin: 4px 0;
-  }
-  .row-actions .link + .link {
-    margin-left: 0;
   }
   .fields-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2537,6 +2511,12 @@ input.switch:checked::after {
 .mix-row.two {
   grid-template-columns: 220px 1fr;
 }
+@media (max-width: 760px) {
+  .mix-row.two {
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 12px;
+  }
+}
 .group-amount {
   background: var(--quiet);
   border-radius: 8px;
@@ -3371,11 +3351,6 @@ input.switch:checked::after {
   display: flex;
   flex-direction: column;
 }
-.phone-list-group {
-  font-size: var(--size-body);
-  font-weight: 600;
-  margin: 12px 0 2px;
-}
 .phone-row {
   display: flex;
   align-items: center;
@@ -3468,17 +3443,6 @@ input.switch:checked::after {
   width: 100%;
   color: var(--bad-ink);
   margin-top: 8px;
-}
-.phone-row .with-unit {
-  width: auto;
-}
-.phone-row .with-unit input {
-  width: 104px !important;
-}
-.phone-row .mix-bar {
-  max-width: 90px;
-  display: flex;
-  margin: 3px 0;
 }
 .phone-row-button {
   width: 100%;
@@ -4217,6 +4181,110 @@ input.switch:checked::after {
 }
 .fp-card:hover {
   border-color: var(--primary);
+}
+/* The smallest phones have no room for the indent (UX24). */
+@media (max-width: 360px) {
+  .section-body {
+    padding-left: 20px;
+  }
+  .mix-row.two {
+    grid-template-columns: minmax(0, 1fr) 112px;
+  }
+  .mix-row.two .with-unit {
+    max-width: 104px;
+  }
+}
+/* An ⓘ on its own line starts on the content's edge. */
+.section-body > .info-inline {
+  margin-left: -4px;
+}
+.entry-add .mix-group {
+  margin-bottom: 8px;
+}
+/* An entry in a section's list: an account, a pension or a property (UX25). */
+.entries {
+  container-type: inline-size;
+}
+.entries ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid var(--input-line);
+  border-radius: 12px;
+  background: var(--quiet);
+}
+.entry.with-extra {
+  grid-template-columns: auto minmax(0, 1fr) 210px auto auto;
+}
+.entry-main {
+  min-width: 0;
+}
+.entry-name {
+  font-size: var(--size-title);
+  font-weight: 600;
+}
+.entry-detail {
+  color: var(--ink-2);
+}
+.entry-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.entry-value {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.entry-value .with-unit {
+  width: auto;
+  font-weight: 400;
+}
+.entry-links {
+  display: flex;
+  gap: 12px;
+}
+/* Narrow: everything after the name goes under it, the links on the right. */
+@container (max-width: 720px) {
+  .entry,
+  .entry.with-extra {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 12px;
+  }
+  .entry .fp-icon {
+    align-self: start;
+  }
+  .entry-main,
+  .entry-extra {
+    grid-column: 2 / -1;
+  }
+  .entry-value {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@container (max-width: 400px) {
+  .entry-value .with-unit input {
+    width: 102px !important;
+  }
+}
+/* The smallest phones: the links under the amount. */
+@container (max-width: 285px) {
+  .entry-links {
+    grid-column: 2 / -1;
+  }
 }
 /* Life insurance on Spending (EV21). */
 .policy {

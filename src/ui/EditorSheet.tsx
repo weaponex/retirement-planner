@@ -32,6 +32,8 @@ export interface SheetProps {
   /** What is entered so far, in a few words. */
   subtitle?: string | undefined;
   tone: Tone;
+  /** In place of the tone's own icon, in the same colours: the entry card's. */
+  icon?: ReactNode;
   onClose(): void;
   onRemove?: (() => void) | undefined;
   removeLabel?: string | undefined;
@@ -42,6 +44,7 @@ export function Sheet({
   title,
   subtitle,
   tone,
+  icon,
   onClose,
   onRemove,
   removeLabel,
@@ -63,7 +66,13 @@ export function Sheet({
       <div className="fp-scrim" onClick={onClose} aria-hidden="true" />
       <aside className="fp-sheet" role="dialog" aria-modal="true" aria-labelledby="fp-sheet-title">
         <div className="fp-sheet-head">
-          <ToneIcon tone={tone} />
+          {icon ? (
+            <span className={`fp-icon fp-${tone}`} aria-hidden="true">
+              {icon}
+            </span>
+          ) : (
+            <ToneIcon tone={tone} />
+          )}
           <div>
             <h2 id="fp-sheet-title" ref={heading} tabIndex={-1}>
               {title}

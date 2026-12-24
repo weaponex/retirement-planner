@@ -285,7 +285,10 @@ describe('Savings', () => {
     const { store } = renderApp(completePlan());
     nav('Savings');
     open('Workplace pensions');
+    expect(screen.getByText(/^Add a pension/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add pension' }));
+    expect(screen.getByText(/^Add another pension/)).toBeTruthy();
+    expect(document.querySelectorAll('.entry')).toHaveLength(1);
     expect(screen.queryByLabelText('Yearly increase')).toBeNull();
     fireEvent.change(screen.getByLabelText('Indexing'), { target: { value: 'fixed' } });
     expect(screen.getByLabelText('Yearly increase')).toBeTruthy();
@@ -337,6 +340,9 @@ describe('Savings', () => {
     nav('Savings');
     expect(screen.queryByRole('button', { name: /^Which account holds what/ })).toBeNull();
     open('As you get older');
+    const about = screen.getByRole('button', { name: /^About these choices/ });
+    const last = screen.getByText('Safer around retirement', { exact: true });
+    expect(last.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByText('Get safer gradually', { exact: true }));
     expect(store.getState().inputs.investing.shapeId).toBe('gradual_shift');
   });
@@ -904,17 +910,65 @@ describe('the second stage 5 review screens', () => {
     expect(store.getState().inputs.investing.mixFromAccount).toBeUndefined();
   });
 
-  it('puts Add account under the table and the custom fee beside the choices', () => {
+  it('puts Add account under the accounts and the custom fee beside the choices', () => {
     renderApp(completePlan());
     nav('Savings');
     open('Accounts');
-    const table = screen.getAllByRole('table')[0]!;
+    const last = [...document.querySelectorAll('.entry')].at(-1)!;
     const add = screen.getByRole('button', { name: 'Add account' });
-    expect(table.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(last.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     open('Returns and fees');
     fireEvent.click(screen.getByLabelText('Custom'));
+    expect(
+      within(screen.getByRole('group', { name: 'Yearly fees' })).getAllByText(/^Custom/),
+    ).toHaveLength(1);
     const fee = screen.getByLabelText('Yearly fee');
     expect(fee.closest('.inline-fee')?.parentElement?.className).toBe('row');
+  });
+
+  it('puts changed returns back to their defaults, one or all, and leaves the fees alone', () => {
+    const { store } = renderApp(completePlan());
+    nav('Savings');
+    open('Returns and fees');
+    fireEvent.click(screen.getByLabelText('Custom'));
+    const all = screen.getByRole('button', { name: 'Reset all returns to defaults' });
+    expect(all).toHaveProperty('disabled', true);
+    const boxes = screen.getAllByLabelText(/ expected return, percent$/) as HTMLInputElement[];
+    const before = boxes.map((b) => b.value);
+    const type = (b: HTMLInputElement, value: string) => {
+      fireEvent.focus(b);
+      fireEvent.change(b, { target: { value } });
+      fireEvent.blur(b);
+    };
+    boxes.slice(0, 3).forEach((b) => type(b, '9'));
+    expect(all).toHaveProperty('disabled', false);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /^Reset .* to its default return$/ })[0]!,
+    );
+    expect(boxes.map((b) => b.value)).toEqual([before[0], '9', '9', ...before.slice(3)]);
+    fireEvent.click(all);
+    expect(boxes.map((b) => b.value)).toEqual(before);
+    expect(store.getState().inputs.investing.returnOverride).toBeUndefined();
+    expect(store.getState().inputs.investing.feeLevel).toBe('custom');
+    expect(all).toHaveProperty('disabled', true);
+  });
+
+  it('shows accounts, pensions and assets as the same card, each person’s accounts together', () => {
+    const { store } = renderApp(completePlan());
+    act(() => store.getState().addAccount('tfsa', 0));
+    act(() => void store.getState().addDbPension(1));
+    act(() => void store.getState().addOwnedAsset('cottage'));
+    nav('Savings');
+    open('Accounts');
+    const names = () => [...document.querySelectorAll('.entry-name')].map((e) => e.textContent!);
+    const owners = names().map((n) => n.split(':')[0]);
+    expect(owners).toEqual([...owners].sort());
+    open('Workplace pensions');
+    expect(names()).toContain('Sam: defined benefit pension');
+    nav('Assets');
+    expect(names()).toHaveLength(store.getState().inputs.ownedAssets!.length);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remove / })[0]!);
+    expect(names()).toHaveLength(store.getState().inputs.ownedAssets!.length);
   });
 
   it('says the expected return needs a balance while every balance is $0', () => {

@@ -2,6 +2,7 @@
 // AR-S1 to AR-S6): accounts with their balances and each account's own mix,
 // workplace pensions (DB and DC), each opening its form in the editor panel (IF2), returns and fees, and the growth-to-safety
 // shape, each a section with a summary beside its title.
+import { Landmark, PiggyBank } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CHOICE_NAMES } from '../results/differenceFormat';
 import { ASSET_CLASSES, type AssetClass } from '../../engine/config/keys';
@@ -23,7 +24,7 @@ import { SegmentedChoice } from '../inputs/SegmentedChoice';
 import { useSelectOnTab } from '../inputs/useSelectOnTab';
 import { ChoiceRow, FormSection, Nested, SelectRow, SwitchRow, WhoRow } from '../inputs/FormRows';
 import { EditorPanel } from '../EditorSheet';
-import { usePhone } from '../phone';
+import { EntryCard, EntryList } from '../EntryCard';
 import { expectedReturn, householdMix } from '../portfolio';
 
 export const CLASS_NAMES: Record<AssetClass, string> = {
@@ -217,9 +218,8 @@ function TfsaRoomAlert({ a }: { a: Account }) {
 }
 
 /**
- * The accounts as rows on a phone (PH4), grouped under each owner: the type,
- * its mix and details, the balance typed in the row, and an arrow that opens
- * the editor full screen.
+ * The accounts, each person's together: type, details, mix, the balance typed
+ * in the card, Edit and Remove (UX25).
  */
 function AccountList({
   accounts,
@@ -227,57 +227,48 @@ function AccountList({
   single,
   sharedFrom,
   onOpen,
+  onRemove,
 }: {
   accounts: Account[];
   names: string[];
   single: boolean;
   sharedFrom: string | undefined;
   onOpen(id: string): void;
+  onRemove(id: string): void;
 }) {
-  const owners = single ? [0] : [0, 1];
+  const inOrder = [...accounts].sort((a, b) => a.owner - b.owner);
   return (
-    <div className="phone-list">
-      {owners.map((o) => {
-        const mine = accounts.filter((a) => a.owner === o);
-        if (mine.length === 0) return null;
+    <EntryList>
+      {inOrder.map((a) => {
+        const name = `${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`;
+        const saving = a.annualContributionToday ?? 0;
         return (
-          <div key={o}>
-            {!single && <p className="phone-list-group">{names[o]}</p>}
-            {mine.map((a) => {
-              const name = `${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`;
-              return (
-                <div
-                  key={a.id}
-                  className="phone-row"
-                  data-account={a.id}
-                  data-path={`accounts.${a.id}`}
-                >
-                  <div className="phone-row-main">
-                    <div className="phone-row-name">{TYPE_NAMES[a.type]}</div>
-                    <MixBar mix={(a.mix ?? {}) as Mix} small />
-                    <div className="phone-row-sub">
-                      {MIX_NAMES[a.mixId ?? 'balanced']}
-                      {sharedFrom === a.id && ' · used for every account'} · {details(a)}
-                      {(a.annualContributionToday ?? 0) > 0 &&
-                        ` · saving ${money(a.annualContributionToday ?? 0)} a year`}
-                    </div>
-                  </div>
-                  <BalanceCell a={a} label={`${name} balance`} />
-                  <button
-                    type="button"
-                    className="phone-row-open"
-                    aria-label={`Edit ${name}`}
-                    onClick={() => onOpen(a.id)}
-                  >
-                    ›
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <EntryCard
+            key={a.id}
+            icon={<PiggyBank />}
+            name={single ? TYPE_NAMES[a.type] : `${names[a.owner]}: ${TYPE_NAMES[a.type]}`}
+            fullName={name}
+            detail={[details(a), saving > 0 && `saving ${money(saving)} a year`]
+              .filter(Boolean)
+              .join(' · ')}
+            extra={
+              <>
+                <MixBar mix={(a.mix ?? {}) as Mix} small />
+                <span>
+                  {MIX_NAMES[a.mixId ?? 'balanced']}
+                  {sharedFrom === a.id && ' · used for every account'}
+                </span>
+              </>
+            }
+            value={<BalanceCell a={a} label={`${name} balance`} />}
+            path={`accounts.${a.id}`}
+            account={a.id}
+            onOpen={() => onOpen(a.id)}
+            onRemove={() => onRemove(a.id)}
+          />
         );
       })}
-    </div>
+    </EntryList>
   );
 }
 
@@ -401,7 +392,6 @@ function AccountsSection() {
   const sharedFrom = usePlan((s) => s.inputs.investing.mixFromAccount);
   const [editing, setEditing] = useState<string | undefined>();
   const [adding, setAdding] = useState(false);
-  const phone = usePhone();
   const editingAccount = accounts.find((a) => a.id === editing);
   // A link to one of an account's fields opens its form.
   const linked = usePlan((s) => fieldOwner(s.focus, 'accounts'));
@@ -436,13 +426,14 @@ function AccountsSection() {
       <p className="note">
         Balances in today’s dollars. A workplace DC pension goes under Workplace pensions.
       </p>
-      {accounts.length > 0 && phone && (
+      {accounts.length > 0 && (
         <AccountList
           accounts={accounts}
           names={names}
           single={single}
           sharedFrom={sharedFrom}
           onOpen={setEditing}
+          onRemove={removeAccount}
         />
       )}
       {editingAccount && (
@@ -459,7 +450,8 @@ function AccountsSection() {
           ]
             .filter(Boolean)
             .join(' · ')}
-          tone="in"
+          tone="p"
+          icon={<PiggyBank />}
           backLabel="Savings"
           onClose={() => setEditing(undefined)}
           removeLabel="Remove this account"
@@ -470,71 +462,6 @@ function AccountsSection() {
         >
           <AccountEditor a={editingAccount} />
         </EditorPanel>
-      )}
-      {accounts.length > 0 && !phone && (
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Type</th>
-              {!single && <th scope="col">Owner</th>}
-              <th scope="col" className="num">
-                Balance
-              </th>
-              <th scope="col">Mix</th>
-              <th scope="col">Details</th>
-              <th scope="col">
-                <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
-                  Edit or remove
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.map((a) => (
-              <tr key={a.id} data-account={a.id} data-path={`accounts.${a.id}`}>
-                <td>{TYPE_NAMES[a.type]}</td>
-                {!single && <td>{names[a.owner]}</td>}
-                <td className="num">
-                  <BalanceCell
-                    a={a}
-                    label={`${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]} balance`}
-                  />
-                </td>
-                <td>
-                  <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                    <MixBar mix={(a.mix ?? {}) as Mix} small />
-                    {MIX_NAMES[a.mixId ?? 'balanced']}
-                    {sharedFrom === a.id && ' · used for every account'}
-                  </span>
-                </td>
-                <td>
-                  {details(a)}
-                  {(a.annualContributionToday ?? 0) > 0 &&
-                    ` · saving ${money(a.annualContributionToday ?? 0)} a year`}
-                </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button
-                    type="button"
-                    className="link"
-                    aria-label={`Edit ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
-                    onClick={() => setEditing(a.id)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="link"
-                    style={{ marginLeft: 12 }}
-                    aria-label={`Remove ${possessive(names[a.owner]!)} ${TYPE_NAMES[a.type]}`}
-                    onClick={() => removeAccount(a.id)}
-                  >
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       )}
       <div>
         <button type="button" className="btn" onClick={() => setAdding(!adding)}>
@@ -663,39 +590,7 @@ function DbFields({ d }: { d: Db }) {
   );
 }
 
-/** One pension in the list; its form opens in the editor panel. */
-function PensionRow({
-  name,
-  detail,
-  path,
-  account,
-  onOpen,
-  onRemove,
-}: {
-  name: string;
-  detail: string;
-  path: string;
-  account?: string | undefined;
-  onOpen(): void;
-  onRemove(): void;
-}) {
-  return (
-    <div className="phone-row" data-path={path} data-account={account}>
-      <div className="phone-row-main">
-        <div className="phone-row-name">{name}</div>
-        <div className="phone-row-sub">{detail}</div>
-      </div>
-      <button type="button" className="link" aria-label={`Edit ${name}`} onClick={onOpen}>
-        Edit
-      </button>
-      <button type="button" className="link" aria-label={`Remove ${name}`} onClick={onRemove}>
-        Remove
-      </button>
-    </div>
-  );
-}
-
-function AddPension({ onAdd }: { onAdd(id: string): void }) {
+function AddPension({ another, onAdd }: { another: boolean; onAdd(id: string): void }) {
   const addDbPension = usePlan((s) => s.addDbPension);
   const addDcPension = usePlan((s) => s.addDcPension);
   const names = [useSpouseName(0), useSpouseName(1)];
@@ -703,38 +598,47 @@ function AddPension({ onAdd }: { onAdd(id: string): void }) {
   const [kind, setKind] = useState<'db' | 'dc'>('db');
   const [owner, setOwner] = useState<Owner>(0);
   return (
-    <div className="row" style={{ alignItems: 'flex-end' }}>
-      <div className="field" style={{ width: 200 }}>
-        <label htmlFor="new-pension-kind">Pension type</label>
-        <select
-          id="new-pension-kind"
-          value={kind}
-          onChange={(e) => setKind(e.target.value as 'db' | 'dc')}
-        >
-          <option value="db">Defined benefit</option>
-          <option value="dc">Defined contribution</option>
-        </select>
-      </div>
-      {!single && (
-        <div className="field" style={{ width: 180 }}>
-          <label htmlFor="new-pension-owner">Owner</label>
+    <div className="entry-add">
+      <p className="mix-group">
+        {another ? 'Add another pension' : 'Add a pension'}{' '}
+        <InfoNote about="workplace pensions">
+          A defined benefit pension pays a set amount for life; a defined contribution pension is an
+          invested balance.
+        </InfoNote>
+      </p>
+      <div className="row" style={{ alignItems: 'flex-end' }}>
+        <div className="field" style={{ width: 200 }}>
+          <label htmlFor="new-pension-kind">Pension type</label>
           <select
-            id="new-pension-owner"
-            value={owner}
-            onChange={(e) => setOwner(Number(e.target.value) as Owner)}
+            id="new-pension-kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as 'db' | 'dc')}
           >
-            <option value={0}>{names[0]}</option>
-            <option value={1}>{names[1]}</option>
+            <option value="db">Defined benefit</option>
+            <option value="dc">Defined contribution</option>
           </select>
         </div>
-      )}
-      <button
-        type="button"
-        className="btn"
-        onClick={() => onAdd(kind === 'db' ? addDbPension(owner) : addDcPension(owner))}
-      >
-        Add pension
-      </button>
+        {!single && (
+          <div className="field" style={{ width: 180 }}>
+            <label htmlFor="new-pension-owner">Owner</label>
+            <select
+              id="new-pension-owner"
+              value={owner}
+              onChange={(e) => setOwner(Number(e.target.value) as Owner)}
+            >
+              <option value={0}>{names[0]}</option>
+              <option value={1}>{names[1]}</option>
+            </select>
+          </div>
+        )}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => onAdd(kind === 'db' ? addDbPension(owner) : addDcPension(owner))}
+        >
+          Add pension
+        </button>
+      </div>
     </div>
   );
 }
@@ -758,11 +662,17 @@ function PensionsSection() {
   const db = dbs.find((d) => d.id === editing);
   const dcName = (a: Account) => `${names[a.owner]}: defined contribution pension`;
   const dbName = (d: Db) => `${names[d.owner]}: defined benefit pension`;
-  const dcDetail = (a: Account) =>
+  const dcSaving = (a: Account) =>
+    `${money((a.annualContributionToday ?? 0) + (a.employerContributionToday ?? 0))} a year going in`;
+  const dcDetail = (a: Account) => `${money(a.balanceToday ?? 0)} · ${dcSaving(a)}`;
+  const dbTerms = (d: Db) =>
     [
-      money(a.balanceToday ?? 0),
-      `${money((a.annualContributionToday ?? 0) + (a.employerContributionToday ?? 0))} a year going in`,
-    ].join(' · ');
+      `From ${d.startAge ?? '?'}`,
+      d.bridgeAnnualToday && `bridge ${money(d.bridgeAnnualToday)} to ${d.bridgeEndAge ?? '?'}`,
+      !single && `${d.survivorPct ?? 0}% to survivor`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   const dbDetail = (d: Db) =>
     [
       `${money(d.lifetimeAnnualToday ?? 0)} a year from ${d.startAge ?? '?'}`,
@@ -797,15 +707,16 @@ function PensionsSection() {
       title="Workplace pensions"
       summary={summary}
       focusPaths={[...dcs.map((a) => `accounts.${a.id}`), ...dbs.map((d) => `dbPensions.${d.id}`)]}
-      info="A defined benefit pension pays a set amount for life; a defined contribution pension is an invested balance."
     >
       {(dcs.length > 0 || dbs.length > 0) && (
-        <div className="phone-list">
+        <EntryList>
           {dcs.map((a) => (
-            <PensionRow
+            <EntryCard
+              icon={<Landmark />}
               key={a.id}
               name={dcName(a)}
-              detail={dcDetail(a)}
+              detail={dcSaving(a)}
+              value={money(a.balanceToday ?? 0)}
               path={`accounts.${a.id}`}
               account={a.id}
               onOpen={() => setEditing(a.id)}
@@ -813,23 +724,26 @@ function PensionsSection() {
             />
           ))}
           {dbs.map((d) => (
-            <PensionRow
+            <EntryCard
+              icon={<Landmark />}
               key={d.id}
               name={dbName(d)}
-              detail={dbDetail(d)}
+              detail={dbTerms(d)}
+              value={`${money(d.lifetimeAnnualToday ?? 0)} a year`}
               path={`dbPensions.${d.id}`}
               onOpen={() => setEditing(d.id)}
               onRemove={() => removeDbPension(d.id!)}
             />
           ))}
-        </div>
+        </EntryList>
       )}
-      <AddPension onAdd={setEditing} />
+      <AddPension another={dcs.length > 0 || dbs.length > 0} onAdd={setEditing} />
       {(dc || db) && (
         <EditorPanel
           title={dc ? dcName(dc) : dbName(db!)}
           subtitle={dc ? dcDetail(dc) : dbDetail(db!)}
-          tone="in"
+          tone="p"
+          icon={<Landmark />}
           backLabel="Savings"
           onClose={() => setEditing(undefined)}
           removeLabel="Remove this pension"
@@ -890,7 +804,17 @@ function ReturnRow({ c }: { c: AssetClass }) {
           <span className="unit">%</span>
         </span>
         {override !== undefined && override !== null && (
-          <span className="note">Default {percent(dflt, 1)}</span>
+          <span className="note">
+            Default {percent(dflt, 1)}{' '}
+            <button
+              type="button"
+              className="link"
+              aria-label={`Reset ${CLASS_NAMES[c]} to its default return`}
+              onClick={() => clearInput(`investing.returnOverride.${c}`)}
+            >
+              Reset
+            </button>
+          </span>
         )}
       </span>
     </div>
@@ -911,6 +835,8 @@ function ReturnsSection() {
   const investing = usePlan((s) => s.inputs.investing);
   const overrides = usePlan((s) => s.inputs.ruleOverrides);
   const setInput = usePlan((s) => s.setInput);
+  const clearInput = usePlan((s) => s.clearInput);
+  const changed = Object.values(investing.returnOverride ?? {}).some((v) => v != null);
   const levels = planObject<Record<string, number>>(planConfig(overrides), 'planning.fee_levels');
   const mix = useHouseholdMix();
   const r = expectedReturn({ ...investing, mix: mix ?? investing.mix }, overrides);
@@ -942,6 +868,15 @@ function ReturnsSection() {
         {ASSET_CLASSES.map((c) => (
           <ReturnRow key={c} c={c} />
         ))}
+        <button
+          type="button"
+          className="btn"
+          style={{ marginTop: 12 }}
+          disabled={!changed}
+          onClick={() => clearInput('investing.returnOverride')}
+        >
+          Reset all returns to defaults
+        </button>
       </div>
       <div className="tiles">
         <div className="tile">
@@ -975,7 +910,7 @@ function ReturnsSection() {
             legend="Yearly fees"
             hideLegend
             options={[
-              ...(Object.keys(FEE_NAMES) as Exclude<FeeLevel, 'custom'>[]).map((k) => ({
+              ...(Object.keys(levels) as Exclude<FeeLevel, 'custom'>[]).map((k) => ({
                 value: k,
                 label: `${FEE_NAMES[k]} · ${percent(levels[k] ?? 0, 2)}`,
               })),
@@ -1053,7 +988,6 @@ function ShapeSection() {
     <Section
       title="As you get older"
       summary={[<b key="t">{SHAPES[shapeId].title}</b>, SHAPES[shapeId].text]}
-      info="Whether each account’s stock share stays the same or shifts toward bonds over time. Dashed line on the chart: your first retirement. Each class earns the same return every year, so a safer path shows its lower return but not its protection in a bad market."
     >
       <fieldset className="choice-cards" disabled={!rebalance}>
         <legend style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
@@ -1084,6 +1018,11 @@ function ShapeSection() {
           With rebalancing off, nothing moves money between classes, so a shape has no effect.
         </p>
       )}
+      <InfoNote about="these choices" text="About these choices">
+        Whether each account’s stock share stays the same or shifts toward bonds over time. Dashed
+        line on the chart: your first retirement. Each class earns the same return every year, so a
+        safer path shows its lower return but not its protection in a bad market.
+      </InfoNote>
     </Section>
   );
 }

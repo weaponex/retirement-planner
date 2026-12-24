@@ -1,15 +1,18 @@
 // Assets (design: Screens, Assets tab and the changes to other tabs; Stage A):
-// one open card, laid out like Savings' Accounts: a table of owned assets, each
-// opening its form in the editor panel (IF2), and a button per kind to add one. Since Stage EV (EV2) it shows only
+// one section, open at the start and laid out like Savings' sections (UX25): a
+// card per owned asset, each opening its form in the editor panel (IF2), and a
+// button per kind to add one. Since Stage EV (EV2) it shows only
 // properties owned now; purchases, inheritances, sales and downsizes are on
 // Future plans, which shares the form (`PropertyEditor`).
+import { House, KeyRound, TreePine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MAX_OWNED_ASSETS } from '../../engine/constants';
 import { ADDABLE_ASSET_KINDS } from '../../state/defaults';
 import { money } from '../../state/format';
 import { usePlan } from '../../state/react';
+import { Section } from '../common';
 import { EditorPanel } from '../EditorSheet';
-import { usePhone } from '../phone';
+import { EntryCard, EntryList } from '../EntryCard';
 import {
   AssetEditor,
   assetOwed,
@@ -69,73 +72,38 @@ function whatHappens(a: Asset): string {
   return parts.join(' · ');
 }
 
-/** An asset as a row on a phone (PH4): name, kind, owner and loan, what happens, value. */
-function AssetPhoneRow({ a, onOpen }: { a: Asset; onOpen(): void }) {
-  const { name, owner, value, mortgage } = useAssetFacts(a);
-  const single = usePlan((s) => s.inputs.spouses.length === 1);
-  return (
-    <div className="phone-row" data-path={`ownedAssets.${a.id}`}>
-      <div className="phone-row-main">
-        <div className="phone-row-name">{name}</div>
-        <div className="phone-row-sub">
-          {[
-            KIND_LABELS[a.kind],
-            single ? undefined : owner,
-            mortgage ? `owing ${money(mortgage)}` : undefined,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </div>
-        <div className="phone-row-sub">{whatHappens(a)}</div>
-      </div>
-      <span className="phone-row-value">
-        {value === null || value === undefined ? '—' : money(value)}
-      </span>
-      <button type="button" className="phone-row-open" aria-label={`Edit ${name}`} onClick={onOpen}>
-        ›
-      </button>
-    </div>
-  );
+function AssetIcon({ kind }: { kind: Asset['kind'] }) {
+  if (kind === 'rental') return <KeyRound />;
+  if (kind === 'cottage') return <TreePine />;
+  return <House />;
 }
 
-function useAssetFacts(a: Asset) {
-  const owner = useOwnerName(a);
-  return {
-    name: a.name || KIND_LABELS[a.kind],
-    owner,
-    value: assetValue(a),
-    mortgage: assetOwed(a),
-  };
-}
-
-function AssetRow({ a, onOpen }: { a: Asset; onOpen: () => void }) {
+/** One asset: kind, owner and loan, what happens to it, and its value (UX25). */
+function AssetCard({ a, onOpen }: { a: Asset; onOpen(): void }) {
   const remove = usePlan((s) => s.removeOwnedAsset);
   const single = usePlan((s) => s.inputs.spouses.length === 1);
-  const { name, owner, value, mortgage } = useAssetFacts(a);
+  const owner = useOwnerName(a);
+  const kind = KIND_LABELS[a.kind];
+  const name = a.name || kind;
+  const value = assetValue(a);
+  const owed = assetOwed(a);
   return (
-    <tr data-path={`ownedAssets.${a.id}`}>
-      <td>
-        {name}
-        <div className="note">{KIND_LABELS[a.kind]}</div>
-      </td>
-      {!single && <td className="wide-only">{owner}</td>}
-      <td className="num">{value === null || value === undefined ? '—' : money(value)}</td>
-      <td className="num wide-only">{mortgage ? money(mortgage) : '—'}</td>
-      <td>{whatHappens(a)}</td>
-      <td className="row-actions">
-        <button type="button" className="link" aria-label={`Edit ${name}`} onClick={onOpen}>
-          Edit
-        </button>
-        <button
-          type="button"
-          className="link"
-          aria-label={`Remove ${name}`}
-          onClick={() => remove(a.id)}
-        >
-          Remove
-        </button>
-      </td>
-    </tr>
+    <EntryCard
+      icon={<AssetIcon kind={a.kind} />}
+      name={name}
+      detail={[
+        name !== kind && kind,
+        !single && owner,
+        owed > 0 && `owing ${money(owed)}`,
+        whatHappens(a),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      value={value === null ? '—' : money(value)}
+      path={`ownedAssets.${a.id}`}
+      onOpen={onOpen}
+      onRemove={() => remove(a.id)}
+    />
   );
 }
 
@@ -143,23 +111,23 @@ function AddAsset({ count, onAdded }: { count: number; onAdded: (id: string) => 
   const add = usePlan((s) => s.addOwnedAsset);
   if (count >= MAX_OWNED_ASSETS) return <p className="note">Up to {MAX_OWNED_ASSETS} assets.</p>;
   return (
-    <div className="row" role="group" aria-label="Add asset">
-      <span className="note" style={{ marginRight: 4 }}>
-        Add
-      </span>
-      {ADDABLE_ASSET_KINDS.map((k) => (
-        <button
-          key={k}
-          type="button"
-          className="btn"
-          onClick={() => {
-            const id = add(k);
-            if (id) onAdded(id);
-          }}
-        >
-          {KIND_LABELS[k]}
-        </button>
-      ))}
+    <div className="entry-add">
+      <p className="mix-group">{count > 0 ? 'Add another asset' : 'Add an asset'}</p>
+      <div className="row" role="group" aria-label="Add asset">
+        {ADDABLE_ASSET_KINDS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            className="btn"
+            onClick={() => {
+              const id = add(k);
+              if (id) onAdded(id);
+            }}
+          >
+            {KIND_LABELS[k]}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -171,10 +139,8 @@ export function AssetsTab() {
   const later = all.length - assets.length;
   const setView = usePlan((s) => s.setView);
   const [openId, setOpenId] = useState<string | null>(null);
-  const phone = usePhone();
   const removeAsset = usePlan((s) => s.removeOwnedAsset);
   const openAsset = assets.find((a) => a.id === openId);
-  const single = usePlan((s) => s.inputs.spouses.length === 1);
   // A link to an asset (the Household tab's list, S2) or to one of its fields opens its form.
   const focus = usePlan((s) => s.focus);
   useEffect(() => {
@@ -193,26 +159,21 @@ export function AssetsTab() {
   ].filter(Boolean);
   return (
     <div className="content">
-      <section className="card" aria-labelledby="assets-h">
-        <div>
-          <h2 id="assets-h" className="card-title">
-            Assets
-          </h2>
-          <p className="card-sub assets-summary">
-            {assets.length === 0
-              ? 'No assets yet.'
-              : summary.map((part, i) => <span key={i}>{part}</span>)}
-          </p>
-        </div>
+      <Section
+        title="Assets"
+        defaultOpen
+        focusPaths={['ownedAssets']}
+        summary={assets.length === 0 ? ['No assets yet'] : summary}
+      >
         <p className="note">
           Homes, cottages and rentals, in today’s dollars. A car goes under Spending.
         </p>
-        {assets.length > 0 && phone && (
-          <div className="phone-list">
+        {assets.length > 0 && (
+          <EntryList>
             {assets.map((a) => (
-              <AssetPhoneRow key={a.id} a={a} onOpen={() => setOpenId(a.id)} />
+              <AssetCard key={a.id} a={a} onOpen={() => setOpenId(a.id)} />
             ))}
-          </div>
+          </EntryList>
         )}
         {openAsset && (
           <EditorPanel
@@ -224,6 +185,7 @@ export function AssetsTab() {
               .filter(Boolean)
               .join(' · ')}
             tone="p"
+            icon={<AssetIcon kind={openAsset.kind} />}
             backLabel="Assets"
             onClose={() => setOpenId(null)}
             removeLabel="Remove this asset"
@@ -235,37 +197,6 @@ export function AssetsTab() {
             <AssetEditor a={openAsset} />
           </EditorPanel>
         )}
-        {assets.length > 0 && !phone && (
-          <table className="table asset-table">
-            <thead>
-              <tr>
-                <th scope="col">Asset</th>
-                {!single && (
-                  <th scope="col" className="wide-only">
-                    Owner
-                  </th>
-                )}
-                <th scope="col" className="num">
-                  Value today
-                </th>
-                <th scope="col" className="num wide-only">
-                  Mortgage or loan
-                </th>
-                <th scope="col">What happens</th>
-                <th scope="col">
-                  <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
-                    Edit or remove
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {assets.map((a) => (
-                <AssetRow key={a.id} a={a} onOpen={() => setOpenId(a.id)} />
-              ))}
-            </tbody>
-          </table>
-        )}
         <p className="note">
           Sales, downsizes, renting out your home, and properties bought or inherited later are on{' '}
           <button type="button" className="link" onClick={() => setView('future')}>
@@ -274,7 +205,7 @@ export function AssetsTab() {
           {later > 0 ? ` (${later} there now)` : ''}.
         </p>
         <AddAsset count={all.length} onAdded={setOpenId} />
-      </section>
+      </Section>
     </div>
   );
 }
