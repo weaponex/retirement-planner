@@ -38,7 +38,7 @@ year's config, and one compares two candidate config files from separate fetch s
 
 - `landingShots.spec.ts` with `playwright.shots.config.ts` (`npm run landing:shots`; locally
   add `PW_CHANNEL=msedge` or `chrome`): builds the app, loads the sample plan and saves the
-  Balances, Income by source and Estate charts at 1280 px and 393 px into
+  Balances, Income by source and Estate charts at 1280 px and 393 px, light and dark (`-dark`), into
   `src/ui/landing/shots/` for the landing page (UX5). Not part of the test suite; rerun it
   when one of those three charts changes, and commit the images.
 

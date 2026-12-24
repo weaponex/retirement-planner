@@ -1,0 +1,175 @@
+/* Mockup, not used by the app: a dark palette laid over the real screens. It
+   gives each named colour in `src/ui/theme.css` and `src/ui/styles.css` a dark value. */
+:root {
+  color-scheme: dark;
+  /* Surfaces, from the back forward: page, card, raised. */
+  --page: #0a0f1c;
+  --background: #0a0f1c;
+  --sidebar: #0d1424;
+  --card: #121a2b;
+  --popover: #172136;
+  --muted: #1a243a;
+  --surface-2: #161f33;
+  --surface-3: #1a243a;
+  --border: #243049;
+  --line-soft: #1d2840;
+  --sidebar-border: #1d2840;
+  --input: #3a4966;
+  --form-line: #35508a;
+  /* Words. */
+  --foreground: #e8edf6;
+  --card-foreground: #e8edf6;
+  --popover-foreground: #e8edf6;
+  --sidebar-foreground: #c3ccdc;
+  --ink-2: #c3ccdc;
+  --tab: #c3ccdc;
+  --muted-foreground: #9ba8bf;
+  --note-faint: #8592aa;
+  /* Blue: buttons keep it strong, links and marks use a lighter one. */
+  --primary: #3068e6;
+  --ring: #7db0ff;
+  --link: #8ab8ff;
+  --link-hover: #b5d2ff;
+  --secondary: #17274a;
+  --secondary-foreground: #bcd4ff;
+  --accent: #17274a;
+  --accent-foreground: #bcd4ff;
+  --sidebar-primary: #3068e6;
+  --sidebar-accent: #1a2c54;
+  --sidebar-accent-foreground: #cfe0ff;
+  --scenario-bar: #111d38;
+  --scenario-bar-line: #263d70;
+  --shared: #b79bff;
+  --shared-soft: #5b4a94;
+  --switch-off: #46546f;
+  --destructive: #f87171;
+  /* The goal tiles. */
+  --tile-from: #1a2c56;
+  --tile-to: #121a2b;
+  --tile-line: #2c4580;
+  --tile-ink: #cfe0ff;
+  --tile-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 24px -8px rgb(0 0 0 / 55%);
+  /* Good, bad and heads-up. */
+  --met-bg: #0f3324;
+  --met-line: #1f6b48;
+  --met-ink: #86e5b1;
+  --missed-bg: #401a20;
+  --missed-line: #83323c;
+  --missed-ink: #ffb0b0;
+  --good-bg: #10261f;
+  --good-line: #1f5a40;
+  --good-pill: #143b2a;
+  --good-ink: #86e5b1;
+  --good-strong: #34d399;
+  --good-mid: #34d399;
+  --bad-bg: #2c161c;
+  --bad-line: #6e2b35;
+  --bad-pill: #471d25;
+  --bad-ink: #ffb0b0;
+  --bad-text: #ff9d9d;
+  --bad-strong: #f87171;
+  --amber-bg: #33260f;
+  --amber-ink: #fbcf7d;
+  --amber-text: #f7ddb0;
+  --accent-amber: #f0b04f;
+  /* Icons on cards and the timeline. */
+  --fp-property-bg: #1a2f5e;
+  --fp-property-ink: #9cc3ff;
+  --fp-in-bg: #113726;
+  --fp-in-ink: #7fe0ab;
+  --fp-out-bg: #40250f;
+  --fp-out-ink: #ffb676;
+  --fp-ins-bg: #2d2358;
+  --fp-ins-ink: #c6b0ff;
+  --rule-pill: #2d2358;
+  --rule-ink: #cbb8ff;
+  /* Depth. */
+  --fp-scrim: rgb(2 5 12 / 62%);
+  --fp-sheet-shadow: -14px 0 36px -10px rgb(0 0 0 / 70%);
+  --backdrop: rgb(2 5 12 / 65%);
+  --backdrop-phone: rgb(2 5 12 / 58%);
+  --shadow-soft: rgb(0 0 0 / 40%);
+  --shadow-sheet: rgb(0 0 0 / 55%);
+  --shadow-bar: rgb(0 0 0 / 35%);
+  --neutral-mid: #3a4660;
+  --neutral-strong: #66738c;
+  /* Charts: the same hues, lifted so they hold up on the dark card. */
+  --chart-1: #4f8bff;
+  --chart-2: #4cc9f5;
+  --chart-3: #f7b23e;
+  --chart-4: #2fcf96;
+  --chart-5: #ff6b8f;
+  --chart-cad: #3565d8;
+  --chart-us: #5c8ff5;
+  --chart-intl: #94b7fb;
+  --chart-em: #cbdcff;
+  --chart-bonds: #1fa598;
+  --chart-cash: #97a1b3;
+  --chart-work: #97a1b3;
+  --chart-db: #9b72f5;
+  --chart-cpp: #17998c;
+  --chart-oas: #6fd3c6;
+  --chart-gis: #abe9e0;
+  --chart-rent: #dba520;
+  --chart-sales: #c98a2b;
+  --chart-pension: #2ba3c2;
+  --chart-loan: #e0557a;
+  --chart-plan: #e8edf6;
+  --chart-stagflation: #f59e3f;
+  --chart-bad-timing: #f87171;
+  --chart-lifestyle: #b394ff;
+  --chart-early-death: #38c3df;
+  --chart-on-band: #0a0f1c;
+  --chart-on-work: #0a0f1c;
+  --chart-on-oas: #0a0f1c;
+  --swatch-need: #26324b;
+  --swatch-default: #2b3852;
+  --shortfall-bg: #54222b;
+  --hatch-costs: #aab4c6;
+  --hatch-costs-bg: rgba(170, 180, 198, 0.2);
+  --hatch-contributions: #9db4d8;
+  --hatch-contributions-bg: rgba(157, 180, 216, 0.2);
+  --hatch-tax: #ff8a8a;
+  --hatch-tax-bg: rgba(255, 138, 138, 0.22);
+  --hatch-saved: #5fdc9f;
+  --hatch-saved-bg: rgba(10, 15, 28, 0.45);
+}
+/* What the names alone don't cover. */
+/* These use the button blue for words; they need the link blue. */
+.land-greeting,
+.land-tile-sub {
+  color: var(--link) !important;
+}
+/* The picked choice looks raised: lighter than its track, not darker. */
+.segments label.selected,
+.rows .field .segments label.selected,
+.hh .field .segments label.selected {
+  background: #2b4478 !important;
+  color: #ffffff !important;
+}
+input.switch::after {
+  background: #e8edf6 !important;
+}
+/* The browser draws a white slider track here, so the app draws its own. */
+input[type='range']:not(.year-slider input) {
+  appearance: none;
+  height: 24px;
+  background: linear-gradient(#2b3852, #2b3852) center / 100% 6px no-repeat;
+  border-radius: 3px;
+}
+input[type='range']:not(.year-slider input)::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #121a2b;
+  border-radius: 50%;
+  background: #7db0ff;
+  box-shadow: 0 0 0 2px #7db0ff;
+}
+.land-shot {
+  background: var(--card) !important;
+}
+[role='tab'][aria-selected='true']:not(.tab-button) {
+  background: #2b4478 !important;
+  color: #ffffff !important;
+}

@@ -43,6 +43,7 @@ Plain HTML pages that open in any browser through a local web server (the charts
 | `ux/how-it-works.html` | The "How this works" page, 14 entries since Stage PU; drawn 2026-12-23, layout **approved** the same day (each entry's wording is approved separately, before release) |
 | `ux/feedback-spending.html`, `feedback-retirementincome.html`, `feedback-estate.html`, `feedback-resultsa.html`, `feedback-resultsb.html` (style: `feedback.css`) | The author's feedback of 2026-12-23: header, results bar, version, Spending, Retirement income, Estate, and two layouts for the Results sliders. **Approved 2026-12-23** with the sliders of `feedback-resultsa.html` (UX17 to UX21); `feedback-resultsb.html` was not chosen |
 | `ux/text-lists.md` | Keep / move / remove for every screen's text: **approved 2026-12-18** |
+| `ux/dark-mode.css` | Dark mode colours, laid over the real app for review. Approved 2026-12-24; built as `src/ui/dark.css` (UX26) |
 | `ux/shadcn.css`, `mockup-charts.js`, `sample-data.js` | Shared styles, chart drawing and sample numbers |
 
 Once approved, these replace the 2026-11-19 mockups' look and these screens' layouts and wording.

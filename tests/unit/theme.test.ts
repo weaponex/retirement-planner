@@ -24,12 +24,15 @@ function files(dir: string): string[] {
   });
 }
 
-/** The CSS outside the `:root` block, one entry per line with its number. */
+/** A block of named values: the light look's, or dark.css's (UX26). */
+const ROOT = /^:root(\[data-theme='dark'\])? \{$/;
+
+/** The CSS outside the `:root` blocks, one entry per line with its number. */
 function cssOutsideRoot(text: string): [number, string][] {
   const out: [number, string][] = [];
   let inRoot = false;
   text.split('\n').forEach((line, i) => {
-    if (line.startsWith(':root')) inRoot = true;
+    if (ROOT.test(line)) inRoot = true;
     else if (inRoot && line === '}') inRoot = false;
     else if (!inRoot) out.push([i + 1, line]);
   });
@@ -99,5 +102,83 @@ describe('named colours and fonts (UX3)', () => {
 
   it('stops a phone from enlarging some text and not other text', () => {
     expect(readFileSync(join(UI, 'styles.css'), 'utf8')).toMatch(/-webkit-text-size-adjust: 100%/);
+  });
+});
+
+/** The named values in a file's first block of them. */
+function named(file: string): Map<string, string> {
+  const css = readFileSync(join(UI, file), 'utf8');
+  const start = css.search(/^:root/m);
+  const root = css.slice(start, css.indexOf('\n}', start));
+  return new Map([...root.matchAll(/^\s+--([a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, m[2]!]));
+}
+
+/** WCAG contrast between two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+  const light = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+describe('dark mode (UX26)', () => {
+  const lightLook = new Map([...named('theme.css'), ...named('styles.css')]);
+  const dark = named('dark.css');
+
+  it('gives every colour a dark value', () => {
+    // White on a strong fill, and a mask, are the same in both looks.
+    const same = new Set([
+      'primary-foreground',
+      'sidebar-primary-foreground',
+      'on-strong',
+      'mask-solid',
+    ]);
+    const missing = [...lightLook]
+      .filter(([name, value]) => LITERAL.test(value) && !dark.has(name) && !same.has(name))
+      .map(([name]) => name);
+    expect(missing).toEqual([]);
+  });
+
+  it('keeps words readable: at least 4.5:1', () => {
+    const value = (name: string) => dark.get(name) ?? lightLook.get(name)!;
+    const pairs: [string, string][] = [
+      ['foreground', 'page'],
+      ['foreground', 'card'],
+      ['foreground', 'muted'],
+      ['ink-2', 'muted'],
+      ['muted-foreground', 'page'],
+      ['muted-foreground', 'card'],
+      ['muted-foreground', 'muted'],
+      ['link', 'page'],
+      ['link', 'card'],
+      ['link', 'muted'],
+      ['link', 'scenario-bar'],
+      ['primary-foreground', 'primary'],
+      ['secondary-foreground', 'secondary'],
+      ['sidebar-foreground', 'sidebar'],
+      ['sidebar-accent-foreground', 'sidebar-accent'],
+      ['pick-ink', 'pick'],
+      ['tile-ink', 'tile-from'],
+      ['met-ink', 'met-bg'],
+      ['missed-ink', 'missed-bg'],
+      ['good-ink', 'good-bg'],
+      ['bad-ink', 'bad-bg'],
+      ['amber-ink', 'amber-bg'],
+      ['amber-text', 'amber-bg'],
+      ['rule-ink', 'rule-pill'],
+      ['fp-property-ink', 'fp-property-bg'],
+      ['fp-in-ink', 'fp-in-bg'],
+      ['fp-out-ink', 'fp-out-bg'],
+      ['fp-ins-ink', 'fp-ins-bg'],
+    ];
+    const low = pairs
+      .map(([ink, bg]) => [`${ink} on ${bg}`, contrast(value(ink), value(bg))] as const)
+      .filter(([, ratio]) => !(ratio >= 4.5));
+    expect(low).toEqual([]);
   });
 });

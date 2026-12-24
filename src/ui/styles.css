@@ -1,5 +1,6 @@
 /* The app's look (design: Screens, Look and feel; docs/designs/mockups/). Its named values
-   follow the shadcn/ui theme in theme.css (UX13), so screens not yet rebuilt match it. */
+   follow the shadcn/ui theme in theme.css (UX13), so screens not yet rebuilt match it.
+   A colour added here needs a dark value in dark.css (UX26). */
 :root {
   /*
    * Text sizes (UX16): six, each with one job. Notes, hints and tags; everything
@@ -2136,7 +2137,7 @@ input.switch:checked::after {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 10;
+  z-index: 50;
 }
 .dialog {
   background: var(--card);
@@ -3930,7 +3931,7 @@ input.switch:checked::after {
 .land-greeting {
   font-size: var(--size-title);
   font-weight: 600;
-  color: var(--primary);
+  color: var(--link);
   margin: 0;
 }
 .land-chart {
@@ -3976,7 +3977,7 @@ input.switch:checked::after {
 }
 .land-tile-sub {
   font-size: var(--size-body);
-  color: var(--primary);
+  color: var(--link);
   margin: 0;
 }
 .land-badges {
@@ -4805,4 +4806,24 @@ input.switch:checked::after {
   .strategy-card .name {
     padding-right: 0;
   }
+}
+
+/* Light, dark or automatic, in the plan menu (UX26). */
+.theme-choice {
+  order: 6;
+  padding: 8px 12px 6px;
+  border-top: 1px solid var(--line-soft);
+}
+.theme-choice .segmented legend {
+  font-size: var(--size-small);
+  color: var(--note);
+}
+.theme-choice .segments {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.theme-choice .segments label {
+  flex: 1;
+  justify-content: center;
+  padding: 6px 8px;
 }

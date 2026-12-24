@@ -251,7 +251,7 @@ Three words are used for on-screen text throughout Stage UX:
 *   **Personal advice or open-ended optimization.** The app shows results of choices the user makes and compares them with simple baselines and with each other. It never says "you should", and it does not search for or pick a strategy.
 *   **Accounts, sync, servers.** No sign-in, no cloud storage, no sharing except by exporting a file.
 *   **Fetching rule values while running.** Default values are fetched at build time and bundled with the app; the user can change them in Settings.
-*   **Colour themes, PDF export.** (A printable report for an advisor was considered and dropped by the author on 2026-12-23; the workbook got a "Start here" sheet instead, A17.) (Phones are supported since 2026-12-15; see [Non-Functional Requirements](#non-functional-requirements).)
+*   **Colour themes, PDF export.** (Dark mode was added on 2026-12-24, UX26; other themes are still out.) (A printable report for an advisor was considered and dropped by the author on 2026-12-23; the workbook got a "Start here" sheet instead, A17.) (Phones are supported since 2026-12-15; see [Non-Functional Requirements](#non-functional-requirements).)
 *   **Commuted value of DB pensions** (taking a lump sum instead of the pension).
 *   **Tax features:** alternative minimum tax, tax-loss harvesting, spousal RRSP attribution rules, CPP pension sharing, the CPP death benefit, using the younger spouse's age for RRIF minimums.
 *   **Employment income detail.** Payroll deductions are modelled from gross pay (item AR-H5 of the stage 5 review), and working years have a cash flow (G14). RRSP and DC pension contributions from pay are deducted, and pay earns the Canada employment amount (amended 2026-12-11, goldfish review E12); RRSP room is not checked against the pension adjustment.
@@ -286,7 +286,7 @@ Three words are used for on-screen text throughout Stage UX:
 *   **Changes to how inputs are stored or calculated.** Spending phases by age, DC as a stored % of pay, a single expected return and a CPP estimate from pay move to a later stage that starts only after the re-test (UX1). See [Future Improvements](#future-improvements).
 *   **Changes to the withdrawal strategies** (deferred; see UX-ALT-B). Only the names change (UX11).
 *   **A guided tour** (deferred until after the re-test; UX6).
-*   **A theme switcher.** Stage UX picks one look; "Colour themes" above still holds.
+*   **A theme switcher.** Stage UX picks one look; "Colour themes" above still holds. (Light, dark or automatic was added on 2026-12-24, UX26.)
 *   **Removing FP Canada as a source.** It stays the named source in Settings, the audit workbook and `config/SOURCES.md` (G9); only guidance text on the tabs stops naming it (UX10).
 
 **Added by future plans (Stage EV):**
@@ -704,6 +704,7 @@ Built 2026-12-18 to 2026-12-22. Text quoted in these decisions is used word for 
 | UX23 | **The amounts in the Monthly spending boxes line up in both directions** (adds to UX18): on one line across boxes that sit side by side, and on one left edge when they stack on a phone. A typed amount has its "$" and "/mo" inside its box and is left-aligned, in "By category" and "One total" alike. | Author, 2026-12-23 |
 | UX24 | **An open section's content starts under the first letter of its title**, on Savings and Retirement income (not on screens 360px wide or less, where there is no room). Each workplace pension is a card with an icon, apart from "Add another pension" below it. The ⓘ on "As you get older" is under the three choices, as "About these choices". | Author, 2026-12-24 |
 | UX25 | **Every entry in a section is the same card:** an icon (blue on every card), the name, a line of details, its amount, Edit and Remove. Accounts, workplace pensions (replacing UX24's own card) and Assets use it, on a desktop and a phone; it replaces the Accounts and Assets tables and, there, the phone rows of PH4. An account's card also shows its mix and takes its balance directly; each person's accounts are together. Assets is one section like those on Savings, open at the start, with the same indent. | Author, 2026-12-24 |
+| UX26 | **Dark mode** (mockup [ux/dark-mode.css](mockups/ux/dark-mode.css); amends UX3 and the "Colour themes" non-goal). A second value for every named colour, in `src/ui/dark.css`; the light look does not change. **Which look:** the device's own setting, unless the person picks Light or Dark under "Colours" in the ⋯ menu; Automatic goes back to the device. The choice is kept in this browser (`rp.theme`), not in the plan or its file. A small script, `public/theme.js`, sets the look before the first draw, so a dark page never flashes white. The landing page has dark copies of its chart pictures. Words keep at least 4.5:1 contrast in both looks. | Author, 2026-12-24 |
 
 
 #### Decisions for future plans (EV, from 2026-12-22)

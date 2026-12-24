@@ -1,5 +1,6 @@
 // Saves the landing page's chart screenshots (UX5) from the sample plan: the
-// balances, income by source and estate charts, at 1280 px and 393 px. Rerun
+// balances, income by source and estate charts, at 1280 px and 393 px, light
+// and dark (UX26). Rerun
 // with `npm run landing:shots` when one of those charts changes.
 import { test, type Page } from '@playwright/test';
 
@@ -12,6 +13,10 @@ const CHARTS = [
 const WIDTHS = [
   { name: 'desktop', width: 1280, height: 900 },
   { name: 'phone', width: 393, height: 852 },
+] as const;
+const LOOKS = [
+  { theme: 'light', suffix: '' },
+  { theme: 'dark', suffix: '-dark' },
 ] as const;
 
 async function openSample(page: Page) {
@@ -26,8 +31,9 @@ async function openSample(page: Page) {
   await page.getByText('Up to date').first().waitFor();
 }
 
-for (const w of WIDTHS) {
-  test(`landing shots, ${w.name}`, async ({ page }) => {
+for (const w of WIDTHS.flatMap((size) => LOOKS.map((look) => ({ ...size, ...look })))) {
+  test(`landing shots, ${w.name}, ${w.theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: w.theme });
     await page.setViewportSize({ width: w.width, height: w.height });
     await openSample(page);
     const card = page.getByRole('region', { name: 'Charts' });
@@ -48,7 +54,7 @@ for (const w of WIDTHS) {
         .locator('svg')
         .nth(index)
         .screenshot({
-          path: `${OUT}/${c.file}-${w.name}.png`,
+          path: `${OUT}/${c.file}-${w.name}${w.suffix}.png`,
           animations: 'disabled',
         });
     }

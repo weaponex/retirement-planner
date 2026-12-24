@@ -12,6 +12,7 @@ import { ConfigNotice } from './results/ConfigNotice';
 import { ResultsBar } from './results/ResultsBar';
 import { AppSidebar } from './AppSidebar';
 import { Logo } from './Logo';
+import { ThemeChoice } from './ThemeChoice';
 import { LinkIcon } from './inputs/LinkIcon';
 import { followVisibleArea } from './keyboard';
 import { useHouseholdNames } from './common';
@@ -459,6 +460,7 @@ export function App() {
                         >
                           Settings
                         </button>
+                        <ThemeChoice />
                         <p className="note phone-only">
                           Export saves this plan as a file on this device. The file is not
                           encrypted.

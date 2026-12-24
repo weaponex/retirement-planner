@@ -3,15 +3,22 @@
 // covers, what it is not, and the three ways in. It reads nothing from the
 // store except through the buttons.
 import balancesDesktop from './shots/balances-desktop.png';
+import balancesDesktopDark from './shots/balances-desktop-dark.png';
 import balancesPhone from './shots/balances-phone.png';
+import balancesPhoneDark from './shots/balances-phone-dark.png';
 import incomeDesktop from './shots/income-desktop.png';
+import incomeDesktopDark from './shots/income-desktop-dark.png';
 import incomePhone from './shots/income-phone.png';
+import incomePhoneDark from './shots/income-phone-dark.png';
 import estateDesktop from './shots/estate-desktop.png';
+import estateDesktopDark from './shots/estate-desktop-dark.png';
 import estatePhone from './shots/estate-phone.png';
+import estatePhoneDark from './shots/estate-phone-dark.png';
 import { HOW } from '../content/howItWorks';
 import { LANDING } from '../content/landing';
 import { useOpenHow } from '../howItWorks/context';
 import { ImportButton, SampleButton } from '../planButtons';
+import { useTheme, type Theme } from '../theme';
 
 /** Starting any way counts as accepting the line by the buttons (UX3). */
 export const SEEN_KEY = 'rp.disclaimer.seen';
@@ -23,7 +30,28 @@ export function markSeen() {
   }
 }
 
-function Shot({ desktop, phone, alt }: { desktop: string; phone: string; alt: string }) {
+/** One picture's files: a look for each width (UX5, UX26). */
+interface ShotFiles {
+  desktop: string;
+  phone: string;
+}
+const SHOTS: Record<'balances' | 'income' | 'estate', Record<Theme, ShotFiles>> = {
+  balances: {
+    light: { desktop: balancesDesktop, phone: balancesPhone },
+    dark: { desktop: balancesDesktopDark, phone: balancesPhoneDark },
+  },
+  income: {
+    light: { desktop: incomeDesktop, phone: incomePhone },
+    dark: { desktop: incomeDesktopDark, phone: incomePhoneDark },
+  },
+  estate: {
+    light: { desktop: estateDesktop, phone: estatePhone },
+    dark: { desktop: estateDesktopDark, phone: estatePhoneDark },
+  },
+};
+
+function Shot({ chart, alt }: { chart: keyof typeof SHOTS; alt: string }) {
+  const { desktop, phone } = SHOTS[chart][useTheme()];
   return (
     <picture>
       <source media="(max-width: 760px)" srcSet={phone} />
@@ -65,8 +93,7 @@ export function Landing({ onNew, onStarted }: { onNew(): void; onStarted(): void
             <b>Savings over time</b>
           </figcaption>
           <Shot
-            desktop={balancesDesktop}
-            phone={balancesPhone}
+            chart="balances"
             alt="Sample plan: savings by account type over the years, rising to retirement and then drawn down."
           />
         </figure>
@@ -89,8 +116,7 @@ export function Landing({ onNew, onStarted }: { onNew(): void; onStarted(): void
             <b>Income by source</b>
           </figcaption>
           <Shot
-            desktop={incomeDesktop}
-            phone={incomePhone}
+            chart="income"
             alt="Sample plan: each year's money by source, from pay, CPP, OAS, pensions and withdrawals."
           />
         </figure>
@@ -100,8 +126,7 @@ export function Landing({ onNew, onStarted }: { onNew(): void; onStarted(): void
             <b>Estate</b>
           </figcaption>
           <Shot
-            desktop={estateDesktop}
-            phone={estatePhone}
+            chart="estate"
             alt="Sample plan: the estate at the second death, with the tax and probate taken off."
           />
         </figure>

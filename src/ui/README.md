@@ -24,6 +24,10 @@ the app shell, eight tabs, Settings, the result views and charts. Screens read t
 - `landing/`: `Landing` (the landing page; its text is in `content/landing.ts`, its images in
   `landing/shots/`, made by `npm run landing:shots`), `NewPlanSteps` ("Just me" or "The two of
   us", then the names; Start calls the store's `startPlan`).
+- `theme.ts` and `ThemeChoice.tsx` (UX26): light, dark or automatic. `startTheme` (called by
+  `main.tsx`) and `chooseTheme` set `data-theme` on the page, which `dark.css` reads; `useTheme` is
+  for what colours can't reach, such as the landing pictures. `public/theme.js` applies the same
+  rule before the first draw; a test holds the two together.
 - `tabLabels.ts`: `TABS` and `TAB_LABELS`, the tabs' names in order (UX11).
 - `tabs/`: `HouseholdTab`, `SavingsTab`, `AssetsTab` (Stage A: the asset table, Add asset up to 6;
   each asset's form is `PropertyEditor`, shared with Future plans; Stage D: Add asset offers a home, cottage
@@ -101,9 +105,11 @@ the app shell, eight tabs, Settings, the result views and charts. Screens read t
   the content, so switching strategy never moves the chart or the breakdown.
 - `[tabs/WithdrawalsTab.tsx:Difference]` Only the after-tax legacy difference is coloured, and not
   when tax and legacy move in opposite directions.
+- A new named colour in `theme.css` or `styles.css` needs a value in `dark.css`; a test checks.
 
 ## Side Effects
 
+- `theme.ts` keeps `rp.theme` in localStorage (`light` or `dark`; nothing for automatic).
 - `landing/Landing.tsx` writes `rp.disclaimer.seen` in localStorage when Sample, New or
   Import is used (failures are ignored); nothing reads it now. `App.tsx`
   focuses the input a link points to: one frame after the tab opens, the element with that
